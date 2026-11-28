@@ -7,6 +7,7 @@ import AdminAudit from "@/features/admin/components/AdminAudit";
 import ServerUsersPanel from "@/features/admin/components/ServerUsersPanel";
 import ServerDepartmentsPanel from "@/features/admin/components/ServerDepartmentsPanel";
 import ServerCodesPanel from "@/features/admin/components/ServerCodesPanel";
+import ServerMenusPanel from "@/features/admin/components/ServerMenusPanel";
 import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
@@ -16,7 +17,7 @@ import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
 
-type TabKey = "users" | "departments" | "codes" | "labels" | "errorLogs" | "pmReassign" | "accountRequests" | "risk" | "audit";
+type TabKey = "users" | "departments" | "codes" | "labels" | "menus" | "errorLogs" | "pmReassign" | "accountRequests" | "risk" | "audit";
 
 interface TabItem {
   key: TabKey;
@@ -51,6 +52,7 @@ const API_TABS: TabItem[] = [
   tabItem("departments", "departments", "ri-organization-chart", "hintDepartments"),
   tabItem("codes", "codes", "ri-list-settings-line", "hintCodes"),
   tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
+  tabItem("menus", "menus", "ri-menu-line", "hintMenus"),
   tabItem("errorLogs", "errorLogs", "ri-bug-line", "hintErrorLogs"),
   tabItem("pmReassign", "pmReassign", "ri-user-star-line", "hintPmReassign"),
   tabItem("accountRequests", "accountRequests", "ri-user-add-line", "hintAccountRequests"),
@@ -112,6 +114,7 @@ export default function AdminPage() {
       {tab === "users" && (isApi ? <ServerUsersPanel /> : <AdminUsers />)}
       {tab === "departments" && isApi && <ServerDepartmentsPanel />}
       {tab === "codes" && isApi && <ServerCodesPanel />}
+      {tab === "menus" && isApi && <ServerMenusPanel />}
       {tab === "labels" && isApi && <ServerLabelsPanel />}
       {tab === "errorLogs" && isApi && <ServerErrorLogsPanel />}
       {tab === "pmReassign" && isApi && <ServerPmReassignPanel />}

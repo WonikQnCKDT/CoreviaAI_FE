@@ -293,3 +293,28 @@ export const HISTORY_FIELD_TEXT: Record<string, string> = defineLabels("admin.hi
   canCreateProject: "프로젝트 생성 권한",
   loginId: "아이디",
 });
+
+/** 메뉴 관리 (FR-ADM-08, SCRUM-177). 문구는 메뉴에 연결된 다국어 라벨에 저장된다 */
+export const ADMIN_MENU_TEXT = defineLabels("admin.menu", {
+  title: "메뉴 관리",
+  description: "주 메뉴에 보이는 문구를 언어별로 바꿉니다. 메뉴 키·경로·노출 역할은 바꿀 수 없습니다. 바꾼 문구는 재배포 없이 반영됩니다.",
+  loadFailed: "메뉴 목록을 불러오지 못했습니다.",
+  empty: "등록된 메뉴가 없습니다.",
+  colMenu: "메뉴",
+  colPath: "경로",
+  colRole: "노출 대상",
+  colStatus: "상태",
+  roleAll: "로그인한 전원",
+  roleSystemAdmin: "시스템 관리자",
+  roleExecutive: "경영진",
+  roleUser: "일반 사용자",
+  active: "사용",
+  inactive: "숨김",
+  edit: "메뉴 문구 수정",
+  editAria: "{key} 메뉴 문구 수정",
+  historyAria: "{key} 메뉴 문구 변경 이력",
+  historyLoading: "이력을 찾는 중",
+  historyNotFound: "이 메뉴의 라벨 이력을 찾지 못했습니다. 다국어 라벨 탭에서 {key}를 검색해 확인해 주세요.",
+  saved: "{key} 메뉴 문구를 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다.",
+  fixedFields: "메뉴 키 {menuKey} · 라벨 키 {labelKey} · 경로 {path}",
+});

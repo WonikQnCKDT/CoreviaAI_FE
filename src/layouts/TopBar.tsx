@@ -13,7 +13,7 @@ import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { HEALTH_DOT, HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT, TOPBAR_TEXT } from "@/shared/i18n/catalog/common";
-import { MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import LanguageMenu from "@/layouts/LanguageMenu";
 
@@ -23,12 +23,12 @@ interface PageMeta {
 
 /** 경로별 제목. 문구는 렌더링할 때 읽어 현재 언어를 따른다. */
 const STATIC_TITLE: Record<string, () => string> = {
-  "/": () => MENU_TEXT.myWork,
-  "/projects": () => MENU_TEXT.projects,
+  "/": () => NAV_TEXT.myWork,
+  "/projects": () => NAV_TEXT.projects,
   "/projects/new": () => MENU_TEXT.projectCreate,
-  "/knowledge": () => MENU_TEXT.knowledge,
-  "/portfolio": () => MENU_TEXT.portfolio,
-  "/admin": () => MENU_TEXT.admin,
+  "/knowledge": () => NAV_TEXT.knowledge,
+  "/portfolio": () => NAV_TEXT.portfolio,
+  "/admin": () => NAV_TEXT.admin,
   "/demo-settings": () => MENU_TEXT.demoSettings,
 };
 
@@ -51,7 +51,7 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
       // 프로젝트명은 상단 제목에서 한 번만 표시합니다. 경로 안내에는 반복하지 않습니다.
       if (project) return { title: project.name };
     }
-    return { title: MENU_TEXT.myWork };
+    return { title: NAV_TEXT.myWork };
   }, [location.pathname, projects]);
 
   // 프로젝트 화면에서는 제목 아래 한 줄 요약만 보여 줍니다. 큰 카드로 다시 만들지 않습니다.
