@@ -1,13 +1,20 @@
 import { defineLabels } from "@/shared/i18n/defineLabels";
 
 /** 주요 메뉴·페이지 제목 */
-export const MENU_TEXT = defineLabels("menu", {
+/**
+ * 주 메뉴 문구. 키는 BE 메뉴(menus.label_key, V24 시드)와 같다.
+ * 시스템 관리 > 메뉴에서 문구를 바꾸면 라벨 묶음으로 내려와 재배포 없이 바뀐다(FR-ADM-08).
+ */
+export const NAV_TEXT = defineLabels("menu.nav", {
   myWork: "내 업무",
   projects: "프로젝트",
-  projectCreate: "프로젝트 생성",
   knowledge: "지식 허브",
   portfolio: "전체 현황",
   admin: "시스템 관리",
+});
+
+export const MENU_TEXT = defineLabels("menu", {
+  projectCreate: "프로젝트 생성",
   demoSettings: "데모 설정",
   home: "CoreviaAI 홈",
   mainNav: "주요 메뉴",
@@ -78,6 +85,7 @@ export const ADMIN_TAB_TEXT = defineLabels("menu.admin", {
   departments: "부서",
   codes: "공통 코드",
   labels: "다국어 라벨",
+  menus: "메뉴",
   errorLogs: "에러 로그",
   pmReassign: "PM 재지정",
   risk: "AI · 리스크 설정",
@@ -86,6 +94,7 @@ export const ADMIN_TAB_TEXT = defineLabels("menu.admin", {
   hintDepartments: "조직 트리",
   hintCodes: "정렬 순서",
   hintLabels: "문구·번역",
+  hintMenus: "메뉴 문구",
   hintErrorLogs: "미처리 예외 조회",
   hintPmReassign: "활성 PM 없는 프로젝트",
   hintRisk: "임계값·가중치·이력",
