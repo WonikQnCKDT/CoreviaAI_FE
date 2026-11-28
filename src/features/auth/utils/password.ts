@@ -1,5 +1,6 @@
 import { AUTH_TEXT } from "@/features/auth/i18n/ko";
-import { formatLabel } from "@/shared/i18n/store";
+import { formatLabel } from "@/shared/i18n/store";import { AUTH_PASSWORD_TEXT } from "@/features/auth/i18n/literal/password";
+
 
 /**
  * 서비스 비밀번호 규칙 (인증 API 명세 기준)
@@ -11,7 +12,7 @@ import { formatLabel } from "@/shared/i18n/store";
  */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 64;
-export const PASSWORD_POLICY_TEXT = "영문·숫자·특수문자를 각 1자 이상 포함한 8~64자 (공백·한글 불가)";
+export const PASSWORD_POLICY_TEXT = () => AUTH_PASSWORD_TEXT.yeongmunSusjaTeuksumunjareulGak1jaIsangP;
 
 export interface PasswordRequirement {
   key: "length" | "letter" | "digit" | "special" | "charset";

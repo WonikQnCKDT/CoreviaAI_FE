@@ -7,7 +7,9 @@ import { STAGES } from "@/utils/ui";
 import GanttToolbar from "@/features/task/components/GanttToolbar";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { childrenOf, isLateTask, rollupMap } from "@/features/task/utils/taskTree";
-import type { StageKey, Task } from "@/types";
+import type { StageKey, Task } from "@/types";import { PROJECT_PROJECTDETAILGANTT_TEXT } from "@/features/project/i18n/literal/projectDetailGantt";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 type ViewMode = "day" | "week" | "month";
 
@@ -97,7 +99,7 @@ export default function GanttPage() {
       const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
       const remaining = daysInMonth - date.getDate() + 1;
       const width = Math.min(remaining, diffDays(cursor, rangeEnd) + 1) * dayWidth;
-      cells.push({ label: `${date.getMonth() + 1}월`, width, start: cursor });
+      cells.push({ label: formatLabel(PROJECT_PROJECTDETAILGANTT_TEXT.p1Wol, { p1: date.getMonth() + 1 }), width, start: cursor });
       cursor = addDays(cursor, remaining);
     }
     return cells;
@@ -127,7 +129,7 @@ export default function GanttPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <WorkPlanTabs projectId={project.id} active="gantt" />
-        <span className="text-[10.5px] text-foreground-500">조회 전용 · 일정 수정은 WBS에서 수행합니다</span>
+        <span className="text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILGANTT_TEXT.johoeJeonyongIljeongSujeongeunWbseseoSuh}</span>
       </div>
 
       <GanttToolbar
@@ -137,12 +139,12 @@ export default function GanttPage() {
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10.5px] text-foreground-600">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded border border-primary-300 bg-primary-100" /> 계획</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded bg-primary-500" /> 진척</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded bg-rose-400" /> 지연</span>
-        <span className="flex items-center gap-1.5"><i className="ri-flag-2-fill text-amber-500" /> 마일스톤</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-0.5 bg-rose-500" /> 오늘</span>
-        <span className="flex items-center gap-1.5"><i className="ri-link-m" /> 선행 관계</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded border border-primary-300 bg-primary-100" /> {PROJECT_PROJECTDETAILGANTT_TEXT.gyehoek}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded bg-primary-500" /> {PROJECT_PROJECTDETAILGANTT_TEXT.jincheok}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded bg-rose-400" /> {PROJECT_PROJECTDETAILGANTT_TEXT.jiyeon}</span>
+        <span className="flex items-center gap-1.5"><i className="ri-flag-2-fill text-amber-500" /> {PROJECT_PROJECTDETAILGANTT_TEXT.mailseuton}</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-0.5 bg-rose-500" /> {PROJECT_PROJECTDETAILGANTT_TEXT.oneul}</span>
+        <span className="flex items-center gap-1.5"><i className="ri-link-m" /> {PROJECT_PROJECTDETAILGANTT_TEXT.seonhaengGwangye}</span>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-background-300 bg-background-50">
@@ -173,8 +175,8 @@ export default function GanttPage() {
                 className="sticky left-0 z-[40] flex shrink-0 items-center gap-2 border-r border-background-300 bg-background-100 px-3 text-[11px] font-medium text-foreground-600"
                 style={{ width: NAME_COL_WIDTH }}
               >
-                <span className="flex-1">단계 · 업무</span>
-                <span className="w-[52px] text-right">진척</span>
+                <span className="flex-1">{PROJECT_PROJECTDETAILGANTT_TEXT.dangyeEopmu}</span>
+                <span className="w-[52px] text-right">{PROJECT_PROJECTDETAILGANTT_TEXT.jincheok}</span>
               </div>
               {headerCells.map((cell, index) => {
                 const weekend = view === "day" && [0, 6].includes(parseDate(cell.start).getDay());
@@ -237,7 +239,7 @@ export default function GanttPage() {
                       <span className={`block truncate text-[11.5px] ${row.indent ? "text-foreground-600" : "font-medium text-foreground-900"}`}>
                         {task.name}
                       </span>
-                      <span className="block truncate text-[9.5px] text-foreground-400">{assignee?.name || "미지정"}</span>
+                      <span className="block truncate text-[9.5px] text-foreground-400">{assignee?.name || PROJECT_PROJECTDETAILGANTT_TEXT.mijijeong}</span>
                     </span>
                     <span className={`w-[52px] shrink-0 text-right text-[10.5px] tabular-nums ${late ? "text-rose-600" : "text-foreground-500"}`}>
                       {progress}%
@@ -247,7 +249,7 @@ export default function GanttPage() {
                     <button
                       type="button"
                       onClick={() => openTask(task.id)}
-                      title={`${task.name}\n계획 ${start} ~ ${end}\n진척 ${progress}%`}
+                      title={formatLabel(PROJECT_PROJECTDETAILGANTT_TEXT.p1GyehoekP2P3JincheokP4, { p1: task.name, p2: start, p3: end, p4: progress })}
                       className={`absolute top-1/2 z-10 flex h-3.5 -translate-y-1/2 cursor-pointer items-center rounded-sm border transition hover:brightness-95 ${
                         late ? "border-rose-300 bg-rose-100" : task.status === "done" ? "border-emerald-300 bg-emerald-100" : "border-primary-300 bg-primary-100"
                       }`}
@@ -305,9 +307,7 @@ export default function GanttPage() {
       </div>
 
       <p className="text-[10.5px] leading-4 text-foreground-500">
-        막대를 클릭하면 공통 업무 상세 패널이 열립니다. 계획 막대는 WBS 일정, 진척 막대는 업무 진척률을 의미합니다. 일정 변경은 WBS에서
-        수행하면 간트와 개인 캘린더에 함께 반영됩니다.
-      </p>
+        {PROJECT_PROJECTDETAILGANTT_TEXT.makdaereulKeulrikhamyeonGongtongEopmuSan}</p>
     </div>
   );
 }

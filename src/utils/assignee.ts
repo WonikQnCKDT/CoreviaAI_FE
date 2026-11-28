@@ -1,4 +1,5 @@
-import type { Task, User } from "@/types";
+import type { Task, User } from "@/types";import { SHARED_ASSIGNEE_TEXT } from "@/shared/i18n/literal/assignee";
+
 
 type AssigneeSource = Pick<Task, "assigneeId"> & { assigneeIds?: string[] };
 
@@ -39,7 +40,7 @@ export function findAssignees(userIds: string[], users: User[]): User[] {
 }
 
 /** "김서연, 박지훈" 형태의 이름 목록 (변경 이력·알림 문구용) */
-export function assigneeNameText(userIds: string[], users: User[], fallback = "없음"): string {
+export function assigneeNameText(userIds: string[], users: User[], fallback = SHARED_ASSIGNEE_TEXT.eopseum): string {
   const names = findAssignees(userIds, users).map((u) => u.name);
   return names.length > 0 ? names.join(", ") : fallback;
 }

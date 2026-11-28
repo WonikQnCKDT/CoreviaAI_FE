@@ -15,6 +15,9 @@ import { childrenOf } from "@/features/task/utils/taskTree";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import type { KanbanWip, StageKey, TaskStatus } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_PROJECTDETAILKANBAN_TEXT } from "@/features/project/i18n/literal/projectDetailKanban";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 const COLUMNS: { key: TaskStatus; label: string; icon: string; accent: string }[] = [
   { key: "todo", icon: "ri-inbox-archive-line", accent: "bg-background-400", get label() { return TASK_STATUS_LABEL.todo; } },
@@ -65,7 +68,7 @@ function DemoKanbanPage() {
   const saveWip = () => {
     const invalid = Object.entries(wipForm).find(([key, value]) => key !== "done" && (Number.isNaN(value) || value < 1));
     if (invalid) {
-      setWipError("WIP 한도는 1 이상이어야 합니다.");
+      setWipError(PROJECT_PROJECTDETAILKANBAN_TEXT.wipHandoneun1IsangieoyaHapnida);
       return;
     }
     setKanbanWip(project.id, wipForm);
@@ -78,8 +81,7 @@ function DemoKanbanPage() {
         <div className="flex flex-wrap items-center gap-2">
           <WorkPlanTabs projectId={project.id} active="kanban" />
           <span className="text-[10.5px] text-foreground-500">
-            {boardTasks.length}개 카드 · 카드를 드래그하면 WBS와 상태가 함께 변경됩니다
-          </span>
+            {boardTasks.length}{PROJECT_PROJECTDETAILKANBAN_TEXT.gaeKadeuKadeureulDeuraegeuhamyeonWbswaSa}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <select
@@ -87,7 +89,7 @@ function DemoKanbanPage() {
             value={stageFilter}
             onChange={(event) => setStageFilter(event.target.value as "all" | StageKey)}
           >
-            <option value="all">단계 전체</option>
+            <option value="all">{PROJECT_PROJECTDETAILKANBAN_TEXT.dangyeJeonche}</option>
             {STAGES.map((stage) => (
               <option key={stage.key} value={stage.key}>
                 {stage.label}
@@ -99,7 +101,7 @@ function DemoKanbanPage() {
             value={assigneeFilter}
             onChange={(event) => setAssigneeFilter(event.target.value)}
           >
-            <option value="all">담당자 전체</option>
+            <option value="all">{PROJECT_PROJECTDETAILKANBAN_TEXT.damdangjaJeonche}</option>
             {members.map((member) => (
               <option key={member?.id} value={member?.id}>
                 {member?.name}
@@ -122,23 +124,21 @@ function DemoKanbanPage() {
       {!isPm && (
         <p className="flex items-center gap-1.5 rounded-md border border-background-300 bg-background-100 px-3 py-2 text-[11px] text-foreground-600">
           <i className="ri-lock-line" />
-          WIP 한도 설정은 프로젝트 PM({users.find((u) => u.id === project.pmId)?.name})만 변경할 수 있습니다. 현재 계정은 조회만 가능합니다.
-        </p>
+          {PROJECT_PROJECTDETAILKANBAN_TEXT.wipHandoSeoljeongeunPeurojekteuPm}{users.find((u) => u.id === project.pmId)?.name}{PROJECT_PROJECTDETAILKANBAN_TEXT.manByeongyeonghalSuIssseupnidaHyeonjaeGy}</p>
       )}
 
       {overColumns.length > 0 && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5">
           <i className="ri-error-warning-line mt-0.5 text-amber-600" />
           <p className="text-[11.5px] leading-5 text-amber-800">
-            <span className="font-semibold">WIP 한도 초과</span> ·{" "}
+            <span className="font-semibold">{PROJECT_PROJECTDETAILKANBAN_TEXT.wipHandoChogwa}</span> ·{" "}
             {overColumns
               .map((col) => {
                 const count = boardTasks.filter((t) => t.status === col.key).length;
-                return `${col.label} ${count}건 / 한도 ${project.kanbanWip[col.key]}건`;
+                return formatLabel(PROJECT_PROJECTDETAILKANBAN_TEXT.p1P2GeonHandoP3Geon, { p1: col.label, p2: count, p3: project.kanbanWip[col.key] });
               })
               .join(", ")}
-            . 진행 중인 업무를 먼저 완료로 이동해 병목을 해소하세요.
-          </p>
+            {PROJECT_PROJECTDETAILKANBAN_TEXT.jinhaengJunginEopmureulMeonjeoWanryoroId}</p>
         </div>
       )}
 
@@ -177,7 +177,7 @@ function DemoKanbanPage() {
                   className={`rounded px-1.5 py-[1px] text-[10px] ${
                     over ? "bg-rose-100 font-medium text-rose-700" : "bg-background-200 text-foreground-500"
                   }`}
-                  title="WIP 한도"
+                  title={PROJECT_PROJECTDETAILKANBAN_TEXT.wipHando}
                 >
                   WIP {column.key === "done" ? "∞" : limit}
                 </span>
@@ -187,7 +187,7 @@ function DemoKanbanPage() {
                 {columnTasks.length === 0 && (
                   <div className="flex h-[120px] flex-col items-center justify-center rounded-lg border border-dashed border-background-300 bg-background-50/60 text-center">
                     <i className="ri-drag-move-2-line text-[16px] text-foreground-400" />
-                    <p className="mt-1 text-[10.5px] text-foreground-500">이 컬럼으로 카드를 이동하세요</p>
+                    <p className="mt-1 text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILKANBAN_TEXT.iKeolreomeuroKadeureulIdonghaseyo}</p>
                   </div>
                 )}
                 {columnTasks.map((task) => {
@@ -215,7 +215,7 @@ function DemoKanbanPage() {
                         <Badge className="border-background-300 bg-background-100 text-foreground-600">
                           {task.stage ? STAGE_LABEL[task.stage] : "-"}
                         </Badge>
-                        {task.type === "defect" && <Badge className="border-rose-200 bg-rose-50 text-rose-700">결함</Badge>}
+                        {task.type === "defect" && <Badge className="border-rose-200 bg-rose-50 text-rose-700">{PROJECT_PROJECTDETAILKANBAN_TEXT.gyeolham}</Badge>}
                         <PriorityBadge priority={task.priority} />
                       </div>
                       <p className="mt-1.5 text-[12.5px] font-medium leading-5 text-foreground-950">{task.name}</p>
@@ -223,7 +223,7 @@ function DemoKanbanPage() {
                         <AssigneeStack userIds={assigneeIdsOf(task)} users={users} max={3} avatarsOnly className="min-w-0" />
                         <span
                           className={`shrink-0 whitespace-nowrap text-[10px] ${DEADLINE_TONE_CLASS[deadline.tone]}`}
-                          title="마감일과 오늘 기준 남은 일수"
+                          title={PROJECT_PROJECTDETAILKANBAN_TEXT.magamilgwaOneulGijunNameunIlsu}
                         >
                           <i className="ri-calendar-line mr-0.5" />
                           {deadline.full}
@@ -249,8 +249,8 @@ function DemoKanbanPage() {
         <div className="card">
           <EmptyState
             icon="ri-layout-grid-line"
-            title="필터 조건에 해당하는 업무가 없습니다"
-            description="단계·담당자 필터를 변경하거나 WBS에서 업무를 추가해 주세요."
+            title={PROJECT_PROJECTDETAILKANBAN_TEXT.pilteoJogeoneHaedanghaneunEopmugaEopsseu}
+            description={PROJECT_PROJECTDETAILKANBAN_TEXT.dangyeDamdangjaPilteoreulByeongyeonghage}
             action={
               <button
                 type="button"
@@ -268,13 +268,12 @@ function DemoKanbanPage() {
       )}
 
       <p className="text-[10.5px] text-foreground-500">
-        완료 컬럼은 WIP 한도를 적용하지 않습니다. 상태를 완료로 변경하면 진척률이 100%로 갱신되고 변경 이력에 기록됩니다.
-      </p>
+        {PROJECT_PROJECTDETAILKANBAN_TEXT.wanryoKeolreomeunWipHandoreulJeokyonghaj}</p>
 
       <Modal
         open={wipOpen}
-        title="WIP 한도 설정"
-        description="컬럼별 동시 진행 업무 수를 제한합니다. 한도를 넘으면 경고가 표시됩니다."
+        title={PROJECT_PROJECTDETAILKANBAN_TEXT.wipHandoSeoljeong}
+        description={PROJECT_PROJECTDETAILKANBAN_TEXT.keolreombyeolDongsiJinhaengEopmuSureulJe}
         onClose={() => setWipOpen(false)}
         footer={
           <>
@@ -304,8 +303,8 @@ function DemoKanbanPage() {
             </label>
           ))}
           <div className="flex items-center justify-between gap-3 border-t border-background-200 pt-3">
-            <span className="text-[12.5px] text-foreground-800">완료</span>
-            <span className="text-[11.5px] text-foreground-500">한도 없음 (∞)</span>
+            <span className="text-[12.5px] text-foreground-800">{PROJECT_PROJECTDETAILKANBAN_TEXT.wanryo}</span>
+            <span className="text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILKANBAN_TEXT.handoEopseum}</span>
           </div>
           {wipError && <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] text-rose-700">{wipError}</p>}
         </div>

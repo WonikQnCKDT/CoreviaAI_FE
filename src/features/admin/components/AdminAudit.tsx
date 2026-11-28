@@ -5,6 +5,8 @@ import { TODAY } from "@/utils/date";
 import type { AuditType } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { AUDIT_TYPE_LABEL } from "@/shared/i18n/catalog/status";
+import { ADMIN_ADMINAUDIT_TEXT } from "@/features/admin/i18n/literal/adminAudit";
+
 
 const TYPE_LABEL: Record<AuditType, string> = AUDIT_TYPE_LABEL;
 
@@ -57,55 +59,51 @@ export default function AdminAudit() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-[13.5px] font-semibold text-foreground-950">보안 · 접속 로그</h3>
+          <h3 className="text-[13.5px] font-semibold text-foreground-950">{ADMIN_ADMINAUDIT_TEXT.boanJeopsokRogeu}</h3>
           <p className="mt-0.5 text-[11px] leading-5 text-foreground-500">
-            로그인 성공·실패, 권한 변경, 다운로드, AI 요청, 승인 기록을 조회합니다. 읽기 전용이며 수정·삭제 기능은
-            제공하지 않습니다.
-          </p>
+            {ADMIN_ADMINAUDIT_TEXT.rogeuinSeonggongSilpaeGwonhanByeongyeong}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-medium text-amber-800">
-            가상 로그 · 실제 운영 로그 아님
-          </span>
+            {ADMIN_ADMINAUDIT_TEXT.gasangRogeuSiljeUnyeongRogeuAnim}</span>
           <span className="rounded border border-background-300 bg-background-50 px-2 py-1 text-[10.5px] text-foreground-600">
-            <i className="ri-eye-line mr-1" /> 읽기 전용
-          </span>
+            <i className="ri-eye-line mr-1" /> {ADMIN_ADMINAUDIT_TEXT.ilkgiJeonyong}</span>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="card px-3.5 py-3">
-          <p className="text-[11px] text-foreground-500">로그인 실패</p>
-          <p className="mt-0.5 text-[20px] font-semibold text-rose-600">{counts.login_fail || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">건</span></p>
+          <p className="text-[11px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.rogeuinSilpae}</p>
+          <p className="mt-0.5 text-[20px] font-semibold text-rose-600">{counts.login_fail || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.geon}</span></p>
         </div>
         <div className="card px-3.5 py-3">
-          <p className="text-[11px] text-foreground-500">권한·설정 변경</p>
-          <p className="mt-0.5 text-[20px] font-semibold text-primary-700">{counts.permission || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">건</span></p>
+          <p className="text-[11px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.gwonhanSeoljeongByeongyeong}</p>
+          <p className="mt-0.5 text-[20px] font-semibold text-primary-700">{counts.permission || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.geon}</span></p>
         </div>
         <div className="card px-3.5 py-3">
-          <p className="text-[11px] text-foreground-500">승인 기록</p>
-          <p className="mt-0.5 text-[20px] font-semibold text-amber-600">{counts.approval || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">건</span></p>
+          <p className="text-[11px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.seunginGirok}</p>
+          <p className="mt-0.5 text-[20px] font-semibold text-amber-600">{counts.approval || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.geon}</span></p>
         </div>
         <div className="card px-3.5 py-3">
-          <p className="text-[11px] text-foreground-500">AI 요청</p>
-          <p className="mt-0.5 text-[20px] font-semibold text-accent-700">{counts.ai || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">건</span></p>
+          <p className="text-[11px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.aiYocheong}</p>
+          <p className="mt-0.5 text-[20px] font-semibold text-accent-700">{counts.ai || 0}<span className="ml-1 text-[11px] font-normal text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.geon}</span></p>
         </div>
       </div>
 
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-end gap-2 border-b border-background-200 px-4 py-3">
           <div>
-            <label className="mb-1 block text-[10.5px] text-foreground-500">시작일</label>
+            <label className="mb-1 block text-[10.5px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.sijakil}</label>
             <input type="date" className="field w-[142px] text-[12px]" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div>
-            <label className="mb-1 block text-[10.5px] text-foreground-500">종료일</label>
+            <label className="mb-1 block text-[10.5px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.jongryoil}</label>
             <input type="date" className="field w-[142px] text-[12px]" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div>
-            <label className="mb-1 block text-[10.5px] text-foreground-500">사용자</label>
+            <label className="mb-1 block text-[10.5px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.sayongja}</label>
             <select className="field w-[140px] text-[12px]" value={userId} onChange={(e) => setUserId(e.target.value)}>
-              <option value="all">전체</option>
+              <option value="all">{ADMIN_ADMINAUDIT_TEXT.jeonche}</option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>
                   {user.name}
@@ -114,9 +112,9 @@ export default function AdminAudit() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[10.5px] text-foreground-500">유형</label>
+            <label className="mb-1 block text-[10.5px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.yuhyeong}</label>
             <select className="field w-[142px] text-[12px]" value={type} onChange={(e) => setType(e.target.value as "all" | AuditType)}>
-              <option value="all">전체</option>
+              <option value="all">{ADMIN_ADMINAUDIT_TEXT.jeonche}</option>
               {(Object.keys(TYPE_LABEL) as AuditType[]).map((key) => (
                 <option key={key} value={key}>
                   {TYPE_LABEL[key]}
@@ -127,14 +125,14 @@ export default function AdminAudit() {
           <button type="button" className="btn-outline" onClick={reset}>
             <i className="ri-refresh-line" /> {BUTTON_TEXT.reset}
           </button>
-          <span className="ml-auto text-[11.5px] text-foreground-500">총 {logs.length}건</span>
+          <span className="ml-auto text-[11.5px] text-foreground-500">{ADMIN_ADMINAUDIT_TEXT.chong}{logs.length}{ADMIN_ADMINAUDIT_TEXT.geon}</span>
         </div>
 
         {logs.length === 0 ? (
           <EmptyState
             icon="ri-file-shield-2-line"
-            title="조건에 맞는 로그가 없습니다"
-            description="기간·사용자·유형 필터를 변경해 다시 확인해 주세요."
+            title={ADMIN_ADMINAUDIT_TEXT.jogeoneMatneunRogeugaEopsseupnida}
+            description={ADMIN_ADMINAUDIT_TEXT.giganSayongjaYuhyeongPilteoreulByeongyeo}
             action={
               <button type="button" className="btn-outline" onClick={reset}>
                 {BUTTON_TEXT.resetFilters}
@@ -146,11 +144,11 @@ export default function AdminAudit() {
             <table className="w-full min-w-[940px] border-collapse">
               <thead>
                 <tr>
-                  <th className="th w-[152px]">일시</th>
-                  <th className="th w-[120px]">사용자</th>
-                  <th className="th w-[124px]">유형</th>
+                  <th className="th w-[152px]">{ADMIN_ADMINAUDIT_TEXT.ilsi}</th>
+                  <th className="th w-[120px]">{ADMIN_ADMINAUDIT_TEXT.sayongja}</th>
+                  <th className="th w-[124px]">{ADMIN_ADMINAUDIT_TEXT.yuhyeong}</th>
                   <th className="th w-[124px]">IP</th>
-                  <th className="th">상세</th>
+                  <th className="th">{ADMIN_ADMINAUDIT_TEXT.sangse}</th>
                 </tr>
               </thead>
               <tbody>
@@ -172,8 +170,7 @@ export default function AdminAudit() {
           </div>
         )}
         <div className="border-t border-background-200 bg-background-100 px-4 py-2.5 text-[10.5px] leading-4 text-foreground-500">
-          본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다.
-        </div>
+          {ADMIN_ADMINAUDIT_TEXT.bonHwamyeoneunGasangRogeuipnidaSiljeUnye}</div>
       </section>
     </div>
   );

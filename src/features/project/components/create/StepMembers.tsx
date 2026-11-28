@@ -4,6 +4,9 @@ import { Badge } from "@/components/ui/Badge";
 import { ROLE_LABEL } from "@/utils/ui";
 import type { RoleKey, User } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_CREATESTEPMEMBERS_TEXT } from "@/features/project/i18n/literal/createStepMembers";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface StepMembersProps {
   users: User[];
@@ -45,9 +48,8 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[12px] text-foreground-600">
           <i className="ri-group-line text-primary-500" aria-hidden="true" />
-          초대한 멤버 <span className="font-semibold text-foreground-900 tabular-nums">{selectedUsers.length}</span>명
-        </p>
-        <Badge className="border-background-300 bg-background-100 text-foreground-500">선택 사항</Badge>
+          {PROJECT_CREATESTEPMEMBERS_TEXT.chodaehanMembeo}<span className="font-semibold text-foreground-900 tabular-nums">{selectedUsers.length}</span>{PROJECT_CREATESTEPMEMBERS_TEXT.myeong}</p>
+        <Badge className="border-background-300 bg-background-100 text-foreground-500">{PROJECT_CREATESTEPMEMBERS_TEXT.seontaekSahang}</Badge>
       </div>
 
       {selectedUsers.length > 0 && (
@@ -65,7 +67,7 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
               <button
                 type="button"
                 onClick={() => onToggle(member.userId)}
-                aria-label={`${member.user.name} 초대 해제`}
+                aria-label={formatLabel(PROJECT_CREATESTEPMEMBERS_TEXT.p1ChodaeHaeje, { p1: member.user.name })}
                 className="flex h-3.5 w-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary-600 hover:bg-primary-200/70 hover:text-primary-900"
               >
                 <i className="ri-close-line text-[11px]" aria-hidden="true" />
@@ -82,7 +84,7 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
         <input
           className="field pl-9 text-[12px]"
           value={query}
-          placeholder="이름·부서·직무로 검색"
+          placeholder={PROJECT_CREATESTEPMEMBERS_TEXT.ireumBuseoJikmuroGeomsaek}
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
@@ -90,7 +92,7 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
       <div className="max-h-[280px] overflow-y-auto rounded-xl border border-background-200">
         {candidates.length === 0 ? (
           <div className="px-4 py-8 text-center">
-            <p className="text-[12px] text-foreground-500">검색 결과가 없습니다.</p>
+            <p className="text-[12px] text-foreground-500">{PROJECT_CREATESTEPMEMBERS_TEXT.geomsaekGyeolgwagaEopsseupnida}</p>
           </div>
         ) : (
           <ul className="divide-y divide-background-200">
@@ -120,7 +122,7 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
                     className="field w-auto min-w-[112px] max-w-[140px] shrink-0 text-[11.5px]"
                     value={selected?.role || roleOptions[0]}
                     disabled={!selected}
-                    aria-label={`${user.name} 역할`}
+                    aria-label={formatLabel(PROJECT_CREATESTEPMEMBERS_TEXT.p1Yeokhal, { p1: user.name })}
                     onChange={(event) => onChangeRole(user.id, event.target.value as RoleKey)}
                   >
                     {roleOptions.map((role) => (
@@ -138,8 +140,7 @@ export default function StepMembers({ users, pmId, members, actors, onToggle, on
 
       <p className="flex items-start gap-1.5 text-[10.5px] leading-4 text-foreground-500">
         <i className="ri-information-line mt-[1px] text-[12px]" aria-hidden="true" />
-        초대한 멤버는 생성 후 프로젝트 멤버로 등록됩니다. 지금 초대하지 않아도 생성 후 멤버·설정에서 추가할 수 있습니다.
-      </p>
+        {PROJECT_CREATESTEPMEMBERS_TEXT.chodaehanMembeoneunSaengseongHuPeurojekt}</p>
     </div>
   );
 }

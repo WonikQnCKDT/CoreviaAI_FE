@@ -1,7 +1,9 @@
 import type { Issue, Journal, KnowledgeDoc, Meeting, Project, Task } from "@/types";
 import { addDays, diffDays, formatDate, TODAY } from "@/utils/date";
 import { isLateTask, leafTasks, projectProgress, stageProgress } from "@/features/task/utils/taskTree";
-import { STAGES } from "@/utils/ui";
+import { STAGES } from "@/utils/ui";import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 /* ===== 회의록 AI 정리 (규칙 기반 데모) ===== */
 export interface DraftActionItem {
@@ -50,12 +52,12 @@ export function analyzeMeetingContent(content: string, _meetings?: Meeting[]): M
 
   const summary =
     lines.length > 0
-      ? `${lines.slice(0, 2).join(" ")}${lines.length > 2 ? " 등 논의 사항을 정리했습니다." : ""}`
-      : "입력된 메모가 없습니다. 회의 내용을 작성하면 초안을 만들 수 있습니다.";
+      ? `${lines.slice(0, 2).join(" ")}${lines.length > 2 ? KNOWLEDGE_AIDRAFT_TEXT.deungNonuiSahangeulJeongrihaessseupnida : ""}`
+      : KNOWLEDGE_AIDRAFT_TEXT.ipryeokdoenMemogaEopsseupnidaHoeuiNaeyon;
 
   return {
     summary,
-    decisions: decisions.length > 0 ? decisions : ["결정 사항을 메모에서 찾지 못했습니다. 직접 입력해 주세요."],
+    decisions: decisions.length > 0 ? decisions : [KNOWLEDGE_AIDRAFT_TEXT.gyeoljeongSahangeulMemoeseoChatjiMoshaes],
     actionItems,
   };
 }
@@ -82,36 +84,36 @@ const WBS_TEMPLATE: { stage: DraftActionItem["stage"]; items: { name: string; es
   {
     stage: "analysis",
     items: [
-      { name: "현황 분석 및 요구사항 수집", estimate: 5, description: "이해관계자 인터뷰와 현행 프로세스 분석" },
-      { name: "요구사항 정의서 작성", estimate: 4, description: "기능·비기능 요구사항 정리 및 합의" },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.hyeonhwangBunseokMitYogusahangSujip; }, estimate: 5, get description() { return KNOWLEDGE_AIDRAFT_TEXT.ihaegwangyejaInteobyuwaHyeonhaengPeurose; } },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.yogusahangJeonguiseoJakseong; }, estimate: 4, get description() { return KNOWLEDGE_AIDRAFT_TEXT.gineungBigineungYogusahangJeongriMitHapu; } },
     ],
   },
   {
     stage: "design",
     items: [
-      { name: "화면·UX 설계", estimate: 6, description: "주요 사용자 시나리오 기준 화면 설계" },
-      { name: "데이터·권한 모델 설계", estimate: 5, description: "데이터 구조와 접근 권한 정책 정의" },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.hwamyeonUxSeolgye; }, estimate: 6, get description() { return KNOWLEDGE_AIDRAFT_TEXT.juyoSayongjaSinarioGijunHwamyeonSeolgye; } },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.deiteoGwonhanModelSeolgye; }, estimate: 5, get description() { return KNOWLEDGE_AIDRAFT_TEXT.deiteoGujowaJeopgeunGwonhanJeongchaekJeo; } },
     ],
   },
   {
     stage: "dev",
     items: [
-      { name: "핵심 기능 개발", estimate: 12, description: "요구사항 우선순위 기준 기능 구현" },
-      { name: "연계·배치 개발", estimate: 6, description: "외부 시스템 연계 및 데이터 이관 프로그램" },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.haeksimGineungGaebal; }, estimate: 12, get description() { return KNOWLEDGE_AIDRAFT_TEXT.yogusahangUseonsunwiGijunGineungGuhyeon; } },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.yeongyeBaechiGaebal; }, estimate: 6, get description() { return KNOWLEDGE_AIDRAFT_TEXT.oebuSiseutemYeongyeMitDeiteoIgwanPeuroge; } },
     ],
   },
   {
     stage: "test",
     items: [
-      { name: "통합 테스트 수행", estimate: 7, description: "시나리오 기반 통합 테스트와 결함 조치" },
-      { name: "사용자 검수 지원", estimate: 3, description: "현업 검수와 승인 지원" },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.tonghapTeseuteuSuhaeng; }, estimate: 7, get description() { return KNOWLEDGE_AIDRAFT_TEXT.sinarioGibanTonghapTeseuteuwaGyeolhamJoc; } },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.sayongjaGeomsuJiwon; }, estimate: 3, get description() { return KNOWLEDGE_AIDRAFT_TEXT.hyeoneopGeomsuwaSeunginJiwon; } },
     ],
   },
   {
     stage: "deploy",
     items: [
-      { name: "이행 계획 수립", estimate: 3, description: "이관·오픈·롤백 계획 정리" },
-      { name: "운영 이관 및 안정화", estimate: 5, description: "운영 이관과 오픈 후 모니터링" },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.ihaengGyehoekSurip; }, estimate: 3, get description() { return KNOWLEDGE_AIDRAFT_TEXT.igwanOpeunRolbaekGyehoekJeongri; } },
+      { get name() { return KNOWLEDGE_AIDRAFT_TEXT.unyeongIgwanMitAnjeonghwa; }, estimate: 5, get description() { return KNOWLEDGE_AIDRAFT_TEXT.unyeongIgwangwaOpeunHuMoniteoring; } },
     ],
   },
 ];
@@ -138,7 +140,7 @@ export function buildWbsDraft(project: Project, _purpose: string): { tasks: Draf
     milestones.push({
       id: `m-${group.stage}`,
       stage: group.stage,
-      name: `${STAGES[index].label} 완료`,
+      name: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Wanryo, { p1: STAGES[index].label }),
       date: addDays(start, Math.min(segment * (index + 1) - 1, total)),
       selected: true,
     });
@@ -180,15 +182,15 @@ export function buildWeeklyReport(
   const late = leaves.filter((t) => isLateTask(t, TODAY));
   const journalCount = journals.filter((j) => j.date >= start && j.date <= end).length;
 
-  const summary = `${formatDate(start)}~${formatDate(end)} 기간 동안 ${doneThisWeek.length}건의 업무를 완료했고, 전체 진척률은 ${projectProgress(allTasks, project.id)}%입니다. 미해결 이슈 ${projectIssues.length}건과 지연 업무 ${late.length}건을 확인했습니다.`;
+  const summary = formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1P2GiganDonganP3GeonuiEopmureulWanryoha, { p1: formatDate(start), p2: formatDate(end), p3: doneThisWeek.length, p4: projectProgress(allTasks, project.id), p5: projectIssues.length, p6: late.length });
 
   const requests: string[] = [];
-  if (late.length > 0) requests.push(`지연 업무 ${late.length}건의 일정 재조정 여부를 검토해 주세요.`);
+  if (late.length > 0) requests.push(formatLabel(KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmuP1GeonuiIljeongJaejojeongYeob, { p1: late.length }));
   if (projectIssues.some((i) => i.severity === "critical" || i.severity === "high")) {
-    requests.push("심각도 높은 이슈의 조치 담당자와 기한을 확정해 주세요.");
+    requests.push(KNOWLEDGE_AIDRAFT_TEXT.simgakdoNopeunIsyuuiJochiDamdangjawaGiha);
   }
-  if (nextWeek.length === 0) requests.push("차주 계획 업무가 비어 있습니다. WBS 일정을 확인해 주세요.");
-  if (requests.length === 0) requests.push("특이 요청 사항이 없습니다.");
+  if (nextWeek.length === 0) requests.push(KNOWLEDGE_AIDRAFT_TEXT.chajuGyehoekEopmugaBieoIssseupnidaWbsIlj);
+  if (requests.length === 0) requests.push(KNOWLEDGE_AIDRAFT_TEXT.teukiYocheongSahangiEopsseupnida);
 
   return {
     period: { start, end },
@@ -203,9 +205,9 @@ export function buildWeeklyReport(
     issues: projectIssues,
     riskScore: project.riskScore,
     riskEvidence: [
-      { label: "지연 업무", value: `${late.length}건` },
-      { label: "미해결 이슈", value: `${projectIssues.length}건` },
-      { label: "테스트 단계 진척", value: `${stageProgress(allTasks, project.id, "test")}%` },
+      { label: KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: late.length }) },
+      { label: KNOWLEDGE_AIDRAFT_TEXT.mihaegyeolIsyu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: projectIssues.length }) },
+      { label: KNOWLEDGE_AIDRAFT_TEXT.teseuteuDangyeJincheok, value: `${stageProgress(allTasks, project.id, "test")}%` },
     ],
     requests,
     journalCount,
@@ -245,7 +247,7 @@ export function answerKnowledgeQuestion(question: string, docs: KnowledgeDoc[]):
 
   if (ranked.length === 0) {
     return {
-      answer: "관련 문서 없음 · 현재 조회 가능한 지식 문서에서 근거를 찾지 못했습니다. 다른 용어로 질문하거나 문서를 먼저 등록해 주세요.",
+      answer: `${KNOWLEDGE_AIDRAFT_TEXT.gwanryeonMunseoEopseum} · ${KNOWLEDGE_AIDRAFT_TEXT.gwanryeonMunseoEopseumBonmun}`,
       sources: [],
       noEvidence: true,
     };
@@ -259,7 +261,7 @@ export function answerKnowledgeQuestion(question: string, docs: KnowledgeDoc[]):
     .join("\n\n");
 
   return {
-    answer: `조회 가능한 문서 ${ranked.length}건을 근거로 정리했습니다.\n\n${answer}`,
+    answer: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.johoeGaneunghanMunseoP1GeoneulGeungeoroJ, { p1: ranked.length, p2: answer }),
     sources: ranked.map((entry) => entry.doc),
     noEvidence: false,
   };

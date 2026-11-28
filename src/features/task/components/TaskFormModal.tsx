@@ -8,6 +8,9 @@ import { ROLE_LABEL, STAGE_LABEL } from "@/utils/ui";
 import AssigneeMultiSelect from "@/features/task/components/AssigneeMultiSelect";
 import type { Priority, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { TASK_TASKFORMMODAL_TEXT } from "@/features/task/i18n/literal/taskFormModal";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface TaskFormModalProps {
   open: boolean;
@@ -61,19 +64,19 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
 
   const submit = () => {
     if (!form.name.trim()) {
-      setError("업무명을 입력해 주세요.");
+      setError(TASK_TASKFORMMODAL_TEXT.eopmumyeongeulIpryeokhaeJuseyo);
       return;
     }
     if (!form.startDate || !form.endDate) {
-      setError("시작일과 종료일을 입력해 주세요.");
+      setError(TASK_TASKFORMMODAL_TEXT.sijakilgwaJongryoileulIpryeokhaeJuseyo);
       return;
     }
     if (form.endDate < form.startDate) {
-      setError("종료일이 시작일보다 빠릅니다.");
+      setError(TASK_TASKFORMMODAL_TEXT.jongryoiliSijakilbodaPpareupnida);
       return;
     }
     if (form.estimate <= 0) {
-      setError("예상 작업량은 0보다 커야 합니다.");
+      setError(TASK_TASKFORMMODAL_TEXT.yesangJakeopryangeun0bodaKeoyaHapnida);
       return;
     }
     addTask({
@@ -95,8 +98,8 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
   return (
     <Modal
       open={open}
-      title={parentId ? "하위작업 추가" : "작업 추가"}
-      description={`${STAGE_LABEL[stage]} 단계${parentName ? ` · 상위: ${parentName}` : ""}에 업무를 추가합니다.`}
+      title={parentId ? TASK_TASKFORMMODAL_TEXT.hawijakeopChuga : TASK_TASKFORMMODAL_TEXT.jakeopChuga}
+      description={formatLabel(TASK_TASKFORMMODAL_TEXT.p1DangyeP2EEopmureulChugahapnida, { p1: STAGE_LABEL[stage], p2: parentName ? formatLabel(TASK_TASKFORMMODAL_TEXT.sangwiP1, { p1: parentName }) : "" })}
       onClose={onClose}
       footer={
         <>
@@ -113,21 +116,20 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
       <div className="space-y-3.5">
         <label className="block">
           <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">
-            업무명 <span className="text-rose-500">*</span>
+            {TASK_TASKFORMMODAL_TEXT.eopmumyeong}<span className="text-rose-500">*</span>
           </span>
           <input
             className="field"
             value={form.name}
             maxLength={80}
-            placeholder="예) 통합검색 API 성능 점검"
+            placeholder={TASK_TASKFORMMODAL_TEXT.yeTonghapgeomsaekApiSeongneungJeomgeom}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
           />
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="block sm:col-span-2">
             <span className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-foreground-700">
-              담당자
-              <span className="text-[10.5px] font-normal text-foreground-500">(여러 명 선택 가능)</span>
+              {TASK_TASKFORMMODAL_TEXT.damdangja}<span className="text-[10.5px] font-normal text-foreground-500">{TASK_TASKFORMMODAL_TEXT.yeoreoMyeongSeontaekGaneung}</span>
             </span>
             <AssigneeMultiSelect
               members={assigneeOptions}
@@ -136,19 +138,19 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
             />
           </div>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">우선순위</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TASK_TASKFORMMODAL_TEXT.useonsunwi}</span>
             <select
               className="field"
               value={form.priority}
               onChange={(event) => setForm({ ...form, priority: event.target.value as Priority })}
             >
-              <option value="high">높음</option>
-              <option value="normal">보통</option>
-              <option value="low">낮음</option>
+              <option value="high">{TASK_TASKFORMMODAL_TEXT.nopeum}</option>
+              <option value="normal">{TASK_TASKFORMMODAL_TEXT.botong}</option>
+              <option value="low">{TASK_TASKFORMMODAL_TEXT.nateum}</option>
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">시작일</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TASK_TASKFORMMODAL_TEXT.sijakil}</span>
             <input
               type="date"
               className="field"
@@ -157,7 +159,7 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">종료일</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TASK_TASKFORMMODAL_TEXT.jongryoil}</span>
             <input
               type="date"
               className="field"
@@ -168,8 +170,7 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
         </div>
         <label className="block">
           <span className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-foreground-700">
-            예상 작업량 (인일)
-            <InfoTip label="예상 작업량 설명" text={EFFORT_TOOLTIP} />
+            {TASK_TASKFORMMODAL_TEXT.yesangJakeopryangInil}<InfoTip label={TASK_TASKFORMMODAL_TEXT.yesangJakeopryangSeolmyeong} text={EFFORT_TOOLTIP()} />
           </span>
           <input
             type="number"
@@ -180,17 +181,16 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
             onChange={(event) => setForm({ ...form, estimate: Number(event.target.value) })}
           />
           <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">
-            {effortDetailText(form.estimate)} · 일정 기간과는 별개로 계산됩니다.
-          </span>
+            {effortDetailText(form.estimate)} {TASK_TASKFORMMODAL_TEXT.iljeongGigangwaneunByeolgaeroGyesandoepn}</span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">설명</span>
+          <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TASK_TASKFORMMODAL_TEXT.seolmyeong}</span>
           <textarea
             className="field resize-none"
             rows={2}
             maxLength={500}
             value={form.description}
-            placeholder="업무 범위나 참고 사항을 적어 주세요. (선택)"
+            placeholder={TASK_TASKFORMMODAL_TEXT.eopmuBeomwinaChamgoSahangeulJeokeoJuseyo}
             onChange={(event) => setForm({ ...form, description: event.target.value })}
           />
         </label>

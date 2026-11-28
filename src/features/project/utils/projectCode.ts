@@ -1,3 +1,4 @@
+import { PROJECT_PROJECTCODE_TEXT } from "@/features/project/i18n/literal/projectCode";
 /**
  * 프로젝트 식별 코드 발급 규칙.
  * 기존 코드 규칙(PRT-연도-일련번호)을 그대로 따르며,
@@ -6,7 +7,7 @@
 
 export const PROJECT_CODE_PREFIX = "PRT";
 
-export const PROJECT_CODE_RULE_HINT = "PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다.";
+export const PROJECT_CODE_RULE_HINT = () => PROJECT_PROJECTCODE_TEXT.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu;
 
 /**
  * @param existingCodes 이미 사용 중인 프로젝트 코드 목록

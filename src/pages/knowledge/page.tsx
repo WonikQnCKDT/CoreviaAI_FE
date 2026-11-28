@@ -5,6 +5,8 @@ import AiQuestionTab from "@/features/knowledge/components/AiQuestionTab";
 import InfoTip from "@/components/ui/InfoTip";
 import TabBar from "@/components/ui/TabBar";
 import { KNOWLEDGE_TAB_TEXT } from "@/shared/i18n/catalog/menu";
+import { KNOWLEDGE_PAGE_TEXT } from "@/features/knowledge/i18n/literal/page";
+
 
 type TabKey = "docs" | "glossary" | "qa";
 
@@ -15,7 +17,7 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
 ];
 
 const HELP_TEXT =
-  "프로젝트에서 만들어진 산출물·회의록·이슈를 조직 지식으로 축적하는 공간입니다. 문서는 공개 범위(전사·부서·멤버 전용)에 따라 조회 가능한 항목만 표시되며, AI 질문도 조회 권한이 있는 문서만 근거로 사용합니다. 지금 화면의 데이터는 실제 저장 서버에 연결되지 않은 데모입니다.";
+  () => KNOWLEDGE_PAGE_TEXT.peurojekteueseoMandeuleojinSanchulmulHoe;
 
 export default function KnowledgePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,8 +38,8 @@ export default function KnowledgePage() {
         ariaLabel={KNOWLEDGE_TAB_TEXT.views}
         meta={
           <span className="flex items-center gap-1.5 text-[11px] text-foreground-500">
-            <span className="whitespace-nowrap">데모 데이터 · 조회 권한이 있는 문서만 표시</span>
-            <InfoTip text={HELP_TEXT} label="지식 허브 안내" />
+            <span className="whitespace-nowrap">{KNOWLEDGE_PAGE_TEXT.demoDeiteoJohoeGwonhaniIssneunMunseomanP}</span>
+            <InfoTip text={HELP_TEXT()} label={KNOWLEDGE_PAGE_TEXT.jisikHeobeuAnnae} />
           </span>
         }
       />

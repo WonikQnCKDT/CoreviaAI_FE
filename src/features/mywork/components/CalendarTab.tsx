@@ -9,13 +9,16 @@ import {
   parseDate,
   startOfWeek,
   TODAY,
-  WEEKDAY_LABELS,
+  weekdayLabels,
 } from "@/utils/date";
 import { projectColor } from "@/utils/ui";
 import InfoTip from "@/components/ui/InfoTip";
 import ScheduleEditorModal, { type ScheduleFormValue } from "@/features/mywork/components/ScheduleEditorModal";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { VIEW_MODE_TEXT } from "@/shared/i18n/catalog/menu";
+import { MYWORK_CALENDARTAB_TEXT } from "@/features/mywork/i18n/literal/calendarTab";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 type ViewMode = "month" | "week" | "day";
 
@@ -115,7 +118,7 @@ export default function CalendarTab() {
       if (task.startDate === date) {
         events.push({
           key: `start-${task.id}`,
-          label: `${task.name} 시작`,
+          label: formatLabel(MYWORK_CALENDARTAB_TEXT.p1Sijak, { p1: task.name }),
           dotClass: project ? projectColor(project.colorKey).bar : "bg-primary-400",
           kind: "task",
           taskId: task.id,
@@ -125,7 +128,7 @@ export default function CalendarTab() {
       if (task.endDate === date) {
         events.push({
           key: `end-${task.id}`,
-          label: `${task.name} 마감`,
+          label: formatLabel(MYWORK_CALENDARTAB_TEXT.p1Magam, { p1: task.name }),
           dotClass: "bg-rose-500",
           kind: "task",
           taskId: task.id,
@@ -139,7 +142,7 @@ export default function CalendarTab() {
         .forEach((milestone) => {
           events.push({
             key: `m-${milestone.id}`,
-            label: `마일스톤 · ${milestone.name}`,
+            label: formatLabel(MYWORK_CALENDARTAB_TEXT.mailseutonP1, { p1: milestone.name }),
             dotClass: "bg-amber-500",
             kind: "milestone",
             projectName: project.name,
@@ -210,9 +213,9 @@ export default function CalendarTab() {
   };
 
   const headerLabel = () => {
-    if (view === "month") return `${year}년 ${month}월`;
+    if (view === "month") return formatLabel(MYWORK_CALENDARTAB_TEXT.p1NyeonP2Wol, { p1: year, p2: month });
     if (view === "week") return `${formatDate(weekStart)} ~ ${formatDate(addDays(weekStart, 6))}`;
-    return `${formatDate(cursor)} (${WEEKDAY_LABELS[parseDate(cursor).getDay()]})`;
+    return `${formatDate(cursor)} (${weekdayLabels()[parseDate(cursor).getDay()]})`;
   };
 
   const openTaskOrEdit = (event: DayEvent, mouseEvent: MouseEvent) => {
@@ -280,7 +283,7 @@ export default function CalendarTab() {
             <button
               type="button"
               onClick={() => openCreate(date, hour)}
-              aria-label={`${formatDate(date)} ${hourText(hour)}에 일정 추가`}
+              aria-label={formatLabel(MYWORK_CALENDARTAB_TEXT.p1P2EIljeongChuga, { p1: formatDate(date), p2: hourText(hour) })}
               title={BUTTON_TEXT.hintAddScheduleAtTime}
               className="h-full w-full cursor-copy hover:bg-primary-50/70"
             />
@@ -347,7 +350,7 @@ export default function CalendarTab() {
       {view === "month" && (
         <div className="card overflow-hidden">
           <div className="grid grid-cols-7 border-b border-background-200 bg-background-100">
-            {WEEKDAY_LABELS.map((label, index) => (
+            {weekdayLabels().map((label, index) => (
               <div
                 key={label}
                 className={`px-2 py-2 text-center text-[11px] font-medium ${
@@ -373,7 +376,7 @@ export default function CalendarTab() {
                   <button
                     type="button"
                     onClick={() => openCreate(date)}
-                    aria-label={`${formatDate(date)}에 일정 추가`}
+                    aria-label={formatLabel(MYWORK_CALENDARTAB_TEXT.p1EIljeongChuga, { p1: formatDate(date) })}
                     title={BUTTON_TEXT.hintAddScheduleOnDate}
                     className="absolute inset-0 z-0 flex cursor-copy items-end justify-end p-1 text-foreground-300 hover:bg-primary-50/50 hover:text-primary-500"
                   >
@@ -406,7 +409,7 @@ export default function CalendarTab() {
                     <div className="space-y-0.5">
                       {events.slice(0, 3).map((event) => renderChip(event, true))}
                       {events.length > 3 && (
-                        <span className="block px-1 text-[10px] text-foreground-500">+{events.length - 3}건</span>
+                        <span className="block px-1 text-[10px] text-foreground-500">+{events.length - 3}{MYWORK_CALENDARTAB_TEXT.geon}</span>
                       )}
                     </div>
                   </div>
@@ -439,7 +442,7 @@ export default function CalendarTab() {
                       }`}
                     >
                       <span className={`text-[11px] ${isToday ? "font-semibold text-primary-700" : "text-foreground-600"}`}>
-                        {WEEKDAY_LABELS[parseDate(date).getDay()]}
+                        {weekdayLabels()[parseDate(date).getDay()]}
                       </span>
                       <span className={`text-[11.5px] ${isToday ? "font-semibold text-primary-700" : "text-foreground-800"}`}>
                         {Number(date.split("-")[2])}
@@ -449,14 +452,14 @@ export default function CalendarTab() {
                 })}
               </div>
               <div className="grid border-b border-background-200 bg-background-50" style={WEEK_COLS}>
-                <div className="border-r border-background-200 px-1 py-1 text-[10px] text-foreground-500">종일</div>
+                <div className="border-r border-background-200 px-1 py-1 text-[10px] text-foreground-500">{MYWORK_CALENDARTAB_TEXT.jongil}</div>
                 {weekDays.map((date) => {
                   const events = allDayEventsFor(date);
                   return (
                     <div key={date} className="min-h-[34px] space-y-0.5 border-r border-background-200 p-1 last:border-r-0">
                       {events.slice(0, 2).map((event) => renderChip(event))}
                       {events.length > 2 && (
-                        <span className="block px-1 text-[10px] text-foreground-500">+{events.length - 2}건</span>
+                        <span className="block px-1 text-[10px] text-foreground-500">+{events.length - 2}{MYWORK_CALENDARTAB_TEXT.geon}</span>
                       )}
                     </div>
                   );
@@ -489,16 +492,15 @@ export default function CalendarTab() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="card overflow-hidden lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-3">
-              <h2 className="text-[13.5px] font-semibold text-foreground-950">일정 · 업무</h2>
+              <h2 className="text-[13.5px] font-semibold text-foreground-950">{MYWORK_CALENDARTAB_TEXT.iljeongEopmu}</h2>
               <span className="text-[11.5px] text-foreground-500">
-                일정 {cursorTimed.length}건 · 업무 {cursorAllDay.length}건
-              </span>
+                {MYWORK_CALENDARTAB_TEXT.iljeong}{cursorTimed.length}{MYWORK_CALENDARTAB_TEXT.geonEopmu}{cursorAllDay.length}{MYWORK_CALENDARTAB_TEXT.geon}</span>
             </div>
             <div className="grid border-b border-background-200 bg-background-50" style={DAY_COLS}>
-              <div className="border-r border-background-200 px-1 py-1 text-[10px] text-foreground-500">종일</div>
+              <div className="border-r border-background-200 px-1 py-1 text-[10px] text-foreground-500">{MYWORK_CALENDARTAB_TEXT.jongil}</div>
               <div className="min-h-[34px] space-y-0.5 p-1">
                 {cursorAllDay.length === 0 ? (
-                  <span className="px-1 text-[10.5px] text-foreground-400">해당 없음</span>
+                  <span className="px-1 text-[10.5px] text-foreground-400">{MYWORK_CALENDARTAB_TEXT.haedangEopseum}</span>
                 ) : (
                   cursorAllDay.map((event) => renderChip(event))
                 )}
@@ -521,13 +523,12 @@ export default function CalendarTab() {
           </div>
           <div className="card h-fit">
             <div className="border-b border-background-200 px-4 py-3">
-              <h2 className="text-[13.5px] font-semibold text-foreground-950">진행 중인 내 업무</h2>
+              <h2 className="text-[13.5px] font-semibold text-foreground-950">{MYWORK_CALENDARTAB_TEXT.jinhaengJunginNaeEopmu}</h2>
             </div>
             <ul className="divide-y divide-background-200">
               {tasksInRange.length === 0 && (
                 <li className="px-4 py-8 text-center text-[12.5px] text-foreground-500">
-                  이 날짜에 진행 중인 업무가 없습니다.
-                </li>
+                  {MYWORK_CALENDARTAB_TEXT.iNaljjaeJinhaengJunginEopmugaEopsseupnid}</li>
               )}
               {tasksInRange.map((task) => {
                 const project = projects.find((p) => p.id === task.projectId);
@@ -562,8 +563,7 @@ export default function CalendarTab() {
 
       <div className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         <span className="flex items-center gap-1 text-[11.5px] font-medium text-foreground-700">
-          색상 구분
-          <InfoTip text="업무 시작일은 프로젝트 색, 마감일은 빨간 점, 개인 일정은 청록, 마일스톤은 주황 점으로 표시됩니다." />
+          {MYWORK_CALENDARTAB_TEXT.saeksangGubun}<InfoTip text={MYWORK_CALENDARTAB_TEXT.eopmuSijakileunPeurojekteuSaekMagamileun} />
         </span>
         {memberProjects.slice(0, 4).map((project) => (
           <span key={project.id} className="flex items-center gap-1.5 text-[11px] text-foreground-600">
@@ -572,14 +572,11 @@ export default function CalendarTab() {
           </span>
         ))}
         <span className="flex items-center gap-1.5 text-[11px] text-foreground-600">
-          <span className="h-2 w-2 rounded-full bg-accent-500" /> 개인 일정
-        </span>
+          <span className="h-2 w-2 rounded-full bg-accent-500" /> {MYWORK_CALENDARTAB_TEXT.gaeinIljeong}</span>
         <span className="flex items-center gap-1.5 text-[11px] text-foreground-600">
-          <span className="h-2 w-2 rounded-full bg-amber-500" /> 마일스톤
-        </span>
+          <span className="h-2 w-2 rounded-full bg-amber-500" /> {MYWORK_CALENDARTAB_TEXT.mailseuton}</span>
         <span className="flex items-center gap-1.5 text-[11px] text-foreground-600">
-          <span className="h-2 w-2 rounded-full bg-rose-500" /> 업무 마감일
-        </span>
+          <span className="h-2 w-2 rounded-full bg-rose-500" /> {MYWORK_CALENDARTAB_TEXT.eopmuMagamil}</span>
       </div>
 
       <ScheduleEditorModal
