@@ -1,5 +1,7 @@
 import type { Journal, Meeting, Project, Task, User, Visibility } from "@/types";
-import { addDays, diffDays, parseDate, TODAY } from "@/utils/date";
+import { addDays, diffDays, parseDate, TODAY } from "@/utils/date";import { SHARED_BUSINESS_TEXT } from "@/shared/i18n/literal/business";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export function isWeekend(value: string): boolean {
   const day = parseDate(value).getDay();
@@ -50,10 +52,10 @@ export interface MissingItem {
 }
 
 export const MISSING_LABEL: Record<MissingType, string> = {
-  meeting: "회의 액션아이템 미등록",
-  unassigned: "담당자·기한 미지정",
-  overdue: "마감 경과 미완료",
-  stale: "진척 기록 없음",
+  get meeting() { return SHARED_BUSINESS_TEXT.hoeuiAeksyeonaitemMideungrok; },
+  get unassigned() { return SHARED_BUSINESS_TEXT.damdangjaGihanMijijeong; },
+  get overdue() { return SHARED_BUSINESS_TEXT.magamGyeonggwaMiwanryo; },
+  get stale() { return SHARED_BUSINESS_TEXT.jincheokGirokEopseum; },
 };
 
 /**
@@ -80,8 +82,8 @@ export function collectMissing(
         key: `meeting-${meeting.id}-${item.id}`,
         type: "meeting",
         title: item.text,
-        reason: "회의 액션아이템이 업무로 등록되지 않음",
-        detail: `${meeting.title} · ${meeting.date} 회의`,
+        reason: SHARED_BUSINESS_TEXT.hoeuiAeksyeonaitemiEopmuroDeungrokdoejiA,
+        detail: formatLabel(SHARED_BUSINESS_TEXT.p1P2Hoeui, { p1: meeting.title, p2: meeting.date }),
         assigneeId: item.assigneeId,
         dueDate: item.dueDate,
         meetingId: meeting.id,
@@ -94,13 +96,13 @@ export function collectMissing(
     if (!mine(task.assigneeId)) return;
     if (!task.assigneeId || !task.endDate) {
       const parts = [];
-      if (!task.assigneeId) parts.push("담당자 없음");
-      if (!task.endDate) parts.push("기한 없음");
+      if (!task.assigneeId) parts.push(SHARED_BUSINESS_TEXT.damdangjaEopseum);
+      if (!task.endDate) parts.push(SHARED_BUSINESS_TEXT.gihanEopseum);
       items.push({
         key: `unassigned-${task.id}`,
         type: "unassigned",
         title: task.name,
-        reason: "담당자 또는 기한이 지정되지 않음",
+        reason: SHARED_BUSINESS_TEXT.damdangjaTtoneunGihaniJijeongdoejiAnheum,
         detail: parts.join(" · "),
         assigneeId: task.assigneeId,
         dueDate: task.endDate,
@@ -113,8 +115,8 @@ export function collectMissing(
         key: `overdue-${task.id}`,
         type: "overdue",
         title: task.name,
-        reason: `마감일 ${task.endDate} 경과, 미완료`,
-        detail: `${Math.abs(diffDays(TODAY, task.endDate))}일 경과 · 진척 ${task.progress}%`,
+        reason: formatLabel(SHARED_BUSINESS_TEXT.magamilP1GyeonggwaMiwanryo, { p1: task.endDate }),
+        detail: formatLabel(SHARED_BUSINESS_TEXT.p1IlGyeonggwaJincheokP2, { p1: Math.abs(diffDays(TODAY, task.endDate)), p2: task.progress }),
         assigneeId: task.assigneeId,
         dueDate: task.endDate,
         taskId: task.id,
@@ -129,8 +131,8 @@ export function collectMissing(
           key: `stale-${task.id}`,
           type: "stale",
           title: task.name,
-          reason: `진행 중이지만 ${gap}영업일 동안 진척·일지 기록 없음`,
-          detail: `마지막 기록 ${last} · 진척 ${task.progress}%`,
+          reason: formatLabel(SHARED_BUSINESS_TEXT.jinhaengJungijimanP1YeongeopilDonganJinc, { p1: gap }),
+          detail: formatLabel(SHARED_BUSINESS_TEXT.majimakGirokP1JincheokP2, { p1: last, p2: task.progress }),
           assigneeId: task.assigneeId,
           dueDate: task.endDate,
           taskId: task.id,

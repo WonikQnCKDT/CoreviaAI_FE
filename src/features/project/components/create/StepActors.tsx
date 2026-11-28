@@ -1,7 +1,8 @@
 import { Badge } from "@/components/ui/Badge";
 import type { RoleKey } from "@/types";
 import { ACTOR_CARDS } from "@/features/project/types";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { PROJECT_CREATESTEPACTORS_TEXT } from "@/features/project/i18n/literal/createStepActors";
+
 
 interface StepActorsProps {
   actors: RoleKey[];
@@ -11,8 +12,8 @@ interface StepActorsProps {
 }
 
 const COMING_SOON = [
-  { title: "제조 부서", desc: "생산 현장 액터는 조직 정보 연동 후 지원 예정" },
-  { title: "협력사", desc: "외부 협력사 계정 초대는 추후 지원 예정" },
+  { get title() { return PROJECT_CREATESTEPACTORS_TEXT.jejoBuseo; }, get desc() { return PROJECT_CREATESTEPACTORS_TEXT.saengsanHyeonjangAekteoneunJojikJeongboY; } },
+  { get title() { return PROJECT_CREATESTEPACTORS_TEXT.hyeopryeoksa; }, get desc() { return PROJECT_CREATESTEPACTORS_TEXT.oebuHyeopryeoksaGyejeongChodaeneunChuhuJ; } },
 ];
 
 export default function StepActors({ actors, onToggle, error, submitted }: StepActorsProps) {
@@ -56,7 +57,7 @@ export default function StepActors({ actors, onToggle, error, submitted }: StepA
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-[12.5px] font-semibold text-foreground-500">{item.title}</span>
-              <Badge className="border-background-300 bg-background-50 text-foreground-500">추후 지원</Badge>
+              <Badge className="border-background-300 bg-background-50 text-foreground-500">{PROJECT_CREATESTEPACTORS_TEXT.chuhuJiwon}</Badge>
             </span>
             <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">{item.desc}</span>
           </div>
@@ -69,8 +70,7 @@ export default function StepActors({ actors, onToggle, error, submitted }: StepA
 
       <p className="flex items-start gap-1.5 rounded-lg border border-background-200 bg-background-100 px-3.5 py-2.5 text-[10.5px] leading-4 text-foreground-500">
         <i className="ri-information-line mt-[1px] text-[12px]" aria-hidden="true" />
-        선택한 액터는 4단계 멤버 초대에서 역할 선택 항목으로 사용됩니다. 업무 담당자와 게이트 승인자는 별개로 관리됩니다.
-      </p>
+        {PROJECT_CREATESTEPACTORS_TEXT.seontaekhanAekteoneun4dangyeMembeoChodae}</p>
     </div>
   );
 }

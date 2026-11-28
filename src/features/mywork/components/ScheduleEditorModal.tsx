@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { MYWORK_SCHEDULEEDITORMODAL_TEXT } from "@/features/mywork/i18n/literal/scheduleEditorModal";
+
 
 export interface ScheduleFormValue {
   title: string;
@@ -45,15 +47,15 @@ export default function ScheduleEditorModal({
 
   const submit = () => {
     if (!value.title.trim()) {
-      setError("일정 제목을 입력해 주세요.");
+      setError(MYWORK_SCHEDULEEDITORMODAL_TEXT.iljeongJemokeulIpryeokhaeJuseyo);
       return;
     }
     if (!value.date) {
-      setError("일정 날짜를 선택해 주세요.");
+      setError(MYWORK_SCHEDULEEDITORMODAL_TEXT.iljeongNaljjareulSeontaekhaeJuseyo);
       return;
     }
     if (value.endTime <= value.startTime) {
-      setError("종료 시간이 시작 시간보다 빠르거나 같습니다.");
+      setError(MYWORK_SCHEDULEEDITORMODAL_TEXT.jongryoSiganiSijakSiganbodaPpareugeonaGa);
       return;
     }
     onSave({ ...value, title: value.title.trim() });
@@ -62,11 +64,11 @@ export default function ScheduleEditorModal({
   return (
     <Modal
       open={open}
-      title={mode === "edit" ? "일정 수정" : "일정 추가"}
+      title={mode === "edit" ? MYWORK_SCHEDULEEDITORMODAL_TEXT.iljeongSujeong : MYWORK_SCHEDULEEDITORMODAL_TEXT.iljeongChuga}
       description={
         mode === "edit"
-          ? "선택한 일정의 내용을 수정하거나 삭제할 수 있습니다."
-          : "선택한 날짜와 시간이 자동으로 입력됩니다. 제목만 입력하고 저장해도 등록됩니다."
+          ? MYWORK_SCHEDULEEDITORMODAL_TEXT.seontaekhanIljeonguiNaeyongeulSujeonghag
+          : MYWORK_SCHEDULEEDITORMODAL_TEXT.seontaekhanNaljjawaSiganiJadongeuroIprye
       }
       onClose={onClose}
       footer={
@@ -75,7 +77,7 @@ export default function ScheduleEditorModal({
             <div className="mr-auto">
               {deleteConfirm ? (
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11.5px] text-foreground-600">이 일정을 삭제할까요?</span>
+                  <span className="text-[11.5px] text-foreground-600">{MYWORK_SCHEDULEEDITORMODAL_TEXT.iIljeongeulSakjehalkkayo}</span>
                   <button type="button" className="btn-outline whitespace-nowrap text-rose-600" onClick={onDelete}>
                     {BUTTON_TEXT.delete}
                   </button>
@@ -106,19 +108,19 @@ export default function ScheduleEditorModal({
       <div className="space-y-3.5">
         <label className="block">
           <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">
-            제목 <span className="text-rose-500">*</span>
+            {MYWORK_SCHEDULEEDITORMODAL_TEXT.jemok}<span className="text-rose-500">*</span>
           </span>
           <input
             className="field"
             value={value.title}
-            placeholder="예) 치과 예약"
+            placeholder={MYWORK_SCHEDULEEDITORMODAL_TEXT.yeChigwaYeyak}
             autoFocus
             onChange={(event) => patch({ title: event.target.value })}
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">날짜</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_SCHEDULEEDITORMODAL_TEXT.naljja}</span>
             <input
               type="date"
               className="field"
@@ -127,18 +129,18 @@ export default function ScheduleEditorModal({
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">구분</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_SCHEDULEEDITORMODAL_TEXT.gubun}</span>
             <select
               className="field"
               value={value.type}
               onChange={(event) => patch({ type: event.target.value as "personal" | "meeting" })}
             >
-              <option value="personal">개인 일정</option>
-              <option value="meeting">회의</option>
+              <option value="personal">{MYWORK_SCHEDULEEDITORMODAL_TEXT.gaeinIljeong}</option>
+              <option value="meeting">{MYWORK_SCHEDULEEDITORMODAL_TEXT.hoeui}</option>
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">시작</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_SCHEDULEEDITORMODAL_TEXT.sijak}</span>
             <input
               type="time"
               className="field"
@@ -147,7 +149,7 @@ export default function ScheduleEditorModal({
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">종료</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_SCHEDULEEDITORMODAL_TEXT.jongryo}</span>
             <input
               type="time"
               className="field"

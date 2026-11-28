@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatConversation, ChatMessage } from "@/features/knowledge/utils/knowledgeChat";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { KNOWLEDGE_AICHATCHATMESSAGES_TEXT } from "@/features/knowledge/i18n/literal/aiChatChatMessages";
+import { formatLabel } from "@/shared/i18n/store";
 
-const EXAMPLE_QUESTIONS = [
-  "멤버 전용 프로젝트의 외부 협력사 초대 기준은?",
-  "결함 재현 절차는 어떻게 작성하나요?",
-  "디자인 가이드 불일치 결함은 어떻게 조치했나요?",
+
+const EXAMPLE_QUESTIONS = () => [
+  KNOWLEDGE_AICHATCHATMESSAGES_TEXT.membeoJeonyongPeurojekteuuiOebuHyeopryeo,
+  KNOWLEDGE_AICHATCHATMESSAGES_TEXT.gyeolhamJaehyeonJeolchaneunEotteohgeJaks,
+  KNOWLEDGE_AICHATCHATMESSAGES_TEXT.dijainGaideuBulilchiGyeolhameunEotteohge,
 ];
 
 interface ChatMessagesProps {
@@ -34,7 +36,7 @@ export default function ChatMessages({ conversation, loading, onRetry, onOpenSou
 
   const copyAnswer = async (message: ChatMessage) => {
     try {
-      const sourceText = message.sources.length > 0 ? `\n\n근거: ${message.sources.map((s) => s.title).join(", ")}` : "";
+      const sourceText = message.sources.length > 0 ? formatLabel(KNOWLEDGE_AICHATCHATMESSAGES_TEXT.geungeoP1, { p1: message.sources.map((s) => s.title).join(", ") }) : "";
       await navigator.clipboard.writeText(`${message.content}${sourceText}`);
       setCopiedId(message.id);
       window.setTimeout(() => setCopiedId(null), 1600);
@@ -52,14 +54,13 @@ export default function ChatMessages({ conversation, loading, onRetry, onOpenSou
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
             <i className="ri-sparkling-2-line text-xl" />
           </div>
-          <h3 className="mt-2.5 text-[14px] font-semibold text-foreground-950">지식 허브에 대해 무엇이든 물어보세요</h3>
+          <h3 className="mt-2.5 text-[14px] font-semibold text-foreground-950">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.jisikHeobeueDaehaeMueosideunMuleoboseyo}</h3>
           <p className="mt-1 max-w-md text-[11.5px] leading-5 text-foreground-500">
-            조회 권한이 있는 문서만 근거로 사용합니다. 이어서 질문하면 같은 대화에 계속 쌓입니다.
-          </p>
+            {KNOWLEDGE_AICHATCHATMESSAGES_TEXT.johoeGwonhaniIssneunMunseomanGeungeoroSa}</p>
           <div className="mt-4 w-full max-w-lg">
-            <p className="mb-1.5 text-left text-[10.5px] font-semibold text-foreground-500">예시 질문</p>
+            <p className="mb-1.5 text-left text-[10.5px] font-semibold text-foreground-500">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.yesiJilmun}</p>
             <div className="space-y-1.5">
-              {EXAMPLE_QUESTIONS.map((question) => (
+              {EXAMPLE_QUESTIONS().map((question) => (
                 <button
                   key={question}
                   type="button"
@@ -114,13 +115,13 @@ export default function ChatMessages({ conversation, loading, onRetry, onOpenSou
                         {message.noEvidence && (
                           <div className="mb-1.5 flex items-center gap-1.5">
                             <i className="ri-file-search-line text-[13px] text-amber-600" />
-                            <p className="text-[11.5px] font-semibold text-amber-900">근거 문서를 찾지 못했습니다</p>
+                            <p className="text-[11.5px] font-semibold text-amber-900">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.geungeoMunseoreulChatjiMoshaessseupnida}</p>
                           </div>
                         )}
                         <p className="whitespace-pre-wrap text-[12.5px] leading-6 text-foreground-800">{message.content}</p>
                         {message.sources.length > 0 && (
                           <div className="mt-2.5 border-t border-background-300/70 pt-2">
-                            <p className="text-[10.5px] font-semibold text-foreground-600">근거 문서 {message.sources.length}건</p>
+                            <p className="text-[10.5px] font-semibold text-foreground-600">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.geungeoMunseo}{message.sources.length}{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.geon}</p>
                             <div className="mt-1.5 flex flex-wrap gap-1.5">
                               {message.sources.map((source) => (
                                 <button
@@ -152,7 +153,7 @@ export default function ChatMessages({ conversation, loading, onRetry, onOpenSou
                       </button>
                     ) : (
                       <>
-                        <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-[1px] text-[9.5px] text-amber-700">데모 답변</span>
+                        <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-[1px] text-[9.5px] text-amber-700">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.demoDapbyeon}</span>
                         <button
                           type="button"
                           onClick={() => copyAnswer(message)}
@@ -176,7 +177,7 @@ export default function ChatMessages({ conversation, loading, onRetry, onOpenSou
               </div>
               <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-background-200 bg-background-100 px-3.5 py-2.5">
                 <i className="ri-loader-4-line animate-spin text-[13px] text-primary-500" />
-                <span className="text-[11.5px] text-foreground-600">조회 가능한 문서에서 근거를 찾는 중…</span>
+                <span className="text-[11.5px] text-foreground-600">{KNOWLEDGE_AICHATCHATMESSAGES_TEXT.johoeGaneunghanMunseoeseoGeungeoreulChat}</span>
               </div>
             </div>
           )}

@@ -1,0 +1,31 @@
+import { defineLabels } from "@/shared/i18n/defineLabels";
+
+/** pages/project-detail/board.tsx 화면 문구 (FR-ADM-06) */
+export const PROJECT_PROJECTDETAILBOARD_TEXT = defineLabels("screen.project.projectDetailBoard", {
+  jemokeulIpryeokhaeJuseyo: "제목을 입력해 주세요.",
+  naeyongeulIpryeokhaeJuseyo: "내용을 입력해 주세요.",
+  gesipan: "게시판",
+  gongjiwaJaryoreulGongyuhapnidaPmiGongjir: "공지와 자료를 공유합니다. PM이 공지를 상단 고정하면 프로젝트 개요의 고정 공지에 반영됩니다.",
+  gesigeuliEopsseupnida: "게시글이 없습니다",
+  peurojekteuGongjinaJaryoGongyuGeuleulJak: "프로젝트 공지나 자료 공유 글을 작성해 보세요.",
+  cheombuP1Gae: "첨부 {p1}개",
+  cheombu: "첨부",
+  gae: "개",
+  cheombuPaileunBeuraujeoMemoriemanPyosido: "첨부 파일은 브라우저 메모리에만 표시되는 로컬 데모입니다. 서버 업로드나 파일 저장은 이루어지지 않습니다.",
+  gesigeulSujeong: "게시글 수정",
+  gesigeulJakseong: "게시글 작성",
+  jemok: "제목",
+  naeyong: "내용",
+  cheombuPail: "첨부 파일",
+  pailSeontaekRokeolDemoSiljeEoprodeuEopse: "파일 선택 (로컬 데모 · 실제 업로드 없음)",
+  gongjineunPmiSangdanGojeonghalSuIssseupn: "공지는 PM이 상단 고정할 수 있습니다.",
+  gesigeul: "게시글",
+  gongji: "공지",
+  jaryoGongyu: "자료 공유",
+  sangdanGojeong: "상단 고정",
+  alSuEopseum: "알 수 없음",
+  rokeolDemo: "로컬 데모",
+  cheombudoenPailiEopsseupnida: "첨부된 파일이 없습니다.",
+  gesigeuleulSakjehalkkayo: "게시글을 삭제할까요?",
+  sakjehanGesigeuleunBokguhalSuEopsseupnid: "삭제한 게시글은 복구할 수 없습니다.",
+});

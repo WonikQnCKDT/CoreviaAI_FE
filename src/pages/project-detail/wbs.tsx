@@ -17,6 +17,9 @@ import { ddayLabel, diffDays, formatShort, TODAY } from "@/utils/date";import { 
 import { childrenOf, isLateTask, isMissingTask, rollupMap } from "@/features/task/utils/taskTree";
 import type { StageKey, Task } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_PROJECTDETAILWBS_TEXT } from "@/features/project/i18n/literal/projectDetailWbs";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface FormContext {
   stage: StageKey;
@@ -123,18 +126,18 @@ function DemoWbsPage() {
             )}
             <div
               className="min-w-0"
-              title={`${parent ? `상위 · ${parent.name}` : STAGE_LABEL[task.stage || "analysis"]} · ${task.level === 2 ? "작업" : "하위작업"}${
-                rollupValue && task.level === 2 && children.length > 0 ? " · 기간·진척률 자동 계산" : ""
+              title={`${parent ? formatLabel(PROJECT_PROJECTDETAILWBS_TEXT.sangwiP1, { p1: parent.name }) : STAGE_LABEL[task.stage || "analysis"]} · ${task.level === 2 ? PROJECT_PROJECTDETAILWBS_TEXT.jakeop : PROJECT_PROJECTDETAILWBS_TEXT.hawijakeop}${
+                rollupValue && task.level === 2 && children.length > 0 ? PROJECT_PROJECTDETAILWBS_TEXT.giganJincheokryulJadongGyesan : ""
               }`}
             >
               <p className="flex flex-wrap items-center gap-1.5">
                 <span className={`text-[12.5px] ${task.level === 2 ? "font-medium text-foreground-950" : "text-foreground-800"}`}>
                   {task.name}
                 </span>
-                {task.type === "defect" && <Badge className="border-rose-200 bg-rose-50 text-rose-700">결함</Badge>}
-                {late && <Badge className="border-rose-200 bg-rose-50 text-rose-600">지연</Badge>}
+                {task.type === "defect" && <Badge className="border-rose-200 bg-rose-50 text-rose-700">{PROJECT_PROJECTDETAILWBS_TEXT.gyeolham}</Badge>}
+                {late && <Badge className="border-rose-200 bg-rose-50 text-rose-600">{PROJECT_PROJECTDETAILWBS_TEXT.jiyeon}</Badge>}
                 {isMissingTask(task, TODAY) && (
-                  <Badge className="border-amber-200 bg-amber-50 text-amber-700">누락 의심</Badge>
+                  <Badge className="border-amber-200 bg-amber-50 text-amber-700">{PROJECT_PROJECTDETAILWBS_TEXT.nurakUisim}</Badge>
                 )}
               </p>
             </div>
@@ -178,11 +181,11 @@ function DemoWbsPage() {
         <td className="td">
           <div className="flex flex-wrap items-center gap-1">
             {task.predecessors.length === 0 ? (
-              <span className="text-[11px] text-foreground-400">없음</span>
+              <span className="text-[11px] text-foreground-400">{PROJECT_PROJECTDETAILWBS_TEXT.eopseum}</span>
             ) : (
               <span className="truncate text-[11px] text-foreground-600" title={task.predecessors.map((id) => projectTasks.find((t) => t.id === id)?.name).join(", ")}>
-                {projectTasks.find((t) => t.id === task.predecessors[0])?.name || "연결"}
-                {task.predecessors.length > 1 ? ` 외 ${task.predecessors.length - 1}` : ""}
+                {projectTasks.find((t) => t.id === task.predecessors[0])?.name || PROJECT_PROJECTDETAILWBS_TEXT.yeongyeol}
+                {task.predecessors.length > 1 ? formatLabel(PROJECT_PROJECTDETAILWBS_TEXT.oeP1, { p1: task.predecessors.length - 1 }) : ""}
               </span>
             )}
           </div>
@@ -273,8 +276,7 @@ function DemoWbsPage() {
         <WorkPlanTabs projectId={project.id} active="wbs" />
         <div className="flex flex-wrap items-center gap-1.5">
           <Link to={`/projects/${project.id}/wbs/draft`} className="btn-outline py-1.5 text-[12px]">
-            <i className="ri-sparkling-2-line" /> AI WBS 초안
-          </Link>
+            <i className="ri-sparkling-2-line" /> {PROJECT_PROJECTDETAILWBS_TEXT.aiWbsChoan}</Link>
           <button
             type="button"
             className="btn-primary py-1.5 text-[12px]"
@@ -289,46 +291,44 @@ function DemoWbsPage() {
         <div className="flex items-stretch gap-2">
           <div
             className="flex h-11 min-w-[116px] items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3"
-            title="종료일이 지났는데 완료되지 않은 업무 수"
+            title={PROJECT_PROJECTDETAILWBS_TEXT.jongryoiliJinassneundeWanryodoejiAnheunE}
           >
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium text-rose-700">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-100 text-rose-600">
                 <i className="ri-alarm-warning-line text-[10px]" aria-hidden="true" />
               </span>
-              지연
-            </span>
+              {PROJECT_PROJECTDETAILWBS_TEXT.jiyeon}</span>
             <span className="flex items-baseline gap-0.5 text-rose-700">
               <span className="text-[18px] font-bold leading-none tabular-nums">{lateCount}</span>
-              <span className="text-[10.5px] font-semibold leading-none">건</span>
+              <span className="text-[10.5px] font-semibold leading-none">{PROJECT_PROJECTDETAILWBS_TEXT.geon}</span>
             </span>
           </div>
           <Link
             to={`/projects/${project.id}/missing`}
             className="flex h-11 min-w-[132px] items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 transition hover:border-amber-300 hover:bg-amber-100/70"
-            title="담당자 미지정 또는 시작일이 지났는데 진척이 없는 업무 수"
+            title={PROJECT_PROJECTDETAILWBS_TEXT.damdangjaMijijeongTtoneunSijakiliJinassn}
           >
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium text-amber-800">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                 <i className="ri-question-mark text-[10px]" aria-hidden="true" />
               </span>
-              누락 의심
-            </span>
+              {PROJECT_PROJECTDETAILWBS_TEXT.nurakUisim}</span>
             <span className="flex items-baseline gap-0.5 text-amber-800">
               <span className="text-[18px] font-bold leading-none tabular-nums">{missingCount}</span>
-              <span className="text-[10.5px] font-semibold leading-none">건</span>
+              <span className="text-[10.5px] font-semibold leading-none">{PROJECT_PROJECTDETAILWBS_TEXT.geon}</span>
             </span>
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-foreground-500">
           <span className="whitespace-nowrap">
-            업무 <span className="font-medium tabular-nums text-foreground-700">{projectTasks.length}</span>
+            {PROJECT_PROJECTDETAILWBS_TEXT.eopmu}<span className="font-medium tabular-nums text-foreground-700">{projectTasks.length}</span>
           </span>
           <span aria-hidden="true" className="h-3 w-px bg-background-300" />
           <span className="flex items-center gap-1 whitespace-nowrap">
-            총 예상 작업량 <span className="tabular-nums text-foreground-700">{effortUnitText(totalEstimate)}</span>
+            {PROJECT_PROJECTDETAILWBS_TEXT.chongYesangJakeopryang}<span className="tabular-nums text-foreground-700">{effortUnitText(totalEstimate)}</span>
             <InfoTip
-              label="WBS 자동 계산 안내"
-              text={`${effortDetailText(totalEstimate)} · ${EFFORT_TOOLTIP} 상위 업무의 기간은 하위 작업에서, 진척률은 예상 작업량 가중으로 자동 계산됩니다. 3단계(단계 > 작업 > 하위작업) 구조이며 완료 → 시작 의존관계만 지원합니다.`}
+              label={PROJECT_PROJECTDETAILWBS_TEXT.wbsJadongGyesanAnnae}
+              text={formatLabel(PROJECT_PROJECTDETAILWBS_TEXT.p1P2SangwiEopmuuiGiganeunHawiJakeopeseoJ, { p1: effortDetailText(totalEstimate), p2: EFFORT_TOOLTIP() })}
             />
           </span>
         </div>
@@ -361,20 +361,19 @@ function DemoWbsPage() {
         <table className="w-full min-w-[1080px] border-collapse">
           <thead>
             <tr>
-              <th className="th min-w-[270px]">업무명</th>
-              <th className="th w-[150px]">담당자</th>
-              <th className="th w-[80px]">시작일</th>
-              <th className="th w-[80px]">종료일</th>
+              <th className="th min-w-[270px]">{PROJECT_PROJECTDETAILWBS_TEXT.eopmumyeong}</th>
+              <th className="th w-[150px]">{PROJECT_PROJECTDETAILWBS_TEXT.damdangja}</th>
+              <th className="th w-[80px]">{PROJECT_PROJECTDETAILWBS_TEXT.sijakil}</th>
+              <th className="th w-[80px]">{PROJECT_PROJECTDETAILWBS_TEXT.jongryoil}</th>
               <th className="th w-[100px] text-right">
                 <span className="inline-flex items-center gap-1">
-                  예상 작업량
-                  <InfoTip label="예상 작업량 설명" text={EFFORT_TOOLTIP} />
+                  {PROJECT_PROJECTDETAILWBS_TEXT.yesangJakeopryang}<InfoTip label={PROJECT_PROJECTDETAILWBS_TEXT.yesangJakeopryangSeolmyeong} text={EFFORT_TOOLTIP()} />
                 </span>
               </th>
-              <th className="th w-[132px]">진척률</th>
-              <th className="th w-[76px]">상태</th>
-              <th className="th w-[120px]">선행작업</th>
-              <th className="th w-[148px] text-right">관리</th>
+              <th className="th w-[132px]">{PROJECT_PROJECTDETAILWBS_TEXT.jincheokryul}</th>
+              <th className="th w-[76px]">{PROJECT_PROJECTDETAILWBS_TEXT.sangtae}</th>
+              <th className="th w-[120px]">{PROJECT_PROJECTDETAILWBS_TEXT.seonhaengjakeop}</th>
+              <th className="th w-[148px] text-right">{PROJECT_PROJECTDETAILWBS_TEXT.gwanri}</th>
             </tr>
           </thead>
           <tbody>
@@ -383,8 +382,8 @@ function DemoWbsPage() {
                 <td colSpan={9}>
                   <EmptyState
                     icon="ri-node-tree"
-                    title="등록된 업무가 없습니다"
-                    description="작업을 추가하면 단계별 계층 구조로 관리할 수 있습니다."
+                    title={PROJECT_PROJECTDETAILWBS_TEXT.deungrokdoenEopmugaEopsseupnida}
+                    description={PROJECT_PROJECTDETAILWBS_TEXT.jakeopeulChugahamyeonDangyebyeolGyecheun}
                     action={
                       <button type="button" className="btn-outline" onClick={() => setFormContext({ stage: project.stage, parentId: null })}>
                         <i className="ri-add-line" /> {BUTTON_TEXT.addWork}
@@ -427,9 +426,9 @@ function DemoWbsPage() {
                           {stage.label}
                         </span>
                         <span className="text-[10.5px] text-foreground-500">({summary.stageTasks.length})</span>
-                        {isCurrent && <Badge className="border-primary-200 bg-background-50 text-primary-700">현재 단계</Badge>}
+                        {isCurrent && <Badge className="border-primary-200 bg-background-50 text-primary-700">{PROJECT_PROJECTDETAILWBS_TEXT.hyeonjaeDangye}</Badge>}
                         {focusStage === stage.key && (
-                          <Badge className="border-primary-300 bg-background-50 text-primary-700">선택한 단계</Badge>
+                          <Badge className="border-primary-300 bg-background-50 text-primary-700">{PROJECT_PROJECTDETAILWBS_TEXT.seontaekhanDangye}</Badge>
                         )}
                       </div>
                     </td>
@@ -447,11 +446,11 @@ function DemoWbsPage() {
                     </td>
                     <td className="px-3 py-2.5">
                       {summary.stageTasks.length > 0 && summary.progress >= 100 ? (
-                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">완료</Badge>
+                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{PROJECT_PROJECTDETAILWBS_TEXT.wanryo}</Badge>
                       ) : summary.stageTasks.length > 0 ? (
-                        <Badge className="border-primary-200 bg-primary-50 text-primary-700">진행</Badge>
+                        <Badge className="border-primary-200 bg-primary-50 text-primary-700">{PROJECT_PROJECTDETAILWBS_TEXT.jinhaeng}</Badge>
                       ) : (
-                        <Badge className="border-background-300 bg-background-50 text-foreground-500">대기</Badge>
+                        <Badge className="border-background-300 bg-background-50 text-foreground-500">{PROJECT_PROJECTDETAILWBS_TEXT.daegi}</Badge>
                       )}
                     </td>
                     <td className="px-3 py-2.5" />
@@ -484,7 +483,7 @@ function DemoWbsPage() {
                           <td className="px-3 py-2" colSpan={2}>
                             <div className="flex items-center gap-2 pl-8">
                               <i className="ri-flag-2-line text-[12px] text-amber-600" />
-                              <span className="text-[11.5px] font-medium text-amber-900">마일스톤 · {milestone.name}</span>
+                              <span className="text-[11.5px] font-medium text-amber-900">{PROJECT_PROJECTDETAILWBS_TEXT.mailseuton}{milestone.name}</span>
                             </div>
                           </td>
                           <td className="px-3 py-2 text-[11px] text-foreground-500">-</td>

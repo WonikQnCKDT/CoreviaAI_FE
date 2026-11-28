@@ -9,6 +9,8 @@ import { VISIBILITY_LABEL } from "@/utils/ui";
 import { formatDate } from "@/utils/date";
 import { canViewKnowledge } from "@/utils/business";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { KNOWLEDGE_KNOWLEDGEDOCS_TEXT } from "@/features/knowledge/i18n/literal/knowledgeDocs";
+
 
 interface DocForm {
   title: string;
@@ -97,9 +99,9 @@ export default function KnowledgeDocs() {
 
   const submit = () => {
     const nextErrors: Record<string, string> = {};
-    if (!form.title.trim()) nextErrors.title = "제목을 입력해 주세요.";
-    if (!form.body.trim()) nextErrors.body = "본문을 입력해 주세요.";
-    if (!form.dept.trim()) nextErrors.dept = "부서를 선택해 주세요.";
+    if (!form.title.trim()) nextErrors.title = KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jemokeulIpryeokhaeJuseyo;
+    if (!form.body.trim()) nextErrors.body = KNOWLEDGE_KNOWLEDGEDOCS_TEXT.bonmuneulIpryeokhaeJuseyo;
+    if (!form.dept.trim()) nextErrors.dept = KNOWLEDGE_KNOWLEDGEDOCS_TEXT.buseoreulSeontaekhaeJuseyo;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     const payload = {
@@ -111,7 +113,7 @@ export default function KnowledgeDocs() {
       visibility: form.visibility,
     };
     if (editTarget) {
-      updateKnowledgeDoc(editTarget.id, payload, editNote || "내용 수정");
+      updateKnowledgeDoc(editTarget.id, payload, editNote || KNOWLEDGE_KNOWLEDGEDOCS_TEXT.naeyongSujeong);
     } else {
       addKnowledgeDoc(payload);
     }
@@ -130,17 +132,17 @@ export default function KnowledgeDocs() {
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="relative">
             <i className="ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[13px] text-foreground-400" />
-            <input className="field w-[210px] py-1.5 pl-8 text-[12px]" placeholder="제목·본문·태그 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="field w-[210px] py-1.5 pl-8 text-[12px]" placeholder={KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jemokBonmunTaegeuGeomsaek} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <select className="field w-auto py-1.5 text-[12px]" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
-            <option value="all">전체 부서</option>
+            <option value="all">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jeoncheBuseo}</option>
             {deptOptions.map((dept) => <option key={dept} value={dept}>{dept}</option>)}
           </select>
           <select className="field w-auto py-1.5 text-[12px]" value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
-            <option value="all">전체 공개 범위</option>
-            <option value="company">전사 공개</option>
-            <option value="department">부서 공개</option>
-            <option value="members">멤버 전용</option>
+            <option value="all">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jeoncheGonggaeBeomwi}</option>
+            <option value="company">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jeonsaGonggae}</option>
+            <option value="department">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.buseoGonggae}</option>
+            <option value="members">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.membeoJeonyong}</option>
           </select>
         </div>
         <button type="button" className="btn-primary ml-auto py-1.5" onClick={openNew}><i className="ri-add-line" /> {BUTTON_TEXT.writeDoc}</button>
@@ -150,8 +152,8 @@ export default function KnowledgeDocs() {
         <div className="card">
           <EmptyState
             icon="ri-book-open-line"
-            title={visibleDocs.length === 0 ? "조회 가능한 지식 문서가 없습니다" : "검색 결과가 없습니다"}
-            description={visibleDocs.length === 0 ? "첫 지식 문서를 작성해 조직 지식을 축적해 보세요." : "검색어나 필터를 변경해 주세요."}
+            title={visibleDocs.length === 0 ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.johoeGaneunghanJisikMunseogaEopsseupnida : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.geomsaekGyeolgwagaEopsseupnida}
+            description={visibleDocs.length === 0 ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.cheosJisikMunseoreulJakseonghaeJojikJisi : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.geomsaekeonaPilteoreulByeongyeonghaeJuse}
             action={
               visibleDocs.length === 0 ? (
                 <button type="button" className="btn-primary" onClick={openNew}><i className="ri-add-line" /> {BUTTON_TEXT.writeDoc}</button>
@@ -167,13 +169,13 @@ export default function KnowledgeDocs() {
             <table className="w-full min-w-[860px] border-collapse">
               <thead>
                 <tr>
-                  <th className="th">제목</th>
-                  <th className="th w-[170px]">태그</th>
-                  <th className="th w-[100px]">부서</th>
-                  <th className="th w-[130px]">프로젝트</th>
-                  <th className="th w-[92px]">공개 범위</th>
-                  <th className="th w-[64px]">버전</th>
-                  <th className="th w-[96px]">수정일</th>
+                  <th className="th">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jemok}</th>
+                  <th className="th w-[170px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.taegeu}</th>
+                  <th className="th w-[100px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.buseo}</th>
+                  <th className="th w-[130px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.peurojekteu}</th>
+                  <th className="th w-[92px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.gonggaeBeomwi}</th>
+                  <th className="th w-[64px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.beojeon}</th>
+                  <th className="th w-[96px]">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.sujeongil}</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,7 +188,7 @@ export default function KnowledgeDocs() {
                         {doc.sourceType && (
                           <span className="mt-0.5 flex items-center gap-1 text-[10px] text-primary-600">
                             <i className={doc.sourceType === "meeting" ? "ri-file-text-line" : "ri-bug-line"} />
-                            {doc.sourceType === "meeting" ? "회의록에서 저장" : "이슈에서 저장"}
+                            {doc.sourceType === "meeting" ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.hoeuirokeseoJeojang : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.isyueseoJeojang}
                           </span>
                         )}
                       </td>
@@ -211,7 +213,7 @@ export default function KnowledgeDocs() {
 
       <Modal
         open={Boolean(focused)}
-        title={focused?.title || "지식 문서"}
+        title={focused?.title || KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jisikMunseo}
         onClose={closeFocus}
         width="max-w-3xl"
         footer={
@@ -222,8 +224,7 @@ export default function KnowledgeDocs() {
                   to={focused.sourceType === "meeting" ? `/projects/${focused.projectId}/collab/meeting?meeting=${focused.sourceId}` : `/projects/${focused.projectId}/issues`}
                   className="btn-outline"
                 >
-                  <i className="ri-link" /> 원본 열기
-                </Link>
+                  <i className="ri-link" /> {KNOWLEDGE_KNOWLEDGEDOCS_TEXT.wonbonYeolgi}</Link>
               )}
               {canEditFocused && <button type="button" className="btn-primary" onClick={() => openEdit(focused)}><i className="ri-edit-line" /> {BUTTON_TEXT.edit}</button>}
             </>
@@ -240,11 +241,11 @@ export default function KnowledgeDocs() {
             </div>
             <p className="whitespace-pre-wrap rounded-lg border border-background-200 bg-background-50 px-3.5 py-3 text-[12px] leading-6 text-foreground-800">{focused.body}</p>
             <div className="text-[10.5px] text-foreground-500">
-              작성 {users.find((u) => u.id === focused.authorId)?.name || "-"} · 최초 {formatDate(focused.createdAt.slice(0, 10))} · 최근 수정 {formatDate(focused.updatedAt.slice(0, 10))}
+              {KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jakseong}{users.find((u) => u.id === focused.authorId)?.name || "-"} {KNOWLEDGE_KNOWLEDGEDOCS_TEXT.choecho}{formatDate(focused.createdAt.slice(0, 10))} {KNOWLEDGE_KNOWLEDGEDOCS_TEXT.choegeunSujeong}{formatDate(focused.updatedAt.slice(0, 10))}
               {focusedProject && ` · ${focusedProject.name}`}
             </div>
             <div className="rounded-lg border border-background-200 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold text-foreground-800">버전 이력</p>
+              <p className="text-[11px] font-semibold text-foreground-800">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.beojeonIryeok}</p>
               <ul className="mt-1.5 space-y-1.5">
                 {[...focused.versions].reverse().map((version) => (
                   <li key={version.id} className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -258,8 +259,7 @@ export default function KnowledgeDocs() {
             </div>
             {focused.sourceType && (
               <p className="rounded-md border border-primary-200 bg-primary-50 px-3 py-2 text-[10.5px] text-primary-800">
-                <i className="ri-link mr-1" /> {focused.sourceType === "meeting" ? "회의록" : "이슈"}에서 저장된 문서로 원본 링크가 유지됩니다.
-              </p>
+                <i className="ri-link mr-1" /> {focused.sourceType === "meeting" ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.hoeuirok : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.isyu}{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.eseoJeojangdoenMunseoroWonbonRingkeugaYu}</p>
             )}
           </div>
         )}
@@ -267,8 +267,8 @@ export default function KnowledgeDocs() {
 
       <Modal
         open={editOpen}
-        title={editTarget ? "지식 문서 수정" : "지식 문서 작성"}
-        description={editTarget ? "수정 시 새 버전이 생성되고 이전 버전 이력이 유지됩니다." : "프로젝트에서 얻은 지식을 문서로 남겨 보세요."}
+        title={editTarget ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jisikMunseoSujeong : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jisikMunseoJakseong}
+        description={editTarget ? KNOWLEDGE_KNOWLEDGEDOCS_TEXT.sujeongSiSaeBeojeoniSaengseongdoegoIjeon : KNOWLEDGE_KNOWLEDGEDOCS_TEXT.peurojekteueseoEoteunJisikeulMunseoroNam}
         onClose={() => setEditOpen(false)}
         width="max-w-2xl"
         footer={
@@ -280,48 +280,48 @@ export default function KnowledgeDocs() {
       >
         <div className="space-y-3">
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">제목 <span className="text-rose-500">*</span></span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jemok}<span className="text-rose-500">*</span></span>
             <input className="field text-[12.5px]" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             {errors.title && <span className="mt-1 block text-[11px] text-rose-600">{errors.title}</span>}
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">본문 <span className="text-rose-500">*</span></span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.bonmun}<span className="text-rose-500">*</span></span>
             <textarea className="field min-h-[150px] text-[12.5px] leading-5" value={form.body} maxLength={3000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
             {errors.body && <span className="mt-1 block text-[11px] text-rose-600">{errors.body}</span>}
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">태그 (쉼표 구분)</span>
-            <input className="field text-[12.5px]" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="권한, 보안, 프로젝트" />
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.taegeuSwimpyoGubun}</span>
+            <input className="field text-[12.5px]" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder={KNOWLEDGE_KNOWLEDGEDOCS_TEXT.gwonhanBoanPeurojekteu} />
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block min-w-0">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">부서</span>
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.buseo}</span>
               <select className="field text-[12px]" value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })}>
-                <option value="">선택</option>
+                <option value="">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.seontaek}</option>
                 {deptOptions.map((dept) => <option key={dept} value={dept}>{dept}</option>)}
               </select>
               {errors.dept && <span className="mt-1 block text-[11px] text-rose-600">{errors.dept}</span>}
             </label>
             <label className="block min-w-0">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">프로젝트</span>
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.peurojekteu}</span>
               <select className="field text-[12px]" value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-                <option value="">연결 없음</option>
+                <option value="">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.yeongyeolEopseum}</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="block min-w-0">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">공개 범위</span>
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.gonggaeBeomwi}</span>
               <select className="field text-[12px]" value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value as Visibility })}>
-                <option value="company">전사 공개</option>
-                <option value="department">부서 공개</option>
-                <option value="members">멤버 전용</option>
+                <option value="company">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.jeonsaGonggae}</option>
+                <option value="department">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.buseoGonggae}</option>
+                <option value="members">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.membeoJeonyong}</option>
               </select>
             </label>
           </div>
           {editTarget && (
             <label className="block">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">수정 메모</span>
-              <input className="field text-[12px]" value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="예: 보안팀 의견 반영" />
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{KNOWLEDGE_KNOWLEDGEDOCS_TEXT.sujeongMemo}</span>
+              <input className="field text-[12px]" value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder={KNOWLEDGE_KNOWLEDGEDOCS_TEXT.yeBoantimUigyeonBanyeong} />
             </label>
           )}
         </div>
