@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import ServerTemplatesPanel from "@/features/admin/components/ServerTemplatesPanel";
+import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
+import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
+import { formatLabel } from "@/shared/i18n/store";
+import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
+
+const EMPTY = {
+  id: 1, templateKey: "EMPTY", name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"],
+  features: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE"], requiredDeliverables: [], status: "ACTIVE", version: 0,
+};
+const IT = {
+  id: 2, templateKey: "IT_PROJECT", name: "IT 프로젝트 템플릿", methodology: "WATERFALL", departmentType: "SW", phases: ["분석", "설계"],
+  actors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"], features: ["WBS", "KANBAN", "DELIVERABLE"], requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }],
+  status: "ACTIVE", version: 3,
+};
+
+const openEdit = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: formatLabel(ADMIN_TEMPLATE_TEXT.editAria, { name }) }));
+  return screen.getByRole("dialog");
+};
+const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-173)", () => {
+  it("템플릿마다 운영 방식·부서 유형·단계·액터·기능·산출물 수를 보인다", async () => {
+    stubFetch({ "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]) });
+    render(<ServerTemplatesPanel />);
+    const empty = await screen.findByRole("region", { name: "빈 템플릿" });
+    expect(within(empty).getByText(ADMIN_TEMPLATE_TEXT.noPhases)).toBeTruthy();
+    expect(within(empty).getByText(ADMIN_TEMPLATE_TEXT.departmentNone)).toBeTruthy();
+    const it = screen.getByRole("region", { name: "IT 프로젝트 템플릿" });
+    expect(within(it).getByText("설계")).toBeTruthy();
+    expect(within(it).getByText(ROLE_LABEL.dev)).toBeTruthy();
+    expect(within(it).getByText(PROJECT_FEATURE_LABEL.deliverable)).toBeTruthy();
+    expect(within(it).getByText(formatLabel(ADMIN_TEMPLATE_TEXT.summaryDeliverables, { count: 1 }))).toBeTruthy();
+  });
+
+  it("수정: 단계 추가·순서 변경·산출물 추가를 서버 형식으로 보내고 '이후 생성 프로젝트부터'라고 안내한다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]),
+      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object), version: 4 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(ADMIN_TEMPLATE_TEXT.addPhase) }));
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.phaseName, { index: 3 })), { target: { value: "개발" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: formatLabel(ADMIN_TEMPLATE_TEXT.moveUp, { index: 2 }) }));
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(ADMIN_TEMPLATE_TEXT.addDeliverable) }));
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.deliverablePhase, { index: 2 })), { target: { value: "개발" } });
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.deliverableName, { index: 2 })), { target: { value: "소스 코드" } });
+    save(dialog);
+    expect(await screen.findByText(formatLabel(ADMIN_TEMPLATE_TEXT.saved, { name: "IT 프로젝트 템플릿" }))).toBeTruthy();
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
+      version: 3,
+      name: "IT 프로젝트 템플릿",
+      methodology: "WATERFALL",
+      departmentType: "SW",
+      phases: ["설계", "분석", "개발"],
+      actors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
+      features: ["WBS", "KANBAN", "DELIVERABLE"],
+      requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }, { phaseName: "개발", name: "소스 코드" }],
+    });
+  });
+
+  it("부서 유형을 '없음'으로 바꾸면 SW 액터가 빠지고, PM은 끌 수 없다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([IT]),
+      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.departmentType), { target: { value: "" } });
+    expect(within(dialog).queryByLabelText(ROLE_LABEL.dev)).toBeNull();
+    expect((within(dialog).getByLabelText(ROLE_LABEL.pm) as HTMLInputElement).disabled).toBe(true);
+    save(dialog);
+    await waitFor(() => expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({ departmentType: null, actors: ["PM"] }));
+  });
+
+  it("단계를 모두 지우면 산출물·게이트가 남은 채로는 저장하지 않고, 산출물 추가도 막는다", async () => {
+    const { calls } = stubFetch({ "GET /api/admin/project-templates": () => jsonOk([IT]) });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    fireEvent.click(within(dialog).getByRole("button", { name: formatLabel(ADMIN_TEMPLATE_TEXT.removePhase, { index: 2 }) }));
+    fireEvent.click(within(dialog).getByRole("button", { name: formatLabel(ADMIN_TEMPLATE_TEXT.removePhase, { index: 1 }) }));
+    expect((within(dialog).getByRole("button", { name: new RegExp(ADMIN_TEMPLATE_TEXT.addDeliverable) }) as HTMLButtonElement).disabled).toBe(true);
+    save(dialog);
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.featureNotAvailable)).toBeTruthy();
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.deliverablePhaseRequired)).toBeTruthy();
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("단계 이름을 바꾸면 그 단계의 필수 산출물도 새 이름을 따라간다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([IT]),
+      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.phaseName, { index: 1 })), { target: { value: "요구 분석" } });
+    expect((within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.deliverablePhase, { index: 1 })) as HTMLSelectElement).value).toBe("요구 분석");
+    save(dialog);
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({ phases: ["요구 분석", "설계"], requiredDeliverables: [{ phaseName: "요구 분석", name: "요구사항 정의서" }] }),
+    );
+  });
+
+  it("이름이 비었거나 단계 이름이 겹치면 보내지 않는다", async () => {
+    const { calls } = stubFetch({ "GET /api/admin/project-templates": () => jsonOk([IT]) });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: " " } });
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.phaseName, { index: 2 })), { target: { value: "분석" } });
+    save(dialog);
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.nameRequired)).toBeTruthy();
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.phaseDuplicate)).toBeTruthy();
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("서버 400은 서버 메시지를 그대로, 409는 안내 후 목록을 다시 받는다", async () => {
+    let lists = 0;
+    let status = 400;
+    stubFetch({
+      "GET /api/admin/project-templates": () => {
+        lists += 1;
+        return jsonOk([IT]);
+      },
+      "PUT /api/admin/project-templates/IT_PROJECT": () => jsonFail(status, status === 400 ? "이 부서 유형에서는 선택할 수 없는 액터입니다" : "conflict"),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    save(dialog);
+    expect(await within(dialog).findByText("이 부서 유형에서는 선택할 수 없는 액터입니다")).toBeTruthy();
+    expect(lists).toBe(1);
+    status = 409;
+    save(dialog);
+    expect(await within(dialog).findByText(ADMIN_TEMPLATE_TEXT.concurrent)).toBeTruthy();
+    await waitFor(() => expect(lists).toBe(2));
+  });
+
+  it("목록 조회 실패(관리자 아님 404 등)는 안내와 다시 시도", async () => {
+    let fail = true;
+    stubFetch({ "GET /api/admin/project-templates": () => (fail ? jsonFail(404, "Not Found") : jsonOk([EMPTY])) });
+    render(<ServerTemplatesPanel />);
+    expect(await screen.findByText(ADMIN_TEMPLATE_TEXT.loadFailed)).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.retry }));
+    expect(await screen.findByRole("region", { name: "빈 템플릿" })).toBeTruthy();
+  });
+});

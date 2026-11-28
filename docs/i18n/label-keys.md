@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2743개)
+## 등록 필요 (2794개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -274,6 +274,55 @@
 | `admin.serverAppliedNote` | 변경 사항은 서버에 바로 반영되고 감사 로그에 기록됩니다. | admin |
 | `admin.showInactive` | 비활성 부서 보기 | admin |
 | `admin.statusChangeConfirmLead` | {name} 계정을 {status} 상태로 바꿉니다. | admin |
+| `admin.template.actorNotAvailable` | 이 부서 유형에서 고를 수 없는 액터가 있습니다. | admin.template |
+| `admin.template.actors` | 액터 | admin.template |
+| `admin.template.actorsHint` | PM은 항상 포함됩니다. 부서 유형이 없으면 공통 액터(PM)만 고를 수 있습니다. | admin.template |
+| `admin.template.addDeliverable` | 산출물 추가 | admin.template |
+| `admin.template.addPhase` | 단계 추가 | admin.template |
+| `admin.template.concurrent` | 다른 관리자가 먼저 수정했습니다. 최신 내용을 다시 불러왔으니 확인한 뒤 다시 저장해 주세요. | admin.template |
+| `admin.template.controlCharacter` | 줄바꿈·탭 같은 제어 문자는 쓸 수 없습니다. | admin.template |
+| `admin.template.deliverableDuplicate` | 같은 단계에 같은 이름의 산출물이 있습니다. | admin.template |
+| `admin.template.deliverableName` | 산출물 {index} 이름 | admin.template |
+| `admin.template.deliverableNameRequired` | 산출물 이름을 입력해 주세요. | admin.template |
+| `admin.template.deliverableNameTooLong` | 산출물 이름은 100자 이하로 입력해 주세요. | admin.template |
+| `admin.template.deliverablePhase` | 산출물 {index} 단계 | admin.template |
+| `admin.template.deliverablePhaseRequired` | 산출물이 속한 단계를 골라 주세요. | admin.template |
+| `admin.template.deliverables` | 단계별 필수 산출물 | admin.template |
+| `admin.template.deliverablesTooMany` | 필수 산출물은 최대 {max}개까지 지정할 수 있습니다. | admin.template |
+| `admin.template.departmentNone` | 없음(공통 액터만) | admin.template |
+| `admin.template.departmentSw` | SW 부서 | admin.template |
+| `admin.template.departmentType` | 부서 유형 | admin.template |
+| `admin.template.description` | 프로젝트를 만들 때 템플릿을 고르면 채워지는 기본값입니다. 바꾸면 이후에 만드는 프로젝트에만 적용되고, 이미 만든 프로젝트는 바뀌지 않습니다. | admin.template |
+| `admin.template.edit` | 템플릿 수정 | admin.template |
+| `admin.template.editAria` | {name} 템플릿 수정 | admin.template |
+| `admin.template.empty` | 사용 중인 템플릿이 없습니다. | admin.template |
+| `admin.template.featureNeedsPhases` | 단계가 있어야 쓸 수 있습니다 | admin.template |
+| `admin.template.featureNotAvailable` | 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
+| `admin.template.features` | 기능 모듈 | admin.template |
+| `admin.template.loadFailed` | 템플릿을 불러오지 못했습니다. | admin.template |
+| `admin.template.methodology` | 운영 방식 | admin.template |
+| `admin.template.moveDown` | 단계 {index} 아래로 | admin.template |
+| `admin.template.moveUp` | 단계 {index} 위로 | admin.template |
+| `admin.template.name` | 템플릿 이름 | admin.template |
+| `admin.template.nameRequired` | 템플릿 이름을 입력해 주세요. | admin.template |
+| `admin.template.nameTooLong` | 템플릿 이름은 100자 이하로 입력해 주세요. | admin.template |
+| `admin.template.noDeliverables` | 필수 산출물 없음 | admin.template |
+| `admin.template.noPhases` | 기본 단계 없음 | admin.template |
+| `admin.template.notFound` | 템플릿을 찾을 수 없습니다. 목록을 다시 불러왔습니다. | admin.template |
+| `admin.template.phaseDuplicate` | 단계 이름이 겹칩니다. | admin.template |
+| `admin.template.phaseName` | 단계 이름 {index} | admin.template |
+| `admin.template.phaseRequired` | 단계 이름을 입력해 주세요. | admin.template |
+| `admin.template.phases` | 기본 단계 | admin.template |
+| `admin.template.phasesHint` | 단계 순서대로 프로젝트에 만들어집니다. 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
+| `admin.template.phasesTooMany` | 단계는 최대 {max}개까지 지정할 수 있습니다. | admin.template |
+| `admin.template.phaseTooLong` | 단계 이름은 100자 이하로 입력해 주세요. | admin.template |
+| `admin.template.pmRequired` | PM은 반드시 포함해야 합니다. | admin.template |
+| `admin.template.removeDeliverable` | 산출물 {index} 삭제 | admin.template |
+| `admin.template.removePhase` | 단계 {index} 삭제 | admin.template |
+| `admin.template.saved` | {name} 템플릿을 저장했습니다. 이후에 만드는 프로젝트부터 적용됩니다. | admin.template |
+| `admin.template.summaryDeliverables` | 필수 산출물 {count}개 | admin.template |
+| `admin.template.summaryPhases` | 단계 {count}개 | admin.template |
+| `admin.template.title` | 프로젝트 템플릿 | admin.template |
 | `admin.topLevel` | 최상위 | admin |
 | `admin.topLevelDepartment` | 최상위 부서 | admin |
 | `admin.userCreateDescription` | 계정만 만들어집니다. 만든 뒤 임시 비밀번호를 발급해야 로그인할 수 있습니다. | admin |
@@ -697,12 +746,14 @@
 | `menu.admin.hintMenus` | 메뉴 문구 | menu.admin |
 | `menu.admin.hintPmReassign` | 활성 PM 없는 프로젝트 | menu.admin |
 | `menu.admin.hintRisk` | 임계값·가중치·이력 | menu.admin |
+| `menu.admin.hintTemplates` | 생성 기본값 | menu.admin |
 | `menu.admin.hintUsers` | 계정·부서·역할 | menu.admin |
 | `menu.admin.labels` | 다국어 라벨 | menu.admin |
 | `menu.admin.menus` | 메뉴 | menu.admin |
 | `menu.admin.nav` | 시스템 관리 | menu.admin |
 | `menu.admin.pmReassign` | PM 재지정 | menu.admin |
 | `menu.admin.risk` | AI · 리스크 설정 | menu.admin |
+| `menu.admin.templates` | 프로젝트 템플릿 | menu.admin |
 | `menu.admin.users` | 사용자 | menu.admin |
 | `menu.admin.usersAndOrg` | 사용자 · 조직 | menu.admin |
 | `menu.demoEnvironment` | 데모 환경 | menu |
