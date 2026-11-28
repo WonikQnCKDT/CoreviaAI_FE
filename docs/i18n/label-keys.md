@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2797개)
+## 등록 필요 (2828개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -1298,6 +1298,37 @@
 | `project.userSearch.placeholder` | 이름으로 찾기 (2자 이상) | project.userSearch |
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
+| `risk.overload.availableValue` | {days}일 | risk.overload |
+| `risk.overload.colAvailable` | 가용 인일 | risk.overload |
+| `risk.overload.colCount` | 편중 인원 | risk.overload |
+| `risk.overload.colDepartment` | 부서 | risk.overload |
+| `risk.overload.colEffort` | 할당 공수 | risk.overload |
+| `risk.overload.colName` | 담당자 | risk.overload |
+| `risk.overload.colRate` | 할당률 | risk.overload |
+| `risk.overload.countValue` | {count}명 | risk.overload |
+| `risk.overload.description` | 담당 업무의 할당 공수를 가용 인일(평일, 투입률 100%)로 나눈 값이 임계값 {threshold}%를 넘은 사람입니다. | risk.overload |
+| `risk.overload.descriptionDepartments` | 임계값 {threshold}%를 넘은 인원 수를 부서별로 봅니다. 경영진에게는 개인 단위 업무량을 보여 주지 않습니다. | risk.overload |
+| `risk.overload.effortValue` | {effort}인일 | risk.overload |
+| `risk.overload.emptyDepartments` | 임계값을 넘은 인원이 있는 부서가 없습니다. | risk.overload |
+| `risk.overload.emptyPm` | 임계값을 넘은 담당자가 없습니다. | risk.overload |
+| `risk.overload.emptySelf` | 본인의 할당 공수는 임계값 이내입니다. | risk.overload |
+| `risk.overload.forbidden` | 인력 편중은 PM, 본인 담당 개발자·QA, 소속 범위의 경영진만 볼 수 있습니다. | risk.overload |
+| `risk.overload.loadFailed` | 인력 편중을 불러오지 못했습니다. | risk.overload |
+| `risk.overload.loading` | 인력 편중을 불러오는 중입니다 | risk.overload |
+| `risk.overload.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | risk.overload |
+| `risk.overload.notFound` | 프로젝트를 찾을 수 없습니다. | risk.overload |
+| `risk.overload.notRunYet` | 아직 계산된 결과가 없습니다. 하루 한 번 자동으로 계산됩니다. | risk.overload |
+| `risk.overload.overBy` | 임계값보다 {over}%p 많음 | risk.overload |
+| `risk.overload.pageDescription` | 서버가 매일 계산한 리스크를 봅니다. 일정 지연·병목 감지와 대응 제안은 준비 중입니다. | risk.overload |
+| `risk.overload.pageTitle` | AI 리스크 | risk.overload |
+| `risk.overload.rateValue` | {rate}% | risk.overload |
+| `risk.overload.retry` | 다시 시도 | risk.overload |
+| `risk.overload.runDate` | 기준일 {date} · 매일 계산 | risk.overload |
+| `risk.overload.selfOnly` | 개발자·QA는 본인 결과만 봅니다. | risk.overload |
+| `risk.overload.serverError` | 서버 오류로 불러오지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
+| `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
+| `risk.overload.title` | 인력 편중 | risk.overload |
+| `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |
