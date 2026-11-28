@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import type { ApiFailure } from "@/shared/api/client";
+import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
+import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
+import { actorsFor, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+
+const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
+const base = (overrides: Partial<TemplateInput> = {}): TemplateInput => ({
+  name: "IT 프로젝트 템플릿",
+  methodology: "waterfall",
+  departmentType: "sw",
+  phases: ["분석", "설계"],
+  actors: ["pm", "dev"],
+  features: ["wbs", "deliverable"],
+  requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }],
+  ...overrides,
+});
+
+describe("템플릿 검증 (서버 UpdateProjectTemplateRequest·ProjectTemplateService와 같은 규칙)", () => {
+  it("정상 입력은 오류가 없다", () => {
+    expect(validateTemplate(base())).toEqual({});
+  });
+
+  it("이름: 비었거나(공백만) 101자·제어 문자는 거부, 100자는 허용", () => {
+    expect(validateTemplate(base({ name: "   " })).name).toBe(ADMIN_TEMPLATE_TEXT.nameRequired);
+    expect(validateTemplate(base({ name: "가".repeat(101) })).name).toBe(ADMIN_TEMPLATE_TEXT.nameTooLong);
+    expect(validateTemplate(base({ name: "가".repeat(100) })).name).toBeUndefined();
+    expect(validateTemplate(base({ name: "이름\t탭" })).name).toBe(ADMIN_TEMPLATE_TEXT.controlCharacter);
+  });
+
+  it("단계: 20개까지 허용, 21개는 거부, 빈 이름·앞뒤 공백을 지운 뒤의 중복은 그 칸에 표시", () => {
+    const twenty = Array.from({ length: MAX_TEMPLATE_PHASES }, (_, i) => `단계${i + 1}`);
+    expect(validateTemplate(base({ phases: twenty, requiredDeliverables: [] })).phases).toBeUndefined();
+    expect(validateTemplate(base({ phases: [...twenty, "단계21"], requiredDeliverables: [] })).phases).toBeTruthy();
+    const errors = validateTemplate(base({ phases: ["분석", " ", " 분석 "], requiredDeliverables: [] }));
+    expect(errors.phaseItems).toEqual({ 1: ADMIN_TEMPLATE_TEXT.phaseRequired, 2: ADMIN_TEMPLATE_TEXT.phaseDuplicate });
+  });
+
+  it("액터: PM이 없으면 거부, 부서 유형이 없으면 SW 액터를 고를 수 없다", () => {
+    expect(validateTemplate(base({ actors: ["dev"] })).actors).toBe(ADMIN_TEMPLATE_TEXT.pmRequired);
+    expect(validateTemplate(base({ departmentType: null, actors: ["pm", "qa"] })).actors).toBe(ADMIN_TEMPLATE_TEXT.actorNotAvailable);
+    expect(validateTemplate(base({ departmentType: null, actors: ["pm"] })).actors).toBeUndefined();
+    expect(actorsFor(null)).toEqual(["pm"]);
+    expect(actorsFor("sw")).toEqual(["pm", "biz", "dev", "qa"]);
+  });
+
+  it("기능: 단계가 없으면 산출물·게이트를 쓸 수 없고, 고를 수 없는 기능(git)도 거부", () => {
+    expect(validateTemplate(base({ phases: [], requiredDeliverables: [] })).features).toBe(ADMIN_TEMPLATE_TEXT.featureNotAvailable);
+    expect(validateTemplate(base({ phases: [], features: ["kanban"], requiredDeliverables: [] })).features).toBeUndefined();
+    expect(validateTemplate(base({ features: ["git"] })).features).toBe(ADMIN_TEMPLATE_TEXT.featureNotAvailable);
+  });
+
+  it("산출물: 없는 단계·빈 이름·같은 단계의 같은 이름(공백 제외)은 그 칸에 표시, 100개까지 허용·101개 거부", () => {
+    const errors = validateTemplate(
+      base({
+        requiredDeliverables: [
+          { phaseName: "분석", name: "정의서" },
+          { phaseName: "운영", name: "매뉴얼" },
+          { phaseName: "설계", name: " " },
+          { phaseName: " 분석", name: "정의서 " },
+        ],
+      }),
+    );
+    expect(errors.deliverableItems).toEqual({
+      1: ADMIN_TEMPLATE_TEXT.deliverablePhaseRequired,
+      2: ADMIN_TEMPLATE_TEXT.deliverableNameRequired,
+      3: ADMIN_TEMPLATE_TEXT.deliverableDuplicate,
+    });
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ phaseName: "분석", name: `산출물${i}` }));
+    expect(validateTemplate(base({ requiredDeliverables: many(MAX_DELIVERABLES) })).deliverables).toBeUndefined();
+    expect(validateTemplate(base({ requiredDeliverables: many(MAX_DELIVERABLES + 1) })).deliverables).toBeTruthy();
+  });
+});
+
+describe("템플릿 저장 실패 해석", () => {
+  it("409·404는 목록을 다시 받고, 400은 서버 메시지를 보인다", () => {
+    expect(interpretTemplateFailure(http(409))).toEqual({ message: ADMIN_TEMPLATE_TEXT.concurrent, stale: true });
+    expect(interpretTemplateFailure(http(404))).toEqual({ message: ADMIN_TEMPLATE_TEXT.notFound, stale: true });
+    expect(interpretTemplateFailure(http(400, "PM 액터는 반드시 포함해야 합니다"))).toEqual({ message: "PM 액터는 반드시 포함해야 합니다", stale: false });
+  });
+});
