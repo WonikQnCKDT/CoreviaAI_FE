@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2797개)
+## 등록 필요 (2820개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -259,6 +259,27 @@
 | `admin.loginIdFormat` | 아이디는 50자 이하의 영문·숫자·마침표(.)·밑줄(_)·하이픈(-)만 쓸 수 있습니다. | admin |
 | `admin.loginIdRequired` | 아이디를 입력해 주세요. | admin |
 | `admin.memberCountUnit` | {count}명 | admin |
+| `admin.menu.active` | 사용 | admin.menu |
+| `admin.menu.colMenu` | 메뉴 | admin.menu |
+| `admin.menu.colPath` | 경로 | admin.menu |
+| `admin.menu.colRole` | 노출 대상 | admin.menu |
+| `admin.menu.colStatus` | 상태 | admin.menu |
+| `admin.menu.description` | 주 메뉴에 보이는 문구를 언어별로 바꿉니다. 메뉴 키·경로·노출 역할은 바꿀 수 없습니다. 바꾼 문구는 재배포 없이 반영됩니다. | admin.menu |
+| `admin.menu.edit` | 메뉴 문구 수정 | admin.menu |
+| `admin.menu.editAria` | {key} 메뉴 문구 수정 | admin.menu |
+| `admin.menu.empty` | 등록된 메뉴가 없습니다. | admin.menu |
+| `admin.menu.fixedFields` | 메뉴 키 {menuKey} · 라벨 키 {labelKey} · 경로 {path} | admin.menu |
+| `admin.menu.historyAria` | {key} 메뉴 문구 변경 이력 | admin.menu |
+| `admin.menu.historyLoading` | 이력을 찾는 중 | admin.menu |
+| `admin.menu.historyNotFound` | 이 메뉴의 라벨 이력을 찾지 못했습니다. 다국어 라벨 탭에서 {key}를 검색해 확인해 주세요. | admin.menu |
+| `admin.menu.inactive` | 숨김 | admin.menu |
+| `admin.menu.loadFailed` | 메뉴 목록을 불러오지 못했습니다. | admin.menu |
+| `admin.menu.roleAll` | 로그인한 전원 | admin.menu |
+| `admin.menu.roleExecutive` | 경영진 | admin.menu |
+| `admin.menu.roleSystemAdmin` | 시스템 관리자 | admin.menu |
+| `admin.menu.roleUser` | 일반 사용자 | admin.menu |
+| `admin.menu.saved` | {key} 메뉴 문구를 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다. | admin.menu |
+| `admin.menu.title` | 메뉴 관리 | admin.menu |
 | `admin.nameRequired` | 이름을 입력해 주세요. | admin |
 | `admin.nameTooLong` | 이름은 50자 이하로 입력해 주세요. | admin |
 | `admin.neverLoggedIn` | 로그인 기록 없음 | admin |
@@ -726,7 +747,6 @@
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
-| `menu.admin` | 시스템 관리 | menu |
 | `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
@@ -740,10 +760,12 @@
 | `menu.admin.hintDepartments` | 조직 트리 | menu.admin |
 | `menu.admin.hintErrorLogs` | 미처리 예외 조회 | menu.admin |
 | `menu.admin.hintLabels` | 문구·번역 | menu.admin |
+| `menu.admin.hintMenus` | 메뉴 문구 | menu.admin |
 | `menu.admin.hintPmReassign` | 활성 PM 없는 프로젝트 | menu.admin |
 | `menu.admin.hintRisk` | 임계값·가중치·이력 | menu.admin |
 | `menu.admin.hintUsers` | 계정·부서·역할 | menu.admin |
 | `menu.admin.labels` | 다국어 라벨 | menu.admin |
+| `menu.admin.menus` | 메뉴 | menu.admin |
 | `menu.admin.nav` | 시스템 관리 | menu.admin |
 | `menu.admin.pmReassign` | PM 재지정 | menu.admin |
 | `menu.admin.risk` | AI · 리스크 설정 | menu.admin |
@@ -753,7 +775,6 @@
 | `menu.demoSettings` | 데모 설정 | menu |
 | `menu.hintResizeMenu` | 드래그해서 메뉴 폭 조절 | menu |
 | `menu.home` | CoreviaAI 홈 | menu |
-| `menu.knowledge` | 지식 허브 | menu |
 | `menu.knowledge.docs` | 지식 문서 | menu.knowledge |
 | `menu.knowledge.glossary` | 용어집 | menu.knowledge |
 | `menu.knowledge.qa` | AI 질문 | menu.knowledge |
@@ -764,13 +785,16 @@
 | `menu.missing.overdue` | 마감 경과 | menu.missing |
 | `menu.missing.stale` | 진척 기록 없음 | menu.missing |
 | `menu.missing.unassigned` | 담당자·기한 미지정 | menu.missing |
-| `menu.myWork` | 내 업무 | menu |
 | `menu.mywork.approval` | 승인 요청 | menu.mywork |
 | `menu.mywork.calendar` | 캘린더 | menu.mywork |
 | `menu.mywork.journal` | 업무일지 | menu.mywork |
 | `menu.mywork.todo` | TODO | menu.mywork |
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
-| `menu.portfolio` | 전체 현황 | menu |
+| `menu.nav.admin` | 시스템 관리 | menu.nav |
+| `menu.nav.knowledge` | 지식 허브 | menu.nav |
+| `menu.nav.myWork` | 내 업무 | menu.nav |
+| `menu.nav.portfolio` | 전체 현황 | menu.nav |
+| `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
 | `menu.project.collab` | 협업 문서 | menu.project |
 | `menu.project.deliverables` | 산출물·검수 | menu.project |
@@ -789,7 +813,6 @@
 | `menu.project.workPlan` | 업무 계획 | menu.project |
 | `menu.project.workPlanViews` | 업무 보기 전환 | menu.project |
 | `menu.projectCreate` | 프로젝트 생성 | menu |
-| `menu.projects` | 프로젝트 | menu |
 | `menu.resizeMenu` | 메뉴 폭 조절 | menu |
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
