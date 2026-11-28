@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (1495개)
+## 등록 필요 (1498개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -837,6 +837,7 @@
 | `mywork.worklog.contentTooLong` | 내용은 10,000자 이하로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.counter` | {count} / 10,000자 | mywork.worklog |
 | `mywork.worklog.date` | 날짜 | mywork.worklog |
+| `mywork.worklog.editTab` | 입력 | mywork.worklog |
 | `mywork.worklog.loadFailed` | 업무일지를 불러오지 못했습니다. | mywork.worklog |
 | `mywork.worklog.loading` | 업무일지를 불러오는 중입니다 | mywork.worklog |
 | `mywork.worklog.minutesInvalid` | 소요 시간은 0~1440분 사이의 정수로 입력해 주세요. | mywork.worklog |
@@ -848,6 +849,8 @@
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
 | `mywork.worklog.prevDay` | 전날 | mywork.worklog |
+| `mywork.worklog.previewEmpty` | 미리볼 내용이 없습니다. | mywork.worklog |
+| `mywork.worklog.previewTab` | 미리보기 | mywork.worklog |
 | `mywork.worklog.progress` | 진척률(%) | mywork.worklog |
 | `mywork.worklog.progressInvalid` | 진척률은 0~100 사이의 정수로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.recentEmpty` | 최근 30일 동안 기록한 날이 없습니다. | mywork.worklog |
