@@ -89,6 +89,23 @@ export interface CalendarTask {
   spentMinutes: number;
 }
 
+/** 캘린더의 프로젝트 항목 종류. TASK는 담당 업무 기간, MILESTONE은 목표일 하루, MEETING은 회의 시각 한 점 */
+export type ProjectItemSource = "TASK" | "MILESTONE" | "MEETING";
+
+/** 캘린더에 그리는 프로젝트 항목(업무·마일스톤·회의). 업무 상태·진척률은 TASK에만 있다 */
+export interface CalendarProjectItem {
+  id: number;
+  source: ProjectItemSource;
+  title: string;
+  startAt: string;
+  endAt: string;
+  allDay: boolean;
+  projectId: number;
+  status: CalendarTaskStatus | null;
+  progress: number;
+  spentMinutes: number;
+}
+
 export interface Worklog {
   logDate: string;
   content: string;
@@ -121,19 +138,34 @@ const toEvent = (dto: ScheduleDto): PersonalEvent | null =>
     ? { id: dto.id, title: text(dto.title), startAt: dto.startAt, endAt: dto.endAt, allDay: dto.allDay === true, memo: text(dto.memo) }
     : null;
 
-export const toCalendarTask = (dto: CalendarItemDto): CalendarTask | null =>
-  dto && dto.source === "TASK" && positive(dto.id) && positive(dto.projectId) && isInstant(dto.startAt) && isInstant(dto.endAt)
+const PROJECT_SOURCES: readonly string[] = ["TASK", "MILESTONE", "MEETING"];
+
+/** 캘린더 항목 → 프로젝트 항목. 개인 일정(PERSONAL)이나 프로젝트 ID·기간이 없는 항목은 버린다 */
+export const toCalendarItem = (dto: CalendarItemDto): CalendarProjectItem | null =>
+  dto && PROJECT_SOURCES.includes(dto.source) && positive(dto.id) && positive(dto.projectId) && isInstant(dto.startAt) && isInstant(dto.endAt)
     ? {
         id: dto.id,
+        source: dto.source as ProjectItemSource,
         title: text(dto.title),
         startAt: dto.startAt,
         endAt: dto.endAt,
+        allDay: dto.allDay === true,
         projectId: dto.projectId,
-        status: typeof dto.taskStatus === "string" && Object.hasOwn(STATUS_FROM_DTO, dto.taskStatus) ? STATUS_FROM_DTO[dto.taskStatus] : "todo",
+        status: dto.source === "TASK" ? taskStatusOf(dto.taskStatus) : null,
         progress: clamp(dto.progress, 100),
         spentMinutes: clamp(dto.spentMinutes, Number.MAX_SAFE_INTEGER),
       }
     : null;
+
+/** 담당 업무만 골라 업무일지 화면의 모델로 바꾼다 */
+export const toCalendarTask = (dto: CalendarItemDto): CalendarTask | null => {
+  const item = toCalendarItem(dto);
+  return item && item.source === "TASK"
+    ? { id: item.id, title: item.title, startAt: item.startAt, endAt: item.endAt, projectId: item.projectId, status: item.status ?? "todo", progress: item.progress, spentMinutes: item.spentMinutes }
+    : null;
+};
+
+const taskStatusOf = (value: unknown): CalendarTaskStatus => (typeof value === "string" && Object.hasOwn(STATUS_FROM_DTO, value) ? STATUS_FROM_DTO[value] : "todo");
 
 const toEntry = (dto: WorklogTaskDto): WorklogTaskEntry | null =>
   dto && positive(dto.taskId)
@@ -182,7 +214,15 @@ export const fetchEvents = function ({ from, to, signal }: { from: string; to: s
   );
 };
 
-/** GET /api/me/calendar — 개인 일정 + 현재 담당 업무. 화면은 담당 업무만 쓴다(일정은 메모가 있는 /me/events로) */
+/** GET /api/me/calendar — 본인이 볼 수 있는 프로젝트 항목(업무·마일스톤·회의). 개인 일정은 메모가 있는 /me/events로 받는다 */
+export const fetchCalendarItems = function ({ from, to, signal }: { from: string; to: string; signal?: AbortSignal }) {
+  return collectPages(
+    (page) => apiRequest<CalendarPageDto>({ path: `/me/calendar?${query({ from, to, page, size: PAGE_SIZE })}`, signal }),
+    toCalendarItem,
+  );
+};
+
+/** GET /api/me/calendar 중 담당 업무만(업무일지 화면) */
 export const fetchCalendarTasks = function ({ from, to, signal }: { from: string; to: string; signal?: AbortSignal }) {
   return collectPages(
     (page) => apiRequest<CalendarPageDto>({ path: `/me/calendar?${query({ from, to, page, size: PAGE_SIZE })}`, signal }),
