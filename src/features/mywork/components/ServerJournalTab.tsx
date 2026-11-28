@@ -42,9 +42,9 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
  * 노트 원문은 브라우저 저장소에 남기지 않고, Markdown은 HTML로 그리지 않는다(입력칸의 텍스트로만).
  * 업무 기록은 저장 직전에 업무 상세로 최신 업무 version을 받아 보낸다(서버가 진척·완료를 업무에 반영).
  */
-export default function ServerJournalTab({ today = kstToday() }: { today?: string }) {
+export default function ServerJournalTab({ today = kstToday(), initialDate }: { today?: string; initialDate?: string }) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate ?? today);
   const [day, setDay] = useState<DayState>({ phase: "loading" });
   const [content, setContent] = useState("");
   const [forms, setForms] = useState<Record<number, TaskLogForm>>({});

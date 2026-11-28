@@ -1,4 +1,5 @@
 import type { Health, Project, ProjectMember, RoleKey, StageKey, User } from "@/types";
+import { projectColorKeyOf } from "@/utils/ui";
 import type {
   NamedRef,
   ServerProjectDetail,
@@ -15,7 +16,6 @@ import type {
  */
 
 const ROLE_KEYS: RoleKey[] = ["pm", "biz", "dev", "qa"];
-const COLOR_KEYS = ["primary", "accent", "emerald", "secondary", "amber"];
 const DEFAULT_WIP = { todo: 5, progress: 4, review: 3, done: 99 };
 const NO_DEPARTMENT = "-";
 
@@ -117,7 +117,7 @@ export const mergeServerSummary = function ({
     notice: "",
     riskScore: 0,
     kanbanWip: DEFAULT_WIP,
-    colorKey: COLOR_KEYS[id % COLOR_KEYS.length],
+    colorKey: projectColorKeyOf(id),
     description: "",
     gateApprovers: {},
   };
