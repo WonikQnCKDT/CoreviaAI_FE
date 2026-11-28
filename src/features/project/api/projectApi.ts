@@ -780,3 +780,160 @@ export const fetchRiskOverloads = async function ({ projectId, signal }: { proje
   const result = await apiRequest<OverloadDto>({ path: `${projectPath(projectId)}/risk-overloads`, signal });
   return mapResult(result, toOverloads);
 };
+
+/* =====================================================================
+ * 생성 후 설정 변경 (FR-PRJ-14) — PM만 변경, 바뀐 구역마다 변경 전·후 이력
+ * ===================================================================== */
+
+type SettingChangeTypeDto = "BASIC_INFO" | "METHODOLOGY" | "ACTORS" | "FEATURES" | "GATE_APPROVER";
+
+export type ProjectSettingChangeType = "basicInfo" | "methodology" | "actors" | "features" | "gateApprover";
+
+const SETTING_CHANGE_FROM_DTO: Record<SettingChangeTypeDto, ProjectSettingChangeType> = {
+  BASIC_INFO: "basicInfo",
+  METHODOLOGY: "methodology",
+  ACTORS: "actors",
+  FEATURES: "features",
+  GATE_APPROVER: "gateApprover",
+};
+
+/** 요청에 넣은 구역만 바꾼다. 게이트 승인자를 비우려면 userId: null */
+export interface ProjectSettingsInput {
+  /** 낙관적 잠금 버전. 화면이 마지막으로 받은 값을 그대로 보낸다. 다르면 409 CONCURRENT_MODIFICATION */
+  version: number;
+  basicInfo?: {
+    /** YYYY-MM-DD 또는 null */
+    startDate: string | null;
+    endDate: string | null;
+    /** 주관 부서 전체 목록(0~20개). 빼면 해제된다 */
+    departmentIds: number[];
+    visibility: Visibility;
+  };
+  methodology?: MethodKey;
+  /** PM을 포함해야 한다 */
+  actors?: ProjectActor[];
+  features?: ProjectFeature[];
+  gateApprover?: { userId: number | null };
+}
+
+/** 이력의 변경 전·후 값. 변경 종류에 있는 항목만 채워진다. */
+export interface ProjectSettingSnapshot {
+  startDate?: string | null;
+  endDate?: string | null;
+  departmentIds?: number[];
+  visibility?: Visibility;
+  methodology?: MethodKey;
+  actors?: ProjectActor[];
+  features?: ProjectFeature[];
+  gateApproverUserId?: number | null;
+}
+
+export interface ProjectSettingHistory {
+  id: number;
+  changeType: ProjectSettingChangeType | string;
+  before: ProjectSettingSnapshot | null;
+  after: ProjectSettingSnapshot | null;
+  changedBy: number;
+  changedByName: string;
+  occurredAt: string;
+}
+
+interface SettingHistoryDto {
+  id: number;
+  changeType: SettingChangeTypeDto;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  changedBy: number;
+  changedByName: string;
+  occurredAt: string;
+}
+
+const toSnapshot = function (raw: Record<string, unknown> | null | undefined): ProjectSettingSnapshot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { startDate, endDate, departmentIds, visibility, methodology, actors, features, userId } = raw as Record<string, unknown>;
+  const snapshot: ProjectSettingSnapshot = {};
+  const dateOf = (value: unknown): string | null | undefined => (typeof value === "string" ? value : value === null ? null : undefined);
+  const start = dateOf(startDate);
+  const end = dateOf(endDate);
+  if (start !== undefined) snapshot.startDate = start;
+  if (end !== undefined) snapshot.endDate = end;
+  if (Array.isArray(departmentIds)) snapshot.departmentIds = departmentIds.filter((id): id is number => typeof id === "number");
+  if (has(VISIBILITY_FROM_DTO, visibility)) snapshot.visibility = VISIBILITY_FROM_DTO[visibility];
+  if (has(METHOD_FROM_DTO, methodology)) snapshot.methodology = METHOD_FROM_DTO[methodology];
+  if (Array.isArray(actors)) snapshot.actors = toActors(actors as ActorDto[]);
+  if (Array.isArray(features)) snapshot.features = toFeatures(features as FeatureDto[]);
+  if (userId === null) snapshot.gateApproverUserId = null;
+  else if (typeof userId === "number") snapshot.gateApproverUserId = userId;
+  return snapshot;
+};
+
+const toSettingHistory = function (dto: SettingHistoryDto): ProjectSettingHistory {
+  const { id, changeType, before, after, changedBy, changedByName, occurredAt } = dto;
+  return {
+    id,
+    changeType: has(SETTING_CHANGE_FROM_DTO, changeType) ? SETTING_CHANGE_FROM_DTO[changeType] : changeType,
+    before: toSnapshot(before),
+    after: toSnapshot(after),
+    changedBy,
+    changedByName,
+    occurredAt,
+  };
+};
+
+/**
+ * PATCH /api/projects/{projectId}/settings — 응답은 상세 전체다.
+ * 바뀐 것이 없으면 서버는 이력 없이 현재 상태를 돌려준다.
+ */
+export const updateProjectSettings = async function ({
+  projectId,
+  input,
+  signal,
+}: {
+  projectId: number;
+  input: ProjectSettingsInput;
+  signal?: AbortSignal;
+}) {
+  const { version, basicInfo, methodology, actors, features, gateApprover } = input;
+  const result = await apiRequest<ProjectDetailDto>({
+    method: "PATCH",
+    path: `${projectPath(projectId)}/settings`,
+    body: {
+      version,
+      ...(basicInfo === undefined
+        ? {}
+        : {
+            basicInfo: {
+              startDate: basicInfo.startDate || null,
+              endDate: basicInfo.endDate || null,
+              departmentIds: [...basicInfo.departmentIds],
+              visibility: VISIBILITY_TO_DTO[basicInfo.visibility],
+            },
+          }),
+      ...(methodology === undefined ? {} : { methodology: METHOD_TO_DTO[methodology] }),
+      ...(actors === undefined ? {} : { actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]) }),
+      ...(features === undefined ? {} : { features: [...new Set(features)].map((feature) => FEATURE_TO_DTO[feature]) }),
+      ...(gateApprover === undefined ? {} : { gateApprover: { userId: gateApprover.userId } }),
+    },
+    signal,
+  });
+  return mapResult(result, toDetail);
+};
+
+/** GET /api/projects/{projectId}/setting-histories — id 내림차순(최신순), 커서 목록 */
+export const fetchProjectSettingHistories = async function ({
+  projectId,
+  cursor,
+  size = 20,
+  signal,
+}: {
+  projectId: number;
+  cursor?: string | null;
+  size?: number;
+  signal?: AbortSignal;
+}) {
+  const result = await apiRequest<CursorPageDto<SettingHistoryDto>>({
+    path: `${projectPath(projectId)}/setting-histories${toQuery({ cursor, size })}`,
+    signal,
+  });
+  return mapResult(result, (page) => toPage(page, toSettingHistory));
+};
