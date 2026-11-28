@@ -46,6 +46,8 @@ export const AUTH_TEXT = defineLabels("auth", {
   // 로그인 화면 UI
   loginTitle: "로그인",
   loginSubtitle: "사내 계정으로 로그인해 주세요.",
+  noAccount: "계정이 없나요?",
+  requestAccount: "계정 신청",
   loginIdLabel: "아이디",
   loginIdEmailLabel: "아이디 (이메일)",
   loginIdPlaceholder: "아이디 입력",

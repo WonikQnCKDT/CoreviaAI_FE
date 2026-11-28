@@ -11,6 +11,7 @@ import WbsPage from "@/pages/project-detail/wbs";
 import GanttPage from "@/pages/project-detail/gantt";
 import KanbanPage from "@/pages/project-detail/kanban";
 import IssuesPage from "@/pages/project-detail/issues";
+import AccountRequestPage from "@/pages/account-request/page";
 import MeetingsPage from "@/pages/project-detail/meetings";
 import BoardPage from "@/pages/project-detail/board";
 import DeliverablesPage from "@/pages/project-detail/deliverables";
@@ -26,6 +27,8 @@ import DemoSettingsPage from "@/pages/demo-settings/page";
 
 const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
+  // 로그인 없이 쓰는 계정 신청·상태 조회(FR-ADM-10)
+  { path: "/account-request", element: <AccountRequestPage /> },
   {
     path: "/",
     element: <AppLayout />,

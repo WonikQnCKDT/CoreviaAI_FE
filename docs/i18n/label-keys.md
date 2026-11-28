@@ -10,10 +10,96 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2794개)
+## 등록 필요 (2884개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
+| `account.request.approvedHint` | 계정이 만들어졌습니다. 관리자에게 임시 비밀번호를 받아 로그인한 뒤 비밀번호를 바꿔 주세요. | account.request |
+| `account.request.backToLogin` | 로그인으로 돌아가기 | account.request |
+| `account.request.controlCharacter` | 줄바꿈·탭 같은 제어 문자는 쓸 수 없습니다. | account.request |
+| `account.request.departmentNote` | 소속 부서는 승인할 때 관리자가 지정합니다. | account.request |
+| `account.request.description` | 아이디·이름·사용 목적을 적어 신청하면 시스템 관리자가 확인한 뒤 승인합니다. 승인 전에는 로그인할 수 없습니다. | account.request |
+| `account.request.duplicate` | 이미 사용 중이거나 검토 중인 아이디입니다. 다른 아이디로 신청하거나 신청 상태를 조회해 주세요. | account.request |
+| `account.request.loginId` | 아이디 | account.request |
+| `account.request.loginIdFormat` | 아이디는 영문·숫자·마침표·밑줄·하이픈만 쓸 수 있습니다. | account.request |
+| `account.request.loginIdHint` | 영문·숫자·마침표(.)·밑줄(_)·하이픈(-)만, 50자 이하 | account.request |
+| `account.request.loginIdRequired` | 아이디를 입력해 주세요. | account.request |
+| `account.request.loginIdTooLong` | 아이디는 50자 이하로 입력해 주세요. | account.request |
+| `account.request.lookingUp` | 조회 중 | account.request |
+| `account.request.lookup` | 조회 | account.request |
+| `account.request.lookupHint` | 신청할 때 적은 아이디와 이름을 함께 입력해야 조회됩니다. | account.request |
+| `account.request.name` | 이름 | account.request |
+| `account.request.nameRequired` | 이름을 입력해 주세요. | account.request |
+| `account.request.nameTooLong` | 이름은 50자 이하로 입력해 주세요. | account.request |
+| `account.request.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | account.request |
+| `account.request.notFound` | 일치하는 신청이 없습니다. 아이디와 이름을 확인해 주세요. | account.request |
+| `account.request.purpose` | 사용 목적 | account.request |
+| `account.request.purposeHint` | 어떤 업무에 쓰는지 적어 주세요. 500자 이하 | account.request |
+| `account.request.purposeRequired` | 사용 목적을 입력해 주세요. | account.request |
+| `account.request.purposeTooLong` | 사용 목적은 500자 이하로 입력해 주세요. | account.request |
+| `account.request.rejectedHint` | 같은 아이디로 다시 신청할 수 있습니다. | account.request |
+| `account.request.rejectReason` | 반려 사유 | account.request |
+| `account.request.requestedAt` | 신청일 | account.request |
+| `account.request.reviewedAt` | 처리일 | account.request |
+| `account.request.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | account.request |
+| `account.request.serverOnly` | 계정 신청은 서버에 연결된 환경에서만 할 수 있습니다. | account.request |
+| `account.request.statusApproved` | 승인됨 | account.request |
+| `account.request.statusLabel` | 상태 | account.request |
+| `account.request.statusPending` | 검토 중 | account.request |
+| `account.request.statusRejected` | 반려됨 | account.request |
+| `account.request.submit` | 신청 | account.request |
+| `account.request.submitted` | {loginId} 아이디로 신청했습니다. 관리자가 승인하면 임시 비밀번호를 받아 로그인할 수 있습니다. 진행 상태는 '신청 상태 조회'에서 볼 수 있습니다. | account.request |
+| `account.request.submitting` | 신청 중 | account.request |
+| `account.request.tabs` | 계정 신청 화면 | account.request |
+| `account.request.tabStatus` | 신청 상태 조회 | account.request |
+| `account.request.tabSubmit` | 신청하기 | account.request |
+| `account.request.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | account.request |
+| `account.request.title` | 계정 신청 | account.request |
+| `account.request.unavailable` | 계정 신청 기능이 아직 서버에 준비되지 않았습니다. 시스템 관리자에게 계정 등록을 요청해 주세요. | account.request |
+| `account.request.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | account.request |
+| `admin.accountRequest.adminConfirm` | 시스템 관리자 권한을 주는 것을 확인했습니다. | admin.accountRequest |
+| `admin.accountRequest.adminConfirmRequired` | 시스템 관리자 권한 부여를 확인해 주세요. | admin.accountRequest |
+| `admin.accountRequest.adminWarning` | 시스템 관리자는 사용자·권한·설정을 모두 바꿀 수 있습니다. 꼭 필요한 경우에만 부여하세요. | admin.accountRequest |
+| `admin.accountRequest.alreadyReviewed` | 다른 관리자가 이미 처리한 신청입니다. 목록을 다시 불러왔습니다. | admin.accountRequest |
+| `admin.accountRequest.applicant` | {name} ({loginId}) | admin.accountRequest |
+| `admin.accountRequest.approve` | 승인 | admin.accountRequest |
+| `admin.accountRequest.approveAria` | {loginId} 신청 승인 | admin.accountRequest |
+| `admin.accountRequest.approved` | {loginId} 계정을 만들었습니다. 임시 비밀번호를 발급해야 로그인할 수 있습니다. | admin.accountRequest |
+| `admin.accountRequest.approveTitle` | 계정 신청 승인 | admin.accountRequest |
+| `admin.accountRequest.colApplicant` | 신청자 | admin.accountRequest |
+| `admin.accountRequest.colDepartment` | 희망 부서 | admin.accountRequest |
+| `admin.accountRequest.colPurpose` | 사용 목적 | admin.accountRequest |
+| `admin.accountRequest.colRequestedAt` | 신청일 | admin.accountRequest |
+| `admin.accountRequest.colReviewed` | 처리 | admin.accountRequest |
+| `admin.accountRequest.colStatus` | 상태 | admin.accountRequest |
+| `admin.accountRequest.concurrent` | 그 사이 신청이 바뀌었습니다. 목록을 다시 불러왔으니 확인한 뒤 다시 처리해 주세요. | admin.accountRequest |
+| `admin.accountRequest.department` | 부서 | admin.accountRequest |
+| `admin.accountRequest.departmentChoose` | 부서를 고르세요 | admin.accountRequest |
+| `admin.accountRequest.departmentKeep` | 신청 때 부서 그대로({name}) | admin.accountRequest |
+| `admin.accountRequest.departmentRequired` | 시스템 관리자가 아니면 부서를 지정해야 합니다. | admin.accountRequest |
+| `admin.accountRequest.departmentsUnavailable` | 부서 목록을 불러오지 못했습니다. 새로 고친 뒤 다시 시도해 주세요. | admin.accountRequest |
+| `admin.accountRequest.description` | 신청자의 소속·사용 목적을 확인하고 승인하거나 반려합니다. 승인하면 활성 사용자가 만들어지고, 임시 비밀번호를 발급해야 로그인할 수 있습니다. | admin.accountRequest |
+| `admin.accountRequest.empty` | 신청이 없습니다. | admin.accountRequest |
+| `admin.accountRequest.filter` | 상태 | admin.accountRequest |
+| `admin.accountRequest.filterAll` | 전체 | admin.accountRequest |
+| `admin.accountRequest.issuePassword` | 임시 비밀번호 발급 | admin.accountRequest |
+| `admin.accountRequest.jobTitle` | 직무 (선택) | admin.accountRequest |
+| `admin.accountRequest.jobTitleTooLong` | 직무는 50자 이하로 입력해 주세요. | admin.accountRequest |
+| `admin.accountRequest.loadFailed` | 계정 신청 목록을 불러오지 못했습니다. | admin.accountRequest |
+| `admin.accountRequest.noDepartment` | 미지정 | admin.accountRequest |
+| `admin.accountRequest.notFound` | 신청을 찾을 수 없습니다. 목록을 다시 불러왔습니다. | admin.accountRequest |
+| `admin.accountRequest.reject` | 반려 | admin.accountRequest |
+| `admin.accountRequest.rejectAria` | {loginId} 신청 반려 | admin.accountRequest |
+| `admin.accountRequest.rejected` | {loginId} 신청을 반려했습니다. | admin.accountRequest |
+| `admin.accountRequest.rejectReason` | 반려 사유 | admin.accountRequest |
+| `admin.accountRequest.rejectReasonHint` | 신청자가 상태 조회에서 볼 수 있습니다. 500자 이하 | admin.accountRequest |
+| `admin.accountRequest.rejectReasonRequired` | 반려 사유를 입력해 주세요. | admin.accountRequest |
+| `admin.accountRequest.rejectReasonTooLong` | 반려 사유는 500자 이하로 입력해 주세요. | admin.accountRequest |
+| `admin.accountRequest.rejectTitle` | 계정 신청 반려 | admin.accountRequest |
+| `admin.accountRequest.reviewedBy` | {name} · {date} | admin.accountRequest |
+| `admin.accountRequest.systemRole` | 시스템 역할 | admin.accountRequest |
+| `admin.accountRequest.title` | 계정 신청 | admin.accountRequest |
+| `admin.accountRequest.unavailable` | 계정 신청 기능이 아직 서버에 준비되지 않았습니다. | admin.accountRequest |
 | `admin.activateConfirmBody` | 활성화하면 다시 로그인할 수 있습니다. | admin |
 | `admin.activateConfirmTitle` | 계정 활성화 | admin |
 | `admin.activateDepartmentLead` | {name} 부서를 활성화합니다. | admin |
@@ -367,6 +453,7 @@
 | `auth.newPasswordPlaceholder` | 새 비밀번호 입력 | auth |
 | `auth.newPasswordRequired` | 새 비밀번호를 입력해 주세요. | auth |
 | `auth.newPasswordRulesUnmet` | 비밀번호 규칙을 모두 충족해야 합니다. | auth |
+| `auth.noAccount` | 계정이 없나요? | auth |
 | `auth.passwordChangedNote` | 보안을 위해 모든 기기에서 로그아웃되었습니다. 새 비밀번호로 다시 로그인해 주세요. | auth |
 | `auth.passwordChangedTitle` | 비밀번호가 변경되었습니다. | auth |
 | `auth.passwordLabel` | 비밀번호 | auth |
@@ -381,6 +468,7 @@
 | `auth.passwordRulesAria` | 비밀번호 규칙 | auth |
 | `auth.passwordRuleSpecial` | 특수문자 포함 | auth |
 | `auth.passwordTooLong` | 비밀번호는 128자 이하로 입력해 주세요. | auth |
+| `auth.requestAccount` | 계정 신청 | auth |
 | `auth.resetDemoOnly` | 데모 모드에서는 실제 비밀번호를 변경하지 않습니다. | auth |
 | `auth.resetForbidden` | 시스템 관리자만 비밀번호를 초기화할 수 있습니다. | auth |
 | `auth.resetUserIdInvalid` | 서버 사용자 ID는 1 이상의 숫자로 입력해 주세요. | auth |
@@ -732,11 +820,13 @@
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
+| `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
 | `menu.admin.codes` | 공통 코드 | menu.admin |
 | `menu.admin.departments` | 부서 | menu.admin |
 | `menu.admin.errorLogs` | 에러 로그 | menu.admin |
+| `menu.admin.hintAccountRequests` | 신청 승인·반려 | menu.admin |
 | `menu.admin.hintAudit` | 읽기 전용 감사 로그 | menu.admin |
 | `menu.admin.hintCodes` | 정렬 순서 | menu.admin |
 | `menu.admin.hintDemoData` | 데모 데이터 | menu.admin |

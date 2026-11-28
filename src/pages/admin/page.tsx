@@ -9,6 +9,7 @@ import ServerDepartmentsPanel from "@/features/admin/components/ServerDepartment
 import ServerCodesPanel from "@/features/admin/components/ServerCodesPanel";
 import ServerMenusPanel from "@/features/admin/components/ServerMenusPanel";
 import ServerTemplatesPanel from "@/features/admin/components/ServerTemplatesPanel";
+import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
 import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
@@ -17,7 +18,7 @@ import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
 
-type TabKey = "users" | "departments" | "codes" | "labels" | "menus" | "templates" | "errorLogs" | "pmReassign" | "risk" | "audit";
+type TabKey = "users" | "accountRequests" | "departments" | "codes" | "labels" | "menus" | "templates" | "errorLogs" | "pmReassign" | "risk" | "audit";
 
 interface TabItem {
   key: TabKey;
@@ -49,6 +50,7 @@ const DEMO_TABS: TabItem[] = [
 // api 모드: 사용자·부서·공통 코드·다국어 라벨·에러 로그·PM 재지정은 서버 API, 나머지 탭은 아직 데모 데이터
 const API_TABS: TabItem[] = [
   tabItem("users", "users", "ri-team-line", "hintUsers"),
+  tabItem("accountRequests", "accountRequests", "ri-user-add-line", "hintAccountRequests"),
   tabItem("departments", "departments", "ri-organization-chart", "hintDepartments"),
   tabItem("codes", "codes", "ri-list-settings-line", "hintCodes"),
   tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
@@ -112,6 +114,7 @@ export default function AdminPage() {
       </div>
 
       {tab === "users" && (isApi ? <ServerUsersPanel /> : <AdminUsers />)}
+      {tab === "accountRequests" && isApi && <ServerAccountRequestsPanel />}
       {tab === "departments" && isApi && <ServerDepartmentsPanel />}
       {tab === "codes" && isApi && <ServerCodesPanel />}
       {tab === "menus" && isApi && <ServerMenusPanel />}

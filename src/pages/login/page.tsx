@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { useDemoStore, DEMO_PASSWORD } from "@/stores/DemoStore";
 import { isExecutive, isSystemAdmin, canCreateProject, canViewPortfolio, canViewProject } from "@/utils/permission";
@@ -355,6 +355,15 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {isApi && (
+          <p className="mt-3 text-center text-[12.5px] text-foreground-600">
+            {AUTH_TEXT.noAccount}{" "}
+            <Link to="/account-request" className="font-medium text-primary-700 underline underline-offset-2">
+              {AUTH_TEXT.requestAccount}
+            </Link>
+          </p>
+        )}
 
         {!isApi && (
           <div className="mt-4 rounded-lg border border-background-300 bg-background-50 p-3.5">
