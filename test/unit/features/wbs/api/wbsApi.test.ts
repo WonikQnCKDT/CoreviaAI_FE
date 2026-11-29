@@ -200,11 +200,14 @@ describe("AI 초안", () => {
     try {
       vi.stubGlobal(
         "fetch",
-        vi.fn((_input: unknown, init?: RequestInit) => new Promise((_resolve, reject) => {
-          const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
-          if (init?.signal?.aborted) abort();
-          init?.signal?.addEventListener("abort", abort, { once: true });
-        })),
+        vi.fn((...args: Parameters<typeof fetch>) => {
+          const init = args[1];
+          return new Promise((_resolve, reject) => {
+            const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+            if (init?.signal?.aborted) abort();
+            init?.signal?.addEventListener("abort", abort, { once: true });
+          });
+        }),
       );
       let settled = false;
       const pending = generateWbsDraft({
