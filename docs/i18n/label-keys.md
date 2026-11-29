@@ -837,6 +837,7 @@
 | `mywork.worklog.contentTooLong` | 내용은 10,000자 이하로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.counter` | {count} / 10,000자 | mywork.worklog |
 | `mywork.worklog.date` | 날짜 | mywork.worklog |
+| `mywork.worklog.editTab` | 입력 | mywork.worklog |
 | `mywork.worklog.loadFailed` | 업무일지를 불러오지 못했습니다. | mywork.worklog |
 | `mywork.worklog.loading` | 업무일지를 불러오는 중입니다 | mywork.worklog |
 | `mywork.worklog.minutesInvalid` | 소요 시간은 0~1440분 사이의 정수로 입력해 주세요. | mywork.worklog |
@@ -848,6 +849,8 @@
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
 | `mywork.worklog.prevDay` | 전날 | mywork.worklog |
+| `mywork.worklog.previewEmpty` | 미리볼 내용이 없습니다. | mywork.worklog |
+| `mywork.worklog.previewTab` | 미리보기 | mywork.worklog |
 | `mywork.worklog.progress` | 진척률(%) | mywork.worklog |
 | `mywork.worklog.progressInvalid` | 진척률은 0~100 사이의 정수로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.recentEmpty` | 최근 30일 동안 기록한 날이 없습니다. | mywork.worklog |
@@ -1142,7 +1145,7 @@
 | `project.settings.approverBadge` | 승인자 | project.settings |
 | `project.settings.approverCandidatesHint` | 승인자 후보는 이 중 PM을 제외한 멤버입니다. | project.settings |
 | `project.settings.approverNoAutoAssign` | · 승인자로 지정해도 업무 담당자로 자동 배정되지 않습니다. | project.settings |
-| `project.settings.approverNotConnected` | 게이트 승인자 변경은 서버 API가 아직 없어 이 화면에서 바꿀 수 없습니다(FR-PRJ-05). | project.settings |
+| `project.settings.approverNotConnected` | 서버 프로젝트의 게이트 승인자는 아래 '프로젝트 설정'에서 모든 단계에 한 번에 지정합니다. 단계별 지정은 서버 API가 없어 이 화면에서 바꿀 수 없습니다. | project.settings |
 | `project.settings.approverRoleDesc` | · 게이트 승인자: 산출물 검수와 단계 전환을 판정하는 사람 (승인 요청에 표시) | project.settings |
 | `project.settings.assigneeRoleDesc` | · 업무 담당자: 업무를 수행하는 사람 (내 업무·업무 목록에 표시) | project.settings |
 | `project.settings.assigneeVsApproverTitle` | 업무 담당자와 승인자는 다릅니다 | project.settings |
@@ -1172,6 +1175,45 @@
 | `project.settings.selectNewPmRequired` | 새 PM으로 위임할 멤버를 선택해 주세요. | project.settings |
 | `project.settings.serverMembers` | 서버 멤버 목록 기준 | project.settings |
 | `project.settings.title` | 멤버·설정 | project.settings |
+| `project.settingsEdit.actorRequired` | 필수 | project.settingsEdit |
+| `project.settingsEdit.actorsTitle` | 액터 | project.settingsEdit |
+| `project.settingsEdit.basicInfoTitle` | 기본 정보 | project.settingsEdit |
+| `project.settingsEdit.endDate` | 종료일 | project.settingsEdit |
+| `project.settingsEdit.featureNeedsPhases` | 단계가 있어야 사용할 수 있습니다 | project.settingsEdit |
+| `project.settingsEdit.featureRemoveNote` | 기능을 끄면 기존 데이터는 지워지지 않습니다. | project.settingsEdit |
+| `project.settingsEdit.featuresTitle` | 기능 모듈 | project.settingsEdit |
+| `project.settingsEdit.gateHint` | 승인자는 PM을 제외한 멤버 중에서 지정합니다. 모든 단계에 같은 승인자가 지정됩니다. | project.settingsEdit |
+| `project.settingsEdit.gateNone` | 지정 안 함 | project.settingsEdit |
+| `project.settingsEdit.gateNoPhases` | 단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다. | project.settingsEdit |
+| `project.settingsEdit.gateTitle` | 게이트 승인자 (전체 단계) | project.settingsEdit |
+| `project.settingsEdit.loadFailed` | 설정을 불러오지 못했습니다 | project.settingsEdit |
+| `project.settingsEdit.loading` | 설정을 불러오는 중입니다 | project.settingsEdit |
+| `project.settingsEdit.methodologyLocked` | 업무가 있는 프로젝트의 운영 방식은 바꿀 수 없습니다. 업무를 모두 지운 뒤 다시 시도해 주세요. | project.settingsEdit |
+| `project.settingsEdit.methodologyNote` | 업무가 있는 프로젝트의 운영 방식은 바꿀 수 없습니다. | project.settingsEdit |
+| `project.settingsEdit.methodologyTitle` | 운영 방식 | project.settingsEdit |
+| `project.settingsEdit.methodologyUnavailable` | 준비 중 | project.settingsEdit |
+| `project.settingsEdit.noChange` | 바뀐 항목이 없습니다 | project.settingsEdit |
+| `project.settingsEdit.periodOptional` | 기간은 비워 둘 수 있습니다 | project.settingsEdit |
+| `project.settingsEdit.readOnlyNote` | 읽기 전용 · 설정 변경은 PM만 할 수 있습니다 | project.settingsEdit |
+| `project.settingsEdit.retry` | 다시 시도 | project.settingsEdit |
+| `project.settingsEdit.save` | 변경 저장 | project.settingsEdit |
+| `project.settingsEdit.saved` | 설정을 저장했습니다 | project.settingsEdit |
+| `project.settingsEdit.saving` | 저장 중 | project.settingsEdit |
+| `project.settingsEdit.startAfterEnd` | 시작일은 종료일보다 늦을 수 없습니다. | project.settingsEdit |
+| `project.settingsEdit.startDate` | 시작일 | project.settingsEdit |
+| `project.settingsEdit.title` | 프로젝트 설정 | project.settingsEdit |
+| `project.settingsEdit.visibility` | 공개 범위 | project.settingsEdit |
+| `project.settingsHistory.by` | 처리자 {name} | project.settingsHistory |
+| `project.settingsHistory.description` | 기본 정보·운영 방식·액터·기능·게이트 승인자 변경 전후 값과 처리자, 일시를 보여 줍니다. | project.settingsHistory |
+| `project.settingsHistory.empty` | 아직 설정 변경 이력이 없습니다 | project.settingsHistory |
+| `project.settingsHistory.failed` | 설정 변경 이력을 불러오지 못했습니다 | project.settingsHistory |
+| `project.settingsHistory.loading` | 이력을 불러오는 중입니다 | project.settingsHistory |
+| `project.settingsHistory.loadingMore` | 불러오는 중 | project.settingsHistory |
+| `project.settingsHistory.loadMore` | 더 보기 | project.settingsHistory |
+| `project.settingsHistory.noValue` | 없음 | project.settingsHistory |
+| `project.settingsHistory.retry` | 다시 시도 | project.settingsHistory |
+| `project.settingsHistory.title` | 설정 변경 이력 | project.settingsHistory |
+| `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
 | `project.template.empty` | 빈 템플릿 | project.template |
 | `project.template.itProject` | IT 프로젝트 템플릿 | project.template |
 | `project.userSearch.empty` | '{keyword}'(으)로 초대할 수 있는 사용자를 찾지 못했습니다. | project.userSearch |

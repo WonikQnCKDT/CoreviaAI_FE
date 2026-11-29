@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "@/components/ui/Badge";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import EmptyState from "@/components/ui/EmptyState";
+import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
 import {
@@ -27,6 +28,7 @@ type DayState =
   | { phase: "ready"; savedContent: string; tasks: CalendarTask[]; entries: Map<number, WorklogTaskEntry> };
 
 type Notice = { tone: "success" | "error"; text: string } | null;
+type NoteView = "edit" | "preview";
 
 const RECENT_DAYS = 30;
 
@@ -39,14 +41,16 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
 
 /**
  * api 모드 업무일지(FR-PSN-03): 날짜별 노트(본인만) + 그날 기간에 걸친 담당 업무별 기록(진척률·소요 시간·완료).
- * 노트 원문은 브라우저 저장소에 남기지 않고, Markdown은 HTML로 그리지 않는다(입력칸의 텍스트로만).
+ * 노트 원문은 브라우저 저장소에 남기지 않는다. Markdown 미리보기는 MarkdownPreview가 노드를 React 요소로 그리며(HTML 문자열 사용 안 함), 입력칸은 텍스트로만 다룬다.
  * 업무 기록은 저장 직전에 업무 상세로 최신 업무 version을 받아 보낸다(서버가 진척·완료를 업무에 반영).
  */
-export default function ServerJournalTab({ today = kstToday() }: { today?: string }) {
+export default function ServerJournalTab({ today = kstToday(), initialDate }: { today?: string; initialDate?: string }) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate ?? today);
   const [day, setDay] = useState<DayState>({ phase: "loading" });
   const [content, setContent] = useState("");
+  const [noteView, setNoteView] = useState<NoteView>("edit");
+  const tabIdBase = useId();
   const [forms, setForms] = useState<Record<number, TaskLogForm>>({});
   const [recent, setRecent] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -223,15 +227,41 @@ export default function ServerJournalTab({ today = kstToday() }: { today?: strin
             <section className="card space-y-2 p-3" aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}>
               <h3 className="text-[13px] font-semibold text-foreground-950">{formatLabel(WORKLOG_TEXT.noteTitle, { date })}</h3>
               <p className="text-[11.5px] text-foreground-500">{WORKLOG_TEXT.noteHint}</p>
-              <textarea
-                className="field w-full font-mono text-[12.5px]"
-                rows={8}
-                maxLength={WORKLOG_MAX}
-                aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}
-                placeholder={WORKLOG_TEXT.notePlaceholder}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-              />
+              <div role="tablist" aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })} className="flex gap-1">
+                {(["edit", "preview"] as const).map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    role="tab"
+                    id={`${tabIdBase}-${view}-tab`}
+                    aria-selected={noteView === view}
+                    aria-controls={`${tabIdBase}-panel`}
+                    className={`px-2.5 py-1 text-[12px] ${noteView === view ? "btn-primary" : "btn-ghost"}`}
+                    onClick={() => setNoteView(view)}
+                  >
+                    {view === "edit" ? WORKLOG_TEXT.editTab : WORKLOG_TEXT.previewTab}
+                  </button>
+                ))}
+              </div>
+              <div role="tabpanel" id={`${tabIdBase}-panel`} aria-labelledby={`${tabIdBase}-${noteView}-tab`}>
+                {noteView === "edit" ? (
+                  <textarea
+                    className="field w-full font-mono text-[12.5px]"
+                    rows={8}
+                    maxLength={WORKLOG_MAX}
+                    aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}
+                    placeholder={WORKLOG_TEXT.notePlaceholder}
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                  />
+                ) : content.trim() === "" ? (
+                  <p className="rounded-md border border-background-300 p-3 text-[12px] text-foreground-500">{WORKLOG_TEXT.previewEmpty}</p>
+                ) : (
+                  <div className="rounded-md border border-background-300 p-3">
+                    <MarkdownPreview source={content} />
+                  </div>
+                )}
+              </div>
               <div className="flex items-center justify-between text-[11px] text-foreground-500">
                 <span>
                   {formatLabel(WORKLOG_TEXT.counter, { count: content.length.toLocaleString() })}
