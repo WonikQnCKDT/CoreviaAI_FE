@@ -66,7 +66,38 @@ export const WBS_TEXT = defineLabels("wbs.server", {
   timeout: "응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요.",
   serverError: "서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   unknown: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  dependencyNote: "선후행 관계 편집은 아직 서버와 연결하지 않았습니다.",
+});
+
+/** 선후행 관계 (FR-WBS-03). 지연 일수·후행 영향은 서버가 계산한 값을 그대로 보여 준다 */
+export const DEPENDENCY_TEXT = defineLabels("wbs.dependency", {
+  open: "선행 작업",
+  title: "'{name}' 선행 작업",
+  description: "선행 작업이 끝나야 이 작업을 시작할 수 있습니다(완료→시작).",
+  loading: "선행 작업을 불러오는 중입니다",
+  loadFailed: "선행 작업을 불러오지 못했습니다.",
+  retry: "다시 시도",
+  current: "연결된 선행 작업",
+  none: "연결된 선행 작업이 없습니다.",
+  delayDays: "{days}일 지연",
+  impact: "후행 영향",
+  impactTitle: "선행 작업이 늦어 이 작업의 시작이 밀릴 수 있습니다.",
+  impactSummary: "늦어진 선행 작업 {count}건이 이 작업에 영향을 줍니다(최대 {days}일 지연).",
+  endDate: "종료일 {date}",
+  pick: "선행 작업 선택",
+  pickHint: "같은 프로젝트의 작업·하위작업에서 고르세요. 자기 작업과 상위·하위 작업은 고를 수 없고, 최대 {max}개까지 연결할 수 있습니다.",
+  selected: "{count}개 선택",
+  limitReached: "선행 작업은 최대 {max}개까지 고를 수 있습니다.",
+  noCandidates: "고를 수 있는 작업이 없습니다.",
+  readOnly: "선행 작업은 PM이나 이 작업의 담당자만 바꿀 수 있습니다.",
+  submit: "저장",
+  submitting: "저장 중",
+  close: "닫기",
+  cancel: "취소",
+  saved: "'{name}'의 선행 작업을 저장했습니다.",
+  forbidden: "선행 작업을 바꿀 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다.",
+  notFound: "작업을 찾을 수 없습니다. 다른 사용자가 삭제했을 수 있어 WBS를 새로 불러왔습니다.",
+  invalid: "선행 작업을 확인해 주세요.",
+  note: "작업 행의 '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다.",
 });
 
 /** 작업 등록·수정 폼 */
