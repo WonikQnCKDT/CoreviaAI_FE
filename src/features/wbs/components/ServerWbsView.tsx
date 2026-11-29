@@ -17,11 +17,13 @@ import {
 } from "@/features/wbs/api/wbsApi";
 import ServerTaskDetailDialog from "@/features/board/components/ServerTaskDetailDialog";
 import ServerMilestonePanel from "@/features/wbs/components/ServerMilestonePanel";
+import TaskDependencyDialog from "@/features/wbs/components/TaskDependencyDialog";
+import { canEditDependencies } from "@/features/wbs/utils/dependencyRules";
 import WbsProgressDialog from "@/features/wbs/components/WbsProgressDialog";
 import WbsReparentDialog from "@/features/wbs/components/WbsReparentDialog";
 import WbsTaskFormDialog, { type WbsFormTarget } from "@/features/wbs/components/WbsTaskFormDialog";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
-import { WBS_TEXT } from "@/features/wbs/i18n/ko";
+import { DEPENDENCY_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import {
   canAddSubtask,
   canEditItem,
@@ -78,6 +80,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
   const [reparentTarget, setReparentTarget] = useState<WbsItem | null>(null);
   const [dialogError, setDialogError] = useState("");
   const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
+  const [dependencyTarget, setDependencyTarget] = useState<WbsItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
@@ -333,7 +336,10 @@ export default function ServerWbsView({ project }: { project: Project & { server
   };
 
   const actions = (item: WbsItem) => {
-    const buttons: { key: string; label: string; icon: string; onClick: () => void; disabled?: boolean }[] = [];
+    // 선행 작업은 볼 수 있는 사람 모두 열람한다. 편집 가능 여부는 대화상자 안에서 나눈다
+    const buttons: { key: string; label: string; icon: string; onClick: () => void; disabled?: boolean }[] = [
+      { key: "dependency", label: DEPENDENCY_TEXT.open, icon: "ri-git-branch-line", onClick: () => setDependencyTarget(item) },
+    ];
     if (canAddSubtask(viewer, item)) {
       buttons.push({ key: "sub", label: WBS_TEXT.addSubtask, icon: "ri-add-line", onClick: () => setFormTarget({ kind: "createSubtask", parent: item }) });
     }
@@ -441,7 +447,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
 
       {note && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{note}</p>}
       {pm && <p className="text-[11.5px] text-foreground-500">{WBS_TEXT.dragHint}</p>}
-      <p className="text-[11.5px] text-foreground-500">{WBS_TEXT.dependencyNote}</p>
+      <p className="text-[11.5px] text-foreground-500">{DEPENDENCY_TEXT.note}</p>
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
@@ -537,6 +543,24 @@ export default function ServerWbsView({ project }: { project: Project & { server
       )}
       {detailTaskId !== null && (
         <ServerTaskDetailDialog projectId={projectId} taskId={detailTaskId} viewer={viewer} members={members} onClose={() => setDetailTaskId(null)} onChanged={reload} />
+      )}
+      {dependencyTarget && (
+        <TaskDependencyDialog
+          projectId={projectId}
+          successor={dependencyTarget}
+          tree={tree}
+          canEdit={canEditDependencies(viewer, dependencyTarget)}
+          onClose={() => setDependencyTarget(null)}
+          onSaved={(message) => {
+            setDependencyTarget(null);
+            setNotice({ tone: "success", text: message });
+          }}
+          onStale={(message) => {
+            setDependencyTarget(null);
+            setNotice({ tone: "error", text: message });
+            reload();
+          }}
+        />
       )}
       {progressTarget && (
         <WbsProgressDialog item={progressTarget} submitting={busy} error={dialogError} onClose={closeDialogs} onSubmit={submitProgress} />

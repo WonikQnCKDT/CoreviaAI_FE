@@ -2715,6 +2715,34 @@
 | `task.server.title` | 업무 상세 | task.server |
 | `task.server.typeDefect` | 결함 | task.server |
 | `task.server.typeTask` | 작업 | task.server |
+| `wbs.dependency.cancel` | 취소 | wbs.dependency |
+| `wbs.dependency.close` | 닫기 | wbs.dependency |
+| `wbs.dependency.current` | 연결된 선행 작업 | wbs.dependency |
+| `wbs.dependency.delayDays` | {days}일 지연 | wbs.dependency |
+| `wbs.dependency.description` | 선행 작업이 끝나야 이 작업을 시작할 수 있습니다(완료→시작). | wbs.dependency |
+| `wbs.dependency.endDate` | 종료일 {date} | wbs.dependency |
+| `wbs.dependency.forbidden` | 선행 작업을 바꿀 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.dependency |
+| `wbs.dependency.impact` | 후행 영향 | wbs.dependency |
+| `wbs.dependency.impactSummary` | 늦어진 선행 작업 {count}건이 이 작업에 영향을 줍니다(최대 {days}일 지연). | wbs.dependency |
+| `wbs.dependency.impactTitle` | 선행 작업이 늦어 이 작업의 시작이 밀릴 수 있습니다. | wbs.dependency |
+| `wbs.dependency.invalid` | 선행 작업을 확인해 주세요. | wbs.dependency |
+| `wbs.dependency.limitReached` | 선행 작업은 최대 {max}개까지 고를 수 있습니다. | wbs.dependency |
+| `wbs.dependency.loadFailed` | 선행 작업을 불러오지 못했습니다. | wbs.dependency |
+| `wbs.dependency.loading` | 선행 작업을 불러오는 중입니다 | wbs.dependency |
+| `wbs.dependency.noCandidates` | 고를 수 있는 작업이 없습니다. | wbs.dependency |
+| `wbs.dependency.none` | 연결된 선행 작업이 없습니다. | wbs.dependency |
+| `wbs.dependency.note` | 작업 행의 '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다. | wbs.dependency |
+| `wbs.dependency.notFound` | 작업을 찾을 수 없습니다. 다른 사용자가 삭제했을 수 있어 WBS를 새로 불러왔습니다. | wbs.dependency |
+| `wbs.dependency.open` | 선행 작업 | wbs.dependency |
+| `wbs.dependency.pick` | 선행 작업 선택 | wbs.dependency |
+| `wbs.dependency.pickHint` | 같은 프로젝트의 작업·하위작업에서 고르세요. 자기 작업과 상위·하위 작업은 고를 수 없고, 최대 {max}개까지 연결할 수 있습니다. | wbs.dependency |
+| `wbs.dependency.readOnly` | 선행 작업은 PM이나 이 작업의 담당자만 바꿀 수 있습니다. | wbs.dependency |
+| `wbs.dependency.retry` | 다시 시도 | wbs.dependency |
+| `wbs.dependency.saved` | '{name}'의 선행 작업을 저장했습니다. | wbs.dependency |
+| `wbs.dependency.selected` | {count}개 선택 | wbs.dependency |
+| `wbs.dependency.submit` | 저장 | wbs.dependency |
+| `wbs.dependency.submitting` | 저장 중 | wbs.dependency |
+| `wbs.dependency.title` | '{name}' 선행 작업 | wbs.dependency |
 | `wbs.draft.aiBadge` | AI 초안 | wbs.draft |
 | `wbs.draft.aiFailed` | AI 초안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | wbs.draft |
 | `wbs.draft.aiTimeout` | AI 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요. | wbs.draft |
@@ -2866,7 +2894,6 @@
 | `wbs.server.created` | '{name}'을(를) 등록했습니다. | wbs.server |
 | `wbs.server.delete` | 삭제 | wbs.server |
 | `wbs.server.deleted` | '{name}'을(를) 삭제했습니다. | wbs.server |
-| `wbs.server.dependencyNote` | 선후행 관계 편집은 아직 서버와 연결하지 않았습니다. | wbs.server |
 | `wbs.server.derivedProgress` | 하위작업 공수 가중 평균 | wbs.server |
 | `wbs.server.derivedSchedule` | 하위작업 기간으로 산출 | wbs.server |
 | `wbs.server.derivedStatus` | 하위 작업 상태 기준 자동 계산 | wbs.server |
