@@ -360,6 +360,7 @@
 | `admin.template.edit` | 템플릿 수정 | admin.template |
 | `admin.template.editAria` | {name} 템플릿 수정 | admin.template |
 | `admin.template.empty` | 사용 중인 템플릿이 없습니다. | admin.template |
+| `admin.template.emptyTemplateNoPhases` | 빈 템플릿에는 단계를 둘 수 없습니다. 단계를 지워 주세요. | admin.template |
 | `admin.template.featureNeedsPhases` | 단계가 있어야 쓸 수 있습니다 | admin.template |
 | `admin.template.featureNotAvailable` | 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
 | `admin.template.features` | 기능 모듈 | admin.template |
