@@ -10,7 +10,6 @@ import StepBasicInfo from "@/features/project/components/create/StepBasicInfo";
 import StepMethod from "@/features/project/components/create/StepMethod";
 import StepActors from "@/features/project/components/create/StepActors";
 import StepMembers from "@/features/project/components/create/StepMembers";
-import StepApprover from "@/features/project/components/create/StepApprover";
 import InputSummary from "@/features/project/components/create/InputSummary";
 import ServerProjectCreateWizard from "@/features/project/components/create/ServerProjectCreateWizard";
 import { useAuth } from "@/features/auth/authContext";
@@ -237,14 +236,6 @@ function ProjectCreateWizard() {
     navigate(`/projects/${id}`);
   };
 
-  const approverMembers = useMemo(() => {
-    return form.members
-      .filter((m) => m.userId !== form.pmId)
-      .map((m) => ({ ...m, user: users.find((u) => u.id === m.userId) }))
-      .filter((m): m is { userId: string; role: RoleKey; user: User } => Boolean(m.user));
-  }, [form.members, form.pmId, users]);
-
-  const pmName = users.find((u) => u.id === form.pmId)?.name || "-";
   const meta = STEP_META[step];
 
   return (
@@ -320,14 +311,6 @@ function ProjectCreateWizard() {
                   actors={form.actors}
                   onToggle={toggleMember}
                   onChangeRole={changeMemberRole}
-                />
-              )}
-              {step === 5 && (
-                <StepApprover
-                  members={approverMembers}
-                  pmName={pmName}
-                  value={form.gateApproverId}
-                  onChange={(userId) => handlePatch({ gateApproverId: userId })}
                 />
               )}
             </>

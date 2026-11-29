@@ -10,8 +10,6 @@ export const PROJECT_TYPES_TEXT = defineLabels("screen.project.types", {
   peurojekteueChamyeohalYeokhaleulGuseongh: "프로젝트에 참여할 역할을 구성합니다.",
   membeoChodae: "멤버 초대",
   hamkkeHyeopeophalMembeoreulGeomsaekhaeCh: "함께 협업할 멤버를 검색해 초대합니다.",
-  geiteuSeunginjaJijeong: "게이트 승인자 지정",
-  dangyeJeonhwaneulSeunginhalMembeoreulJij: "단계 전환을 승인할 멤버를 지정합니다. 지정하지 않아도 생성할 수 있습니다.",
   iljeongRiseukeuJincheokeulGwanrihaneunPi: "일정·리스크·진척을 관리하는 필수 역할",
   hyeoneopDamdangja: "현업 담당자",
   yogusahanggwaWanryoJogeoneulHwakinhaneun: "요구사항과 완료 조건을 확인하는 실무 담당",

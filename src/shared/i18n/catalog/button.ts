@@ -27,7 +27,6 @@ export const BUTTON_TEXT = defineLabels("button", {
   approveSelectedAddWbs: "선택 항목 승인 · WBS 등록",
   approveSelectedCreateTasks: "선택 항목 승인 · 업무 생성",
   approveWithEdit: "수정 후 승인",
-  approverLaterHint: "생성 후 멤버·설정에서 단계별로 지정할 수 있습니다.",
   calendarHelp: "캘린더 사용 방법",
   cancel: "취소",
   cancelInvite: "초대 해제",

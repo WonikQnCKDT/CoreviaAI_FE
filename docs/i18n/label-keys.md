@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2902개)
+## 등록 필요 (2887개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -538,7 +538,6 @@
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
 | `button.approve` | 승인 | button |
-| `button.approverLaterHint` | 생성 후 멤버·설정에서 단계별로 지정할 수 있습니다. | button |
 | `button.approveSelectedAddWbs` | 선택 항목 승인 · WBS 등록 | button |
 | `button.approveSelectedCreateTasks` | 선택 항목 승인 · 업무 생성 | button |
 | `button.approveWithEdit` | 수정 후 승인 | button |
@@ -1096,13 +1095,9 @@
 | `project.create.actorsHint` | PM은 필수 액터라 해제할 수 없습니다. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
 | `project.create.actorsSection` | 액터 | project.create |
-| `project.create.approverHint` | 초대한 멤버 중 PM이 아닌 한 명을 고르거나 지정하지 않을 수 있습니다. | project.create |
-| `project.create.approverLabel` | 게이트 승인자 | project.create |
-| `project.create.approverNoMembers` | 멤버를 초대하면 그중에서 승인자를 고를 수 있습니다. | project.create |
-| `project.create.approverNone` | 지정 안 함 | project.create |
+| `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
 | `project.create.approverNoPhases` | 단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다. | project.create |
 | `project.create.approverNotMember` | 게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다. | project.create |
-| `project.create.approverSection` | 게이트 승인자 (선택) | project.create |
 | `project.create.basicSection` | 기본 정보 | project.create |
 | `project.create.blockedTitle` | 다음 필수 항목을 선택할 수 없어 만들 수 없습니다 | project.create |
 | `project.create.cancel` | 취소 | project.create |
@@ -1164,7 +1159,6 @@
 | `project.create.removeMember` | {name} 멤버 제외 | project.create |
 | `project.create.startDate` | 시작일 (선택) | project.create |
 | `project.create.stepActors` | 액터 | project.create |
-| `project.create.stepApprover` | 게이트 승인자 | project.create |
 | `project.create.stepBasic` | 기본 정보 | project.create |
 | `project.create.stepFeatures` | 기능 구성 | project.create |
 | `project.create.stepMembers` | 멤버 | project.create |
@@ -1933,13 +1927,6 @@
 | `screen.project.createStepActors.oebuHyeopryeoksaGyejeongChodaeneunChuhuJ` | 외부 협력사 계정 초대는 추후 지원 예정 | screen.project.createStepActors |
 | `screen.project.createStepActors.saengsanHyeonjangAekteoneunJojikJeongboY` | 생산 현장 액터는 조직 정보 연동 후 지원 예정 | screen.project.createStepActors |
 | `screen.project.createStepActors.seontaekhanAekteoneun4dangyeMembeoChodae` | 선택한 액터는 4단계 멤버 초대에서 역할 선택 항목으로 사용됩니다. 업무 담당자와 게이트 승인자는 별개로 관리됩니다. | screen.project.createStepActors |
-| `screen.project.createStepApprover.chodaehanMembeogaEopseoJijeonghalSuIssne` | 초대한 멤버가 없어 지정할 수 있는 승인자가 없습니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.eunGeiteuSeunginjaroJijeonghalSuEopsseup` | )은 게이트 승인자로 지정할 수 없습니다. 업무 담당자와 승인자는 별개입니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.geiteubyeolJeokyongGyeolgwa` | 게이트별 적용 결과 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.hyeonjaePm` | 현재 PM( | screen.project.createStepApprover |
-| `screen.project.createStepApprover.ijeonDangyeeseoMembeoreulChodaehageonaJi` | 이전 단계에서 멤버를 초대하거나, 지금은 미지정 상태로 생성해도 됩니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.mijijeong` | 미지정 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.seunginjareulJijeonghamyeon5gaeGeiteueDo` | 승인자를 지정하면 5개 게이트에 동일하게 적용됩니다. 지정하지 않으면 자동 승인되지 않으며, 각 단계는 승인자가 없어 전환할 수 없습니다. | screen.project.createStepApprover |
 | `screen.project.createStepBasicInfo.gonggaeBeomwi` | 공개 범위 | screen.project.createStepBasicInfo |
 | `screen.project.createStepBasicInfo.jadongBalgeup` | 자동 발급 | screen.project.createStepBasicInfo |
 | `screen.project.createStepBasicInfo.jongryoil` | 종료일 | screen.project.createStepBasicInfo |
@@ -2433,9 +2420,7 @@
 | `screen.project.serverProject.guseongwon` | 구성원 | screen.project.serverProject |
 | `screen.project.types.aekteoJijeong` | 액터 지정 | screen.project.types |
 | `screen.project.types.chodaedoenMembeomanJeopgeunhalSuIssseupn` | 초대된 멤버만 접근할 수 있습니다. | screen.project.types |
-| `screen.project.types.dangyeJeonhwaneulSeunginhalMembeoreulJij` | 단계 전환을 승인할 멤버를 지정합니다. 지정하지 않아도 생성할 수 있습니다. | screen.project.types |
 | `screen.project.types.gaebalja` | 개발자 | screen.project.types |
-| `screen.project.types.geiteuSeunginjaJijeong` | 게이트 승인자 지정 | screen.project.types |
 | `screen.project.types.gibonJeongbo` | 기본 정보 | screen.project.types |
 | `screen.project.types.hamkkeHyeopeophalMembeoreulGeomsaekhaeCh` | 함께 협업할 멤버를 검색해 초대합니다. | screen.project.types |
 | `screen.project.types.hyeoneopDamdangja` | 현업 담당자 | screen.project.types |
