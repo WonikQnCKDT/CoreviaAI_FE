@@ -68,8 +68,8 @@ afterEach(() => {
 });
 
 describe("데모 다국어 라벨", () => {
-  /** 시드 번역이 없는 라벨(V29~V32처럼 한국어만 있음) */
-  const KEY = "menu.admin.labels";
+  /** 시드·데모 번역이 없는 라벨(V29~V32처럼 한국어만 있음) */
+  const KEY = "menu.admin.hintLabels";
   const searchKey = (key: string) => fireEvent.change(screen.getByLabelText(DEMO_LABELS_TEXT.search), { target: { value: key } });
   const cellName = (key: string, language: string) => `${key} ${language} 문구`;
   const submit = (key: string, language: string, value: string, submitKey = "Enter") => {
@@ -109,11 +109,11 @@ describe("데모 다국어 라벨", () => {
     editCell(KEY, "English", "Labels");
     await waitFor(() => expect(readDemoLabelState().texts.en[KEY]).toBe("Labels"));
     // 한국어 화면에서는 그대로 한국어
-    expect(translate(KEY, ADMIN_TAB_TEXT.labels)).toBe(ADMIN_TAB_TEXT.labels);
+    expect(translate(KEY, ADMIN_TAB_TEXT.hintLabels)).toBe(ADMIN_TAB_TEXT.hintLabels);
 
     const switcher = await screen.findByRole("group", { name: DEMO_LABELS_TEXT.displayLanguage });
     fireEvent.click(within(switcher).getByRole("button", { name: "English" }));
-    await waitFor(() => expect(translate(KEY, ADMIN_TAB_TEXT.labels)).toBe("Labels"));
+    await waitFor(() => expect(translate(KEY, ADMIN_TAB_TEXT.hintLabels)).toBe("Labels"));
     // 시드 번역도 함께 적용된다
     expect(translate("menu.nav.projects", NAV_TEXT.projects)).toBe("Projects");
     expect(readDemoLabelState().language).toBe("en");

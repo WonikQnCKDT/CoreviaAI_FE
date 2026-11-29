@@ -1,11 +1,13 @@
 import { LANGUAGES, normalizeLanguage, type Language } from "@/shared/i18n/language";
 import { i18nLabelSeeds } from "@/mocks/i18nLabels";
+import { demoTranslations } from "@/mocks/i18nDemoTranslations";
 
 /**
  * 데모 모드의 다국어 라벨·공통 코드 순서 저장소(FR-ADM-06·07, Figma '다국어 라벨'·'공통 코드').
  * 서버 없이 이 브라우저(localStorage)에만 저장하고, I18nProvider가 선택한 언어의 문구를 화면 전체에 적용한다.
  * 번역이 비어 있는 키는 묶음에 넣지 않아 화면이 한국어 기본 문구로 보인다(번역 누락 규칙).
- * 처음 상태는 ERD 02. 관리의 시드와 같다: i18n_labels는 V9·V24 번역 행(mocks/i18nLabels), codes.sort_order는 V8 값.
+ * 처음 상태는 ERD 02. 관리의 시드(i18n_labels V9·V24 번역 행 mocks/i18nLabels, codes.sort_order V8 값)에
+ * 데모 전용 번역(mocks/i18nDemoTranslations: 메뉴·탭·상태·자주 쓰는 버튼의 영어·번체)을 더한 것이다.
  */
 
 export const DEMO_LABEL_STORAGE_KEY = "coreviaai-demo-labels-v1";
@@ -41,9 +43,13 @@ export interface DemoCodeHistoryEntry {
   after: number;
 }
 
-/** 시드 문구(언어 → 라벨 키 → 문구). ERD의 text_ko·text_en·text_zh_tw 값 */
+/** 시드 문구(언어 → 라벨 키 → 문구). ERD 시드의 text_ko·text_en·text_zh_tw 값과 데모 전용 번역 */
 const seedTexts = (): Record<Language, Record<string, string>> => {
   const texts = emptyTexts();
+  demoTranslations.forEach(({ labelKey, textEn, textZhTw }) => {
+    if (textEn) texts.en[labelKey] = textEn;
+    if (textZhTw) texts["zh-TW"][labelKey] = textZhTw;
+  });
   i18nLabelSeeds.forEach(({ labelKey, textKo, textEn, textZhTw }) => {
     texts.ko[labelKey] = textKo;
     texts.en[labelKey] = textEn;
