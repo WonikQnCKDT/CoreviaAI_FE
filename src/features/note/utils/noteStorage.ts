@@ -6,7 +6,8 @@ import { parseNotesState } from "@/features/note/utils/noteRules";
  * 데모 노트 저장소. 서버 노트 API가 아직 없어 이 브라우저(localStorage)에만 둔다.
  * 실제 서비스에서는 사내 서버에 저장한다(FR-PSN-05). 저장값이 없거나 깨졌으면 시드로 시작한다.
  */
-export const NOTES_STORAGE_KEY = "coreviaai-demo-notes-v1";
+/** v2: 순서·노트 링크·새 데모 데이터(이전 v1 저장값은 쓰지 않고 새 시드로 시작한다) */
+export const NOTES_STORAGE_KEY = "coreviaai-demo-notes-v2";
 
 const seed = (): NotesState => structuredClone(noteSeed);
 
