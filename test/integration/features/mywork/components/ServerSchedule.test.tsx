@@ -46,7 +46,7 @@ describe("api 모드 내 일정", () => {
     const day = await screen.findByRole("region", { name: "2026-12-01 일정" });
     expect(within(day).getByText("10:00 주간 회의")).toBeTruthy();
     expect(within(day).getByText("회의실 A")).toBeTruthy();
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban?task=7");
     // 그 달 범위로 조회(한국 12-01 00:00 ~ 01-01 00:00)
     const eventsCall = calls.find((c) => c.path.startsWith("/api/me/events"));
     expect(new URL(eventsCall!.path, "http://x").searchParams.get("from")).toBe("2026-11-30T15:00:00.000Z");
@@ -238,8 +238,8 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs");
     const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
     expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting");
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting?meeting=5");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban?task=7");
   });
 
   it("날짜에 업무 노트가 있으면 그 날 목록에 보여 주고, 누르면 그 날짜의 업무일지를 연다", async () => {
@@ -262,3 +262,19 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
   });
 });
 
+
+describe("api 모드 내 일정 자동 새로고침", () => {
+  it("창이 다시 활성화되면 다른 화면에서 바뀐 업무 기간을 다시 받는다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/me/events": () => jsonOk(eventsPage([])),
+      "GET /api/me/calendar": () => jsonOk({ items: [calendarTask()], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
+    });
+    renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <ServerCalendarTab today={TODAY} /> }] });
+    await screen.findByRole("region", { name: "2026-12-01 일정" });
+    const countCalendar = () => calls.filter((c) => c.path.startsWith("/api/me/calendar")).length;
+    const before = countCalendar();
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(countCalendar()).toBe(before + 1));
+  });
+});

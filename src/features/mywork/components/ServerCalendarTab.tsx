@@ -18,6 +18,7 @@ import {
 } from "@/features/mywork/api/scheduleApi";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
 import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
+import { projectItemLink } from "@/features/mywork/utils/calendarLinks";
 import {
   coveredDates,
   emptyEventForm,
@@ -49,10 +50,6 @@ const mondayFirst = function () {
 /** 프로젝트 항목 종류별 배지 문구(화면 호출 시점에 읽는다) */
 const sourceLabel = (source: ProjectItemSource) =>
   source === "TASK" ? SCHEDULE_TEXT.task : source === "MILESTONE" ? MILESTONE_TEXT.title : MEETING_TEXT.title;
-
-/** 항목이 여는 화면: 업무는 칸반, 마일스톤은 WBS, 회의는 회의록 목록 */
-const projectLinkOf = (item: CalendarProjectItem) =>
-  item.source === "TASK" ? `/projects/${item.projectId}/kanban` : item.source === "MILESTONE" ? `/projects/${item.projectId}/wbs` : `/projects/${item.projectId}/collab/meeting`;
 
 /** 프로젝트 항목은 프로젝트 색, 개인 일정은 초록 */
 const itemChipClass = (item: DayItem) =>
@@ -110,6 +107,19 @@ export default function ServerCalendarTab({ today = kstToday(), onOpenNote }: { 
       });
     });
   }, [cursor.year, cursor.month]);
+
+  // 다른 화면·탭에서 업무 기간·마일스톤·회의가 바뀌었을 수 있으므로, 창이 다시 활성화될 때 최신 목록을 받는다
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [load]);
 
   useEffect(() => {
     load();
@@ -255,7 +265,7 @@ export default function ServerCalendarTab({ today = kstToday(), onOpenNote }: { 
                         {SCHEDULE_TEXT.edit}
                       </button>
                     ) : (
-                      <Link className="btn-ghost px-2 py-0.5 text-[12px]" to={projectLinkOf(item.item)} aria-label={`${SCHEDULE_TEXT.openProject}: ${item.item.title}`}>
+                      <Link className="btn-ghost px-2 py-0.5 text-[12px]" to={projectItemLink(item.item)} aria-label={`${SCHEDULE_TEXT.openProject}: ${item.item.title}`}>
                         {SCHEDULE_TEXT.openProject}
                       </Link>
                     )}
