@@ -10,7 +10,9 @@ import { renderApp, stubFetch } from "@test/support/appHarness";
 
 const renderTab = () => renderApp({ mode: "demo", route: "/", routes: [{ path: "/", element: <JournalTab focusRequest={0} /> }] });
 
-const count = (n: number) => formatLabel(JOURNAL_SUMMARY_TEXT.journalCount, { count: n });
+const countLabel = (n: number) => formatLabel(JOURNAL_SUMMARY_TEXT.journalCount, { count: n });
+/** 건수 문장은 숫자만 굵게 나뉘어 있어 문단 전체 글자로 찾는다 */
+const count = (n: number) => (_: string, element: Element | null) => element?.tagName === "P" && element.textContent === countLabel(n);
 
 beforeEach(() => {
   localStorage.clear();
