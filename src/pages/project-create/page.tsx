@@ -18,9 +18,11 @@ import { STEP_META, TOTAL_STEPS, type ProjectFormState } from "@/features/projec
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { SYSTEM_ROLE_LABEL } from "@/shared/i18n/catalog/status";
 import type { RoleKey, User } from "@/types";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { PROJECT_PROJECTCREATEPAGE_TEXT } from "@/features/project/i18n/literal/projectCreatePage";
+import { formatLabel } from "@/shared/i18n/store";
 
-const UNSAVED_MESSAGE = "저장하지 않은 프로젝트 정보가 있습니다.";
+
+const UNSAVED_MESSAGE = () => PROJECT_PROJECTCREATEPAGE_TEXT.jeojanghajiAnheunPeurojekteuJeongbogaIss;
 
 function ProjectCreateWizard() {
   const navigate = useNavigate();
@@ -66,9 +68,9 @@ function ProjectCreateWizard() {
 
   // 앱 내부 뒤로가기가 저장하지 않은 입력을 모르고 지나가지 않도록 알려 줍니다.
   useEffect(() => {
-    if (dirty) setUnsavedGuard(UNSAVED_MESSAGE);
-    else clearUnsavedGuard(UNSAVED_MESSAGE);
-    return () => clearUnsavedGuard(UNSAVED_MESSAGE);
+    if (dirty) setUnsavedGuard(UNSAVED_MESSAGE());
+    else clearUnsavedGuard(UNSAVED_MESSAGE());
+    return () => clearUnsavedGuard(UNSAVED_MESSAGE());
   }, [dirty]);
 
   // 모달이 열려 있는 동안 뒤 배경이 함께 스크롤되지 않도록 고정합니다.
@@ -112,15 +114,15 @@ function ProjectCreateWizard() {
 
   const errors = useMemo(() => {
     const result: Record<string, string> = {};
-    if (!form.name.trim()) result.name = "프로젝트명을 입력해 주세요.";
-    if (!form.startDate) result.startDate = "시작일을 선택해 주세요.";
-    if (!form.endDate) result.endDate = "종료일을 선택해 주세요.";
+    if (!form.name.trim()) result.name = PROJECT_PROJECTCREATEPAGE_TEXT.peurojekteumyeongeulIpryeokhaeJuseyo;
+    if (!form.startDate) result.startDate = PROJECT_PROJECTCREATEPAGE_TEXT.sijakileulSeontaekhaeJuseyo;
+    if (!form.endDate) result.endDate = PROJECT_PROJECTCREATEPAGE_TEXT.jongryoileulSeontaekhaeJuseyo;
     if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      result.endDate = "종료일이 시작일보다 빠릅니다.";
+      result.endDate = PROJECT_PROJECTCREATEPAGE_TEXT.jongryoiliSijakilbodaPpareupnida;
     }
-    if (!form.pmId) result.pmId = "PM을 선택해 주세요.";
-    if (!form.dept) result.dept = "주관 부서를 선택해 주세요.";
-    if (!form.actors.includes("pm")) result.actors = "PM 액터는 반드시 포함되어야 합니다.";
+    if (!form.pmId) result.pmId = PROJECT_PROJECTCREATEPAGE_TEXT.pmeulSeontaekhaeJuseyo;
+    if (!form.dept) result.dept = PROJECT_PROJECTCREATEPAGE_TEXT.jugwanBuseoreulSeontaekhaeJuseyo;
+    if (!form.actors.includes("pm")) result.actors = PROJECT_PROJECTCREATEPAGE_TEXT.pmAekteoneunBandeusiPohamdoeeoyaHapnida;
     return result;
   }, [form]);
 
@@ -231,7 +233,7 @@ function ProjectCreateWizard() {
       members: form.members,
       gateApproverId: form.gateApproverId,
     });
-    clearUnsavedGuard(UNSAVED_MESSAGE);
+    clearUnsavedGuard(UNSAVED_MESSAGE());
     navigate(`/projects/${id}`);
   };
 
@@ -256,13 +258,13 @@ function ProjectCreateWizard() {
         <div className="flex items-start justify-between gap-4 border-b border-background-200 px-5 py-4 md:px-6">
           <div className="min-w-0">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-primary-600">
-              새 프로젝트 · {summaryOpen ? "입력 확인" : `${step}단계`}
+              {PROJECT_PROJECTCREATEPAGE_TEXT.saePeurojekteu}{summaryOpen ? PROJECT_PROJECTCREATEPAGE_TEXT.ipryeokHwakin : formatLabel(PROJECT_PROJECTCREATEPAGE_TEXT.p1Dangye, { p1: step })}
             </p>
             <h2 id="create-project-title" className="mt-1 truncate text-[17px] font-semibold text-foreground-950">
-              {summaryOpen ? "입력 내용 확인" : meta.title}
+              {summaryOpen ? PROJECT_PROJECTCREATEPAGE_TEXT.ipryeokNaeyongHwakin : meta.title}
             </h2>
             <p className="mt-1 text-[11.5px] leading-5 text-foreground-500">
-              {summaryOpen ? "입력한 기본 정보를 확인한 뒤 다음 단계로 이동합니다." : meta.desc}
+              {summaryOpen ? PROJECT_PROJECTCREATEPAGE_TEXT.ipryeokhanGibonJeongboreulHwakinhanDwiDa : meta.desc}
             </p>
           </div>
           <button
@@ -371,10 +373,9 @@ function ProjectCreateWizard() {
                 <i className="ri-error-warning-line text-[16px]" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h3 className="text-[14px] font-semibold text-foreground-950">작성 중인 내용이 있습니다</h3>
+                <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTCREATEPAGE_TEXT.jakseongJunginNaeyongiIssseupnida}</h3>
                 <p className="mt-1 text-[11.5px] leading-5 text-foreground-600">
-                  저장하지 않고 닫으면 입력한 내용이 사라집니다.
-                </p>
+                  {PROJECT_PROJECTCREATEPAGE_TEXT.jeojanghajiAnhgoDateumyeonIpryeokhanNaey}</p>
               </div>
             </div>
             <div className="mt-4 flex justify-end gap-2">
@@ -390,7 +391,7 @@ function ProjectCreateWizard() {
                 className="btn-primary whitespace-nowrap"
                 onClick={() => {
                   setLeaveConfirm(false);
-                  clearUnsavedGuard(UNSAVED_MESSAGE);
+                  clearUnsavedGuard(UNSAVED_MESSAGE());
                   navigate("/projects");
                 }}
               >

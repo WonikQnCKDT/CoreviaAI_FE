@@ -7,6 +7,7 @@ import type {
   ServerProjectPhase,
   ServerProjectSummary,
 } from "@/features/project/api/projectApi";
+import { PROJECT_SERVERPROJECT_TEXT } from "@/features/project/i18n/literal/serverProject";
 
 /**
  * 서버 프로젝트 → 화면(프론트) 프로젝트 연결 (03. 프로젝트 API v9).
@@ -45,7 +46,7 @@ export const ensureServerUser = function ({
     dept: "-",
     job: "-",
     role: "biz",
-    roleLabel: "구성원",
+    roleLabel: PROJECT_SERVERPROJECT_TEXT.guseongwon,
     email: "",
     systemRole: "user",
     active: true,

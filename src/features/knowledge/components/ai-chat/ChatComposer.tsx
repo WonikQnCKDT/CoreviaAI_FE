@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { KNOWLEDGE_AICHATCHATCOMPOSER_TEXT } from "@/features/knowledge/i18n/literal/aiChatChatComposer";
+
 
 interface ChatComposerProps {
   value: string;
@@ -36,8 +38,8 @@ export default function ChatComposer({ value, onChange, onSubmit, disabled, erro
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
             rows={1}
-            aria-label="지식 허브에 질문 입력"
-            placeholder="지식 허브에 질문해 보세요. 예: 멤버 전용 프로젝트 권한 정책은?"
+            aria-label={KNOWLEDGE_AICHATCHATCOMPOSER_TEXT.jisikHeobeueJilmunIpryeok}
+            placeholder={KNOWLEDGE_AICHATCHATCOMPOSER_TEXT.jisikHeobeueJilmunhaeBoseyoYeMembeoJeony}
             className="field max-h-[120px] min-h-[42px] flex-1 resize-none py-2.5 text-[12.5px] leading-5"
           />
           <button
@@ -52,9 +54,9 @@ export default function ChatComposer({ value, onChange, onSubmit, disabled, erro
         </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[10px] text-foreground-500">Enter 전송 · Shift+Enter 줄바꿈</span>
+          <span className="text-[10px] text-foreground-500">{KNOWLEDGE_AICHATCHATCOMPOSER_TEXT.enterJeonsongShiftEnterJulbakkum}</span>
           {value.length > 220 && <span className="text-[10px] text-foreground-400">{value.length}/{MAX_LENGTH}</span>}
-          <span className="ml-auto text-[10px] text-foreground-400">규칙 기반 데모 · 실제 AI 모델 미연결</span>
+          <span className="ml-auto text-[10px] text-foreground-400">{KNOWLEDGE_AICHATCHATCOMPOSER_TEXT.gyuchikGibanDemoSiljeAiModelMiyeongyeol}</span>
         </div>
         {error && (
           <p className="mt-1 flex items-center gap-1 text-[11px] text-rose-600">

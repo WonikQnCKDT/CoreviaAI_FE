@@ -9,6 +9,8 @@ import { formatDate, TODAY } from "@/utils/date";
 import { STAGE_LABEL } from "@/utils/ui";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MISSING_TAB_TEXT } from "@/shared/i18n/catalog/menu";
+import { PROJECT_PROJECTDETAILMISSING_TEXT } from "@/features/project/i18n/literal/projectDetailMissing";
+
 
 const TABS: { key: "all" | MissingType; label: string; icon: string }[] = [
   { key: "all", icon: "ri-list-check", get label() { return MISSING_TAB_TEXT.all; } },
@@ -45,13 +47,13 @@ export default function MissingPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div>
-          <h3 className="text-[14px] font-semibold text-foreground-950">누락 의심 업무</h3>
+          <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILMISSING_TEXT.nurakUisimEopmu}</h3>
           <p className="mt-0.5 text-[11.5px] text-foreground-500">
-            {isPm ? "PM은 프로젝트 전체 항목을 조회합니다." : "멤버는 본인에게 배정된 항목만 조회합니다."} 기준일 {formatDate(TODAY)}
+            {isPm ? PROJECT_PROJECTDETAILMISSING_TEXT.pmeunPeurojekteuJeoncheHangmokeulJohoeha : PROJECT_PROJECTDETAILMISSING_TEXT.membeoneunBoninegeBaejeongdoenHangmokman} {PROJECT_PROJECTDETAILMISSING_TEXT.gijunil}{formatDate(TODAY)}
           </p>
         </div>
         <Badge className={isPm ? "border-primary-200 bg-primary-50 text-primary-700" : "border-background-300 bg-background-100 text-foreground-600"}>
-          <i className="ri-shield-user-line" /> {isPm ? "PM 전체 조회" : "본인 항목만"}
+          <i className="ri-shield-user-line" /> {isPm ? PROJECT_PROJECTDETAILMISSING_TEXT.pmJeoncheJohoe : PROJECT_PROJECTDETAILMISSING_TEXT.boninHangmokman}
         </Badge>
       </div>
 
@@ -80,8 +82,8 @@ export default function MissingPage() {
         {filtered.length === 0 ? (
           <EmptyState
             icon="ri-checkbox-circle-line"
-            title="누락 의심 항목이 없습니다"
-            description={tab === "all" ? "현재 기준으로 확인된 누락 의심 업무가 없습니다." : "선택한 사유에 해당하는 항목이 없습니다."}
+            title={PROJECT_PROJECTDETAILMISSING_TEXT.nurakUisimHangmokiEopsseupnida}
+            description={tab === "all" ? PROJECT_PROJECTDETAILMISSING_TEXT.hyeonjaeGijuneuroHwakindoenNurakUisimEop : PROJECT_PROJECTDETAILMISSING_TEXT.seontaekhanSayueHaedanghaneunHangmokiEop}
           />
         ) : (
           <ul className="divide-y divide-background-200">
@@ -105,9 +107,9 @@ export default function MissingPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[10.5px] text-foreground-500">
                       <span className="flex items-center gap-1">
                         {assignee ? <Avatar name={assignee.name} size="xs" /> : <i className="ri-user-unfollow-line" />}
-                        {assignee?.name || "담당자 미지정"}
+                        {assignee?.name || PROJECT_PROJECTDETAILMISSING_TEXT.damdangjaMijijeong}
                       </span>
-                      <span>기한 {formatDate(item.dueDate)}</span>
+                      <span>{PROJECT_PROJECTDETAILMISSING_TEXT.gihan}{formatDate(item.dueDate)}</span>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -127,8 +129,7 @@ export default function MissingPage() {
                     )}
                     {item.meetingId && (
                       <Link to={`/projects/${project.id}/collab/meeting?meeting=${item.meetingId}`} className="btn-outline py-1.5 text-[11px]">
-                        <i className="ri-file-text-line" /> 회의록 원본
-                      </Link>
+                        <i className="ri-file-text-line" /> {PROJECT_PROJECTDETAILMISSING_TEXT.hoeuirokWonbon}</Link>
                     )}
                   </div>
                 </li>
@@ -139,8 +140,7 @@ export default function MissingPage() {
       </section>
 
       <p className="rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-[10.5px] leading-4 text-foreground-500">
-        ‘진척 기록 없음’은 진행 중 업무 중 기본 3영업일 동안 진척률 변경이나 업무일지 기록이 없는 경우를 의미합니다. 공휴일은 반영하지 않는 데모 규칙입니다.
-      </p>
+        {PROJECT_PROJECTDETAILMISSING_TEXT.jincheokGirokEopseumEunJinhaengJungEopmu}</p>
     </div>
   );
 }

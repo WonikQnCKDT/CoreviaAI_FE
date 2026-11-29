@@ -5,6 +5,9 @@ import { VISIBILITY_LABEL } from "@/utils/ui";
 import type { User } from "@/types";
 import { DEPARTMENTS, VISIBILITY_CARDS, type ProjectFormState } from "@/features/project/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_CREATESTEPBASICINFO_TEXT } from "@/features/project/i18n/literal/createStepBasicInfo";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface StepBasicInfoProps {
   form: ProjectFormState;
@@ -37,14 +40,14 @@ export default function StepBasicInfo({
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <label className="block min-w-0 md:col-span-2">
         <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">
-          프로젝트명 <span className="text-rose-500">*</span>
+          {PROJECT_CREATESTEPBASICINFO_TEXT.peurojekteumyeong}<span className="text-rose-500">*</span>
         </span>
         <input
           className={`field ${showError("name") ? "border-rose-400" : ""}`}
           value={form.name}
           maxLength={60}
           autoFocus
-          placeholder="예) 사내 업무포털 고도화"
+          placeholder={PROJECT_CREATESTEPBASICINFO_TEXT.yeSanaeEopmupoteolGodohwa}
           onChange={(event) => onChange({ name: event.target.value })}
         />
         {showError("name") && <span className="mt-1 block text-[11px] text-rose-600">{errors.name}</span>}
@@ -52,7 +55,7 @@ export default function StepBasicInfo({
 
       <label className="block min-w-0">
         <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">
-          주관 부서 <span className="text-rose-500">*</span>
+          {PROJECT_CREATESTEPBASICINFO_TEXT.jugwanBuseo}<span className="text-rose-500">*</span>
         </span>
         <select className="field" value={form.dept} onChange={(event) => onChange({ dept: event.target.value })}>
           {deptOptions.map((dept) => (
@@ -72,7 +75,7 @@ export default function StepBasicInfo({
           {pmCandidates.map((user) => (
             <option key={user.id} value={user.id}>
               {user.name} · {user.dept}
-              {user.id === currentUserId ? " (생성자)" : ""}
+              {user.id === currentUserId ? PROJECT_CREATESTEPBASICINFO_TEXT.saengseongja : ""}
             </option>
           ))}
         </select>
@@ -81,7 +84,7 @@ export default function StepBasicInfo({
 
       <label className="block min-w-0">
         <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">
-          시작일 <span className="text-rose-500">*</span>
+          {PROJECT_CREATESTEPBASICINFO_TEXT.sijakil}<span className="text-rose-500">*</span>
         </span>
         <input
           type="date"
@@ -94,7 +97,7 @@ export default function StepBasicInfo({
 
       <label className="block min-w-0">
         <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">
-          종료일 <span className="text-rose-500">*</span>
+          {PROJECT_CREATESTEPBASICINFO_TEXT.jongryoil}<span className="text-rose-500">*</span>
         </span>
         <input
           type="date"
@@ -107,14 +110,14 @@ export default function StepBasicInfo({
 
       <div className="block min-w-0 md:col-span-2">
         <span className="mb-1.5 flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-700">
-          <span>프로젝트 설명</span>
+          <span>{PROJECT_CREATESTEPBASICINFO_TEXT.peurojekteuSeolmyeong}</span>
           <span className="text-[10.5px] font-normal text-foreground-400 tabular-nums">{form.description.length} / 500</span>
         </span>
         <textarea
           className="field min-h-[76px] resize-y"
           rows={3}
           maxLength={500}
-          placeholder="프로젝트 목적과 범위를 간단히 적어 주세요. (선택)"
+          placeholder={PROJECT_CREATESTEPBASICINFO_TEXT.peurojekteuMokjeokgwaBeomwireulGandanhiJ}
           value={form.description}
           onChange={(event) => onChange({ description: event.target.value })}
         />
@@ -122,11 +125,10 @@ export default function StepBasicInfo({
 
       <div className="block min-w-0 md:col-span-2">
         <span className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground-700">
-          식별 코드
-          <Badge className="border-primary-200 bg-primary-50 text-primary-700">자동 발급</Badge>
+          {PROJECT_CREATESTEPBASICINFO_TEXT.sikbyeolKodeu}<Badge className="border-primary-200 bg-primary-50 text-primary-700">{PROJECT_CREATESTEPBASICINFO_TEXT.jadongBalgeup}</Badge>
           <InfoTip
-            label="식별 코드 안내"
-            text={`${PROJECT_CODE_RULE_HINT} 이미 사용 중인 코드와 겹치지 않도록 다음 번호를 찾아 드립니다.`}
+            label={PROJECT_CREATESTEPBASICINFO_TEXT.sikbyeolKodeuAnnae}
+            text={formatLabel(PROJECT_CREATESTEPBASICINFO_TEXT.p1ImiSayongJunginKodeuwaGyeopchijiAnhdor, { p1: PROJECT_CODE_RULE_HINT() })}
           />
         </span>
         <div className="flex items-center gap-1.5 rounded-lg border border-background-300 bg-background-100 px-2.5 py-2">
@@ -146,7 +148,7 @@ export default function StepBasicInfo({
       </div>
 
       <div className="block min-w-0 md:col-span-2">
-        <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">공개 범위</span>
+        <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{PROJECT_CREATESTEPBASICINFO_TEXT.gonggaeBeomwi}</span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {VISIBILITY_CARDS.map((item) => {
             const selected = form.visibility === item.key;

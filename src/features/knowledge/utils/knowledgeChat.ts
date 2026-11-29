@@ -1,5 +1,7 @@
 import type { KnowledgeDoc } from "@/types";
 import { answerKnowledgeQuestion } from "@/features/knowledge/utils/aiDraft";
+import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";import { KNOWLEDGE_KNOWLEDGECHAT_TEXT } from "@/features/knowledge/i18n/literal/knowledgeChat";
+
 
 export interface ChatSource {
   id: string;
@@ -35,7 +37,7 @@ export function createConversation(): ChatConversation {
   const now = new Date().toISOString();
   return {
     id: chatId("conv"),
-    title: "새 대화",
+    title: KNOWLEDGE_KNOWLEDGECHAT_TEXT.saeDaehwa,
     createdAt: now,
     updatedAt: now,
     messages: [],
@@ -44,13 +46,14 @@ export function createConversation(): ChatConversation {
 
 export function titleFromQuestion(question: string): string {
   const flat = question.replace(/\s+/g, " ").trim();
-  if (!flat) return "새 대화";
+  if (!flat) return KNOWLEDGE_KNOWLEDGECHAT_TEXT.saeDaehwa;
   return flat.length > 26 ? `${flat.slice(0, 26)}…` : flat;
 }
 
 /** 근거를 찾지 못한 경우의 접두 문구를 화면용으로 정리합니다. */
 function stripNoEvidencePrefix(text: string): string {
-  return text.replace(/^관련 문서 없음\s*·\s*/, "").trim();
+  const prefix = `${KNOWLEDGE_AIDRAFT_TEXT.gwanryeonMunseoEopseum} · `;
+  return text.startsWith(prefix) ? text.slice(prefix.length).trim() : text.trim();
 }
 
 export function buildAssistantMessage(question: string, docs: KnowledgeDoc[]): ChatMessage {
@@ -69,7 +72,7 @@ export function createFailureMessage(): ChatMessage {
   return {
     id: chatId("err"),
     role: "assistant",
-    content: "답변을 만들지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+    content: KNOWLEDGE_KNOWLEDGECHAT_TEXT.dapbyeoneulMandeuljiMoshaessseupnidaNete,
     createdAt: new Date().toISOString(),
     sources: [],
     noEvidence: false,
@@ -78,7 +81,7 @@ export function createFailureMessage(): ChatMessage {
 }
 
 export function conversationPreview(conversation: ChatConversation): string {
-  if (conversation.messages.length === 0) return "아직 질문이 없습니다";
+  if (conversation.messages.length === 0) return KNOWLEDGE_KNOWLEDGECHAT_TEXT.ajikJilmuniEopsseupnida;
   const last = conversation.messages[conversation.messages.length - 1];
   const flat = last.content.replace(/\s+/g, " ").trim();
   return flat.length > 52 ? `${flat.slice(0, 52)}…` : flat;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { VIEW_MODE_TEXT } from "@/shared/i18n/catalog/menu";
+import { TASK_GANTTTOOLBAR_TEXT } from "@/features/task/i18n/literal/ganttToolbar";
+
 
 export type GanttViewMode = "day" | "week" | "month";
 
@@ -176,7 +178,7 @@ export default function GanttToolbar({ view, onChangeView, storageKey }: GanttTo
     <div
       ref={panelRef}
       role="toolbar"
-      aria-label="간트 도구 모음"
+      aria-label={TASK_GANTTTOOLBAR_TEXT.ganteuDoguMoeum}
       style={floating ? { left: position.x, top: position.y } : undefined}
       className={`border border-background-300 bg-background-50/95 backdrop-blur ${
         floating
@@ -189,8 +191,8 @@ export default function GanttToolbar({ view, onChangeView, storageKey }: GanttTo
           <div
             role="button"
             tabIndex={0}
-            aria-label="툴바 이동 핸들"
-            title="드래그하여 툴바 이동"
+            aria-label={TASK_GANTTTOOLBAR_TEXT.tulbaIdongHaendeul}
+            title={TASK_GANTTTOOLBAR_TEXT.deuraegeuhayeoTulbaIdong}
             onPointerDown={startDrag}
             onPointerMove={moveDrag}
             onPointerUp={endDrag}
@@ -206,15 +208,14 @@ export default function GanttToolbar({ view, onChangeView, storageKey }: GanttTo
         ) : (
           <span
             className="flex h-8 w-7 shrink-0 items-center justify-center rounded-md text-foreground-400"
-            title={isMobile ? "모바일에서는 툴바가 상단에 고정됩니다" : "툴바가 상단에 고정되어 있습니다"}
+            title={isMobile ? TASK_GANTTTOOLBAR_TEXT.mobaileseoneunTulbagaSangdaneGojeongdoep : TASK_GANTTTOOLBAR_TEXT.tulbagaSangdaneGojeongdoeeoIssseupnida}
           >
             <i className="ri-lock-2-line text-[14px]" aria-hidden="true" />
           </span>
         )}
 
         <span className="hidden whitespace-nowrap text-[11.5px] font-semibold text-foreground-700 sm:block">
-          간트 도구
-        </span>
+          {TASK_GANTTTOOLBAR_TEXT.ganteuDogu}</span>
 
         {(!isMobile || !collapsed) && viewControl}
 
@@ -222,8 +223,7 @@ export default function GanttToolbar({ view, onChangeView, storageKey }: GanttTo
           (locked ? (
             <>
               <span className="hidden whitespace-nowrap rounded-full border border-background-300 bg-background-100 px-2 py-[1px] text-[10px] text-foreground-500 lg:inline">
-                상단 고정
-              </span>
+                {TASK_GANTTTOOLBAR_TEXT.sangdanGojeong}</span>
               <button
                 type="button"
                 onClick={unlock}
@@ -255,8 +255,7 @@ export default function GanttToolbar({ view, onChangeView, storageKey }: GanttTo
                 {BUTTON_TEXT.resetPosition}
               </button>
               <span className="hidden whitespace-nowrap text-[10px] text-foreground-400 xl:inline">
-                핸들을 잡고 이동
-              </span>
+                {TASK_GANTTTOOLBAR_TEXT.haendeuleulJapgoIdong}</span>
             </>
           ))}
 
