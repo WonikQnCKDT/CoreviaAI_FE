@@ -539,7 +539,6 @@
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
 | `button.approve` | 승인 | button |
-| `button.approverLaterHint` | 생성 후 멤버·설정에서 단계별로 지정할 수 있습니다. | button |
 | `button.approveSelectedAddWbs` | 선택 항목 승인 · WBS 등록 | button |
 | `button.approveSelectedCreateTasks` | 선택 항목 승인 · 업무 생성 | button |
 | `button.approveWithEdit` | 수정 후 승인 | button |
@@ -1093,18 +1092,17 @@
 | `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
 | `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
+| `project.actorDesc.biz` | 요구사항과 완료 조건을 확인하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.qa` | 테스트와 결함 검증을 담당하는 역할이에요. | project.actorDesc |
+| `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
-| `project.create.actorsHint` | PM은 필수 액터라 해제할 수 없습니다. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
 | `project.create.actorsSection` | 액터 | project.create |
-| `project.create.approverHint` | 초대한 멤버 중 PM이 아닌 한 명을 고르거나 지정하지 않을 수 있습니다. | project.create |
-| `project.create.approverLabel` | 게이트 승인자 | project.create |
-| `project.create.approverNoMembers` | 멤버를 초대하면 그중에서 승인자를 고를 수 있습니다. | project.create |
-| `project.create.approverNone` | 지정 안 함 | project.create |
+| `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
 | `project.create.approverNoPhases` | 단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다. | project.create |
 | `project.create.approverNotMember` | 게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다. | project.create |
-| `project.create.approverSection` | 게이트 승인자 (선택) | project.create |
-| `project.create.basicSection` | 기본 정보 | project.create |
 | `project.create.blockedTitle` | 다음 필수 항목을 선택할 수 없어 만들 수 없습니다 | project.create |
 | `project.create.cancel` | 취소 | project.create |
 | `project.create.checkCode` | 중복 확인 | project.create |
@@ -1117,6 +1115,7 @@
 | `project.create.codeTaken` | {code}는 이미 사용 중입니다. | project.create |
 | `project.create.codeTakenGeneric` | 이미 사용 중인 프로젝트 코드입니다. | project.create |
 | `project.create.created` | {name} 프로젝트를 만들었습니다. | project.create |
+| `project.create.creatorPm` | 생성자 · PM | project.create |
 | `project.create.departmentsEmpty` | 고를 수 있는 활성 부서가 없습니다. | project.create |
 | `project.create.departmentsFailed` | 부서 목록을 불러오지 못했습니다. 주관 부서 없이 만들거나 다시 시도해 주세요. | project.create |
 | `project.create.departmentsFilter` | 부서 이름으로 거르기 | project.create |
@@ -1126,11 +1125,11 @@
 | `project.create.departmentsNoMatch` | 이름이 맞는 부서가 없습니다. | project.create |
 | `project.create.departmentsSection` | 주관 부서 (선택) | project.create |
 | `project.create.departmentsSelected` | {count}개 선택 (최대 20개) | project.create |
-| `project.create.description` | 입력한 내용으로 서버에 프로젝트를 만듭니다. 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.endDate` | 종료일 (선택) | project.create |
-| `project.create.featureNeedsPhases` | 단계 필요 | project.create |
-| `project.create.featuresHint` | 템플릿 기본 기능이 체크됩니다. 만들기 전에 하나씩 바꿀 수 있고, 산출물·게이트처럼 단계가 필요한 기능은 단계가 있는 운영 방식(폭포수)에서만 고를 수 있습니다. | project.create |
-| `project.create.featuresSection` | 기능 구성 | project.create |
+| `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
+| `project.create.featureNeedsPhasesHint` | 폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featuresSection` | 사용 기능 | project.create |
+| `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |
 | `project.create.forbidden` | 이 계정은 프로젝트를 만들 수 없습니다. 활성 일반 사용자만 만들 수 있습니다. | project.create |
 | `project.create.loadingOptions` | 생성 선택지를 불러오는 중입니다 | project.create |
@@ -1138,6 +1137,7 @@
 | `project.create.memberRoleInvalid` | 지정하지 않은 액터를 역할로 가진 멤버가 있습니다. 역할을 다시 골라 주세요. | project.create |
 | `project.create.membersEmpty` | 아직 초대한 멤버가 없습니다. | project.create |
 | `project.create.membersHint` | 이름으로 찾아 추가합니다. 역할은 위에서 지정한 액터 중 PM을 뺀 것에서 고릅니다. 비워 두고 만든 뒤 초대할 수도 있습니다. | project.create |
+| `project.create.membersInvited` | 초대 {count}명 | project.create |
 | `project.create.membersLimit` | 생성 시 초대할 수 있는 멤버는 최대 100명입니다. | project.create |
 | `project.create.membersNeedActor` | PM 외 액터를 하나 이상 지정해야 멤버를 초대할 수 있습니다. | project.create |
 | `project.create.membersSearch` | 초대할 사용자 찾기 | project.create |
@@ -1147,7 +1147,7 @@
 | `project.create.namePlaceholder` | 예) 사내 업무포털 고도화 | project.create |
 | `project.create.nameRequired` | 프로젝트명을 입력해 주세요. | project.create |
 | `project.create.nameTooLong` | 프로젝트명은 100자 이하로 입력해 주세요. | project.create |
-| `project.create.nextStep` | 다음 | project.create |
+| `project.create.nextStep` | 다음 단계 | project.create |
 | `project.create.noAccessDescription` | 프로젝트는 활성 상태의 일반 사용자라면 누구나 만들 수 있습니다. 경영진은 프로젝트를 조회만 하고, 시스템 관리자는 프로젝트 데이터에 접근하지 않습니다. | project.create |
 | `project.create.noAccessTitle` | 프로젝트를 만들 수 없는 계정입니다 | project.create |
 | `project.create.noDepartmentType` | 부서 유형 — SW 부서 유형이 활성 상태가 아닙니다. | project.create |
@@ -1158,26 +1158,116 @@
 | `project.create.optionsFailed` | 생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다. | project.create |
 | `project.create.periodHint` | 기간은 비워 두고 만든 뒤 입력할 수 있습니다. | project.create |
 | `project.create.periodInvalid` | 시작일은 종료일보다 늦을 수 없습니다. | project.create |
+| `project.create.phasesCount` | {count} / {max} | project.create |
+| `project.create.phasesNone` | 단계 없이 시작합니다. | project.create |
+| `project.create.phasesTitle` | 프로젝트 단계 | project.create |
+| `project.create.pmAutoNote` | PM은 {name} 님으로 자동 지정됩니다. | project.create |
 | `project.create.pmSection` | PM | project.create |
 | `project.create.pmSelf` | {name} (나) — 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.prevStep` | 이전 | project.create |
 | `project.create.removeDepartment` | {name} 주관 부서 해제 | project.create |
 | `project.create.removeMember` | {name} 멤버 제외 | project.create |
 | `project.create.startDate` | 시작일 (선택) | project.create |
-| `project.create.stepActors` | 액터 | project.create |
-| `project.create.stepApprover` | 게이트 승인자 | project.create |
+| `project.create.stepActors` | 참여 역할 | project.create |
 | `project.create.stepBasic` | 기본 정보 | project.create |
-| `project.create.stepFeatures` | 기능 구성 | project.create |
-| `project.create.stepMembers` | 멤버 | project.create |
+| `project.create.stepFeatures` | 사용 기능 | project.create |
+| `project.create.stepMembers` | 멤버 초대 | project.create |
+| `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepStructure` | 템플릿·운영 방식 | project.create |
-| `project.create.structureSection` | 템플릿·운영 방식 | project.create |
 | `project.create.submit` | 프로젝트 만들기 | project.create |
 | `project.create.submitting` | 만드는 중 | project.create |
 | `project.create.template` | 템플릿 | project.create |
 | `project.create.title` | 새 프로젝트 | project.create |
 | `project.create.unsavedMessage` | 저장하지 않은 프로젝트 정보가 있습니다. | project.create |
 | `project.create.visibility` | 공개 범위 | project.create |
+| `project.demoCreate.actors` | 참여 역할 | project.demoCreate |
+| `project.demoCreate.actorsInfo` | 5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요. | project.demoCreate |
+| `project.demoCreate.apply` | 적용 | project.demoCreate |
+| `project.demoCreate.auto` | 자동 | project.demoCreate |
+| `project.demoCreate.cancel` | 취소 | project.demoCreate |
+| `project.demoCreate.checkCode` | 중복 확인 | project.demoCreate |
+| `project.demoCreate.checkRequired` | 필수 항목을 확인해 주세요. | project.demoCreate |
+| `project.demoCreate.close` | 창 닫기 | project.demoCreate |
+| `project.demoCreate.code` | 프로젝트 코드 | project.demoCreate |
+| `project.demoCreate.codeAvailable` | 사용 가능한 코드입니다. | project.demoCreate |
+| `project.demoCreate.codeRequired` | 프로젝트 코드를 입력해 주세요. | project.demoCreate |
+| `project.demoCreate.codeTaken` | 이미 사용 중인 코드입니다. | project.demoCreate |
+| `project.demoCreate.create` | 프로젝트 생성 | project.demoCreate |
+| `project.demoCreate.creatorPm` | 생성자 · PM | project.demoCreate |
+| `project.demoCreate.deptRemove` | {dept} 선택 해제 | project.demoCreate |
+| `project.demoCreate.depts` | 주관 부서 | project.demoCreate |
+| `project.demoCreate.deptsAria` | 주관 부서 선택 | project.demoCreate |
+| `project.demoCreate.deptSearch` | 부서명 검색 | project.demoCreate |
+| `project.demoCreate.deptsPlaceholder` | 부서를 검색해 선택하세요 | project.demoCreate |
+| `project.demoCreate.dialog` | 프로젝트 생성 | project.demoCreate |
+| `project.demoCreate.endBeforeStart` | 종료일이 시작일보다 빠를 수 없습니다. | project.demoCreate |
+| `project.demoCreate.endDate` | 종료일 | project.demoCreate |
+| `project.demoCreate.features` | 사용 기능 | project.demoCreate |
+| `project.demoCreate.featuresInfo` | 프로젝트에서 사용할 기능이에요. | project.demoCreate |
+| `project.demoCreate.featuresSelected` | 선택 {count}개 | project.demoCreate |
+| `project.demoCreate.infoAbout` | {name} 설명 | project.demoCreate |
+| `project.demoCreate.memberInvite` | {name} 초대 | project.demoCreate |
+| `project.demoCreate.memberRole` | {name} 역할 | project.demoCreate |
+| `project.demoCreate.members` | 멤버 초대 | project.demoCreate |
+| `project.demoCreate.memberSearch` | 이름으로 검색 | project.demoCreate |
+| `project.demoCreate.memberSearchAria` | 멤버 이름 검색 | project.demoCreate |
+| `project.demoCreate.membersInfo` | 이름으로 검색해 멤버를 추가하고 역할을 지정해요. | project.demoCreate |
+| `project.demoCreate.membersInvited` | 초대 {count}명 | project.demoCreate |
+| `project.demoCreate.membersNeedRole` | 3단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요. | project.demoCreate |
+| `project.demoCreate.memberUninvite` | {name} 초대 해제 | project.demoCreate |
+| `project.demoCreate.methodAgile` | 애자일 | project.demoCreate |
+| `project.demoCreate.methodNone` | 운영 방식 미지정 | project.demoCreate |
+| `project.demoCreate.methodology` | 운영 방식 | project.demoCreate |
+| `project.demoCreate.methodWaterfall` | 폭포수 | project.demoCreate |
+| `project.demoCreate.name` | 프로젝트명 | project.demoCreate |
+| `project.demoCreate.namePlaceholder` | 구매 발주 시스템 구축 | project.demoCreate |
+| `project.demoCreate.nameRequired` | 프로젝트명을 입력해 주세요. | project.demoCreate |
+| `project.demoCreate.next` | 다음 단계 | project.demoCreate |
+| `project.demoCreate.noResults` | 검색 결과가 없습니다. | project.demoCreate |
+| `project.demoCreate.phaseAdd` | 단계 추가 | project.demoCreate |
+| `project.demoCreate.phaseDefault` | 단계 {n} | project.demoCreate |
+| `project.demoCreate.phaseDelete` | 단계 삭제 | project.demoCreate |
+| `project.demoCreate.phaseDown` | 아래로 이동 | project.demoCreate |
+| `project.demoCreate.phaseName` | 단계 이름 | project.demoCreate |
+| `project.demoCreate.phaseNameAria` | {n}번째 단계 이름 | project.demoCreate |
+| `project.demoCreate.phases` | 프로젝트 단계 | project.demoCreate |
+| `project.demoCreate.phasesCount` | {count} / {max}개 | project.demoCreate |
+| `project.demoCreate.phasesEmpty` | 등록된 단계가 없습니다. | project.demoCreate |
+| `project.demoCreate.phasesNone` | 단계 없이 시작합니다. | project.demoCreate |
+| `project.demoCreate.phasesSetting` | 단계 설정 | project.demoCreate |
+| `project.demoCreate.phaseUp` | 위로 이동 | project.demoCreate |
+| `project.demoCreate.pm` | PM | project.demoCreate |
+| `project.demoCreate.pmAutoNote` | PM은 {name} 님으로 자동 지정됩니다. | project.demoCreate |
+| `project.demoCreate.previous` | 이전 | project.demoCreate |
+| `project.demoCreate.progressAria` | 프로젝트 생성 진행 {current} / {total} 단계 | project.demoCreate |
+| `project.demoCreate.progressOf` | / {total} 단계 | project.demoCreate |
+| `project.demoCreate.soon` | 준비 중 | project.demoCreate |
+| `project.demoCreate.startDate` | 시작일 | project.demoCreate |
+| `project.demoCreate.stepActors` | 참여 역할 | project.demoCreate |
+| `project.demoCreate.stepBasic` | 기본 정보 | project.demoCreate |
+| `project.demoCreate.stepFeatures` | 사용 기능 | project.demoCreate |
+| `project.demoCreate.stepMembers` | 멤버 초대 | project.demoCreate |
+| `project.demoCreate.stepTemplate` | 템플릿·운영 방식 | project.demoCreate |
+| `project.demoCreate.template` | 템플릿 | project.demoCreate |
+| `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |
+| `project.demoCreate.templateDefault` | 기본 초안 | project.demoCreate |
+| `project.demoCreate.templateDefaultTip` | 칸반·게시판·회의·이슈·파일을 미리 선택해 둬요. | project.demoCreate |
+| `project.demoCreate.templateFree` | 자유형 | project.demoCreate |
+| `project.demoCreate.templateFreeTip` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.demoCreate |
+| `project.demoCreate.templateWaterfall` | IT 폭포수 | project.demoCreate |
+| `project.demoCreate.templateWaterfallTip` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.demoCreate |
+| `project.demoCreate.unsaved` | 저장하지 않은 프로젝트 정보가 있습니다. | project.demoCreate |
+| `project.demoCreate.visibility` | 공개 범위 | project.demoCreate |
+| `project.demoCreate.visibilityCompanyTip` | 전 직원이 프로젝트 개요를 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityDepartmentTip` | 주관 부서와 참여 부서만 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityMembersTip` | 초대된 멤버만 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityRequired` | 공개 범위를 선택해 주세요. | project.demoCreate |
+| `project.demoCreate.waterfallOnly` | 폭포수 전용 | project.demoCreate |
+| `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
+| `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
+| `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |
@@ -1186,6 +1276,14 @@
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
+| `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
+| `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
+| `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
+| `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
+| `project.featureDesc.issue` | 이슈와 결함을 등록하고 처리 상태를 관리해요. | project.featureDesc |
+| `project.featureDesc.kanban` | 업무를 상태별 보드로 옮기며 진행을 확인해요. | project.featureDesc |
+| `project.featureDesc.meeting` | 회의록과 액션아이템을 남기고 업무로 연결해요. | project.featureDesc |
+| `project.featureDesc.wbs` | 업무를 계층으로 나눠 일정과 담당자를 관리해요. | project.featureDesc |
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |
 | `project.featureOff.title` | 이 프로젝트에서 사용하지 않는 기능입니다 | project.featureOff |
@@ -1368,6 +1466,8 @@
 | `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
 | `project.template.empty` | 빈 템플릿 | project.template |
 | `project.template.itProject` | IT 프로젝트 템플릿 | project.template |
+| `project.templateDesc.empty` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.templateDesc |
+| `project.templateDesc.itProject` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.templateDesc |
 | `project.userSearch.empty` | '{keyword}'(으)로 초대할 수 있는 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.failed` | 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.limitNote` | 최대 20명까지 보여 줍니다. 이름을 더 입력해 좁혀 주세요. | project.userSearch |
@@ -1921,77 +2021,7 @@
 | `screen.mywork.todoTab.pilteoGijunBogi` | 필터 기준 보기 | screen.mywork.todoTab |
 | `screen.mywork.todoTab.saerounGaeinHalIleulChugahaeNaeEopmueseo` | 새로운 개인 할 일을 추가해 내 업무에서 관리할 수 있습니다. | screen.mywork.todoTab |
 | `screen.mywork.todoTab.sangtae` | 상태 | screen.mywork.todoTab |
-| `screen.project.createInputSummary.gigan` | 기간 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.gonggaeBeomwi` | 공개 범위 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.ipryeokhanGibonJeongboreulHwakinhaeJusey` | 입력한 기본 정보를 확인해 주세요 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.jeongmalIdaeroSaengseonghasigessseupnikk` | 정말 이대로 생성하시겠습니까? | screen.project.createInputSummary |
-| `screen.project.createInputSummary.jugwanBuseo` | 주관 부서 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.naeyongiMateumyeonDaeumDangyeinUnyeongBa` | 내용이 맞으면 다음 단계인 운영 방식 지정으로 넘어갑니다. 수정이 필요하면 아니요를 눌러 주세요. | screen.project.createInputSummary |
-| `screen.project.createInputSummary.p1P2P3Il` | {p1} ~ {p2} ({p3}일) | screen.project.createInputSummary |
-| `screen.project.createInputSummary.peurojekteumyeong` | 프로젝트명 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.seolmyeong` | 설명 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.sikbyeolKodeu` | 식별 코드 | screen.project.createInputSummary |
-| `screen.project.createStepActors.chuhuJiwon` | 추후 지원 | screen.project.createStepActors |
-| `screen.project.createStepActors.hyeopryeoksa` | 협력사 | screen.project.createStepActors |
-| `screen.project.createStepActors.jejoBuseo` | 제조 부서 | screen.project.createStepActors |
-| `screen.project.createStepActors.oebuHyeopryeoksaGyejeongChodaeneunChuhuJ` | 외부 협력사 계정 초대는 추후 지원 예정 | screen.project.createStepActors |
-| `screen.project.createStepActors.saengsanHyeonjangAekteoneunJojikJeongboY` | 생산 현장 액터는 조직 정보 연동 후 지원 예정 | screen.project.createStepActors |
-| `screen.project.createStepActors.seontaekhanAekteoneun4dangyeMembeoChodae` | 선택한 액터는 4단계 멤버 초대에서 역할 선택 항목으로 사용됩니다. 업무 담당자와 게이트 승인자는 별개로 관리됩니다. | screen.project.createStepActors |
-| `screen.project.createStepApprover.chodaehanMembeogaEopseoJijeonghalSuIssne` | 초대한 멤버가 없어 지정할 수 있는 승인자가 없습니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.eunGeiteuSeunginjaroJijeonghalSuEopsseup` | )은 게이트 승인자로 지정할 수 없습니다. 업무 담당자와 승인자는 별개입니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.geiteubyeolJeokyongGyeolgwa` | 게이트별 적용 결과 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.hyeonjaePm` | 현재 PM( | screen.project.createStepApprover |
-| `screen.project.createStepApprover.ijeonDangyeeseoMembeoreulChodaehageonaJi` | 이전 단계에서 멤버를 초대하거나, 지금은 미지정 상태로 생성해도 됩니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.mijijeong` | 미지정 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.seunginjareulJijeonghamyeon5gaeGeiteueDo` | 승인자를 지정하면 5개 게이트에 동일하게 적용됩니다. 지정하지 않으면 자동 승인되지 않으며, 각 단계는 승인자가 없어 전환할 수 없습니다. | screen.project.createStepApprover |
-| `screen.project.createStepBasicInfo.gonggaeBeomwi` | 공개 범위 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jadongBalgeup` | 자동 발급 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jongryoil` | 종료일 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jugwanBuseo` | 주관 부서 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.p1ImiSayongJunginKodeuwaGyeopchijiAnhdor` | {p1} 이미 사용 중인 코드와 겹치지 않도록 다음 번호를 찾아 드립니다. | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteuMokjeokgwaBeomwireulGandanhiJ` | 프로젝트 목적과 범위를 간단히 적어 주세요. (선택) | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteumyeong` | 프로젝트명 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteuSeolmyeong` | 프로젝트 설명 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.saengseongja` | (생성자) | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sijakil` | 시작일 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sikbyeolKodeu` | 식별 코드 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sikbyeolKodeuAnnae` | 식별 코드 안내 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.yeSanaeEopmupoteolGodohwa` | 예) 사내 업무포털 고도화 | screen.project.createStepBasicInfo |
-| `screen.project.createStepMembers.chodaehanMembeo` | 초대한 멤버 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.chodaehanMembeoneunSaengseongHuPeurojekt` | 초대한 멤버는 생성 후 프로젝트 멤버로 등록됩니다. 지금 초대하지 않아도 생성 후 멤버·설정에서 추가할 수 있습니다. | screen.project.createStepMembers |
-| `screen.project.createStepMembers.geomsaekGyeolgwagaEopsseupnida` | 검색 결과가 없습니다. | screen.project.createStepMembers |
-| `screen.project.createStepMembers.ireumBuseoJikmuroGeomsaek` | 이름·부서·직무로 검색 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.myeong` | 명 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.p1ChodaeHaeje` | {p1} 초대 해제 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.p1Yeokhal` | {p1} 역할 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.seontaekSahang` | 선택 사항 | screen.project.createStepMembers |
-| `screen.project.createStepMethod.aejail` | 애자일 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.bunseokSeolgyeGaebalTeseuteuIhaengSunseo` | 분석 → 설계 → 개발 → 테스트 → 이행 순서로 단계를 넘어갑니다. 단계별 마일스톤과 산출물 검수에 적합합니다. | screen.project.createStepMethod |
-| `screen.project.createStepMethod.chuhuJiwon` | 추후 지원 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.dangyebyeolWbsJadongSaengseong` | 단계별 WBS 자동 생성 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.dangyeHeureum` | 단계 흐름 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.gakDangyeneunPilsuSanchulmuliSeungindoee` | 각 단계는 필수 산출물이 승인되어야 다음 단계로 넘어갈 수 있습니다. | screen.project.createStepMethod |
-| `screen.project.createStepMethod.geiteuSeunginHuDangyeJeonhwan` | 게이트 승인 후 단계 전환 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.mailseutonDDayGwanri` | 마일스톤·D-day 관리 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.pokposu` | 폭포수 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.seontaekdoem` | 선택됨 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.seupeurinteuwaBaekrogeuGibanUnyeongeunDa` | 스프린트와 백로그 기반 운영은 다음 버전에서 지원할 예정입니다. 현재는 선택할 수 없습니다. | screen.project.createStepMethod |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
-| `screen.project.projectCreatePage.ipryeokhanGibonJeongboreulHwakinhanDwiDa` | 입력한 기본 정보를 확인한 뒤 다음 단계로 이동합니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.ipryeokHwakin` | 입력 확인 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.ipryeokNaeyongHwakin` | 입력 내용 확인 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jakseongJunginNaeyongiIssseupnida` | 작성 중인 내용이 있습니다 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jeojanghajiAnheunPeurojekteuJeongbogaIss` | 저장하지 않은 프로젝트 정보가 있습니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jeojanghajiAnhgoDateumyeonIpryeokhanNaey` | 저장하지 않고 닫으면 입력한 내용이 사라집니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jongryoileulSeontaekhaeJuseyo` | 종료일을 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jongryoiliSijakilbodaPpareupnida` | 종료일이 시작일보다 빠릅니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jugwanBuseoreulSeontaekhaeJuseyo` | 주관 부서를 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.p1Dangye` | {p1}단계 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.peurojekteumyeongeulIpryeokhaeJuseyo` | 프로젝트명을 입력해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.pmAekteoneunBandeusiPohamdoeeoyaHapnida` | PM 액터는 반드시 포함되어야 합니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.pmeulSeontaekhaeJuseyo` | PM을 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.saePeurojekteu` | 새 프로젝트 · | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.sijakileulSeontaekhaeJuseyo` | 시작일을 선택해 주세요. | screen.project.projectCreatePage |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombudoenPailiEopsseupnida` | 첨부된 파일이 없습니다. | screen.project.projectDetailBoard |
@@ -2435,25 +2465,6 @@
 | `screen.project.projectDetailWbsDraft.wbsroDolagagi` | WBS로 돌아가기 | screen.project.projectDetailWbsDraft |
 | `screen.project.projectDetailWbsDraft.yeSanaeEopmupoteoleTonghapgeomsaekgwaGwo` | 예: 사내 업무포털에 통합검색과 권한 기반 문서 열람을 추가해 업무 누락을 줄이고, 관리자 콘솔에서 조직·권한을 관리할 수 있게 한다. | screen.project.projectDetailWbsDraft |
 | `screen.project.serverProject.guseongwon` | 구성원 | screen.project.serverProject |
-| `screen.project.types.aekteoJijeong` | 액터 지정 | screen.project.types |
-| `screen.project.types.chodaedoenMembeomanJeopgeunhalSuIssseupn` | 초대된 멤버만 접근할 수 있습니다. | screen.project.types |
-| `screen.project.types.dangyeJeonhwaneulSeunginhalMembeoreulJij` | 단계 전환을 승인할 멤버를 지정합니다. 지정하지 않아도 생성할 수 있습니다. | screen.project.types |
-| `screen.project.types.gaebalja` | 개발자 | screen.project.types |
-| `screen.project.types.geiteuSeunginjaJijeong` | 게이트 승인자 지정 | screen.project.types |
-| `screen.project.types.gibonJeongbo` | 기본 정보 | screen.project.types |
-| `screen.project.types.hamkkeHyeopeophalMembeoreulGeomsaekhaeCh` | 함께 협업할 멤버를 검색해 초대합니다. | screen.project.types |
-| `screen.project.types.hyeoneopDamdangja` | 현업 담당자 | screen.project.types |
-| `screen.project.types.iljeongRiseukeuJincheokeulGwanrihaneunPi` | 일정·리스크·진척을 관리하는 필수 역할 | screen.project.types |
-| `screen.project.types.jeonJikwoniPeurojekteuGaeyoreulBolSuIsss` | 전 직원이 프로젝트 개요를 볼 수 있습니다. | screen.project.types |
-| `screen.project.types.jugwanBuseowaChamyeoBuseomanBolSuIssseup` | 주관 부서와 참여 부서만 볼 수 있습니다. | screen.project.types |
-| `screen.project.types.membeoChodae` | 멤버 초대 | screen.project.types |
-| `screen.project.types.peurojekteueChamyeohalYeokhaleulGuseongh` | 프로젝트에 참여할 역할을 구성합니다. | screen.project.types |
-| `screen.project.types.peurojekteuIreumgwaGiganDeungGibonJeongb` | 프로젝트 이름과 기간 등 기본 정보를 입력합니다. | screen.project.types |
-| `screen.project.types.peurojekteureulEotteonBangsikeuroSuhaeng` | 프로젝트를 어떤 방식으로 수행할지 선택합니다. | screen.project.types |
-| `screen.project.types.seolgyeGaebalIhaengeulSuhaenghaneunInrye` | 설계·개발·이행을 수행하는 인력 | screen.project.types |
-| `screen.project.types.teseuteuSinariowaGyeolhameulGwanrihaneun` | 테스트 시나리오와 결함을 관리하는 인력 | screen.project.types |
-| `screen.project.types.unyeongBangsik` | 운영 방식 | screen.project.types |
-| `screen.project.types.yogusahanggwaWanryoJogeoneulHwakinhaneun` | 요구사항과 완료 조건을 확인하는 실무 담당 | screen.project.types |
 | `screen.risk.text.byeongmokGugan` | 병목 구간 | screen.risk.text |
 | `screen.risk.text.daepyoP1P2IlGyeonggwa` | 대표: {p1} ({p2}일 경과) | screen.risk.text |
 | `screen.risk.text.iljeongJiyeon` | 일정 지연 | screen.risk.text |
