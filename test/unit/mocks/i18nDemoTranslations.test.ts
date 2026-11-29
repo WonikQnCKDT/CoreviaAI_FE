@@ -3,6 +3,8 @@ import { registeredLabels } from "@/shared/i18n/defineLabels";
 import { demoTranslations } from "@/mocks/i18nDemoTranslations";
 import { i18nLabelSeeds } from "@/mocks/i18nLabels";
 import { validateLabel } from "@/features/admin/utils/adminLabelRules";
+import { countMissing, DEMO_LABEL_PAGE_SIZE, demoLabelRows } from "@/features/admin/utils/demoLabelRules";
+import { emptyDemoLabelState } from "@/shared/i18n/demoLabels";
 
 import.meta.glob(["/src/**/i18n/**/*.ts", "!/src/**/*.test.ts"], { eager: true });
 
@@ -31,5 +33,13 @@ describe("데모 전용 번역", () => {
       if (textZhTw) expect(placeholders(textZhTw), labelKey).toEqual(placeholders(source));
       expect(validateLabel({ labelKey, texts: { textKo: source, textEn, textZhTw }, creating: false }), labelKey).toEqual({});
     });
+  });
+
+  it("다국어 라벨 표 앞 3쪽은 대부분 번역돼 있고, 미번역도 섞여 보인다", () => {
+    const front = demoLabelRows(registeredLabels(), emptyDemoLabelState()).slice(0, DEMO_LABEL_PAGE_SIZE * 3);
+    const { all, enMissing, zhMissing } = countMissing(front);
+    expect(enMissing).toBeGreaterThan(0);
+    expect(enMissing).toBeLessThan(all * 0.15);
+    expect(zhMissing).toBeGreaterThan(enMissing);
   });
 });
