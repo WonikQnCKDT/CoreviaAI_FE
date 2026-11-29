@@ -37,14 +37,17 @@ interface Props {
   /** WBS 트리. 연결 작업 선택지이고, 바뀌면(작업 상태·삭제) 지연 판단도 바뀌므로 목록을 다시 받는다 */
   tree: WbsItem[];
   viewer: WbsViewer;
+  /** 캘린더 등에서 들어올 때 강조하고 보이게 할 마일스톤 ID */
+  focusId?: number | null;
 }
 
 /**
  * api 모드 마일스톤(FR-WBS-04). 목록·D-day·지연 경고는 서버 계산값을 그대로 보여 준다.
  * PM만 추가·수정·삭제·연결 작업 변경 버튼을 본다(3.3 WBS-04). 최종 판정은 서버가 한다.
  */
-export default function ServerMilestonePanel({ projectId, tree, viewer }: Props) {
+export default function ServerMilestonePanel({ projectId, tree, viewer, focusId = null }: Props) {
   const { state, reload, upsert, remove } = useServerMilestones(projectId);
+  const focusedRef = useRef<number | null>(null);
   const [target, setTarget] = useState<MilestoneDialogTarget | null>(null);
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +58,13 @@ export default function ServerMilestonePanel({ projectId, tree, viewer }: Props)
   useEffect(() => {
     reload();
   }, [reload, tree]);
+
+  // 목록이 그려진 뒤 한 번만 해당 행으로 이동한다
+  useEffect(() => {
+    if (state.phase !== "ready" || focusId === null || focusedRef.current === focusId) return;
+    focusedRef.current = focusId;
+    document.getElementById(`milestone-${focusId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [state.phase, focusId]);
 
   const closeDialog = () => {
     setTarget(null);
@@ -176,7 +186,11 @@ export default function ServerMilestonePanel({ projectId, tree, viewer }: Props)
         </thead>
         <tbody>
           {state.milestones.map((milestone) => (
-            <tr key={milestone.id} className="border-t border-background-200">
+            <tr
+              key={milestone.id}
+              id={`milestone-${milestone.id}`}
+              className={`border-t border-background-200 ${milestone.id === focusId ? "bg-primary-50" : ""}`}
+            >
               <td className="td">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-medium text-foreground-950">{milestone.name}</span>

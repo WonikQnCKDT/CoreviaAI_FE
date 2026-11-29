@@ -1,8 +1,9 @@
 import { Fragment, useRef, useState, type DragEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import ProgressBar from "@/components/ui/ProgressBar";
+import { parseRouteId } from "@/utils/routeId";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import {
   createWbsTask,
@@ -66,6 +67,9 @@ const parseDraggedId = (dataTransfer: DataTransfer | null | undefined): number |
  * 버튼 노출은 역할에 따른 안내일 뿐이고 최종 판정은 서버가 한다.
  */
 export default function ServerWbsView({ project }: { project: Project & { serverId: number } }) {
+  // 캘린더의 마일스톤 항목에서 들어오면 그 마일스톤 행으로 이동한다
+  const [searchParams] = useSearchParams();
+  const focusMilestoneId = parseRouteId(searchParams.get("milestone"));
   const projectId = project.serverId;
   const { state, reload, replaceTree, viewer } = useServerWbs(projectId);
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
@@ -447,7 +451,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
         </p>
       )}
 
-      <ServerMilestonePanel projectId={projectId} tree={tree} viewer={viewer} />
+      <ServerMilestonePanel projectId={projectId} tree={tree} viewer={viewer} focusId={focusMilestoneId} />
 
       {tree.length === 0 && <p className="text-[12px] text-foreground-600">{pm ? WBS_TEXT.emptyHintPm : WBS_TEXT.emptyHintViewer}</p>}
 

@@ -59,6 +59,12 @@ export default function ServerMyWorkPage() {
     setJournalDate(date);
     setTab("journal");
   };
+  /** 업무일지에서 캘린더로 돌아갈 때 열 날짜 */
+  const [calendarDate, setCalendarDate] = useState<string | undefined>(undefined);
+  const openCalendar = (date: string) => {
+    setCalendarDate(date);
+    setTab("calendar");
+  };
   const [filter, setFilterState] = useState<TaskFilter>(loadTaskFilter);
   const [dialog, setDialog] = useState<DialogTarget>(null);
   const [dialogError, setDialogError] = useState("");
@@ -261,7 +267,10 @@ export default function ServerMyWorkPage() {
       <TabBar
         items={TABS.map((t) => ({ key: t.key, label: t.label(), icon: t.icon, count: t.key === "todo" ? stats.open : undefined }))}
         activeKey={tab}
-        onChange={(key) => setTab(key as TabKey)}
+        onChange={(key) => {
+          setCalendarDate(undefined);
+          setTab(key as TabKey);
+        }}
         ariaLabel={MYWORK_TAB_TEXT.views}
         meta={
           <button type="button" className="btn-primary whitespace-nowrap" onClick={openCreate}>
@@ -284,8 +293,8 @@ export default function ServerMyWorkPage() {
           description={TODO_TEXT.approvalPendingDesc}
         />
       )}
-      {tab === "calendar" && <ServerCalendarTab onOpenNote={openNote} />}
-      {tab === "journal" && <ServerJournalTab initialDate={journalDate} />}
+      {tab === "calendar" && <ServerCalendarTab initialDate={calendarDate} onOpenNote={openNote} />}
+      {tab === "journal" && <ServerJournalTab initialDate={journalDate} onOpenCalendar={openCalendar} />}
 
       {dialog && (
         <ServerTodoDialog
