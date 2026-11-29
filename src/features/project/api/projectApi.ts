@@ -1,5 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
-import type { MethodKey, RoleKey, StageKey, Visibility } from "@/types";
+import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 
 /**
  * 프로젝트 API (Confluence 03. 프로젝트 (API) v9, FR-PRJ-01·04·05, FR-AIR-03).
@@ -134,7 +134,7 @@ export type GateStatus = "pending" | "passed" | "rejected";
 export type DepartmentType = "sw" | "manufacturing";
 /** 화면이 아직 다루지 않는 액터(제조 부서 유형)는 원래 값을 그대로 둔다 */
 export type ProjectActor = RoleKey | "deptStaff" | "customerLiaison";
-export type ProjectFeature = "wbs" | "kanban" | "board" | "meeting" | "deliverable" | "issue" | "file" | "git";
+export type ProjectFeature = ProjectFeatureKey;
 export type MemberChangeType = "invited" | "roleChanged" | "removed" | "pmAdded" | "pmReleased" | "pmReassigned" | "pmDelegated";
 
 export interface NamedRef {
