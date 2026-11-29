@@ -243,6 +243,9 @@ describe("실패 해석 (status 기준, code 없음)", () => {
     expect(interpretDraftFailure("generate", http(503)).message).toBe(WBS_DRAFT_TEXT.aiUnavailable);
     expect(interpretDraftFailure("generate", http(502)).message).toBe(WBS_DRAFT_TEXT.aiFailed);
     expect(interpretDraftFailure("generate", http(504)).message).toBe(WBS_DRAFT_TEXT.aiTimeout);
+    expect(interpretDraftFailure("generate", { kind: "http", status: 422, code: "AI_SOURCE_EXPORT_BLOCKED", message: "막힘" }).message).toBe(
+      WBS_DRAFT_TEXT.sourceBlocked,
+    );
     expect(interpretDraftFailure("generate", http(403)).message).toBe(WBS_DRAFT_TEXT.pmOnly);
     expect(interpretDraftFailure("apply", http(404))).toEqual({ message: WBS_DRAFT_TEXT.expired, discardDraft: true });
     expect(interpretDraftFailure("apply", http(409))).toEqual({ message: WBS_DRAFT_TEXT.alreadyApplied, discardDraft: true });

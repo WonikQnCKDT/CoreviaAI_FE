@@ -347,6 +347,7 @@ describe("api 모드 AI WBS 초안", () => {
   it("AI가 아직 준비되지 않았으면(503) 그 이유를 보여 준다", async () => {
     renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
+    expect(screen.getByText(WBS_DRAFT_TEXT.governanceInternal)).toBeTruthy();
     fillPurposeAndGenerate();
     expect(await screen.findByText(WBS_DRAFT_TEXT.aiUnavailable)).toBeTruthy();
   });

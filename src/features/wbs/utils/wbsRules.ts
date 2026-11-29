@@ -451,6 +451,7 @@ export interface DraftFailureView {
 
 export const interpretDraftFailure = function (action: DraftAction, failure: ApiFailure): DraftFailureView {
   if (failure.kind !== "http") return { message: commonMessage(failure), discardDraft: false };
+  if (failure.code === "AI_SOURCE_EXPORT_BLOCKED") return { message: WBS_DRAFT_TEXT.sourceBlocked, discardDraft: false };
   const { status } = failure;
   if (status === 400) return { message: failure.message || WBS_TEXT.invalid, discardDraft: false };
   if (status === 403) return { message: WBS_DRAFT_TEXT.pmOnly, discardDraft: false };
