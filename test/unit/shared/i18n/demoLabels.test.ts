@@ -67,8 +67,17 @@ describe("시드(ERD 02. 관리 · BE V9·V24)", () => {
     expect(state.texts.en["code.TASK_STATUS.TODO"]).toBe("To do");
     expect(state.texts["zh-TW"]["code.TASK_STATUS.TODO"]).toBe("待辦");
     expect(state.texts.en["menu.nav.admin"]).toBe("Administration");
-    expect(state.texts.en["button.save"]).toBeUndefined();
-    expect(Object.keys(state.texts.en)).toHaveLength(23);
+    expect(state.texts.ko["button.save"]).toBeUndefined();
+  });
+
+  it("데모 전용 번역(메뉴·상태·버튼)이 영어·번체로 들어가고, 번체를 비운 항목은 미번역이다", () => {
+    const state = emptyDemoLabelState();
+    expect(state.texts.en["button.save"]).toBe("Save");
+    expect(state.texts["zh-TW"]["button.save"]).toBe("儲存");
+    expect(state.texts.en["menu.missing.stale"]).toBe("No progress recorded");
+    expect(state.texts["zh-TW"]["menu.missing.stale"]).toBeUndefined();
+    // 긴 안내·힌트는 비워 둔다
+    expect(state.texts.en["menu.admin.hintLabels"]).toBeUndefined();
   });
 
   it("저장값은 시드 위에 덮고, 시드 번역을 지운 값('')은 미번역으로 남는다", () => {
