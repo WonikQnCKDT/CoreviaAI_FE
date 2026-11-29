@@ -7,6 +7,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import type { BoardPost } from "@/types";
 import { formatDate } from "@/utils/date";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_PROJECTDETAILBOARD_TEXT } from "@/features/project/i18n/literal/projectDetailBoard";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface PostForm {
   id: string | null;
@@ -68,8 +71,8 @@ export default function BoardPage() {
 
   const submit = () => {
     const nextErrors: Record<string, string> = {};
-    if (!form.title.trim()) nextErrors.title = "제목을 입력해 주세요.";
-    if (!form.body.trim()) nextErrors.body = "내용을 입력해 주세요.";
+    if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILBOARD_TEXT.jemokeulIpryeokhaeJuseyo;
+    if (!form.body.trim()) nextErrors.body = PROJECT_PROJECTDETAILBOARD_TEXT.naeyongeulIpryeokhaeJuseyo;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0 || !projectId) return;
 
@@ -97,8 +100,8 @@ export default function BoardPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div>
-          <h3 className="text-[14px] font-semibold text-foreground-950">게시판</h3>
-          <p className="mt-0.5 text-[11.5px] text-foreground-500">공지와 자료를 공유합니다. PM이 공지를 상단 고정하면 프로젝트 개요의 고정 공지에 반영됩니다.</p>
+          <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILBOARD_TEXT.gesipan}</h3>
+          <p className="mt-0.5 text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILBOARD_TEXT.gongjiwaJaryoreulGongyuhapnidaPmiGongjir}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-0.5 rounded-full border border-background-300 bg-background-50 p-1">
@@ -123,8 +126,8 @@ export default function BoardPage() {
         <div className="card">
           <EmptyState
             icon="ri-article-line"
-            title="게시글이 없습니다"
-            description="프로젝트 공지나 자료 공유 글을 작성해 보세요."
+            title={PROJECT_PROJECTDETAILBOARD_TEXT.gesigeuliEopsseupnida}
+            description={PROJECT_PROJECTDETAILBOARD_TEXT.peurojekteuGongjinaJaryoGongyuGeuleulJak}
             action={<button type="button" className="btn-primary" onClick={openNew}><i className="ri-edit-line" /> {BUTTON_TEXT.writePost}</button>}
           />
         </div>
@@ -156,11 +159,11 @@ export default function BoardPage() {
                       {post.attachments.length > 0 && (
                         <span
                           className="flex shrink-0 items-center gap-0.5 text-[10.5px] text-foreground-500"
-                          title={`첨부 ${post.attachments.length}개`}
+                          title={formatLabel(PROJECT_PROJECTDETAILBOARD_TEXT.cheombuP1Gae, { p1: post.attachments.length })}
                         >
                           <i className="ri-attachment-2" aria-hidden="true" />
                           <span className="tabular-nums">{post.attachments.length}</span>
-                          <span className="sr-only">첨부 {post.attachments.length}개</span>
+                          <span className="sr-only">{PROJECT_PROJECTDETAILBOARD_TEXT.cheombu}{post.attachments.length}{PROJECT_PROJECTDETAILBOARD_TEXT.gae}</span>
                         </span>
                       )}
                     </span>
@@ -211,12 +214,11 @@ export default function BoardPage() {
       )}
 
       <p className="rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-[10.5px] leading-4 text-foreground-500">
-        첨부 파일은 브라우저 메모리에만 표시되는 로컬 데모입니다. 서버 업로드나 파일 저장은 이루어지지 않습니다.
-      </p>
+        {PROJECT_PROJECTDETAILBOARD_TEXT.cheombuPaileunBeuraujeoMemoriemanPyosido}</p>
 
       <Modal
         open={formOpen}
-        title={form.id ? "게시글 수정" : "게시글 작성"}
+        title={form.id ? PROJECT_PROJECTDETAILBOARD_TEXT.gesigeulSujeong : PROJECT_PROJECTDETAILBOARD_TEXT.gesigeulJakseong}
         onClose={() => setFormOpen(false)}
         width="max-w-xl"
         footer={
@@ -242,20 +244,19 @@ export default function BoardPage() {
             ))}
           </div>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">제목 <span className="text-rose-500">*</span></span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILBOARD_TEXT.jemok}<span className="text-rose-500">*</span></span>
             <input className="field text-[12.5px]" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             {errors.title && <span className="mt-1 block text-[11px] text-rose-600">{errors.title}</span>}
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">내용 <span className="text-rose-500">*</span></span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILBOARD_TEXT.naeyong}<span className="text-rose-500">*</span></span>
             <textarea className="field min-h-[140px] text-[12.5px]" value={form.body} maxLength={2000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
             {errors.body && <span className="mt-1 block text-[11px] text-rose-600">{errors.body}</span>}
           </label>
           <div>
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">첨부 파일</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILBOARD_TEXT.cheombuPail}</span>
             <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-background-300 bg-background-100 px-3 py-3 text-[11.5px] text-foreground-600 hover:border-primary-300">
-              <i className="ri-upload-2-line" /> 파일 선택 (로컬 데모 · 실제 업로드 없음)
-              <input type="file" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+              <i className="ri-upload-2-line" /> {PROJECT_PROJECTDETAILBOARD_TEXT.pailSeontaekRokeolDemoSiljeEoprodeuEopse}<input type="file" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
             </label>
             {form.attachments.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -271,14 +272,14 @@ export default function BoardPage() {
                 ))}
               </ul>
             )}
-            {form.type === "notice" && <p className="mt-1 text-[10.5px] text-foreground-500">공지는 PM이 상단 고정할 수 있습니다.</p>}
+            {form.type === "notice" && <p className="mt-1 text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILBOARD_TEXT.gongjineunPmiSangdanGojeonghalSuIssseupn}</p>}
           </div>
         </div>
       </Modal>
 
       <Modal
         open={Boolean(detailPost)}
-        title={detailPost?.title || "게시글"}
+        title={detailPost?.title || PROJECT_PROJECTDETAILBOARD_TEXT.gesigeul}
         onClose={() => setDetailId(null)}
         width="max-w-2xl"
         footer={
@@ -316,23 +317,20 @@ export default function BoardPage() {
               <span className="flex items-center gap-1 rounded-md bg-background-100 px-1.5 py-0.5 font-medium text-foreground-700">
                 {detailPost.type === "notice" ? (
                   <>
-                    <span role="img" aria-label="공지" title="공지">📢</span> 공지
-                  </>
+                    <span role="img" aria-label={PROJECT_PROJECTDETAILBOARD_TEXT.gongji} title={PROJECT_PROJECTDETAILBOARD_TEXT.gongji}>📢</span> {PROJECT_PROJECTDETAILBOARD_TEXT.gongji}</>
                 ) : (
                   <>
-                    <i className="ri-file-text-line" aria-hidden="true" /> 자료 공유
-                  </>
+                    <i className="ri-file-text-line" aria-hidden="true" /> {PROJECT_PROJECTDETAILBOARD_TEXT.jaryoGongyu}</>
                 )}
               </span>
               {detailPost.pinned && (
                 <span className="flex items-center gap-0.5 text-[10.5px] text-foreground-500">
                   <i className="ri-pushpin-2-line" aria-hidden="true" />
-                  상단 고정
-                </span>
+                  {PROJECT_PROJECTDETAILBOARD_TEXT.sangdanGojeong}</span>
               )}
               <span className="flex items-center gap-1.5">
                 <Avatar name={detailAuthor?.name || "?"} size="xs" />
-                {detailAuthor?.name || "알 수 없음"}
+                {detailAuthor?.name || PROJECT_PROJECTDETAILBOARD_TEXT.alSuEopseum}
               </span>
               <span className="tabular-nums text-foreground-500">
                 {formatDate(detailPost.createdAt.slice(0, 10))} {detailPost.createdAt.slice(11, 16)}
@@ -346,8 +344,7 @@ export default function BoardPage() {
             <div>
               <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground-800">
                 <i className="ri-attachment-2" aria-hidden="true" />
-                첨부 파일 {detailPost.attachments.length}개
-              </p>
+                {PROJECT_PROJECTDETAILBOARD_TEXT.cheombuPail}{detailPost.attachments.length}{PROJECT_PROJECTDETAILBOARD_TEXT.gae}</p>
               {detailPost.attachments.length > 0 ? (
                 <ul className="mt-1.5 space-y-1">
                   {detailPost.attachments.map((file) => (
@@ -355,12 +352,12 @@ export default function BoardPage() {
                       <i className="ri-file-line text-foreground-500" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate text-foreground-800">{file.name}</span>
                       <span className="shrink-0 text-[10.5px] text-foreground-500">{file.size}</span>
-                      {file.local && <span className="shrink-0 rounded bg-background-200 px-1 text-[9.5px] text-foreground-500">로컬 데모</span>}
+                      {file.local && <span className="shrink-0 rounded bg-background-200 px-1 text-[9.5px] text-foreground-500">{PROJECT_PROJECTDETAILBOARD_TEXT.rokeolDemo}</span>}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1.5 text-[11px] text-foreground-500">첨부된 파일이 없습니다.</p>
+                <p className="mt-1.5 text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILBOARD_TEXT.cheombudoenPailiEopsseupnida}</p>
               )}
             </div>
           </div>
@@ -369,8 +366,8 @@ export default function BoardPage() {
 
       <Modal
         open={Boolean(deleteId)}
-        title="게시글을 삭제할까요?"
-        description="삭제한 게시글은 복구할 수 없습니다."
+        title={PROJECT_PROJECTDETAILBOARD_TEXT.gesigeuleulSakjehalkkayo}
+        description={PROJECT_PROJECTDETAILBOARD_TEXT.sakjehanGesigeuleunBokguhalSuEopsseupnid}
         onClose={() => setDeleteId(null)}
         footer={
           <>

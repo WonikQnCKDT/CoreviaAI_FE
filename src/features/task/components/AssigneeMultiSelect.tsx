@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { TASK_ASSIGNEEMULTISELECT_TEXT } from "@/features/task/i18n/literal/assigneeMultiSelect";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export interface AssigneeOption {
   id: string;
@@ -25,7 +27,7 @@ export default function AssigneeMultiSelect({
   members,
   value,
   onChange,
-  placeholder = "담당자를 선택하세요 (복수 선택 가능)",
+  placeholder = TASK_ASSIGNEEMULTISELECT_TEXT.damdangjareulSeontaekhaseyoBoksuSeontaek,
   compact = false,
 }: AssigneeMultiSelectProps) {
   const [open, setOpen] = useState(false);
@@ -80,7 +82,7 @@ export default function AssigneeMultiSelect({
               <span
                 role="button"
                 tabIndex={-1}
-                aria-label={`${member.name} 담당자 해제`}
+                aria-label={formatLabel(TASK_ASSIGNEEMULTISELECT_TEXT.p1DamdangjaHaeje, { p1: member.name })}
                 onClick={(event) => {
                   event.stopPropagation();
                   toggle(member.id);
@@ -101,8 +103,7 @@ export default function AssigneeMultiSelect({
         <div className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-lg border border-background-300 bg-background-50 shadow-panel">
           <div className="flex items-center justify-between gap-2 border-b border-background-200 px-2.5 py-1.5">
             <span className="text-[10.5px] font-medium text-foreground-500">
-              선택 {selectedMembers.length}명 / 전체 {members.length}명
-            </span>
+              {TASK_ASSIGNEEMULTISELECT_TEXT.seontaek}{selectedMembers.length}{TASK_ASSIGNEEMULTISELECT_TEXT.myeongJeonche}{members.length}{TASK_ASSIGNEEMULTISELECT_TEXT.myeong}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -122,7 +123,7 @@ export default function AssigneeMultiSelect({
           </div>
           <ul role="listbox" aria-multiselectable="true" className="max-h-[220px] overflow-y-auto py-1">
             {members.length === 0 && (
-              <li className="px-3 py-3 text-center text-[11.5px] text-foreground-500">선택할 수 있는 멤버가 없습니다.</li>
+              <li className="px-3 py-3 text-center text-[11.5px] text-foreground-500">{TASK_ASSIGNEEMULTISELECT_TEXT.seontaekhalSuIssneunMembeogaEopsseupnida}</li>
             )}
             {members.map((member) => {
               const checked = value.includes(member.id);
@@ -157,8 +158,7 @@ export default function AssigneeMultiSelect({
           </ul>
           <div className="border-t border-background-200 px-2.5 py-1.5">
             <p className="text-[10.5px] leading-4 text-foreground-500">
-              한 업무를 여러 명이 함께 담당합니다. 선택한 모든 담당자의 ‘내 업무’에 표시됩니다.
-            </p>
+              {TASK_ASSIGNEEMULTISELECT_TEXT.hanEopmureulYeoreoMyeongiHamkkeDamdangha}</p>
           </div>
         </div>
       )}

@@ -1,6 +1,7 @@
 import type { ChatConversation } from "@/features/knowledge/utils/knowledgeChat";
 import { conversationPreview } from "@/features/knowledge/utils/knowledgeChat";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { KNOWLEDGE_AICHATCHATSIDEBAR_TEXT } from "@/features/knowledge/i18n/literal/aiChatChatSidebar";
+
 
 interface ChatSidebarProps {
   conversations: ChatConversation[];
@@ -87,7 +88,7 @@ export default function ChatSidebar({
         </div>
 
         <div className="w-full shrink-0 border-t border-background-200 px-2 py-2">
-          <span className="block text-center text-[9.5px] leading-4 text-foreground-400">데모</span>
+          <span className="block text-center text-[9.5px] leading-4 text-foreground-400">{KNOWLEDGE_AICHATCHATSIDEBAR_TEXT.demo}</span>
         </div>
       </div>
     );
@@ -109,7 +110,7 @@ export default function ChatSidebar({
       )}
 
       <div className="flex items-center gap-1.5 border-b border-background-200 px-3 py-2.5">
-        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-foreground-900">대화 기록</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-foreground-900">{KNOWLEDGE_AICHATCHATSIDEBAR_TEXT.daehwaGirok}</span>
         <button type="button" className="btn-primary shrink-0 whitespace-nowrap px-2 py-1 text-[11.5px]" onClick={onCreate}>
           <i className="ri-add-line" /> {BUTTON_TEXT.newChat}
         </button>
@@ -126,7 +127,7 @@ export default function ChatSidebar({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-        <p className="px-1 pb-1.5 text-[10px] font-semibold tracking-wide text-foreground-500">대화 {conversations.length}</p>
+        <p className="px-1 pb-1.5 text-[10px] font-semibold tracking-wide text-foreground-500">{KNOWLEDGE_AICHATCHATSIDEBAR_TEXT.daehwa}{conversations.length}</p>
         <ul className="space-y-1">
           {conversations.map((conversation) => {
             const active = conversation.id === activeId;
@@ -156,8 +157,7 @@ export default function ChatSidebar({
       </div>
 
       <div className="border-t border-background-200 px-3 py-2 text-[10px] leading-4 text-foreground-500">
-        대화는 이 화면에서만 유지되는 데모입니다.
-      </div>
+        {KNOWLEDGE_AICHATCHATSIDEBAR_TEXT.daehwaneunIHwamyeoneseomanYujidoeneunDem}</div>
     </div>
   );
 }

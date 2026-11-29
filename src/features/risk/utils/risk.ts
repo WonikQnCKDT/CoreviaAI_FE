@@ -1,6 +1,8 @@
 import type { Issue, Milestone, Project, Task, User } from "@/types";
 import { addDays, diffDays, TODAY } from "@/utils/date";
-import { isLateTask, leafTasks } from "@/features/task/utils/taskTree";
+import { isLateTask, leafTasks } from "@/features/task/utils/taskTree";import { RISK_TEXT_TEXT } from "@/features/risk/i18n/literal/text";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export interface ImpactInfo {
   task: Task;
@@ -128,7 +130,7 @@ export function riskFactors(
   openLeaves.forEach((t) => byAssignee.set(t.assigneeId || "none", (byAssignee.get(t.assigneeId || "none") || 0) + 1));
   const total = openLeaves.length || 1;
   const topEntry = Array.from(byAssignee.entries()).sort((a, b) => b[1] - a[1])[0];
-  const topName = topEntry ? users.find((u) => u.id === topEntry[0])?.name || "미지정" : "-";
+  const topName = topEntry ? users.find((u) => u.id === topEntry[0])?.name || RISK_TEXT_TEXT.mijijeong : "-";
   const topShare = topEntry ? Math.round((topEntry[1] / total) * 100) : 0;
 
   const ripple = topRippleTasks(projectTasks, 1)[0];
@@ -136,33 +138,33 @@ export function riskFactors(
   return [
     {
       key: "schedule",
-      label: "일정 지연",
-      value: `${late.length}건`,
-      detail: late[0] ? `대표: ${late[0].name} (${Math.abs(diffDays(TODAY, late[0].endDate))}일 경과)` : "지연 업무 없음",
+      label: RISK_TEXT_TEXT.iljeongJiyeon,
+      value: formatLabel(RISK_TEXT_TEXT.p1Geon, { p1: late.length }),
+      detail: late[0] ? formatLabel(RISK_TEXT_TEXT.daepyoP1P2IlGyeonggwa, { p1: late[0].name, p2: Math.abs(diffDays(TODAY, late[0].endDate)) }) : RISK_TEXT_TEXT.jiyeonEopmuEopseum,
       weight: settings.weights.schedule,
       tone: late.length > 0 ? "danger" : "normal",
     },
     {
       key: "bottleneck",
-      label: "병목 구간",
-      value: `${Math.max(0, ...fanOut)}개 후행`,
-      detail: bottleneckTask ? `${bottleneckTask.name}에 후속 작업 집중` : "의존 관계 없음",
+      label: RISK_TEXT_TEXT.byeongmokGugan,
+      value: formatLabel(RISK_TEXT_TEXT.p1GaeHuhaeng, { p1: Math.max(0, ...fanOut) }),
+      detail: bottleneckTask ? formatLabel(RISK_TEXT_TEXT.p1EHusokJakeopJipjung, { p1: bottleneckTask.name }) : RISK_TEXT_TEXT.uijonGwangyeEopseum,
       weight: settings.weights.bottleneck,
       tone: Math.max(0, ...fanOut) >= 2 ? "caution" : "normal",
     },
     {
       key: "workload",
-      label: "인력 편중",
+      label: RISK_TEXT_TEXT.inryeokPyeonjung,
       value: `${topShare}%`,
-      detail: `${topName}에게 미완료 업무 ${topEntry?.[1] || 0}건 집중`,
+      detail: formatLabel(RISK_TEXT_TEXT.p1EgeMiwanryoEopmuP2GeonJipjung, { p1: topName, p2: topEntry?.[1] || 0 }),
       weight: settings.weights.workload,
       tone: topShare > 45 ? "danger" : topShare > 30 ? "caution" : "normal",
     },
     {
       key: "impact",
-      label: "파급 효과",
-      value: `${ripple?.downstreamCount || 0}개`,
-      detail: ripple ? `${ripple.task.name} 지연 시 연쇄 영향` : "파급 작업 없음",
+      label: RISK_TEXT_TEXT.pageupHyogwa,
+      value: formatLabel(RISK_TEXT_TEXT.p1Gae, { p1: ripple?.downstreamCount || 0 }),
+      detail: ripple ? formatLabel(RISK_TEXT_TEXT.p1JiyeonSiYeonswaeYeonghyang, { p1: ripple.task.name }) : RISK_TEXT_TEXT.pageupJakeopEopseum,
       weight: settings.weights.impact,
       tone: (ripple?.downstreamCount || 0) >= 3 ? "danger" : (ripple?.downstreamCount || 0) > 0 ? "caution" : "normal",
     },
