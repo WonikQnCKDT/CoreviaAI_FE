@@ -10,10 +10,74 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2720개)
+## 등록 필요 (2786개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
+| `account.adminDescription` | 소속과 사용 목적을 확인한 뒤 역할·부서·직무를 지정해 승인하거나, 사유를 적어 반려합니다. | account |
+| `account.adminTitle` | 계정 신청 | account |
+| `account.alreadyReviewed` | 이미 처리된 신청입니다. | account |
+| `account.applyDescription` | 이름, 소속, 사용 목적을 남기면 시스템 관리자가 확인한 뒤 승인합니다. 승인 전에는 로그인할 수 없습니다. | account |
+| `account.applyTitle` | 계정 신청 | account |
+| `account.approve` | 승인 | account |
+| `account.approved` | 승인했습니다. 로그인하려면 사용자 화면에서 비밀번호를 초기화해 주세요. | account |
+| `account.approvedNeedsPassword` | 계정이 만들어졌습니다. 로그인하려면 시스템 관리자의 비밀번호 초기화가 필요합니다. | account |
+| `account.approving` | 승인 중 | account |
+| `account.backToLogin` | 로그인으로 돌아가기 | account |
+| `account.department` | 소속 | account |
+| `account.departmentEmpty` | 소속 없음 | account |
+| `account.departmentFailed` | 소속 목록을 불러오지 못했습니다. 소속 없이 신청하거나 다시 시도해 주세요. | account |
+| `account.departmentLoading` | 소속 목록을 불러오는 중입니다 | account |
+| `account.departmentOptional` | 소속 (선택) | account |
+| `account.departmentRequired` | 시스템 관리자가 아닌 역할은 부서를 선택해 주세요. | account |
+| `account.duplicate` | 같은 아이디로 대기 중인 신청이 있습니다. | account |
+| `account.duplicateLoginId` | 이미 등록된 아이디입니다. | account |
+| `account.empty` | 대기 중인 계정 신청이 없습니다. | account |
+| `account.failed` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | account |
+| `account.historyNote` | 신청·승인·반려·활성화 처리자와 일시는 감사 로그에 남습니다. | account |
+| `account.jobTitle` | 직무 | account |
+| `account.jobTitleHint` | 50자 이하. 비워 둘 수 있습니다. | account |
+| `account.loadFailed` | 신청 목록을 불러오지 못했습니다. | account |
+| `account.loading` | 신청 목록을 불러오는 중입니다 | account |
+| `account.loginId` | 아이디 | account |
+| `account.loginIdHint` | 영문, 숫자, 마침표(.), 밑줄(_), 하이픈(-)만 사용할 수 있습니다. | account |
+| `account.loginIdInvalid` | 아이디는 영문, 숫자, 마침표(.), 밑줄(_), 하이픈(-)만 사용할 수 있습니다. | account |
+| `account.loginIdRequired` | 아이디를 입력해 주세요. | account |
+| `account.loginIdTooLong` | 아이디는 50자 이하로 입력해 주세요. | account |
+| `account.lookingUp` | 조회 중 | account |
+| `account.lookup` | 조회 | account |
+| `account.name` | 이름 | account |
+| `account.nameRequired` | 이름을 입력해 주세요. | account |
+| `account.nameTooLong` | 이름은 50자 이하로 입력해 주세요. | account |
+| `account.network` | 네트워크에 연결할 수 없습니다. | account |
+| `account.notFound` | 일치하는 신청이 없습니다. 아이디와 이름을 다시 확인해 주세요. | account |
+| `account.openApply` | 계정 신청 | account |
+| `account.openStatus` | 신청 상태 조회 | account |
+| `account.pendingCannotLogin` | 승인 전에는 로그인할 수 없습니다. | account |
+| `account.purpose` | 사용 목적 | account |
+| `account.purposeLabel` | 사용 목적 | account |
+| `account.purposeRequired` | 사용 목적을 입력해 주세요. | account |
+| `account.purposeTooLong` | 사용 목적은 500자 이하로 입력해 주세요. | account |
+| `account.reject` | 반려 | account |
+| `account.rejected` | 반려했습니다. 신청자는 상태 조회에서 사유를 볼 수 있습니다. | account |
+| `account.rejecting` | 반려 중 | account |
+| `account.rejectReason` | 반려 사유 | account |
+| `account.rejectReasonRequired` | 반려 사유를 입력해 주세요. | account |
+| `account.rejectReasonTooLong` | 반려 사유는 500자 이하로 입력해 주세요. | account |
+| `account.retry` | 다시 시도 | account |
+| `account.reviewer` | 처리자 | account |
+| `account.role` | 시스템 역할 | account |
+| `account.statusAppliedAt` | 신청 일시 | account |
+| `account.statusApproved` | 승인됨 | account |
+| `account.statusDescription` | 신청할 때 적은 아이디와 이름이 모두 같아야 상태를 볼 수 있습니다. | account |
+| `account.statusPending` | 승인 대기 | account |
+| `account.statusRejected` | 반려됨 | account |
+| `account.statusReviewedAt` | 처리 일시 | account |
+| `account.statusTitle` | 신청 상태 조회 | account |
+| `account.submit` | 신청 | account |
+| `account.submitted` | 신청을 접수했습니다. 승인 전에는 로그인할 수 없습니다. | account |
+| `account.submitting` | 신청 중 | account |
+| `account.versionConflict` | 다른 관리자가 먼저 처리했습니다. 목록을 다시 불러 주세요. | account |
 | `admin.activateConfirmBody` | 활성화하면 다시 로그인할 수 있습니다. | admin |
 | `admin.activateConfirmTitle` | 계정 활성화 | admin |
 | `admin.activateDepartmentLead` | {name} 부서를 활성화합니다. | admin |
@@ -663,11 +727,13 @@
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
 | `menu.admin` | 시스템 관리 | menu |
+| `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
 | `menu.admin.codes` | 공통 코드 | menu.admin |
 | `menu.admin.departments` | 부서 | menu.admin |
 | `menu.admin.errorLogs` | 에러 로그 | menu.admin |
+| `menu.admin.hintAccountRequests` | 승인·반려 | menu.admin |
 | `menu.admin.hintAudit` | 읽기 전용 감사 로그 | menu.admin |
 | `menu.admin.hintCodes` | 정렬 순서 | menu.admin |
 | `menu.admin.hintDemoData` | 데모 데이터 | menu.admin |
