@@ -237,7 +237,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             </div>
           )}
           {error && <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] text-rose-700">{error}</p>}
-          <button type="button" className="btn-primary w-full" onClick={handleSubmit}>
+          <button type="button" className="btn-primary w-full whitespace-nowrap" onClick={handleSubmit}>
             <i className="ri-save-line" />
             {BUTTON_TEXT.saveJournal}
           </button>
@@ -256,7 +256,15 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            <p className="text-[12.5px] text-foreground-500">{formatLabel(JOURNAL_SUMMARY_TEXT.journalCount, { count: scopedJournals.length })}</p>
+            <p className="text-[12.5px] text-foreground-500">
+              {/* 건수 숫자만 굵게 보인다(Figma). 문구 안의 {count} 자리를 기준으로 나눈다 */}
+              {JOURNAL_SUMMARY_TEXT.journalCount.split("{count}").map((part, index) => (
+                <span key={index}>
+                  {index > 0 && <span className="font-semibold tabular-nums text-foreground-900">{scopedJournals.length}</span>}
+                  {part}
+                </span>
+              ))}
+            </p>
             <button
               type="button"
               onClick={buildSummary}
@@ -348,13 +356,13 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                           {task.status !== "done" ? (
                             <button
                               type="button"
-                              className="cursor-pointer text-[11.5px] font-medium text-emerald-700 hover:text-emerald-800"
+                              className="cursor-pointer whitespace-nowrap text-[11.5px] font-medium text-emerald-700 hover:text-emerald-800"
                               onClick={() => setTaskStatus(task.id, "done")}
                             >
                               {BUTTON_TEXT.completeLinkedTask}
                             </button>
                           ) : (
-                            <span className="text-[11.5px] font-medium text-emerald-700">{MYWORK_JOURNALTAB_TEXT.wanryodoenEopmu}</span>
+                            <span className="whitespace-nowrap text-[11.5px] font-medium text-emerald-700">{MYWORK_JOURNALTAB_TEXT.wanryodoenEopmu}</span>
                           )}
                         </div>
                       </div>
