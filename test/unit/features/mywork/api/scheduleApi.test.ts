@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createEvent,
+  fetchCalendarItems,
   fetchCalendarTasks,
   fetchEvents,
   fetchWorklog,
@@ -66,6 +67,36 @@ describe("통합 캘린더", () => {
     });
     const result = await fetchCalendarTasks({ from: "a", to: "b" });
     expect(result).toMatchObject({ ok: true, data: { items: [{ id: 7, projectId: 77, status: "progress", progress: 40, spentMinutes: 90 }] } });
+  });
+});
+
+describe("캘린더 프로젝트 항목", () => {
+  it("업무·마일스톤·회의를 받고 개인 일정은 뺀다. 마일스톤·회의는 업무 상태가 없다", async () => {
+    stubFetch({
+      "GET /api/me/calendar": () =>
+        jsonOk({
+          items: [
+            { id: 1, source: "PERSONAL", title: "개인", startAt: "2026-12-01T00:00:00Z", endAt: "2026-12-01T01:00:00Z", allDay: false, projectId: null, taskStatus: null, progress: null, spentMinutes: null },
+            { id: 7, source: "TASK", title: "API 설계", startAt: "2026-11-30T15:00:00Z", endAt: "2026-12-03T15:00:00Z", allDay: true, projectId: 77, taskStatus: "REVIEW", progress: 80, spentMinutes: 90 },
+            { id: 3, source: "MILESTONE", title: "오픈", startAt: "2026-11-30T15:00:00Z", endAt: "2026-12-01T15:00:00Z", allDay: true, projectId: 76, taskStatus: null, progress: null, spentMinutes: null },
+            { id: 5, source: "MEETING", title: "주간 회의", startAt: "2026-12-01T01:00:00Z", endAt: "2026-12-01T01:00:00Z", allDay: false, projectId: 78, taskStatus: null, progress: null, spentMinutes: null },
+            { id: 9, source: "MEETING", title: "프로젝트 없음", startAt: "2026-12-01T01:00:00Z", endAt: "2026-12-01T01:00:00Z", allDay: false, projectId: null, taskStatus: null, progress: null, spentMinutes: null },
+          ],
+          hasNext: false,
+        }),
+    });
+    const result = await fetchCalendarItems({ from: "a", to: "b" });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        items: [
+          { id: 7, source: "TASK", projectId: 77, status: "review", progress: 80, allDay: true },
+          { id: 3, source: "MILESTONE", projectId: 76, status: null, allDay: true },
+          { id: 5, source: "MEETING", projectId: 78, status: null, allDay: false, startAt: "2026-12-01T01:00:00Z", endAt: "2026-12-01T01:00:00Z" },
+        ],
+        truncated: false,
+      },
+    });
   });
 });
 

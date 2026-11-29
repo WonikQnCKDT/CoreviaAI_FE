@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ServerCalendarTab from "@/features/mywork/components/ServerCalendarTab";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
+import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
+import { MILESTONE_TEXT } from "@/features/wbs/i18n/ko";
 import { kstDayStart } from "@/features/mywork/utils/scheduleRules";
 import { resetCodeCache } from "@/shared/codes/codeStore";
+import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 const TODAY = "2026-12-01";
@@ -37,6 +40,7 @@ describe("api 모드 내 일정", () => {
     const { calls } = stubFetch({
       "GET /api/me/events": () => jsonOk(eventsPage([event()])),
       "GET /api/me/calendar": () => jsonOk({ items: [calendarTask()], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
     });
     renderTab(<ServerCalendarTab today={TODAY} />);
     const day = await screen.findByRole("region", { name: "2026-12-01 일정" });
@@ -61,6 +65,7 @@ describe("api 모드 내 일정", () => {
         return jsonOk(eventsPage(eventCalls > 1 ? [event({ id: 2, title: "새 일정", memo: null })] : []));
       },
       "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
       "POST /api/me/events": () => jsonOk(event({ id: 2, title: "새 일정" })),
     });
     renderTab(<ServerCalendarTab today={TODAY} />);
@@ -82,6 +87,7 @@ describe("api 모드 내 일정", () => {
         return jsonOk(eventsPage([event()]));
       },
       "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
       "PATCH /api/me/events/1": () => jsonFail(404, "일정을 찾을 수 없습니다"),
     });
     renderTab(<ServerCalendarTab today={TODAY} />);
@@ -97,6 +103,7 @@ describe("api 모드 내 일정", () => {
     const { calls } = stubFetch({
       "GET /api/me/events": () => jsonOk(eventsPage([])),
       "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
     });
     renderTab(<ServerCalendarTab today={TODAY} />);
     await screen.findByRole("region", { name: "2026-12-01 일정" });
@@ -202,3 +209,56 @@ describe("api 모드 업무일지", () => {
     expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-11-01&to=2026-12-01")).toBe(true);
   });
 });
+
+describe("api 모드 프로젝트 항목과 업무 노트", () => {
+  const projectItem = (overrides: Record<string, unknown>) => ({
+    id: 1, source: "TASK", title: "", startAt: kstDayStart("2026-12-01"), endAt: kstDayStart("2026-12-02"), allDay: true,
+    projectId: 76, taskStatus: null, progress: null, spentMinutes: null, ...overrides,
+  });
+
+  it("업무·마일스톤·회의를 종류 배지와 프로젝트 색으로 구분하고, 각 화면으로 이동 링크를 준다", async () => {
+    stubFetch({
+      "GET /api/me/events": () => jsonOk(eventsPage([])),
+      "GET /api/me/calendar": () => jsonOk({
+        items: [
+          calendarTask(),
+          projectItem({ id: 3, source: "MILESTONE", title: "오픈", projectId: 76 }),
+          projectItem({ id: 5, source: "MEETING", title: "주간 회의", startAt: "2026-12-01T01:00:00Z", endAt: "2026-12-01T01:00:00Z", allDay: false, projectId: 78 }),
+        ],
+        hasNext: false,
+      }),
+      "GET /api/me/worklogs": () => jsonOk([]),
+    });
+    renderTab(<ServerCalendarTab today={TODAY} />);
+    const day = await screen.findByRole("region", { name: "2026-12-01 일정" });
+    const milestoneRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).closest("li") as HTMLElement;
+    expect(within(milestoneRow).getByText(MILESTONE_TEXT.title)).toBeTruthy();
+    // 프로젝트 76은 accent 색 키(76 % 5 = 1)
+    expect(within(milestoneRow).getByText(MILESTONE_TEXT.title).className).toContain("bg-accent-50");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs");
+    const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
+    expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban");
+  });
+
+  it("날짜에 업무 노트가 있으면 그 날 목록에 보여 주고, 누르면 그 날짜의 업무일지를 연다", async () => {
+    const onOpenNote = vi.fn();
+    const { calls } = stubFetch({
+      "GET /api/me/events": () => jsonOk(eventsPage([])),
+      "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([{ logDate: TODAY, content: "" }]),
+    });
+    renderTab(<ServerCalendarTab today={TODAY} onOpenNote={onOpenNote} />);
+    const day = await screen.findByRole("region", { name: "2026-12-01 일정" });
+    fireEvent.click(within(day).getByRole("button", { name: formatLabel(WORKLOG_TEXT.noteTitle, { date: TODAY }) }));
+    expect(onOpenNote).toHaveBeenCalledWith(TODAY);
+    // 노트 날짜는 격자 범위 전체(앞뒤 달 포함)로 묻는다
+    const notesCall = calls.find((c) => c.path.startsWith("/api/me/worklogs"));
+    expect(new URL(notesCall!.path, "http://x").searchParams.get("from")).toBe("2026-11-30");
+    // 노트가 없는 날은 노트 항목이 없다
+    fireEvent.click(screen.getByRole("button", { name: "2026-12-05 선택" }));
+    expect(within(screen.getByRole("region", { name: "2026-12-05 일정" })).getByText(SCHEDULE_TEXT.dayEmpty)).toBeTruthy();
+  });
+});
+

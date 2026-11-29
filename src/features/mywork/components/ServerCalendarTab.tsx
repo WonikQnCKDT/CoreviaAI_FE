@@ -4,17 +4,20 @@ import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import EmptyState from "@/components/ui/EmptyState";
+import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import {
   createEvent,
-  fetchCalendarTasks,
+  fetchCalendarItems,
   fetchEvents,
+  fetchWorklogDates,
   updateEvent,
-  type CalendarTask,
+  type CalendarProjectItem,
   type EventInput,
   type PersonalEvent,
+  type ProjectItemSource,
 } from "@/features/mywork/api/scheduleApi";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
-import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
+import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
 import {
   coveredDates,
   emptyEventForm,
@@ -24,26 +27,41 @@ import {
   kstToday,
   monthRange,
 } from "@/features/mywork/utils/scheduleRules";
+import { MILESTONE_TEXT } from "@/features/wbs/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
-import { monthMatrix, WEEKDAY_LABELS } from "@/utils/date";
+import { addDays, monthMatrix, WEEKDAY_LABELS } from "@/utils/date";
+import { projectColor, projectColorKeyOf } from "@/utils/ui";
 
 type LoadState =
   | { phase: "loading" }
   | { phase: "error"; message: string }
-  | { phase: "ready"; events: PersonalEvent[]; tasks: CalendarTask[]; truncated: boolean };
+  | { phase: "ready"; events: PersonalEvent[]; items: CalendarProjectItem[]; notes: Set<string>; truncated: boolean };
 
-type DayItem = { key: string; kind: "event"; event: PersonalEvent } | { key: string; kind: "task"; task: CalendarTask };
+type DayItem = { key: string; kind: "event"; event: PersonalEvent } | { key: string; kind: "project"; item: CalendarProjectItem };
 
 const MAX_IN_CELL = 3;
 /** monthMatrix가 월요일부터라 요일 머리글도 월요일부터 */
 const MONDAY_FIRST = [...WEEKDAY_LABELS.slice(1), WEEKDAY_LABELS[0]];
 
+/** 프로젝트 항목 종류별 배지 문구(화면 호출 시점에 읽는다) */
+const sourceLabel = (source: ProjectItemSource) =>
+  source === "TASK" ? SCHEDULE_TEXT.task : source === "MILESTONE" ? MILESTONE_TEXT.title : MEETING_TEXT.title;
+
+/** 항목이 여는 화면: 업무는 칸반, 마일스톤은 WBS, 회의는 회의록 목록 */
+const projectLinkOf = (item: CalendarProjectItem) =>
+  item.source === "TASK" ? `/projects/${item.projectId}/kanban` : item.source === "MILESTONE" ? `/projects/${item.projectId}/wbs` : `/projects/${item.projectId}/collab/meeting`;
+
+/** 프로젝트 항목은 프로젝트 색, 개인 일정은 초록 */
+const itemChipClass = (item: DayItem) =>
+  item.kind === "project" ? projectColor(projectColorKeyOf(item.item.projectId)).chip : "bg-emerald-50 text-emerald-700";
+
 /**
  * api 모드 내 일정(FR-PSN-02): 월 보기 + 선택한 날의 목록.
- * 개인 일정은 /me/events(메모 포함), 담당 업무는 /me/calendar의 TASK 항목으로 그린다(한국 날짜 기준).
+ * 개인 일정은 /me/events(메모 포함), 프로젝트 항목(업무·마일스톤·회의)은 /me/calendar, 업무 노트 날짜는 /me/worklogs로 받는다(한국 날짜 기준).
+ * 프로젝트 항목은 프로젝트별 색으로 구분하고, 날짜를 고르면 그 날의 항목과 업무 노트를 보여 준다.
  * 저장은 서버 성공 뒤 그 달을 다시 받아 반영한다.
  */
-export default function ServerCalendarTab({ today = kstToday() }: { today?: string }) {
+export default function ServerCalendarTab({ today = kstToday(), onOpenNote }: { today?: string; onOpenNote?: (date: string) => void }) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [cursor, setCursor] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }));
   const [selected, setSelected] = useState(today);
@@ -62,17 +80,31 @@ export default function ServerCalendarTab({ today = kstToday() }: { today?: stri
     const controller = new AbortController();
     controllerRef.current = controller;
     const { signal } = controller;
-    const { from, to } = monthRange(cursor.year, cursor.month);
+    const { from, to, firstDate, nextDate } = monthRange(cursor.year, cursor.month);
+    // 노트 표시는 달력 격자(앞뒤 달 날짜 포함) 전체에 맞춘다
+    const grid = monthMatrix(cursor.year, cursor.month + 1);
+    const gridFrom = grid[0] ?? firstDate;
+    const gridTo = addDays(grid[grid.length - 1] ?? nextDate, 1);
     setState((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
-    Promise.all([fetchEvents({ from, to, signal }), fetchCalendarTasks({ from, to, signal })]).then(([events, tasks]) => {
+    Promise.all([
+      fetchEvents({ from, to, signal }),
+      fetchCalendarItems({ from, to, signal }),
+      fetchWorklogDates({ from: gridFrom, to: gridTo, signal }),
+    ]).then(([events, items, notes]) => {
       if (signal.aborted) return;
-      const failed = events.ok === false ? events : tasks.ok === false ? tasks : null;
+      const failed = events.ok === false ? events : items.ok === false ? items : notes.ok === false ? notes : null;
       if (failed) {
         setState({ phase: "error", message: interpretScheduleFailure("load", failed.failure).message });
         return;
       }
-      if (events.ok !== true || tasks.ok !== true) return;
-      setState({ phase: "ready", events: events.data.items, tasks: tasks.data.items, truncated: events.data.truncated || tasks.data.truncated });
+      if (events.ok !== true || items.ok !== true || notes.ok !== true) return;
+      setState({
+        phase: "ready",
+        events: events.data.items,
+        items: items.data.items,
+        notes: new Set(notes.data),
+        truncated: events.data.truncated || items.data.truncated,
+      });
     });
   }, [cursor.year, cursor.month]);
 
@@ -115,20 +147,23 @@ export default function ServerCalendarTab({ today = kstToday() }: { today?: stri
     } else setDialogError(view.message);
   };
 
-  // 날짜별 항목(이 달 범위 안만)
+  // 날짜별 항목(이 달 격자의 날짜별로 모은다)
   const byDate = new Map<string, DayItem[]>();
   if (state.phase === "ready") {
     const push = (date: string, item: DayItem) => byDate.set(date, [...(byDate.get(date) ?? []), item]);
     state.events.forEach((event) => coveredDates(event, range.firstDate, range.nextDate).forEach((d) => push(d, { key: `e-${event.id}`, kind: "event", event })));
-    state.tasks.forEach((task) => coveredDates(task, range.firstDate, range.nextDate).forEach((d) => push(d, { key: `t-${task.id}`, kind: "task", task })));
+    state.items.forEach((item) =>
+      coveredDates(item, range.firstDate, range.nextDate).forEach((d) => push(d, { key: `p-${item.source}-${item.id}`, kind: "project", item })),
+    );
   }
   const dayItems = byDate.get(selected) ?? [];
+  const hasNote = state.phase === "ready" && state.notes.has(selected);
   // monthMatrix는 월을 1부터 받고 월요일부터 시작한다
   const cells = monthMatrix(cursor.year, cursor.month + 1);
   const inMonth = (date: string) => date >= range.firstDate && date < range.nextDate;
 
   const itemLabel = (item: DayItem) =>
-    item.kind === "event" ? `${item.event.allDay ? SCHEDULE_TEXT.allDayBadge : kstTimeOf(item.event.startAt)} ${item.event.title}` : item.task.title;
+    item.kind === "event" ? `${item.event.allDay ? SCHEDULE_TEXT.allDayBadge : kstTimeOf(item.event.startAt)} ${item.event.title}` : item.item.title;
 
   return (
     <div className="space-y-3">
@@ -177,10 +212,13 @@ export default function ServerCalendarTab({ today = kstToday() }: { today?: stri
                     onClick={() => setSelected(date)}
                     className={`min-h-[84px] border-b border-r border-background-200 p-1 text-left align-top ${inMonth(date) ? "" : "bg-background-100/60 text-foreground-400"} ${isSelected ? "ring-2 ring-inset ring-primary-400" : ""}`}
                   >
-                    <span className={`text-[11px] ${date === today ? "rounded bg-primary-500 px-1 text-background-50" : ""}`}>{Number(date.slice(8, 10))}</span>
+                    <span className="flex items-center gap-1">
+                      <span className={`text-[11px] ${date === today ? "rounded bg-primary-500 px-1 text-background-50" : ""}`}>{Number(date.slice(8, 10))}</span>
+                      {state.notes.has(date) && <i className="ri-sticky-note-line text-[10px] text-amber-600" title={formatLabel(WORKLOG_TEXT.noteTitle, { date })} aria-hidden="true" />}
+                    </span>
                     <ul className="mt-0.5 space-y-0.5">
                       {items.slice(0, MAX_IN_CELL).map((item) => (
-                        <li key={item.key} className={`truncate rounded px-1 text-[10.5px] ${item.kind === "task" ? "bg-primary-50 text-primary-700" : "bg-emerald-50 text-emerald-700"}`}>
+                        <li key={item.key} className={`truncate rounded px-1 text-[10.5px] ${itemChipClass(item)}`}>
                           {itemLabel(item)}
                         </li>
                       ))}
@@ -194,30 +232,44 @@ export default function ServerCalendarTab({ today = kstToday() }: { today?: stri
 
           <section className="card p-3" aria-label={formatLabel(SCHEDULE_TEXT.dayTitle, { date: selected })}>
             <h3 className="mb-2 text-[13px] font-semibold text-foreground-950">{formatLabel(SCHEDULE_TEXT.dayTitle, { date: selected })}</h3>
-            {dayItems.length === 0 ? (
+            {dayItems.length === 0 && !hasNote ? (
               <p className="text-[12px] text-foreground-500">{SCHEDULE_TEXT.dayEmpty}</p>
             ) : (
               <ul className="space-y-1.5">
                 {dayItems.map((item) => (
                   <li key={item.key} className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                    <Badge className={item.kind === "task" ? "border-primary-200 bg-primary-50 text-primary-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}>
-                      {item.kind === "task" ? SCHEDULE_TEXT.task : SCHEDULE_TEXT.personal}
+                    <Badge className={item.kind === "project" ? `${projectColor(projectColorKeyOf(item.item.projectId)).border} ${itemChipClass(item)}` : "border-emerald-200 bg-emerald-50 text-emerald-700"}>
+                      {item.kind === "project" ? sourceLabel(item.item.source) : SCHEDULE_TEXT.personal}
                     </Badge>
                     <span className="min-w-0 flex-1 break-words text-foreground-900">{itemLabel(item)}</span>
                     {item.kind === "event" && item.event.memo && <span className="w-full whitespace-pre-wrap pl-1 text-[11.5px] text-foreground-500">{item.event.memo}</span>}
-                    {item.kind === "task" && <StatusBadge status={item.task.status} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.task.status])} />}
+                    {item.kind === "project" && item.item.source === "TASK" && item.item.status && (
+                      <StatusBadge status={item.item.status} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.item.status])} />
+                    )}
                     {item.kind === "event" ? (
                       <button type="button" className="btn-ghost px-2 py-0.5 text-[12px]" disabled={busy} aria-label={`${SCHEDULE_TEXT.edit}: ${item.event.title}`}
                         onClick={() => { setDialogError(""); setDialog({ mode: "edit", event: item.event }); }}>
                         {SCHEDULE_TEXT.edit}
                       </button>
                     ) : (
-                      <Link className="btn-ghost px-2 py-0.5 text-[12px]" to={`/projects/${item.task.projectId}/kanban`} aria-label={`${SCHEDULE_TEXT.openProject}: ${item.task.title}`}>
+                      <Link className="btn-ghost px-2 py-0.5 text-[12px]" to={projectLinkOf(item.item)} aria-label={`${SCHEDULE_TEXT.openProject}: ${item.item.title}`}>
                         {SCHEDULE_TEXT.openProject}
                       </Link>
                     )}
                   </li>
                 ))}
+                {hasNote && (
+                  <li className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                    <i className="ri-sticky-note-line text-amber-600" aria-hidden="true" />
+                    {onOpenNote ? (
+                      <button type="button" className="min-w-0 flex-1 break-words text-left text-foreground-900 underline-offset-2 hover:underline" onClick={() => onOpenNote(selected)}>
+                        {formatLabel(WORKLOG_TEXT.noteTitle, { date: selected })}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 flex-1 break-words text-foreground-900">{formatLabel(WORKLOG_TEXT.noteTitle, { date: selected })}</span>
+                    )}
+                  </li>
+                )}
               </ul>
             )}
           </section>

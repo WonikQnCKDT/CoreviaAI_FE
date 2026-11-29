@@ -114,3 +114,11 @@ export function avatarClass(seed: string): string {
   for (let i = 0; i < seed.length; i += 1) total += seed.charCodeAt(i);
   return AVATAR_CLASSES[total % AVATAR_CLASSES.length];
 }
+
+/** 서버가 내려주는 프로젝트의 색 키 순서. 프로젝트 목록과 캘린더가 같은 색을 쓰도록 한곳에 둔다. */
+export const SERVER_PROJECT_COLOR_KEYS = ["primary", "accent", "emerald", "secondary", "amber"] as const;
+
+/** 프로젝트 ID로 색 키를 정한다(서버 프로젝트 응답에는 색 키가 없다). */
+export function projectColorKeyOf(projectId: number): string {
+  return SERVER_PROJECT_COLOR_KEYS[projectId % SERVER_PROJECT_COLOR_KEYS.length];
+}
