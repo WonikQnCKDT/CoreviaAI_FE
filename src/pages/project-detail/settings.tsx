@@ -20,11 +20,12 @@ import ServerMemberPanel from "@/features/project/components/members/ServerMembe
 import MemberHistoryList from "@/features/project/components/members/MemberHistoryList";
 import ServerSettingsEditor from "@/features/project/components/settings/ServerSettingsEditor";
 import ServerSettingHistoryList from "@/features/project/components/settings/ServerSettingHistoryList";
+import DemoFeaturesCard from "@/features/project/components/settings/DemoFeaturesCard";
 import ServerMemberInvitePanel from "@/features/project/components/members/ServerMemberInvitePanel";
 
 export default function ProjectSettingsPage() {
   const { projectId } = useParams();
-  const { projects, users, currentUser, changeProjectPm } = useDemoStore();
+  const { projects, users, currentUser, changeProjectPm, setProjectFeatures } = useDemoStore();
   const { mode, account } = useAuth();
   const reloadServer = useProjectServerReload();
   const [historyKey, setHistoryKey] = useState(0);
@@ -122,6 +123,9 @@ export default function ProjectSettingsPage() {
           </Badge>
         )}
       </div>
+
+      {/* 데모 프로젝트: 사용 기능 켜기·끄기(서버 프로젝트는 아래 '프로젝트 설정'에서 바꾼다) */}
+      {!serverManaged && <DemoFeaturesCard project={project} editable={isPm} onChange={(features) => setProjectFeatures(project.id, features)} />}
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_300px]">
         <section className="card px-4 py-4">

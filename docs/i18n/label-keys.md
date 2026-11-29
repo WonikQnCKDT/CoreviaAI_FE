@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2913개)
+## 등록 필요 (2916개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -1264,6 +1264,9 @@
 | `project.demoCreate.visibilityRequired` | 공개 범위를 선택해 주세요. | project.demoCreate |
 | `project.demoCreate.waterfallOnly` | 폭포수 전용 | project.demoCreate |
 | `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
+| `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
+| `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |
