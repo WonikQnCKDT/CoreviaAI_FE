@@ -90,3 +90,10 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   memberUninvite: "{name} 초대 해제",
   memberRole: "{name} 역할",
 });
+
+/** 데모 프로젝트 '멤버·설정'의 사용 기능 카드 (Figma '멤버 설정화면') */
+export const DEMO_FEATURES_TEXT = defineLabels("project.demoFeatures", {
+  title: "사용 기능",
+  hint: "켜고 끈 기능은 상단 메뉴에 바로 반영됩니다",
+  keepData: "기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다.",
+});

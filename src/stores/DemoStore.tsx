@@ -339,6 +339,8 @@ interface DemoStoreValue extends DemoState {
   deleteSchedule: (scheduleId: string) => void;
   addComment: (taskId: string, content: string) => void;
   createProject: (input: NewProjectInput) => string;
+  /** 데모 프로젝트의 사용 기능을 바꾼다(FR-PRJ-14). 끈 기능의 데이터는 그대로 둔다 */
+  setProjectFeatures: (projectId: string, features: ProjectFeatureKey[]) => void;
   setKanbanWip: (projectId: string, wip: KanbanWip) => void;
   markNotificationsRead: () => void;
   addIssue: (input: NewIssueInput) => string;
@@ -882,6 +884,13 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       };
     });
     return id;
+  }, []);
+
+  const setProjectFeatures = useCallback((projectId: string, features: ProjectFeatureKey[]) => {
+    setState((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => (p.id === projectId ? { ...p, features: [...new Set(features)] } : p)),
+    }));
   }, []);
 
   const setKanbanWip = useCallback((projectId: string, wip: KanbanWip) => {
@@ -2180,6 +2189,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     deleteSchedule,
     addComment,
     createProject,
+    setProjectFeatures,
     setKanbanWip,
     markNotificationsRead,
     addIssue,
