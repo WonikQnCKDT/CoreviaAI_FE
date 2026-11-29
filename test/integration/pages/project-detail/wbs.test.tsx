@@ -5,7 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import WbsPage from "@/pages/project-detail/wbs";
 import WbsDraftPage from "@/pages/project-detail/wbs-draft";
 import { useDemoStore } from "@/stores/DemoStore";
-import { MILESTONE_TEXT, WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
+import { DEPENDENCY_TEXT, MILESTONE_TEXT, WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
@@ -428,8 +428,9 @@ describe("api 모드 마일스톤 (FR-WBS-04)", () => {
     expect(within(rows[2]).getByText(MILESTONE_TEXT.delayed)).toBeTruthy();
     expect(within(rows[3]).getByText("D+2")).toBeTruthy();
     expect(within(rows[3]).getByText(MILESTONE_TEXT.noTasks)).toBeTruthy();
-    // 선후행 관계만 아직 서버와 연결하지 않았다는 안내
-    expect(screen.getByText(WBS_TEXT.dependencyNote)).toBeTruthy();
+    // 선후행 관계도 서버에 연결됐다는 안내(예전 '아직 연결하지 않았다' 문구는 없다)
+    expect(screen.getByText(DEPENDENCY_TEXT.note)).toBeTruthy();
+    expect(screen.queryByText(/아직 서버와 연결하지/)).toBeNull();
     expect(screen.queryByText(/마일스톤 편집은 아직/)).toBeNull();
   });
 
@@ -641,6 +642,189 @@ describe("api 모드 마일스톤 (FR-WBS-04)", () => {
     fireEvent.click(await within(region).findByRole("button", { name: `${MILESTONE_TEXT.delete}: 분석 단계 종료` }));
     expect(await screen.findByText("'분석 단계 종료' 마일스톤을 삭제했습니다.")).toBeTruthy();
     expect(within(region).getByText(MILESTONE_TEXT.empty)).toBeTruthy();
+  });
+});
+
+describe("api 모드 선후행 관계 (FR-WBS-03)", () => {
+  /** BE TaskDependenciesResponse.PredecessorResponse 모양 그대로 */
+  const predecessorDto = (overrides: Record<string, unknown> = {}) => ({
+    id: 102,
+    parentTaskId: null,
+    name: "API 설계",
+    status: "IN_PROGRESS",
+    endDate: "2026-11-25",
+    delayed: false,
+    delayDays: 0,
+    impactsSuccessor: false,
+    ...overrides,
+  });
+  const twoTasks = () => [task(), task({ id: 102, sortOrder: 2, name: "API 설계", assignee: null })];
+  const openDependencies = async (name = "요구사항 분석") => {
+    fireEvent.click(await screen.findByRole("button", { name: `${DEPENDENCY_TEXT.open}: ${name}` }));
+    return screen.findByRole("dialog");
+  };
+
+  it("서버가 계산한 지연 일수와 후행 영향을 보여 준다", async () => {
+    renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () =>
+        jsonOk({ taskId: 101, predecessors: [predecessorDto({ delayed: true, delayDays: 4, impactsSuccessor: true })] }),
+    });
+    const dialog = await openDependencies();
+    expect(await within(dialog).findByText("4일 지연")).toBeTruthy();
+    expect(within(dialog).getByText(DEPENDENCY_TEXT.impact)).toBeTruthy();
+    expect(within(dialog).getByText("늦어진 선행 작업 1건이 이 작업에 영향을 줍니다(최대 4일 지연).")).toBeTruthy();
+    expect((within(dialog).getByRole("checkbox", { name: "API 설계" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("지연이 없으면 영향 표시가 없고, 연결이 없으면 빈 안내를 보인다", async () => {
+    renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+    });
+    const dialog = await openDependencies();
+    expect(await within(dialog).findByText(DEPENDENCY_TEXT.none)).toBeTruthy();
+    expect(within(dialog).queryByText(DEPENDENCY_TEXT.impact)).toBeNull();
+    // 자기 자신은 고를 수 없다
+    expect(within(dialog).queryByRole("checkbox", { name: "요구사항 분석" })).toBeNull();
+  });
+
+  it("PM이 선행 작업을 고르면 전체 목록을 PUT으로 보내고 성공을 알린다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [predecessorDto()] }),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit }));
+    expect(await screen.findByText("'요구사항 분석'의 선행 작업을 저장했습니다.")).toBeTruthy();
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ predecessorTaskIds: [102] });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("모두 해제하면 빈 배열을 보낸다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [predecessorDto()] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit }));
+    await screen.findByText("'요구사항 분석'의 선행 작업을 저장했습니다.");
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ predecessorTaskIds: [] });
+  });
+
+  it("순환(400)이면 대화상자에 서버 메시지를 보이고 닫지 않는다", async () => {
+    renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => jsonFail(400, "선후행 관계에 순환이 있습니다"),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit }));
+    expect(await within(dialog).findByText("선후행 관계에 순환이 있습니다")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("저장이 403이면 대화상자를 닫고 권한 안내와 함께 WBS를 다시 받는다", async () => {
+    let treeCalls = 0;
+    renderServerWith({
+      ...baseHandlers("PM", []),
+      "GET /api/projects/77/wbs/tasks": () => {
+        treeCalls += 1;
+        return jsonOk({ tasks: twoTasks() });
+      },
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => jsonFail(403, "프로젝트 PM만 할 수 있는 작업입니다"),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit }));
+    expect(await screen.findByText(DEPENDENCY_TEXT.forbidden)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(treeCalls).toBe(2));
+  });
+
+  it("조회가 404(작업이 지워짐)면 안내하고 WBS를 다시 받는다", async () => {
+    let treeCalls = 0;
+    renderServerWith({
+      ...baseHandlers("PM", []),
+      "GET /api/projects/77/wbs/tasks": () => {
+        treeCalls += 1;
+        return jsonOk({ tasks: twoTasks() });
+      },
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonFail(404, "WBS 작업을 찾을 수 없습니다"),
+    });
+    await openDependencies();
+    expect(await screen.findByText(DEPENDENCY_TEXT.notFound)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(treeCalls).toBe(2));
+  });
+
+  it("조회가 500이면 오류와 다시 시도를 보이고, 다시 시도하면 다시 받는다", async () => {
+    let calls = 0;
+    renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => {
+        calls += 1;
+        return calls === 1 ? jsonFail(500, "서버 오류") : jsonOk({ taskId: 101, predecessors: [] });
+      },
+    });
+    const dialog = await openDependencies();
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: DEPENDENCY_TEXT.submit })?.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.retry }));
+    expect(await within(dialog).findByText(DEPENDENCY_TEXT.none)).toBeTruthy();
+    expect(calls).toBe(2);
+  });
+
+  it("개발자는 남의 작업 선행을 볼 수만 있고 저장 버튼이 없다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("DEVELOPER", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [predecessorDto()] }),
+    });
+    const dialog = await openDependencies();
+    await within(dialog).findByText("API 설계");
+    expect(within(dialog).getByText(DEPENDENCY_TEXT.readOnly)).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: DEPENDENCY_TEXT.submit })).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("개발자는 본인 담당 작업의 선행을 바꿀 수 있다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("DEVELOPER", [task({ assignee: { id: ME, name: "홍길동" } }), task({ id: 102, sortOrder: 2, name: "API 설계" })]),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [predecessorDto()] }),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit }));
+    await screen.findByText("'요구사항 분석'의 선행 작업을 저장했습니다.");
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ predecessorTaskIds: [102] });
+  });
+
+  it("저장 중에는 저장을 다시 눌러도 요청을 한 번만 보낸다", async () => {
+    let release: (value: Response) => void = () => {};
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM", twoTasks()),
+      "GET /api/projects/77/wbs/tasks/101/predecessors": () => jsonOk({ taskId: 101, predecessors: [] }),
+      "PUT /api/projects/77/wbs/tasks/101/predecessors": () => new Promise<Response>((resolve) => (release = resolve)),
+    });
+    const dialog = await openDependencies();
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "API 설계" }));
+    const save = within(dialog).getByRole("button", { name: DEPENDENCY_TEXT.submit });
+    fireEvent.click(save);
+    // 버튼이 막혀도 Enter 등으로 폼이 다시 제출될 수 있다
+    const form = document.getElementById("task-dependency-form");
+    if (form) fireEvent.submit(form);
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    release(jsonOk({ taskId: 101, predecessors: [] }));
+    await screen.findByText("'요구사항 분석'의 선행 작업을 저장했습니다.");
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
   });
 });
 
