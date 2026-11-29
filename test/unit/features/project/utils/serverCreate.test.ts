@@ -336,16 +336,17 @@ describe("interpretCreateFailure", () => {
     expect(interpretCreateFailure(http(403, "x"))).toEqual({ message: PROJECT_CREATE_TEXT.forbidden, field: null });
   });
 
-  it("400 멤버 역할·승인자·주관 부서 거부는 해당 칸에, 그 밖의 400은 칸 없이 서버 메시지", () => {
+  it("400 멤버 역할·주관 부서 거부는 해당 칸에, 그 밖의 400(승인자 포함)은 칸 없이 서버 메시지", () => {
     expect(interpretCreateFailure(http(400, "주관 부서로 지정할 수 없는 부서입니다"))).toEqual({ message: "주관 부서로 지정할 수 없는 부서입니다", field: "departments" });
     expect(interpretCreateFailure(http(400, "같은 주관 부서를 두 번 지정할 수 없습니다")).field).toBe("departments");
     expect(interpretCreateFailure(http(400, "프로젝트에 지정하지 않은 액터는 멤버 역할로 선택할 수 없습니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "프로젝트 멤버로 초대할 수 없는 사용자입니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "같은 사용자를 멤버로 두 번 초대할 수 없습니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "생성자는 PM으로 자동 등록되어 멤버로 다시 초대할 수 없습니다")).field).toBe("members");
-    expect(interpretCreateFailure(http(400, "게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다")).field).toBe("approver");
-    expect(interpretCreateFailure(http(400, "PM은 게이트 승인자로 지정할 수 없습니다")).field).toBe("approver");
-    expect(interpretCreateFailure(http(400, "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다")).field).toBe("approver");
+    // 생성 화면에 승인자 칸이 없으므로 화면 아래 공통 오류로 보인다
+    expect(interpretCreateFailure(http(400, "게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다")).field).toBeNull();
+    expect(interpretCreateFailure(http(400, "PM은 게이트 승인자로 지정할 수 없습니다")).field).toBeNull();
+    expect(interpretCreateFailure(http(400, "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다")).field).toBeNull();
     expect(interpretCreateFailure(http(400, "선택할 수 없는 액터입니다"))).toEqual({ message: "선택할 수 없는 액터입니다", field: null });
   });
 
