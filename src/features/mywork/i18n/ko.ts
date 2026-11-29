@@ -161,3 +161,27 @@ export const WORKLOG_TEXT = defineLabels("mywork.worklog", {
   previewEmpty: "미리볼 내용이 없습니다.",
 });
 
+
+/**
+ * 업무일지 요약 카드 (FR-PSN-04). 완료·진행·이슈 세 영역의 틀이다.
+ * 데모는 규칙으로 채우고, api 모드의 AI 요약(SCRUM-126)이 같은 틀에 결과를 넣는다.
+ */
+export const JOURNAL_SUMMARY_TEXT = defineLabels("mywork.journalSummary", {
+  rangeTitle: "조회 기간",
+  rangeStart: "시작일",
+  rangeEnd: "종료일",
+  journalCount: "업무일지 {count}건",
+  summarize: "AI 요약",
+  summarizing: "요약 중",
+  analyzing: "AI가 업무일지를 분석하고 있습니다…",
+  resultTitle: "AI 요약 결과",
+  backToList: "일지 목록으로",
+  done: "완료 업무",
+  progress: "진행 업무",
+  issue: "이슈",
+  sectionEmpty: "이 기간에 해당하는 업무가 없습니다.",
+  more: "외 {count}건 더 있습니다.",
+  aiNotice: "AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요.",
+  close: "요약 닫기",
+  emptyHint: "조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요.",
+});
