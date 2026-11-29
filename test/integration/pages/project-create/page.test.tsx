@@ -7,6 +7,7 @@ import ProjectsPage from "@/pages/projects/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
+import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 import { resetCodeCache } from "@/shared/codes/codeStore";
@@ -467,30 +468,62 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
   });
 });
 
-describe("데모 모드 프로젝트 생성 (기존 시연 유지)", () => {
-  it("샘플 부서·사용자로 단계형 생성과 멤버 초대를 그대로 하고, 서버로 요청을 보내지 않는다", async () => {
-    const { fetchMock } = stubFetch({});
+describe("데모 모드 프로젝트 생성 (Figma 5단계)", () => {
+  const renderDemo = () =>
     renderApp({
       mode: "demo",
       route: "/projects/new",
       routes: [
         { path: "/projects/new", element: <ProjectCreatePage /> },
         { path: "/projects/:projectId", element: <CreatedDemoProject /> },
+        { path: "/projects", element: <p>프로젝트 목록</p> },
       ],
     });
+  const next = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) }));
 
-    fireEvent.change(screen.getByPlaceholderText("예) 사내 업무포털 고도화"), { target: { value: "데모 시연 프로젝트" } });
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
-    fireEvent.click(await screen.findByRole("button", { name: BUTTON_TEXT.yes }));
-    // 2단계(운영 방식) → 3단계(액터) → 4단계(멤버)
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
-    // 샘플 사용자 목록에서 멤버를 초대한다. 멤버가 마지막 단계라 '다음' 없이 바로 만든다(승인자는 생성 후 지정)
-    fireEvent.click(await screen.findByText("박지훈"));
-    expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BUTTON_TEXT.createProject) }));
+  it("기본 정보 → 템플릿·운영 방식 → 참여 역할 → 사용 기능 → 멤버 초대 순서로 만들고, 고른 기능을 저장하며 서버를 부르지 않는다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderDemo();
+
+    // 1단계: 제목이 단계 이름이고 'n / 5 단계'가 보인다
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepBasic })).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "데모 시연 프로젝트" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-2026" } });
+    next();
+
+    // 2단계: 템플릿 카드(기본 초안이 기본값), 운영 방식
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepTemplate })).toBeTruthy();
+    next();
+    // 3단계: 참여 역할(PM 자동)
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepActors })).toBeTruthy();
+    expect(screen.getByText(DEMO_CREATE_TEXT.auto)).toBeTruthy();
+    next();
+    // 4단계: 사용 기능 — 기본 초안은 5개가 미리 선택돼 있다
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepFeatures })).toBeTruthy();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 5 }))).toBeTruthy();
+    next();
+    // 5단계: 멤버 초대 — 마지막 단계라 '다음 단계' 대신 '프로젝트 생성'
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepMembers })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
 
     expect(await screen.findByText("데모 프로젝트 생성됨: 데모 시연 프로젝트")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("1단계 필수 항목(프로젝트명·코드)이 비면 다음 단계로 넘어가지 않고 안내한다", () => {
+    stubFetch({});
+    renderDemo();
+    next();
+    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepBasic })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe(DEMO_CREATE_TEXT.checkRequired);
+  });
+
+  it("취소하면 프로젝트 목록으로 돌아간다", async () => {
+    stubFetch({});
+    renderDemo();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.cancel}`) }));
+    expect(await screen.findByText("프로젝트 목록")).toBeTruthy();
   });
 });
