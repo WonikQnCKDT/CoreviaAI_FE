@@ -75,6 +75,9 @@ import { assigneeIdsOf, assigneeNameText, settleAssignees } from "@/utils/assign
 import { clearLoginNotices } from "@/features/notification/utils/notificationNotice";
 import { isSystemAdmin } from "@/utils/permission";
 import { gateApproverId, validateGateApprover, type GateAssignResult } from "@/features/gate/utils/gate";
+import { DEMO_MESSAGE_TEXT } from "@/stores/i18n/demoMessages";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 const STORAGE_KEY = "coreviaai-demo-state-v3";
 
@@ -541,10 +544,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const added = settled.assigneeIds.filter((id) => !before.includes(id));
       const notifications: NotificationItem[] = added.map((userId) => ({
         id: uid("n"),
-        title: "공동 담당 업무로 배정되었습니다",
-        body: `${project ? `${project.name} · ` : ""}${target.name} 업무의 담당자로 배정되었습니다.${
-          settled.assigneeIds.length > 1 ? ` 공동 담당 ${settled.assigneeIds.length}명.` : ""
-        }`,
+        get title() { return DEMO_MESSAGE_TEXT.gongdongDamdangEopmuroBaejeongdoeeossseu; },
+        body: formatLabel(DEMO_MESSAGE_TEXT.p1P2EopmuuiDamdangjaroBaejeongdoeeossseu, { p1: project ? `${project.name} · ` : "", p2: target.name, p3: settled.assigneeIds.length > 1 ? formatLabel(DEMO_MESSAGE_TEXT.gongdongDamdangP1Myeong, { p1: settled.assigneeIds.length }) : "" }),
         createdAt: isoNow(),
         read: false,
         projectId: target.projectId,
@@ -877,13 +878,13 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           { id: `${id}-m4`, name: "테스트 완료", date: addDays(input.startDate, segment * 4 - 1), stage: "test" },
           { id: `${id}-m5`, name: "이행 완료", date: input.endDate, stage: "deploy" },
         ],
-        notice: "프로젝트가 생성되었습니다. 5단계 WBS 기본 업무를 확인하고 담당자를 지정해 주세요.",
+        get notice() { return DEMO_MESSAGE_TEXT.peurojekteugaSaengseongdoeeossseupnida5d; },
         riskScore: 20,
         kanbanWip: { todo: 5, progress: 4, review: 3, done: 99 },
         colorKey: "primary",
         description:
           input.description?.trim() ||
-          "프로젝트 생성 시 자동으로 만들어진 기본 개요입니다. 개요는 프로젝트 설정에서 수정할 수 있습니다.",
+          DEMO_MESSAGE_TEXT.peurojekteuSaengseongSiJadongeuroMandeul,
         gateApprovers,
       };
 
@@ -891,8 +892,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         ? [
             {
               id: uid("n"),
-              title: "게이트 승인자로 지정되었습니다",
-              body: `${project.name} 프로젝트의 모든 단계 게이트 승인자로 지정되었습니다. 승인 요청이 발생하면 알림으로 안내합니다.`,
+              get title() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoeeossseupnida; },
+              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiModeunDangyeGeiteuSeungin, { p1: project.name }),
               createdAt: isoNow(),
               read: false,
               projectId: id,
@@ -944,7 +945,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       }
       setNotificationStatus("ready");
     } catch {
-      setNotificationError("알림을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      setNotificationError(DEMO_MESSAGE_TEXT.alrimeulBulreoojiMoshaessseupnidaJamsiHu);
       setNotificationStatus("error");
     }
   }, []);
@@ -1116,7 +1117,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           progress: 0,
           status: "todo",
           priority: "normal",
-          description: `${meeting.title} 회의 액션아이템에서 생성되었습니다.`,
+          description: formatLabel(DEMO_MESSAGE_TEXT.p1HoeuiAeksyeonaitemeseoSaengseongdoeeos, { p1: meeting.title }),
           doneCondition: "",
           predecessors: [],
           order: nextOrder(prev.tasks, meeting.projectId, selection.stage, null, 2),
@@ -1233,8 +1234,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       if (project && approverId) {
         requestNotifications.push({
           id: uid("n"),
-          title: "산출물 승인 요청이 도착했습니다",
-          body: `${project.name} · ${target.name} ${version} 검수가 요청되었습니다. 검수 의견을 입력해 승인 또는 반려해 주세요.`,
+          get title() { return DEMO_MESSAGE_TEXT.sanchulmulSeunginYocheongiDochakhaessseu; },
+          body: formatLabel(DEMO_MESSAGE_TEXT.p1P2P3GeomsugaYocheongdoeeossseupnidaGeo, { p1: project.name, p2: target.name, p3: version }),
           createdAt: isoNow(),
           read: false,
           projectId: project.id,
@@ -1245,8 +1246,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       } else if (project) {
         requestNotifications.push({
           id: uid("n"),
-          title: "게이트 승인자가 지정되지 않았습니다",
-          body: `${project.name} · ${target.name} ${version} 이 제출되었지만 승인자가 없어 검수를 진행할 수 없습니다. 승인자 미지정은 자동 승인으로 처리되지 않습니다.`,
+          get title() { return DEMO_MESSAGE_TEXT.geiteuSeunginjagaJijeongdoejiAnhassseupn; },
+          body: formatLabel(DEMO_MESSAGE_TEXT.p1P2P3IJechuldoeeossjimanSeunginjagaEops, { p1: project.name, p2: target.name, p3: version }),
           createdAt: isoNow(),
           read: false,
           projectId: project.id,
@@ -1309,9 +1310,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const setGateApprover = useCallback(
     (projectId: string, stage: StageKey, approverId: string | null): GateAssignResult => {
       const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, message: "프로젝트를 찾을 수 없습니다." };
+      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       if (project.pmId !== state.currentUserId) {
-        return { ok: false, message: "게이트 승인자는 현재 PM만 지정할 수 있습니다." };
+        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
       }
       if (approverId) {
         const validation = validateGateApprover(project, state.users, approverId);
@@ -1336,8 +1337,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       return {
         ok: true,
         message: approverId
-          ? `${STAGE_LABEL[stage]} 단계 게이트 승인자를 지정했습니다.`
-          : `${STAGE_LABEL[stage]} 단계 승인자 지정을 해제했습니다. 승인자가 없으면 검수와 단계 전환이 진행되지 않습니다.`,
+          ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeGeiteuSeunginjareulJijeonghaesss, { p1: STAGE_LABEL[stage] })
+          : formatLabel(DEMO_MESSAGE_TEXT.p1DangyeSeunginjaJijeongeulHaejehaessseu, { p1: STAGE_LABEL[stage] }),
       };
     },
     [state.projects, state.users, state.currentUserId],
@@ -1347,9 +1348,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const setAllGateApprovers = useCallback(
     (projectId: string, approverId: string | null): GateAssignResult => {
       const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, message: "프로젝트를 찾을 수 없습니다." };
+      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       if (project.pmId !== state.currentUserId) {
-        return { ok: false, message: "게이트 승인자는 현재 PM만 지정할 수 있습니다." };
+        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
       }
       if (approverId) {
         const validation = validateGateApprover(project, state.users, approverId);
@@ -1375,8 +1376,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       return {
         ok: true,
         message: approverId
-          ? "모든 게이트 승인자를 동일하게 지정했습니다."
-          : "모든 게이트 승인자 지정을 해제했습니다. 승인자가 없으면 자동 승인되지 않습니다.",
+          ? DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjareulDongilhageJijeo
+          : DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjaJijeongeulHaejehaes,
       };
     },
     [state.projects, state.users, state.currentUserId],
@@ -1412,32 +1413,31 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const project = state.projects.find((p) => p.id === projectId);
       const actor = state.users.find((u) => u.id === state.currentUserId);
       if (!project) {
-        return { ok: false, code: "not_found", message: "프로젝트를 찾을 수 없습니다." };
+        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       }
       if (project.pmId !== state.currentUserId && !isSystemAdmin(actor)) {
         return {
           ok: false,
           code: "forbidden",
-          message: "PM을 변경할 권한이 없습니다. 현재 PM 또는 시스템 관리자만 위임할 수 있습니다.",
+          get message() { return DEMO_MESSAGE_TEXT.pmeulByeongyeonghalGwonhaniEopsseupnidaH; },
         };
       }
       if (project.pmId === nextPmId) {
-        return { ok: false, code: "same", message: "이미 이 프로젝트의 PM입니다. 다른 멤버를 선택해 주세요." };
+        return { ok: false, code: "same", get message() { return DEMO_MESSAGE_TEXT.imiIPeurojekteuuiPmipnidaDareunMembeoreu; } };
       }
       const nextUser = state.users.find((u) => u.id === nextPmId);
       if (!nextUser) {
-        return { ok: false, code: "not_found", message: "위임 대상 사용자를 찾을 수 없습니다." };
+        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.wiimDaesangSayongjareulChateulSuEopsseup; } };
       }
       if (!nextUser.active) {
-        return { ok: false, code: "inactive", message: "비활성화된 계정입니다. 활성 계정으로만 PM을 위임할 수 있습니다." };
+        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaHwalseon; } };
       }
       const blockedStages = STAGES.filter((s) => project.gateApprovers?.[s.key] === nextPmId);
       if (blockedStages.length > 0) {
         return {
           ok: false,
           code: "gate_approver",
-          message:
-            "게이트 승인자로 지정된 멤버입니다. 해당 멤버의 게이트 승인자 지정을 먼저 해제한 후 PM을 위임해 주세요.",
+          get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoenMembeoipnida; },
         };
       }
 
@@ -1463,8 +1463,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           notifications: [
             {
               id: uid("n"),
-              title: "프로젝트 PM으로 위임되었습니다",
-              body: `${current.name} 프로젝트의 PM으로 지정되었습니다. PM 권한이 함께 부여되었습니다.`,
+              get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmeuroWiimdoeeossseupnida; },
+              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmeuroJijeongdoeeossseupn, { p1: current.name }),
               createdAt: isoNow(),
               read: false,
               projectId: current.id,
@@ -1476,8 +1476,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
               ? [
                   {
                     id: uid("n"),
-                    title: "프로젝트 PM 역할이 이관되었습니다",
-                    body: `${current.name} 프로젝트의 PM이 ${nextUser.name} 님으로 변경되어 PM 권한이 종료되었습니다.`,
+                    get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmYeokhaliIgwandoeeossseupnid; },
+                    body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo, { p1: current.name, p2: nextUser.name }),
                     createdAt: isoNow(),
                     read: false,
                     projectId: current.id,
@@ -1506,7 +1506,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       return {
         ok: true,
         code: "ok",
-        message: `PM이 ${previousPm?.name || "-"} 님에서 ${nextUser.name} 님으로 변경되었습니다.`,
+        message: formatLabel(DEMO_MESSAGE_TEXT.pmiP1NimeseoP2NimeuroByeongyeongdoeeosss, { p1: previousPm?.name || "-", p2: nextUser.name }),
       };
     },
     [state.projects, state.users, state.currentUserId],
@@ -1515,14 +1515,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const advanceProjectStage = useCallback(
     (projectId: string) => {
       const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, message: "프로젝트를 찾을 수 없습니다." };
+      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       const blockers = blockingDeliverables(projectId, project.stage, state.deliverables);
       // 승인자 미지정 상태를 자동 승인으로 처리하지 않습니다.
       const approverId = gateApproverId(project, project.stage);
       if (!approverId) {
         return {
           ok: false,
-          message: "게이트 승인자가 지정되지 않아 단계 전환을 진행할 수 없습니다. 멤버·설정에서 승인자를 먼저 지정해 주세요.",
+          get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ; },
         };
       }
       if (blockers.length > 0) {
@@ -1537,7 +1537,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           comment: `필수 산출물 미승인: ${names}`,
         };
         setState((prev) => ({ ...prev, gateRecords: [record, ...prev.gateRecords] }));
-        return { ok: false, message: `필수 산출물이 승인되지 않아 전환할 수 없습니다: ${names}` };
+        return { ok: false, message: formatLabel(DEMO_MESSAGE_TEXT.pilsuSanchulmuliSeungindoejiAnhaJeonhwan, { p1: names }) };
       }
       const next = nextStage(project.stage);
       const record: GateRecord = {
@@ -1558,7 +1558,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       }));
       return {
         ok: true,
-        message: next ? `${STAGE_LABEL[next]} 단계로 전환했습니다.` : "모든 단계가 완료되어 프로젝트를 완료 처리했습니다.",
+        message: next ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeroJeonhwanhaessseupnida, { p1: STAGE_LABEL[next] }) : DEMO_MESSAGE_TEXT.modeunDangyegaWanryodoeeoPeurojekteureul,
       };
     },
     [state.projects, state.deliverables],
@@ -1775,7 +1775,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const now = isoNow();
       const ip = "10.20.31.14";
       if (!user) {
-        return { ok: false, code: "invalid", message: "입력한 계정을 찾을 수 없습니다. 계정을 다시 확인해 주세요." };
+        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.ipryeokhanGyejeongeulChateulSuEopsseupni; } };
       }
 
       // 잠금 여부와 남은 시도 횟수는 인증 서버(데모) 응답만 사용합니다.
@@ -1787,7 +1787,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           code: "locked",
           locked: true,
           attemptsRemaining: 0,
-          message: `비밀번호를 ${MAX_LOGIN_ATTEMPTS}회 연속 잘못 입력하여 계정이 잠겼습니다.`,
+          message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
         };
       }
 
@@ -1799,7 +1799,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
             ...prev.auditLogs,
           ],
         }));
-        return { ok: false, code: "inactive", message: "비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요." };
+        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaSiseutem; } };
       }
 
       if (password !== DEMO_PASSWORD) {
@@ -1832,14 +1832,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
             code: "locked",
             locked: true,
             attemptsRemaining: 0,
-            message: `비밀번호를 ${MAX_LOGIN_ATTEMPTS}회 연속 잘못 입력하여 계정이 잠겼습니다.`,
+            message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
           };
         }
         return {
           ok: false,
           code: "invalid",
           attemptsRemaining: MAX_LOGIN_ATTEMPTS - failures,
-          message: `아이디 또는 비밀번호가 올바르지 않습니다. 남은 시도 ${MAX_LOGIN_ATTEMPTS - failures}회`,
+          message: formatLabel(DEMO_MESSAGE_TEXT.aidiTtoneunBimilbeonhogaOlbareujiAnhseup, { p1: MAX_LOGIN_ATTEMPTS - failures }),
         };
       }
 
@@ -2022,17 +2022,17 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const requestPasswordChange = useCallback(
     (currentPassword: string, nextPassword: string): LoginResult => {
       if (!currentPassword) {
-        return { ok: false, code: "invalid", message: "현재 비밀번호를 입력해 주세요." };
+        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhoreulIpryeokhaeJuseyo; } };
       }
       if (!nextPassword) {
-        return { ok: false, code: "invalid", message: "새 비밀번호를 입력해 주세요." };
+        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.saeBimilbeonhoreulIpryeokhaeJuseyo; } };
       }
       const policyError = passwordPolicyError(nextPassword);
       if (policyError) {
         return { ok: false, code: "invalid", message: policyError };
       }
       if (currentPassword !== DEMO_PASSWORD) {
-        return { ok: false, code: "invalid", message: "현재 비밀번호가 일치하지 않습니다." };
+        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhogaIlchihajiAnhseupnid; } };
       }
       setState((prev) => {
         const user = prev.users.find((u) => u.id === prev.currentUserId);
@@ -2057,7 +2057,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       return {
         ok: false,
         code: "unavailable",
-        message: "인증 서버가 연결되지 않아 비밀번호는 변경되지 않았습니다. 실제 인증 연동 후 사용할 수 있습니다.",
+        get message() { return DEMO_MESSAGE_TEXT.injeungSeobeogaYeongyeoldoejiAnhaBimilbe; },
       };
     },
     [],
@@ -2269,7 +2269,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
 // eslint-disable-next-line react-refresh/only-export-components
 export function useDemoStore(): DemoStoreValue {
   const context = useContext(DemoStoreContext);
-  if (!context) throw new Error("DemoStoreProvider가 필요합니다.");
+  if (!context) throw new Error(DEMO_MESSAGE_TEXT.demostoreprovidergaPilyohapnida);
   return context;
 }
 

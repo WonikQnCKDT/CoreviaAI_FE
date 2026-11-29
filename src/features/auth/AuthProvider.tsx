@@ -18,7 +18,8 @@ import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import { toChangePasswordOutcome, toResetOutcome, toSignInOutcome } from "@/features/auth/utils/authFailure";
 import { markPasswordChangedNotice, markSessionExpiredNotice } from "@/features/auth/utils/session";
 import { subscribeAuthEvents } from "@/shared/api/authEvents";
-import { resetCodeCache } from "@/shared/codes/codeStore";
+import { resetCodeCache } from "@/shared/codes/codeStore";import { AUTH_AUTHPROVIDER_TEXT } from "@/features/auth/i18n/literal/authProvider";
+
 
 type ApiAuthState =
   | { status: "checking" }
@@ -147,7 +148,7 @@ const AuthProvider = function ({ children }: { children: ReactNode }) {
       const input = loginId.trim();
       const key = input.toLowerCase();
       const found = users.find((u) => u.email.toLowerCase() === key || u.name === input || u.id === key);
-      if (!found) return { kind: "rejected", field: "account", message: "등록된 계정을 찾을 수 없습니다. 아이디를 확인해 주세요." };
+      if (!found) return { kind: "rejected", field: "account", message: AUTH_AUTHPROVIDER_TEXT.deungrokdoenGyejeongeulChateulSuEopsseup };
       const { ok, code, message } = demoLogin(found.id, password);
       if (ok) return { kind: "success", mustChangePassword: false };
       if (code === "locked") return { kind: "locked", message };

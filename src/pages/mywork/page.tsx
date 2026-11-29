@@ -16,6 +16,8 @@ import { loadTaskFilter, saveTaskFilter, type TaskFilter } from "@/features/mywo
 import { useScrollMemory } from "@/hooks/useScrollMemory";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
+import { MYWORK_PAGE_TEXT } from "@/features/mywork/i18n/literal/page";
+
 
 type TabKey = "todo" | "approval" | "calendar" | "journal";
 
@@ -102,36 +104,36 @@ function DemoMyWorkPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           icon="ri-calendar-check-line"
-          label="오늘 할 일"
+          label={MYWORK_PAGE_TEXT.oneulHalIl}
           value={stats.today}
-          hint="오늘 마감인 미완료 업무입니다. 선택하면 해당 업무만 표시합니다."
+          hint={MYWORK_PAGE_TEXT.oneulMagaminMiwanryoEopmuipnidaSeontaekh}
           tone="warning"
           active={filter === "today"}
           onClick={() => applyFilter("today")}
         />
         <KpiCard
           icon="ri-time-line"
-          label="마감 임박"
+          label={MYWORK_PAGE_TEXT.magamImbak}
           value={stats.soon}
-          hint="1~3일 안에 마감되는 미완료 업무입니다. 선택하면 해당 업무만 표시합니다."
+          hint={MYWORK_PAGE_TEXT.m13ilAneMagamdoeneunMiwanryoEopmuipnidaS}
           tone="primary"
           active={filter === "soon"}
           onClick={() => applyFilter("soon")}
         />
         <KpiCard
           icon="ri-alarm-warning-line"
-          label="지연 업무"
+          label={MYWORK_PAGE_TEXT.jiyeonEopmu}
           value={stats.late}
-          hint="마감일이 지난 미완료 업무입니다. 선택하면 해당 업무만 표시합니다."
+          hint={MYWORK_PAGE_TEXT.magamiliJinanMiwanryoEopmuipnidaSeontaek}
           tone="danger"
           active={filter === "late"}
           onClick={() => applyFilter("late")}
         />
         <KpiCard
           icon="ri-checkbox-circle-line"
-          label="완료 업무"
+          label={MYWORK_PAGE_TEXT.wanryoEopmu}
           value={stats.done}
-          hint="완료 처리한 업무입니다. 선택하면 완료 업무만 표시합니다."
+          hint={MYWORK_PAGE_TEXT.wanryoCheorihanEopmuipnidaSeontaekhamyeo}
           tone="success"
           active={filter === "done"}
           onClick={() => applyFilter("done")}

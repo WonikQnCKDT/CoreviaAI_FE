@@ -29,7 +29,7 @@ import {
 } from "@/features/mywork/utils/scheduleRules";
 import { MILESTONE_TEXT } from "@/features/wbs/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
-import { addDays, monthMatrix, WEEKDAY_LABELS } from "@/utils/date";
+import { addDays, monthMatrix, weekdayLabels } from "@/utils/date";
 import { projectColor, projectColorKeyOf } from "@/utils/ui";
 
 type LoadState =
@@ -41,7 +41,10 @@ type DayItem = { key: string; kind: "event"; event: PersonalEvent } | { key: str
 
 const MAX_IN_CELL = 3;
 /** monthMatrix가 월요일부터라 요일 머리글도 월요일부터 */
-const MONDAY_FIRST = [...WEEKDAY_LABELS.slice(1), WEEKDAY_LABELS[0]];
+const mondayFirst = function () {
+  const labels = weekdayLabels();
+  return [...labels.slice(1), labels[0]];
+};
 
 /** 프로젝트 항목 종류별 배지 문구(화면 호출 시점에 읽는다) */
 const sourceLabel = (source: ProjectItemSource) =>
@@ -197,7 +200,7 @@ export default function ServerCalendarTab({ today = kstToday(), onOpenNote }: { 
           {state.truncated && <p className="text-[11.5px] text-amber-700">{SCHEDULE_TEXT.truncated}</p>}
           <div className="card overflow-hidden">
             <div className="grid grid-cols-7 border-b border-background-200 bg-background-100 text-center text-[11px] font-medium text-foreground-600">
-              {MONDAY_FIRST.map((w) => <div key={w} className="py-1.5">{w}</div>)}
+              {mondayFirst().map((w) => <div key={w} className="py-1.5">{w}</div>)}
             </div>
             <div className="grid grid-cols-7">
               {cells.map((date) => {

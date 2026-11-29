@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import type { AuthAccount } from "@/features/auth/api/authApi";
+import type { AuthAccount } from "@/features/auth/api/authApi";import { AUTH_AUTHCONTEXT_TEXT } from "@/features/auth/i18n/literal/authContext";
+
 
 export type AuthMode = "api" | "demo";
 
@@ -55,6 +56,6 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const useAuth = function () {
   const value = useContext(AuthContext);
-  if (!value) throw new Error("useAuth는 AuthProvider 안에서만 사용할 수 있습니다.");
+  if (!value) throw new Error(AUTH_AUTHCONTEXT_TEXT.useauthneunAuthproviderAneseomanSayongha);
   return value;
 };
