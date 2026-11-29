@@ -18,6 +18,8 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useProjectServerReload } from "@/features/project/hooks/useProjectOutlet";
 import ServerMemberPanel from "@/features/project/components/members/ServerMemberPanel";
 import MemberHistoryList from "@/features/project/components/members/MemberHistoryList";
+import ServerSettingsEditor from "@/features/project/components/settings/ServerSettingsEditor";
+import ServerSettingHistoryList from "@/features/project/components/settings/ServerSettingHistoryList";
 import ServerMemberInvitePanel from "@/features/project/components/members/ServerMemberInvitePanel";
 
 export default function ProjectSettingsPage() {
@@ -73,6 +75,13 @@ export default function ProjectSettingsPage() {
     setMemberKey((key) => key + 1);
     refreshHistory();
   };
+  // 서버 프로젝트 설정의 게이트 승인자 후보: PM을 뺀 멤버를 서버 사용자 ID로 바꾼다
+  const serverGateCandidates = project.members
+    .filter((member) => member.role !== "pm")
+    .flatMap((member) => {
+      const user = users.find((u) => u.id === member.userId);
+      return typeof user?.serverUserId === "number" ? [{ userId: user.serverUserId, name: user.name }] : [];
+    });
   // 서버 프로젝트: 화면이 아는 게이트 승인자의 서버 사용자 ID(멤버 화면에서 PM 지정·제외를 미리 막는다)
   const approverServerIds = Object.values(project.gateApprovers || {})
     .map((userId) => users.find((user) => user.id === userId)?.serverUserId)
@@ -250,6 +259,14 @@ export default function ProjectSettingsPage() {
             refreshKey={memberKey}
             onChanged={refreshHistory}
           />
+          <ServerSettingsEditor
+            key={`settings-${project.serverId}`}
+            projectId={project.serverId}
+            editable={isPm}
+            gateCandidates={serverGateCandidates}
+            onSaved={refreshHistory}
+          />
+          <ServerSettingHistoryList key={`setting-history-${project.serverId}`} projectId={project.serverId} refreshKey={historyKey} />
           <MemberHistoryList key={`history-${project.serverId}`} projectId={project.serverId} refreshKey={historyKey} />
         </>
       )}
