@@ -1530,7 +1530,6 @@
 | `screen.admin.adminAudit.jeonche` | 전체 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jogeoneMatneunRogeugaEopsseupnida` | 조건에 맞는 로그가 없습니다 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jongryoil` | 종료일 | screen.admin.adminAudit |
-| `screen.admin.adminAudit.rogeuinSeonggongSilpaeGwonhanByeongyeong` | 로그인 성공·실패, 권한 변경, 다운로드, AI 요청, 승인 기록을 조회합니다. 읽기 전용이며 수정·삭제 기능은 제공하지 않습니다. | screen.admin.adminAudit |
 | `screen.admin.adminAudit.rogeuinSilpae` | 로그인 실패 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sangse` | 상세 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sayongja` | 사용자 | screen.admin.adminAudit |
@@ -1541,7 +1540,6 @@
 | `screen.admin.adminRiskSettings.ajikByeongyeongIryeokiEopsseupnidaWieseo` | 아직 변경 이력이 없습니다. 위에서 설정을 저장해 보세요. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongmok` | 병목 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongmokPyeonjungImgyegaps` | 병목 · 편중 임계값 | screen.admin.adminRiskSettings |
-| `screen.admin.adminRiskSettings.byeongmokPyeonjungImgyegapsgwaRiseukeuGa` | 병목·편중 임계값과 리스크 가중치·등급 기준을 설정합니다. 실제 계산 엔진은 연결되지 않았으며, 이 화면의 값은 데모 설정입니다. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongHu` | 변경 후 · | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongIryeok` | 변경 이력 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongJeon` | 변경 전 · | screen.admin.adminRiskSettings |
@@ -1592,10 +1590,10 @@
 | `screen.admin.adminUsers.buseo` | 부서 | screen.admin.adminUsers |
 | `screen.admin.adminUsers.buseoJeonche` | 부서 전체 | screen.admin.adminUsers |
 | `screen.admin.adminUsers.buseoreulIpryeokhaeJuseyo` | 부서를 입력해 주세요. | screen.admin.adminUsers |
+| `screen.admin.adminUsers.createOpenNote` | 프로젝트 생성은 활성 계정이면 누구나 가능합니다. | screen.admin.adminUsers |
 | `screen.admin.adminUsers.demoeseoneunGyejeongiBeuraujeoJeojangsoe` | 데모에서는 계정이 브라우저 저장소에만 추가됩니다. | screen.admin.adminUsers |
 | `screen.admin.adminUsers.geomsaekeonaPilteoreulByeongyeonghaeDasi` | 검색어나 필터를 변경해 다시 시도해 주세요. | screen.admin.adminUsers |
 | `screen.admin.adminUsers.gwanri` | 관리 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.gyejeongBuseoSiseutemYeokhaleulGwanrihap` | 계정·부서·시스템 역할을 관리합니다. 프로젝트는 활성 일반 사용자 누구나 만들 수 있고, 프로젝트 역할은 각 프로젝트의 멤버·설정에서 부여합니다. | screen.admin.adminUsers |
 | `screen.admin.adminUsers.hwalseong` | 활성 | screen.admin.adminUsers |
 | `screen.admin.adminUsers.imeil` | 이메일 | screen.admin.adminUsers |
 | `screen.admin.adminUsers.imiDeungrokdoenImeilipnidaJungbokGyejeon` | 이미 등록된 이메일입니다. 중복 계정은 만들 수 없습니다. | screen.admin.adminUsers |

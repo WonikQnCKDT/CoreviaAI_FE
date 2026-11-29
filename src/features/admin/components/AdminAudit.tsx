@@ -60,8 +60,6 @@ export default function AdminAudit() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[13.5px] font-semibold text-foreground-950">{ADMIN_ADMINAUDIT_TEXT.boanJeopsokRogeu}</h3>
-          <p className="mt-0.5 text-[11px] leading-5 text-foreground-500">
-            {ADMIN_ADMINAUDIT_TEXT.rogeuinSeonggongSilpaeGwonhanByeongyeong}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-medium text-amber-800">
@@ -141,14 +139,14 @@ export default function AdminAudit() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[940px] border-collapse">
+            <table className="w-full min-w-[940px] table-fixed border-collapse">
               <thead>
                 <tr>
-                  <th className="th w-[152px]">{ADMIN_ADMINAUDIT_TEXT.ilsi}</th>
-                  <th className="th w-[120px]">{ADMIN_ADMINAUDIT_TEXT.sayongja}</th>
-                  <th className="th w-[124px]">{ADMIN_ADMINAUDIT_TEXT.yuhyeong}</th>
-                  <th className="th w-[124px]">IP</th>
-                  <th className="th">{ADMIN_ADMINAUDIT_TEXT.sangse}</th>
+                  <th className="th w-[16%]">{ADMIN_ADMINAUDIT_TEXT.ilsi}</th>
+                  <th className="th w-[12%]">{ADMIN_ADMINAUDIT_TEXT.sayongja}</th>
+                  <th className="th w-[14%]">{ADMIN_ADMINAUDIT_TEXT.yuhyeong}</th>
+                  <th className="th w-[13%]">IP</th>
+                  <th className="th w-[45%]">{ADMIN_ADMINAUDIT_TEXT.sangse}</th>
                 </tr>
               </thead>
               <tbody>

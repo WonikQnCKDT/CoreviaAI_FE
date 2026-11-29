@@ -2,6 +2,7 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 
 /** features/admin/components/AdminUsers.tsx 화면 문구 (FR-ADM-06) */
 export const ADMIN_ADMINUSERS_TEXT = defineLabels("screen.admin.adminUsers", {
+  createOpenNote: "프로젝트 생성은 활성 계정이면 누구나 가능합니다.",
   ireumeulIpryeokhaeJuseyo: "이름을 입력해 주세요.",
   buseoreulIpryeokhaeJuseyo: "부서를 입력해 주세요.",
   jikmureulIpryeokhaeJuseyo: "직무를 입력해 주세요.",
@@ -9,7 +10,6 @@ export const ADMIN_ADMINUSERS_TEXT = defineLabels("screen.admin.adminUsers", {
   imiDeungrokdoenImeilipnidaJungbokGyejeon: "이미 등록된 이메일입니다. 중복 계정은 만들 수 없습니다.",
   p1SayongjareulChugahaessseupnidaChogiBim: "{p1} 사용자를 추가했습니다. 초기 비밀번호는 데모 공통 값이며 실제로 저장되지 않습니다.",
   sayongjaJojik: "사용자 · 조직",
-  gyejeongBuseoSiseutemYeokhaleulGwanrihap: "계정·부서·시스템 역할을 관리합니다. 프로젝트는 활성 일반 사용자 누구나 만들 수 있고, 프로젝트 역할은 각 프로젝트의 멤버·설정에서 부여합니다.",
   ireumTtoneunImeilGeomsaek: "이름 또는 이메일 검색",
   buseoJeonche: "부서 전체",
   siseutemYeokhalJeonche: "시스템 역할 전체",

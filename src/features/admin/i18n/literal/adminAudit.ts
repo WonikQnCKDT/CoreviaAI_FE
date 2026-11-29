@@ -3,7 +3,6 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 /** features/admin/components/AdminAudit.tsx 화면 문구 (FR-ADM-06) */
 export const ADMIN_ADMINAUDIT_TEXT = defineLabels("screen.admin.adminAudit", {
   boanJeopsokRogeu: "보안 · 접속 로그",
-  rogeuinSeonggongSilpaeGwonhanByeongyeong: "로그인 성공·실패, 권한 변경, 다운로드, AI 요청, 승인 기록을 조회합니다. 읽기 전용이며 수정·삭제 기능은 제공하지 않습니다.",
   gasangRogeuSiljeUnyeongRogeuAnim: "가상 로그 · 실제 운영 로그 아님",
   ilkgiJeonyong: "읽기 전용",
   rogeuinSilpae: "로그인 실패",
