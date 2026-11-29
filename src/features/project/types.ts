@@ -15,14 +15,14 @@ export interface ProjectFormState {
   gateApproverId: string | null;
 }
 
-export const TOTAL_STEPS = 5;
+/** 게이트 승인자는 생성 후 '멤버·설정'에서 지정한다(생성 단계에서 뺌) */
+export const TOTAL_STEPS = 4;
 
 export const STEP_META: Record<number, { title: string; desc: string }> = {
   1: { get title() { return PROJECT_TYPES_TEXT.gibonJeongbo; }, get desc() { return PROJECT_TYPES_TEXT.peurojekteuIreumgwaGiganDeungGibonJeongb; } },
   2: { get title() { return PROJECT_TYPES_TEXT.unyeongBangsik; }, get desc() { return PROJECT_TYPES_TEXT.peurojekteureulEotteonBangsikeuroSuhaeng; } },
   3: { get title() { return PROJECT_TYPES_TEXT.aekteoJijeong; }, get desc() { return PROJECT_TYPES_TEXT.peurojekteueChamyeohalYeokhaleulGuseongh; } },
   4: { get title() { return PROJECT_TYPES_TEXT.membeoChodae; }, get desc() { return PROJECT_TYPES_TEXT.hamkkeHyeopeophalMembeoreulGeomsaekhaeCh; } },
-  5: { get title() { return PROJECT_TYPES_TEXT.geiteuSeunginjaJijeong; }, get desc() { return PROJECT_TYPES_TEXT.dangyeJeonhwaneulSeunginhalMembeoreulJij; } },
 };
 
 export const DEPARTMENTS = ["DX기획팀", "DX개발팀", "DX품질팀", "인사팀", "품질경영팀", "설비기술팀", "재무팀"];

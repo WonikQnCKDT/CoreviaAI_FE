@@ -27,7 +27,6 @@ import {
   requiredBlockers,
   selectableActors,
   selectableMethodologies,
-  setGateApprover,
   toCreateInput,
   toggleActor,
   toggleDepartment,
@@ -57,18 +56,18 @@ type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "faile
 
 const VISIBILITIES: Visibility[] = ["company", "department", "members"];
 
-type WizardStepId = 0 | 1 | 2 | 3 | 4 | 5;
+type WizardStepId = 0 | 1 | 2 | 3 | 4;
 
 const WIZARD_STEPS: { id: WizardStepId; readonly label: string; errorKeys: (keyof CreateErrors)[] }[] = [
   { id: 0, get label() { return PROJECT_CREATE_TEXT.stepBasic; }, errorKeys: ["name", "code", "period", "departments"] },
   { id: 1, get label() { return PROJECT_CREATE_TEXT.stepStructure; }, errorKeys: [] },
   { id: 2, get label() { return PROJECT_CREATE_TEXT.stepActors; }, errorKeys: ["actors"] },
   { id: 3, get label() { return PROJECT_CREATE_TEXT.stepFeatures; }, errorKeys: [] },
+  // 게이트 승인자는 생성 단계에서 받지 않는다. 생성 후 '멤버·설정'에서 단계별로 지정한다(팀 결정, 명세 FR-PRJ-01 ⑥과 다름)
   { id: 4, get label() { return PROJECT_CREATE_TEXT.stepMembers; }, errorKeys: ["members"] },
-  { id: 5, get label() { return PROJECT_CREATE_TEXT.stepApprover; }, errorKeys: ["approver"] },
 ];
 
-const LAST_STEP: WizardStepId = 5;
+const LAST_STEP: WizardStepId = 4;
 
 const stepForErrorField = (field: keyof CreateErrors): WizardStepId =>
   WIZARD_STEPS.find((s) => s.errorKeys.includes(field))?.id ?? 0;
@@ -570,45 +569,8 @@ const ServerProjectCreateWizard = function () {
               />
               {fieldError("members")}
             </Section>
+            {withPhases && <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.approverLater}</p>}
           </>
-        )}
-
-        {step === 5 && (
-          <Section title={PROJECT_CREATE_TEXT.approverSection}>
-            {!withPhases && <p className="text-[11.5px] text-foreground-500">{PROJECT_CREATE_TEXT.approverNoPhases}</p>}
-            {withPhases && form.members.length === 0 && <p className="text-[11.5px] text-foreground-500">{PROJECT_CREATE_TEXT.approverNoMembers}</p>}
-            {withPhases && form.members.length > 0 && (
-              <div>
-                <label htmlFor="server-create-approver" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
-                  {PROJECT_CREATE_TEXT.approverLabel}
-                </label>
-                <select
-                  id="server-create-approver"
-                  className="field text-[12.5px]"
-                  value={form.gateApproverUserId === null ? "" : String(form.gateApproverUserId)}
-                  disabled={submitting}
-                  onChange={(event) =>
-                    change((prev) => setGateApprover(prev, event.target.value === "" ? null : Number(event.target.value), options), ["approver"])
-                  }
-                  aria-invalid={Boolean(errors.approver)}
-                  aria-describedby={errors.approver ? "server-create-approver-error" : "server-create-approver-hint"}
-                >
-                  <option value="">{PROJECT_CREATE_TEXT.approverNone}</option>
-                  {form.members.map(({ userId, name }) => (
-                    <option key={userId} value={userId}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-                {!errors.approver && (
-                  <p id="server-create-approver-hint" className="mt-1 text-[11px] text-foreground-500">
-                    {PROJECT_CREATE_TEXT.approverHint}
-                  </p>
-                )}
-              </div>
-            )}
-            {fieldError("approver")}
-          </Section>
         )}
 
         {submit.phase === "failed" && (

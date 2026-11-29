@@ -75,8 +75,8 @@ afterEach(() => {
   resetCodeCache();
 });
 
-describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
-  it("명세 순서 6단계(기본 정보→템플릿·운영 방식→액터→기능 구성→멤버→게이트 승인자)로 나뉘고 서버 조회와 연결된다", async () => {
+describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
+  it("5단계(기본 정보→템플릿·운영 방식→액터→기능 구성→멤버)로 나뉘고, 게이트 승인자 단계는 없으며 서버 조회와 연결된다", async () => {
     stubFetch({ "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS), "GET /api/departments": () => jsonOk(DEPARTMENTS) });
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
@@ -96,9 +96,28 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     // 데모 샘플 사용자(박지훈 등)는 api 모드 화면에 나오지 않는다.
     expect(screen.queryByText("박지훈")).toBeNull();
 
-    // 6단계: 게이트 승인자 (빈 템플릿은 단계가 없어 승인자를 지정하지 않는다)
-    goStep("게이트 승인자");
-    expect(screen.getByText(PROJECT_CREATE_TEXT.approverNoPhases)).toBeTruthy();
+    // 게이트 승인자는 생성 후 '멤버·설정'에서 지정한다: 단계 버튼이 없고, 마지막 단계(멤버)에서 바로 만든다
+    const stepsNav = screen.getByRole("navigation", { name: PROJECT_CREATE_TEXT.stepsNavAria });
+    expect(within(stepsNav).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "1.기본 정보",
+      "2.템플릿·운영 방식",
+      "3.액터",
+      "4.기능 구성",
+      "5.멤버",
+    ]);
+    expect(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) })).toBeTruthy();
+    // 빈 템플릿은 단계가 없어 승인자 안내도 없다
+    expect(screen.queryByText(PROJECT_CREATE_TEXT.approverLater)).toBeNull();
+  });
+
+  it("단계가 있는 템플릿이면 마지막 단계에서 '승인자는 생성 후 지정'을 안내한다", async () => {
+    stubFetch({ "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS), "GET /api/departments": () => jsonOk(DEPARTMENTS) });
+    renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
+    await screen.findByLabelText(PROJECT_CREATE_TEXT.name);
+    goStep("템플릿·운영 방식");
+    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.template), { target: { value: "itProject" } });
+    goStep("멤버");
+    expect(screen.getByText(PROJECT_CREATE_TEXT.approverLater)).toBeTruthy();
   });
 
   it("서버가 성공을 돌려준 뒤에만 목록으로 가서 성공 안내를 띄우고 서버 목록을 다시 받는다", async () => {
@@ -114,7 +133,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
     fireEvent.change(await screen.findByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "구매 발주 시스템" } });
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
 
     expect(await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "구매 발주 시스템" }))).toBeTruthy();
@@ -173,7 +192,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     goStep("기능 구성");
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: false, disabled: true });
 
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "기능 확인" }));
     const post = calls.find(({ method, path }) => method === "POST" && path === "/api/projects");
@@ -185,7 +204,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     });
   });
 
-  it("주관 부서·멤버·게이트 승인자를 단계별로 골라 BE 형식으로 보낸다(역할은 지정 액터 중 PM 제외, 승인자는 단계 있을 때 멤버 중)", async () => {
+  it("주관 부서·멤버를 단계별로 골라 BE 형식으로 보낸다(역할은 지정 액터 중 PM 제외, 게이트 승인자는 보내지 않음)", async () => {
     const { calls, unexpected } = stubFetch({
       "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS),
       "GET /api/departments": () => jsonOk(DEPARTMENTS),
@@ -226,25 +245,8 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect(screen.getByRole("checkbox", { name: "개발자" })).toMatchObject({ checked: true, disabled: true });
     expect(screen.getByRole("checkbox", { name: "PM" })).toMatchObject({ checked: true, disabled: true });
 
-    // 6단계: 게이트 승인자 (초대 멤버 중에서만)
-    goStep("게이트 승인자");
-    const approver = screen.getByLabelText(PROJECT_CREATE_TEXT.approverLabel);
-    expect(within(approver).getAllByRole("option").map((option) => option.textContent)).toEqual([PROJECT_CREATE_TEXT.approverNone, "김철수"]);
-    fireEvent.change(approver, { target: { value: "11" } });
-
-    // 2단계에서 단계 없음으로 바꾸면 6단계에서 승인자 지정 불가·해제, 폭포수로 되돌리면 다시 고른다
-    goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.methodology), { target: { value: "none" } });
-    goStep("게이트 승인자");
-    expect(screen.queryByLabelText(PROJECT_CREATE_TEXT.approverLabel)).toBeNull();
-    expect(screen.getByText(PROJECT_CREATE_TEXT.approverNoPhases)).toBeTruthy();
-
-    goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.methodology), { target: { value: "waterfall" } });
-    goStep("게이트 승인자");
-    expect(screen.getByLabelText(PROJECT_CREATE_TEXT.approverLabel)).toHaveProperty("value", "");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.approverLabel), { target: { value: "11" } });
-
+    // 마지막 단계(멤버)에서 바로 만든다. 승인자는 생성 후 지정하므로 보내지 않는다
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "연결 확인" }));
 
@@ -253,14 +255,14 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
       departmentIds: [2, 1],
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER"],
       members: [{ userId: 11, actor: "DEVELOPER" }],
-      gateApproverUserId: 11,
+      gateApproverUserId: null,
       phases: ["분석", "설계", "개발", "테스트", "이행"],
     });
     expect(calls.find(({ path }) => path.startsWith("/api/users/search"))?.path).toBe("/api/users/search?keyword=%EA%B9%80%EC%B2%A0&size=20");
     expect(unexpected).toEqual([]);
   });
 
-  it("멤버를 제외하면 승인자도 해제되고, PM 외 액터가 없으면 멤버 검색을 막는다", async () => {
+  it("멤버를 초대했다가 제외할 수 있고, PM 외 액터가 없으면 멤버 검색을 막는다", async () => {
     stubFetch({
       "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS),
       "GET /api/departments": () => jsonOk([]),
@@ -284,16 +286,8 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     fireEvent.change(enabledSearch, { target: { value: "김철" } });
     fireEvent.click(await screen.findByRole("option", { name: /김철수/ }));
 
-    goStep("게이트 승인자");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.approverLabel), { target: { value: "11" } });
-
-    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: formatLabel(PROJECT_CREATE_TEXT.removeMember, { name: "김철수" }) }));
     expect(screen.getByText(PROJECT_CREATE_TEXT.membersEmpty)).toBeTruthy();
-
-    goStep("게이트 승인자");
-    expect(screen.queryByLabelText(PROJECT_CREATE_TEXT.approverLabel)).toBeNull();
-    expect(screen.getByText(PROJECT_CREATE_TEXT.approverNoMembers)).toBeTruthy();
   });
 
   it("서버가 승인자·멤버 규칙으로 거부(400)하면 해당 단계로 자동 이동해 서버 메시지를 붙인다", async () => {
@@ -305,7 +299,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
     fireEvent.change(await screen.findByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "거부 확인" } });
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     const message = await screen.findByText("프로젝트에 지정하지 않은 액터는 멤버 역할로 선택할 수 없습니다");
     expect(message.id).toBe("server-create-members-error");
@@ -330,7 +324,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect(await screen.findByRole("checkbox", { name: "본부 > 구매팀" })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "부서 없음" } });
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "부서 없음" }));
     expect(calls.find(({ method, path }) => method === "POST" && path === "/api/projects")?.body).toMatchObject({ departmentIds: [], members: [] });
@@ -345,7 +339,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
     fireEvent.change(await screen.findByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "중복 코드" } });
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
 
     expect(await screen.findByText("이미 사용 중인 프로젝트 코드입니다")).toBeTruthy();
@@ -368,7 +362,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
     fireEvent.change(await screen.findByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "다시 시도" } });
-    goStep("게이트 승인자");
+    goStep("멤버");
     const submit = screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) });
     fireEvent.click(submit);
     expect(await screen.findByText(/서버에 연결하지 못했습니다/)).toBeTruthy();
@@ -400,7 +394,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     expect(await screen.findByText(PROJECT_CREATE_TEXT.nameRequired)).toBeTruthy();
 
-    goStep("게이트 승인자");
+    goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     expect(await screen.findByLabelText(PROJECT_CREATE_TEXT.name)).toBeTruthy();
     expect(calls.some(({ method }) => method === "POST")).toBe(false);
@@ -481,9 +475,9 @@ describe("데모 모드 프로젝트 생성 (기존 시연 유지)", () => {
     // 2단계(운영 방식) → 3단계(액터) → 4단계(멤버)
     fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
-    // 샘플 사용자 목록에서 멤버를 초대한다.
+    // 샘플 사용자 목록에서 멤버를 초대한다. 멤버가 마지막 단계라 '다음' 없이 바로 만든다(승인자는 생성 후 지정)
     fireEvent.click(await screen.findByText("박지훈"));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) }));
+    expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.nextStep) })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(BUTTON_TEXT.createProject) }));
 
     expect(await screen.findByText("데모 프로젝트 생성됨: 데모 시연 프로젝트")).toBeTruthy();
