@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2886개)
+## 등록 필요 (2906개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -1091,8 +1091,12 @@
 | `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
 | `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
+| `project.actorDesc.biz` | 요구사항과 완료 조건을 확인하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.qa` | 테스트와 결함 검증을 담당하는 역할이에요. | project.actorDesc |
+| `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
-| `project.create.actorsHint` | PM은 필수 액터라 해제할 수 없습니다. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
 | `project.create.actorsSection` | 액터 | project.create |
 | `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
@@ -1110,6 +1114,7 @@
 | `project.create.codeTaken` | {code}는 이미 사용 중입니다. | project.create |
 | `project.create.codeTakenGeneric` | 이미 사용 중인 프로젝트 코드입니다. | project.create |
 | `project.create.created` | {name} 프로젝트를 만들었습니다. | project.create |
+| `project.create.creatorPm` | 생성자 · PM | project.create |
 | `project.create.departmentsEmpty` | 고를 수 있는 활성 부서가 없습니다. | project.create |
 | `project.create.departmentsFailed` | 부서 목록을 불러오지 못했습니다. 주관 부서 없이 만들거나 다시 시도해 주세요. | project.create |
 | `project.create.departmentsFilter` | 부서 이름으로 거르기 | project.create |
@@ -1120,9 +1125,10 @@
 | `project.create.departmentsSection` | 주관 부서 (선택) | project.create |
 | `project.create.departmentsSelected` | {count}개 선택 (최대 20개) | project.create |
 | `project.create.endDate` | 종료일 (선택) | project.create |
-| `project.create.featureNeedsPhases` | 단계 필요 | project.create |
-| `project.create.featuresHint` | 템플릿 기본 기능이 체크됩니다. 만들기 전에 하나씩 바꿀 수 있고, 산출물·게이트처럼 단계가 필요한 기능은 단계가 있는 운영 방식(폭포수)에서만 고를 수 있습니다. | project.create |
-| `project.create.featuresSection` | 기능 구성 | project.create |
+| `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
+| `project.create.featureNeedsPhasesHint` | 폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featuresSection` | 사용 기능 | project.create |
+| `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |
 | `project.create.forbidden` | 이 계정은 프로젝트를 만들 수 없습니다. 활성 일반 사용자만 만들 수 있습니다. | project.create |
 | `project.create.loadingOptions` | 생성 선택지를 불러오는 중입니다 | project.create |
@@ -1130,6 +1136,7 @@
 | `project.create.memberRoleInvalid` | 지정하지 않은 액터를 역할로 가진 멤버가 있습니다. 역할을 다시 골라 주세요. | project.create |
 | `project.create.membersEmpty` | 아직 초대한 멤버가 없습니다. | project.create |
 | `project.create.membersHint` | 이름으로 찾아 추가합니다. 역할은 위에서 지정한 액터 중 PM을 뺀 것에서 고릅니다. 비워 두고 만든 뒤 초대할 수도 있습니다. | project.create |
+| `project.create.membersInvited` | 초대 {count}명 | project.create |
 | `project.create.membersLimit` | 생성 시 초대할 수 있는 멤버는 최대 100명입니다. | project.create |
 | `project.create.membersNeedActor` | PM 외 액터를 하나 이상 지정해야 멤버를 초대할 수 있습니다. | project.create |
 | `project.create.membersSearch` | 초대할 사용자 찾기 | project.create |
@@ -1150,20 +1157,23 @@
 | `project.create.optionsFailed` | 생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다. | project.create |
 | `project.create.periodHint` | 기간은 비워 두고 만든 뒤 입력할 수 있습니다. | project.create |
 | `project.create.periodInvalid` | 시작일은 종료일보다 늦을 수 없습니다. | project.create |
+| `project.create.phasesCount` | {count} / {max} | project.create |
+| `project.create.phasesNone` | 단계 없이 시작합니다. | project.create |
+| `project.create.phasesTitle` | 프로젝트 단계 | project.create |
+| `project.create.pmAutoNote` | PM은 {name} 님으로 자동 지정됩니다. | project.create |
 | `project.create.pmSection` | PM | project.create |
 | `project.create.pmSelf` | {name} (나) — 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.prevStep` | 이전 | project.create |
 | `project.create.removeDepartment` | {name} 주관 부서 해제 | project.create |
 | `project.create.removeMember` | {name} 멤버 제외 | project.create |
 | `project.create.startDate` | 시작일 (선택) | project.create |
-| `project.create.stepActors` | 액터 | project.create |
+| `project.create.stepActors` | 참여 역할 | project.create |
 | `project.create.stepBasic` | 기본 정보 | project.create |
-| `project.create.stepFeatures` | 기능 구성 | project.create |
-| `project.create.stepMembers` | 멤버 | project.create |
+| `project.create.stepFeatures` | 사용 기능 | project.create |
+| `project.create.stepMembers` | 멤버 초대 | project.create |
 | `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepStructure` | 템플릿·운영 방식 | project.create |
-| `project.create.structureSection` | 템플릿·운영 방식 | project.create |
 | `project.create.submit` | 프로젝트 만들기 | project.create |
 | `project.create.submitting` | 만드는 중 | project.create |
 | `project.create.template` | 템플릿 | project.create |
@@ -1178,6 +1188,14 @@
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
+| `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
+| `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
+| `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
+| `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
+| `project.featureDesc.issue` | 이슈와 결함을 등록하고 처리 상태를 관리해요. | project.featureDesc |
+| `project.featureDesc.kanban` | 업무를 상태별 보드로 옮기며 진행을 확인해요. | project.featureDesc |
+| `project.featureDesc.meeting` | 회의록과 액션아이템을 남기고 업무로 연결해요. | project.featureDesc |
+| `project.featureDesc.wbs` | 업무를 계층으로 나눠 일정과 담당자를 관리해요. | project.featureDesc |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
 | `project.list.allRisks` | 리스크 전체 | project.list |
@@ -1357,6 +1375,8 @@
 | `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
 | `project.template.empty` | 빈 템플릿 | project.template |
 | `project.template.itProject` | IT 프로젝트 템플릿 | project.template |
+| `project.templateDesc.empty` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.templateDesc |
+| `project.templateDesc.itProject` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.templateDesc |
 | `project.userSearch.empty` | '{keyword}'(으)로 초대할 수 있는 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.failed` | 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.limitNote` | 최대 20명까지 보여 줍니다. 이름을 더 입력해 좁혀 주세요. | project.userSearch |
