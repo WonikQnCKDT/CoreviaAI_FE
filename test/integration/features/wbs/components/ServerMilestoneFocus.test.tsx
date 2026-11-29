@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import ServerMilestonePanel from "@/features/wbs/components/ServerMilestonePanel";
 import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
@@ -35,7 +35,8 @@ describe("마일스톤 패널 포커스 (캘린더 마일스톤 항목에서 들
     expect(target.className).toContain("bg-primary-50");
     expect(target.id).toBe("milestone-2");
     expect(screen.getByText("알파 마일스톤").closest("tr")!.className).not.toContain("bg-primary-50");
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+    // 이동은 effect에서 일어나므로 텍스트가 보인 직후가 아니라 호출될 때까지 기다린다
+    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1));
   });
 
   it("지정하지 않으면 강조하지 않고 이동하지도 않는다", async () => {
