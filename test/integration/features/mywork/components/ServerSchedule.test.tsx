@@ -235,7 +235,7 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
     expect(within(milestoneRow).getByText(MILESTONE_TEXT.title)).toBeTruthy();
     // 프로젝트 76은 accent 색 키(76 % 5 = 1)
     expect(within(milestoneRow).getByText(MILESTONE_TEXT.title).className).toContain("bg-accent-50");
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs?milestone=3");
     const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
     expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting?meeting=5");
