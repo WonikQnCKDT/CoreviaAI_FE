@@ -7,41 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type {
-  AuditLog,
-  AuditType,
-  BoardAttachment,
-  BoardPost,
-  Comment,
-  Deliverable,
-  DemoState,
-  GateRecord,
-  GlossaryEntry,
-  HistoryEntry,
-  Issue,
-  IssueKind,
-  IssueSeverity,
-  Journal,
-  KanbanWip,
-  KnowledgeDoc,
-  KnowledgeQuestion,
-  Meeting,
-  MeetingActionItem,
-  NotificationItem,
-  Priority,
-  Project,
-  ProjectMember,
-  RiskSettings,
-  RiskSettingHistoryEntry,
-  RiskSuggestion,
-  RoleKey,
-  Schedule,
-  StageKey,
-  Task,
-  TaskStatus,
-  User,
-  Visibility,
-} from "@/types";
+import type { AuditLog, AuditType, BoardAttachment, BoardPost, Comment, Deliverable, DemoState, GateRecord, GlossaryEntry, HistoryEntry, Issue, IssueKind, IssueSeverity, Journal, KanbanWip, KnowledgeDoc, KnowledgeQuestion, Meeting, MeetingActionItem, NotificationItem, Priority, Project, ProjectFeatureKey, ProjectMember, RiskSettingHistoryEntry, RiskSettings, RiskSuggestion, RoleKey, Schedule, StageKey, Task, TaskStatus, User, Visibility } from "@/types";
 import { users as mockUsers } from "@/mocks/users";
 import { projects as mockProjects } from "@/mocks/projects";
 import { tasks as mockTasks } from "@/mocks/tasks";
@@ -255,6 +221,8 @@ export interface NewProjectInput {
   members: ProjectMember[];
   /** 생성 시 지정하는 게이트 승인자. 지정하면 모든 게이트에 동일하게 적용됩니다. */
   gateApproverId?: string | null;
+  /** 생성 화면에서 고른 사용 기능(FR-PRJ-06). 비우면(undefined) 모든 기능을 쓰는 것으로 본다 */
+  features?: ProjectFeatureKey[];
 }
 
 export interface NewIssueInput {
@@ -886,6 +854,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           input.description?.trim() ||
           DEMO_MESSAGE_TEXT.peurojekteuSaengseongSiJadongeuroMandeul,
         gateApprovers,
+        ...(input.features ? { features: [...input.features] } : {}),
       };
 
       const approverNotifications: NotificationItem[] = requestedApprover
