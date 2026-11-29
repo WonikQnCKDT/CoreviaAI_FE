@@ -93,6 +93,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
  * 마지막에 POST /api/projects를 한 번 부른다. 서버가 성공을 돌려준 뒤에만 목록으로 가서 성공 안내를 띄운다.
  * 데모 모드는 기존 단계형 화면(ProjectCreateWizard)을 그대로 쓴다.
  */
+
 const ServerProjectCreateWizard = function () {
   const navigate = useNavigate();
   const { account } = useAuth();
@@ -315,14 +316,15 @@ const ServerProjectCreateWizard = function () {
 
         {step === 0 && (
           <>
-            <Section title={PROJECT_CREATE_TEXT.basicSection}>
+            <div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="md:col-span-2">
-                  <label htmlFor="server-create-name" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
+                  <label htmlFor="server-create-name" className="mb-1 block text-[11.5px] font-medium text-foreground-800 after:ml-0.5 after:text-rose-500 after:content-['*']">
                     {PROJECT_CREATE_TEXT.name}
                   </label>
                   <input
                     id="server-create-name"
+                    aria-required="true"
                     className={`field text-[12.5px] ${errors.name ? "border-rose-300" : ""}`}
                     value={form.name}
                     maxLength={100}
@@ -335,12 +337,13 @@ const ServerProjectCreateWizard = function () {
                   {fieldError("name")}
                 </div>
                 <div className="md:col-span-2">
-                  <label htmlFor="server-create-code" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
+                  <label htmlFor="server-create-code" className="mb-1 block text-[11.5px] font-medium text-foreground-800 after:ml-0.5 after:text-rose-500 after:content-['*']">
                     {PROJECT_CREATE_TEXT.code}
                   </label>
                   <div className="flex gap-2">
                     <input
                       id="server-create-code"
+                    aria-required="true"
                       className={`field font-mono text-[12.5px] ${errors.code ? "border-rose-300" : ""}`}
                       value={form.code}
                       maxLength={20}
@@ -407,26 +410,43 @@ const ServerProjectCreateWizard = function () {
                   {fieldError("period")}
                   {!errors.period && <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.periodHint}</p>}
                 </div>
-                <div>
-                  <label htmlFor="server-create-visibility" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
+                <div className="md:col-span-2">
+                  <p id="server-create-visibility-label" className="mb-1 block text-[11.5px] font-medium text-foreground-800 after:ml-0.5 after:text-rose-500 after:content-['*']">
                     {PROJECT_CREATE_TEXT.visibility}
-                  </label>
-                  <select
-                    id="server-create-visibility"
-                    className="field text-[12.5px]"
-                    value={form.visibility}
-                    disabled={submitting}
-                    onChange={(event) => update({ visibility: event.target.value as Visibility })}
-                  >
-                    {VISIBILITIES.map((visibility) => (
-                      <option key={visibility} value={visibility}>
-                        {VISIBILITY_LABEL[visibility]}
-                      </option>
-                    ))}
-                  </select>
+                  </p>
+                  <div role="radiogroup" aria-required="true" aria-labelledby="server-create-visibility-label" className="flex flex-wrap gap-2">
+                    {VISIBILITIES.map((visibility) => {
+                      const selected = form.visibility === visibility;
+                      return (
+                        <button
+                          key={visibility}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={submitting}
+                          onClick={() => update({ visibility })}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-medium transition ${
+                            selected
+                              ? "border-primary-500 bg-primary-50 text-primary-700"
+                              : "border-background-300 bg-background-50 text-foreground-700 hover:border-background-400"
+                          }`}
+                        >
+                          {VISIBILITY_LABEL[visibility]}
+                          {selected && <i className="ri-check-line" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="md:col-span-2">
+                  <p className="mb-1 block text-[11.5px] font-medium text-foreground-800">{PROJECT_CREATE_TEXT.pmSection}</p>
+                  <p className="flex items-center gap-1.5 rounded-lg border border-background-200 bg-background-100 px-3 py-2 text-[12.5px] text-foreground-700">
+                    <i className="ri-user-star-line text-primary-500" aria-hidden="true" />
+                    {formatLabel(PROJECT_CREATE_TEXT.pmSelf, { name: account?.name ?? "-" })}
+                  </p>
                 </div>
               </div>
-            </Section>
+            </div>
 
             <Section title={PROJECT_CREATE_TEXT.departmentsSection}>
               <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.departmentsHint}</p>
@@ -582,105 +602,102 @@ const ServerProjectCreateWizard = function () {
     );
   };
 
+  const currentStep = WIZARD_STEPS[step];
+
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-foreground-950/70 backdrop-blur-[2px] sm:items-center sm:p-4 md:p-6">
       <form
         role="dialog"
         aria-modal="true"
-        aria-labelledby="server-create-title"
+        aria-label={PROJECT_CREATE_TEXT.title}
         noValidate
         onSubmit={handleSubmit}
         aria-busy={submitting}
-        className="dialog-enter flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl border border-background-200 bg-background-50 shadow-panel sm:max-h-[90vh] sm:max-w-[760px] sm:rounded-2xl"
+        className="dialog-enter flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl border border-background-200 bg-background-50 shadow-panel sm:max-h-[calc(100vh-48px)] sm:max-w-[720px] sm:rounded-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-background-200 px-5 py-4 md:px-6">
-          <div className="min-w-0">
-            <h2 id="server-create-title" className="text-[17px] font-semibold text-foreground-950">
-              {PROJECT_CREATE_TEXT.title}
+        <div className="shrink-0 px-5 pt-5 md:px-7">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="server-create-title" className="text-[19px] font-semibold leading-7 text-foreground-950">
+              {currentStep.label}
             </h2>
-            <p className="mt-1 text-[11.5px] leading-5 text-foreground-500">{PROJECT_CREATE_TEXT.description}</p>
+            <button
+              type="button"
+              onClick={close}
+              aria-label={BUTTON_TEXT.close}
+              className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground-400 transition hover:bg-background-100 hover:text-foreground-800"
+            >
+              <i className="ri-close-line text-[18px]" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label={BUTTON_TEXT.close}
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground-500 hover:bg-background-200 hover:text-foreground-900"
-          >
-            <i className="ri-close-line text-[17px]" aria-hidden="true" />
-          </button>
+          {options && form && (
+            <nav aria-label={PROJECT_CREATE_TEXT.stepsNavAria} className="mt-3">
+              <p className="whitespace-nowrap text-[11.5px] leading-4 text-foreground-500">
+                {formatLabel(PROJECT_CREATE_TEXT.stepProgress, { current: step + 1, total: WIZARD_STEPS.length })}
+              </p>
+              {/* 진행 막대를 단계 수만큼 나눈 칸. 칸을 누르면 그 단계로 가고, 오류가 있는 단계는 붉게 표시한다 */}
+              <ol className="mt-1.5 flex gap-0.5">
+                {WIZARD_STEPS.map((item) => {
+                  const active = step === item.id;
+                  const hasError = item.errorKeys.some((key) => Boolean(errors[key]));
+                  return (
+                    <li key={item.id} className="flex-1">
+                      <button
+                        type="button"
+                        onClick={() => goToStep(item.id)}
+                        disabled={submitting}
+                        aria-current={active ? "step" : undefined}
+                        aria-label={`${item.id + 1}. ${item.label}`}
+                        title={item.label}
+                        className="group block w-full cursor-pointer py-1.5 disabled:cursor-not-allowed"
+                      >
+                        <span
+                          className={`block h-1 w-full rounded-full transition-colors ${
+                            hasError ? "bg-rose-400" : item.id <= step ? "bg-primary-500" : "bg-background-200 group-hover:bg-background-300"
+                          }`}
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
         </div>
 
-        {options && form && (
-          <nav aria-label={PROJECT_CREATE_TEXT.stepsNavAria} className="border-b border-background-200 bg-background-100/60 px-5 py-2.5 md:px-6">
-            <ol className="flex flex-wrap items-center gap-1.5">
-              {WIZARD_STEPS.map((item) => {
-                const active = step === item.id;
-                const hasError = item.errorKeys.some((key) => Boolean(errors[key]));
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => goToStep(item.id)}
-                      disabled={submitting}
-                      aria-current={active ? "step" : undefined}
-                      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                        active
-                          ? "bg-primary-600 text-white"
-                          : hasError
-                            ? "border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                            : "border border-background-300 bg-background-50 text-foreground-700 hover:bg-background-200"
-                      }`}
-                    >
-                      <span className="tabular-nums">{item.id + 1}.</span>
-                      <span>{item.label}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-        )}
-
-        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 md:px-6">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-4 md:px-7">
           {renderBody()}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-background-200 px-5 py-4 md:px-6">
-          <button
-            type="button"
-            className="btn-outline whitespace-nowrap"
-            onClick={handlePrev}
-            disabled={!options || step === 0 || submitting}
-          >
-            <i className="ri-arrow-left-s-line" aria-hidden="true" />
-            {PROJECT_CREATE_TEXT.prevStep}
-          </button>
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn-outline whitespace-nowrap" onClick={close} disabled={submitting}>
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-50 px-5 py-3 md:px-7">
+          <div className="flex items-center gap-1.5">
+            <button type="button" className="btn-ghost whitespace-nowrap" onClick={close} disabled={submitting}>
+              <i className="ri-close-line" aria-hidden="true" />
               {PROJECT_CREATE_TEXT.cancel}
             </button>
-            {step < LAST_STEP ? (
-              <button
-                type="button"
-                className="btn-primary whitespace-nowrap"
-                onClick={handleNext}
-                disabled={!options || blockers.length > 0 || submitting}
-              >
-                {PROJECT_CREATE_TEXT.nextStep}
-                <i className="ri-arrow-right-s-line" aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="btn-primary whitespace-nowrap"
-                disabled={!options || blockers.length > 0 || submitting}
-              >
-                <i className="ri-add-circle-line" aria-hidden="true" />
-                {submitting ? PROJECT_CREATE_TEXT.submitting : PROJECT_CREATE_TEXT.submit}
+            {step > 0 && (
+              <button type="button" className="btn-outline whitespace-nowrap" onClick={handlePrev} disabled={!options || submitting}>
+                <i className="ri-arrow-left-line" aria-hidden="true" />
+                {PROJECT_CREATE_TEXT.prevStep}
               </button>
             )}
           </div>
-        </div>
+          {step < LAST_STEP ? (
+            <button
+              type="button"
+              className="btn-primary whitespace-nowrap"
+              onClick={handleNext}
+              disabled={!options || blockers.length > 0 || submitting}
+            >
+              {PROJECT_CREATE_TEXT.nextStep}
+              <i className="ri-arrow-right-line" aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="submit" className="btn-primary whitespace-nowrap" disabled={!options || blockers.length > 0 || submitting}>
+              {submitting ? PROJECT_CREATE_TEXT.submitting : PROJECT_CREATE_TEXT.submit}
+              <i className="ri-arrow-right-line" aria-hidden="true" />
+            </button>
+          )}
+        </footer>
       </form>
     </div>
   );
