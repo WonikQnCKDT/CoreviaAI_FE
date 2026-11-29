@@ -51,13 +51,14 @@ const renderDoc = function (labels: LabelDefinition[]) {
     "- 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.",
     "- `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.",
     "",
-    `## 등록 필요 (${toRegister.length}개)`,
+    // 제목에 개수를 넣지 않는다: 브랜치마다 같은 줄이 바뀌어 거의 매번 충돌했다
+    "## 등록 필요",
     "",
     "| 라벨 키 | 한국어 기본 문구 | 구분 |",
     "| --- | --- | --- |",
     rows(toRegister),
     "",
-    `## BE에 이미 시드됨 (${seeded.length}개, V9 공통 코드 라벨)`,
+    "## BE에 이미 시드됨 (V9 공통 코드 라벨)",
     "",
     "FE가 공통 코드와 같은 값을 표시할 때 이 키를 그대로 씁니다. 등록할 필요가 없습니다.",
     "",
@@ -96,5 +97,22 @@ describe("다국어 라벨 카탈로그", () => {
     if (nodeProcess.env.UPDATE_LABEL_DOC === "1") writeFileSync(DOC_PATH, expected, "utf8");
     const actual = readFileSync(DOC_PATH, "utf8").replace(/\r\n/g, "\n");
     expect(actual).toBe(expected);
+  });
+
+  it("문서 제목에 키 개수를 넣지 않는다(라벨을 추가하는 브랜치끼리 같은 줄이 바뀌어 충돌한다)", () => {
+    const headings = renderDoc(labels)
+      .split("\n")
+      .filter((line) => line.startsWith("#"));
+    expect(headings.length).toBeGreaterThan(0);
+    headings.forEach((heading) => expect(heading).not.toMatch(/\d+\s*개/));
+  });
+
+  it("라벨이 하나 늘어도 바뀌는 줄은 표의 그 행뿐이다", () => {
+    const extra: LabelDefinition = { key: "zzz.docTest.only", ko: "테스트", group: "zzz.docTest" };
+    const before = renderDoc(labels).split("\n");
+    const after = renderDoc([...labels, extra]).split("\n");
+    expect(after).toHaveLength(before.length + 1);
+    const added = after.filter((line) => !before.includes(line));
+    expect(added).toEqual(["| `zzz.docTest.only` | 테스트 | zzz.docTest |"]);
   });
 });

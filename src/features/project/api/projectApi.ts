@@ -12,11 +12,11 @@ import type { MethodKey, RoleKey, StageKey, Visibility } from "@/types";
  * ===================================================================== */
 
 type VisibilityDto = "COMPANY" | "DEPARTMENT" | "MEMBERS_ONLY";
-type TemplateDto = "EMPTY" | "IT_PROJECT";
-type MethodologyDto = "NONE" | "WATERFALL" | "AGILE";
-type DepartmentTypeDto = "SW" | "MANUFACTURING";
-type ActorDto = "PM" | "BUSINESS_OWNER" | "DEVELOPER" | "QA" | "DEPT_STAFF" | "CUSTOMER_LIAISON";
-type FeatureDto = "WBS" | "KANBAN" | "BOARD" | "MEETING" | "DELIVERABLE" | "ISSUE" | "FILE" | "GIT";
+export type TemplateDto = "EMPTY" | "IT_PROJECT";
+export type MethodologyDto = "NONE" | "WATERFALL" | "AGILE";
+export type DepartmentTypeDto = "SW" | "MANUFACTURING";
+export type ActorDto = "PM" | "BUSINESS_OWNER" | "DEVELOPER" | "QA" | "DEPT_STAFF" | "CUSTOMER_LIAISON";
+export type FeatureDto = "WBS" | "KANBAN" | "BOARD" | "MEETING" | "DELIVERABLE" | "ISSUE" | "FILE" | "GIT";
 type ProjectStatusDto = "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 type PhaseStatusDto = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 type GateStatusDto = "PENDING" | "PASSED" | "REJECTED";
@@ -252,13 +252,13 @@ export interface RiskOverloads {
 
 const VISIBILITY_FROM_DTO: Record<VisibilityDto, Visibility> = { COMPANY: "company", DEPARTMENT: "department", MEMBERS_ONLY: "members" };
 const VISIBILITY_TO_DTO: Record<Visibility, VisibilityDto> = { company: "COMPANY", department: "DEPARTMENT", members: "MEMBERS_ONLY" };
-const TEMPLATE_FROM_DTO: Record<TemplateDto, ProjectTemplate> = { EMPTY: "empty", IT_PROJECT: "itProject" };
-const TEMPLATE_TO_DTO: Record<ProjectTemplate, TemplateDto> = { empty: "EMPTY", itProject: "IT_PROJECT" };
-const METHOD_FROM_DTO: Record<MethodologyDto, MethodKey> = { NONE: "none", WATERFALL: "waterfall", AGILE: "agile" };
-const METHOD_TO_DTO: Record<MethodKey, MethodologyDto> = { none: "NONE", waterfall: "WATERFALL", agile: "AGILE" };
-const DEPT_TYPE_FROM_DTO: Record<DepartmentTypeDto, DepartmentType> = { SW: "sw", MANUFACTURING: "manufacturing" };
-const DEPT_TYPE_TO_DTO: Record<DepartmentType, DepartmentTypeDto> = { sw: "SW", manufacturing: "MANUFACTURING" };
-const ACTOR_FROM_DTO: Record<ActorDto, ProjectActor> = {
+export const TEMPLATE_FROM_DTO: Record<TemplateDto, ProjectTemplate> = { EMPTY: "empty", IT_PROJECT: "itProject" };
+export const TEMPLATE_TO_DTO: Record<ProjectTemplate, TemplateDto> = { empty: "EMPTY", itProject: "IT_PROJECT" };
+export const METHOD_FROM_DTO: Record<MethodologyDto, MethodKey> = { NONE: "none", WATERFALL: "waterfall", AGILE: "agile" };
+export const METHOD_TO_DTO: Record<MethodKey, MethodologyDto> = { none: "NONE", waterfall: "WATERFALL", agile: "AGILE" };
+export const DEPT_TYPE_FROM_DTO: Record<DepartmentTypeDto, DepartmentType> = { SW: "sw", MANUFACTURING: "manufacturing" };
+export const DEPT_TYPE_TO_DTO: Record<DepartmentType, DepartmentTypeDto> = { sw: "SW", manufacturing: "MANUFACTURING" };
+export const ACTOR_FROM_DTO: Record<ActorDto, ProjectActor> = {
   PM: "pm",
   BUSINESS_OWNER: "biz",
   DEVELOPER: "dev",
@@ -266,7 +266,7 @@ const ACTOR_FROM_DTO: Record<ActorDto, ProjectActor> = {
   DEPT_STAFF: "deptStaff",
   CUSTOMER_LIAISON: "customerLiaison",
 };
-const ACTOR_TO_DTO: Record<ProjectActor, ActorDto> = {
+export const ACTOR_TO_DTO: Record<ProjectActor, ActorDto> = {
   pm: "PM",
   biz: "BUSINESS_OWNER",
   dev: "DEVELOPER",
@@ -274,7 +274,7 @@ const ACTOR_TO_DTO: Record<ProjectActor, ActorDto> = {
   deptStaff: "DEPT_STAFF",
   customerLiaison: "CUSTOMER_LIAISON",
 };
-const FEATURE_FROM_DTO: Record<FeatureDto, ProjectFeature> = {
+export const FEATURE_FROM_DTO: Record<FeatureDto, ProjectFeature> = {
   WBS: "wbs",
   KANBAN: "kanban",
   BOARD: "board",
@@ -284,7 +284,7 @@ const FEATURE_FROM_DTO: Record<FeatureDto, ProjectFeature> = {
   FILE: "file",
   GIT: "git",
 };
-const FEATURE_TO_DTO: Record<ProjectFeature, FeatureDto> = {
+export const FEATURE_TO_DTO: Record<ProjectFeature, FeatureDto> = {
   wbs: "WBS",
   kanban: "KANBAN",
   board: "BOARD",
