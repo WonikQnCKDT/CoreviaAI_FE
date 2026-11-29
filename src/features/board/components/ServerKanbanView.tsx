@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import ProgressBar from "@/components/ui/ProgressBar";
@@ -8,6 +9,7 @@ import BoardColumnsDialog from "@/features/board/components/BoardColumnsDialog";
 import ServerTaskDetailDialog from "@/features/board/components/ServerTaskDetailDialog";
 import { useServerBoard } from "@/features/board/hooks/useServerBoard";
 import { BOARD_TEXT } from "@/features/board/i18n/ko";
+import { parseRouteId } from "@/utils/routeId";
 import {
   boardViewerNote,
   canManageColumns,
@@ -41,7 +43,9 @@ export default function ServerKanbanView({ project }: { project: Project & { ser
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
-  const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
+  // 캘린더 등 다른 화면에서 ?task=ID로 오면 그 업무 상세를 바로 연다
+  const [searchParams] = useSearchParams();
+  const [detailTaskId, setDetailTaskId] = useState<number | null>(() => parseRouteId(searchParams.get("task")));
   const [dragging, setDragging] = useState<BoardCard | null>(null);
   const [overColumn, setOverColumn] = useState<number | null>(null);
   const busyRef = useRef(false);
