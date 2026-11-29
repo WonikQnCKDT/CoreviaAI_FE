@@ -78,8 +78,6 @@ export default function AdminUsers() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[13.5px] font-semibold text-foreground-950">{ADMIN_ADMINUSERS_TEXT.sayongjaJojik}</h3>
-          <p className="mt-0.5 text-[11px] text-foreground-500">
-            {ADMIN_ADMINUSERS_TEXT.gyejeongBuseoSiseutemYeokhaleulGwanrihap}</p>
         </div>
         <button type="button" className="btn-primary" onClick={() => setAddOpen(true)}>
           <i className="ri-user-add-line" /> {BUTTON_TEXT.addUser}
@@ -156,15 +154,15 @@ export default function AdminUsers() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] border-collapse">
+            <table className="w-full min-w-[1000px] table-fixed border-collapse">
               <thead>
                 <tr>
-                  <th className="th">{ADMIN_ADMINUSERS_TEXT.sayongja}</th>
-                  <th className="th w-[130px]">{ADMIN_ADMINUSERS_TEXT.buseo}</th>
-                  <th className="th w-[130px]">{ADMIN_ADMINUSERS_TEXT.jikmu}</th>
-                  <th className="th w-[150px]">{ADMIN_ADMINUSERS_TEXT.siseutemYeokhal}</th>
-                  <th className="th w-[86px]">{ADMIN_ADMINUSERS_TEXT.sangtae}</th>
-                  <th className="th w-[170px]">{ADMIN_ADMINUSERS_TEXT.gwanri}</th>
+                  <th className="th w-[26%]">{ADMIN_ADMINUSERS_TEXT.sayongja}</th>
+                  <th className="th w-[12%]">{ADMIN_ADMINUSERS_TEXT.buseo}</th>
+                  <th className="th w-[12%]">{ADMIN_ADMINUSERS_TEXT.jikmu}</th>
+                  <th className="th w-[16%]">{ADMIN_ADMINUSERS_TEXT.siseutemYeokhal}</th>
+                  <th className="th w-[10%]">{ADMIN_ADMINUSERS_TEXT.sangtae}</th>
+                  <th className="th w-[24%]">{ADMIN_ADMINUSERS_TEXT.gwanri}</th>
                 </tr>
               </thead>
               <tbody>
@@ -294,6 +292,12 @@ export default function AdminUsers() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="flex min-w-0 items-end">
+            <p className="flex items-center gap-1.5 rounded-md bg-background-100 px-2.5 py-2 text-[11.5px] leading-4 text-foreground-600">
+              <i className="ri-information-line text-[13px] text-foreground-400" aria-hidden="true" />
+              {ADMIN_ADMINUSERS_TEXT.createOpenNote}
+            </p>
           </div>
         </div>
         {formError && (

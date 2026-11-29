@@ -58,8 +58,6 @@ export default function AdminRiskSettings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[13.5px] font-semibold text-foreground-950">{ADMIN_ADMINRISKSETTINGS_TEXT.aiRiseukeuSeoljeong}</h3>
-          <p className="mt-0.5 text-[11px] leading-5 text-foreground-500">
-            {ADMIN_ADMINRISKSETTINGS_TEXT.byeongmokPyeonjungImgyegapsgwaRiseukeuGa}</p>
         </div>
         <span className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-medium text-amber-800">
           {ADMIN_ADMINRISKSETTINGS_TEXT.demoSeoljeongModelSeontaekSayongryangGwa}</span>

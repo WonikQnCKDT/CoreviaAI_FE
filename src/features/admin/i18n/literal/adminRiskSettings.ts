@@ -8,7 +8,6 @@ export const ADMIN_ADMINRISKSETTINGS_TEXT = defineLabels("screen.admin.adminRisk
   byeongyeongSayureulIpryeokhaeJuseyoByeon: "변경 사유를 입력해 주세요. 변경 이력에 함께 기록됩니다.",
   seoljeongeulJeojanghaessseupnidaDaeumRis: "설정을 저장했습니다. 다음 리스크 계산부터 적용됩니다. 기존에 산정된 점수는 소급 변경되지 않습니다.",
   aiRiseukeuSeoljeong: "AI · 리스크 설정",
-  byeongmokPyeonjungImgyegapsgwaRiseukeuGa: "병목·편중 임계값과 리스크 가중치·등급 기준을 설정합니다. 실제 계산 엔진은 연결되지 않았으며, 이 화면의 값은 데모 설정입니다.",
   demoSeoljeongModelSeontaekSayongryangGwa: "데모 설정 · 모델 선택·사용량 관리 제외",
   riseukeuGajungchi: "리스크 가중치",
   neYeongyeokuiHapi100GaDoeeoyaJeojanghalS: "네 영역의 합이 100%가 되어야 저장할 수 있습니다.",
