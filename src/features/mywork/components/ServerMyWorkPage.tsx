@@ -53,6 +53,12 @@ export default function ServerMyWorkPage() {
   const { state, reload } = useServerTodos();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [tab, setTab] = useState<TabKey>("todo");
+  /** 캘린더에서 노트를 골랐을 때 업무일지를 열 날짜 */
+  const [journalDate, setJournalDate] = useState<string | undefined>(undefined);
+  const openNote = (date: string) => {
+    setJournalDate(date);
+    setTab("journal");
+  };
   const [filter, setFilterState] = useState<TaskFilter>(loadTaskFilter);
   const [dialog, setDialog] = useState<DialogTarget>(null);
   const [dialogError, setDialogError] = useState("");
@@ -278,8 +284,8 @@ export default function ServerMyWorkPage() {
           description={TODO_TEXT.approvalPendingDesc}
         />
       )}
-      {tab === "calendar" && <ServerCalendarTab />}
-      {tab === "journal" && <ServerJournalTab />}
+      {tab === "calendar" && <ServerCalendarTab onOpenNote={openNote} />}
+      {tab === "journal" && <ServerJournalTab initialDate={journalDate} />}
 
       {dialog && (
         <ServerTodoDialog
