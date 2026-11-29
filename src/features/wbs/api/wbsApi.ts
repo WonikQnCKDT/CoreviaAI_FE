@@ -456,6 +456,12 @@ export interface DraftInput {
   userInstruction: string;
 }
 
+/**
+ * AI 초안 생성만 공통 10초보다 길게 기다린다.
+ * 인수 기준은 30초 이내 표시라, 그 전에 끊기면 서버가 만든 초안이 화면에 닿지 않는다.
+ */
+export const AI_DRAFT_TIMEOUT_MS = 30_000;
+
 /** POST .../wbs/ai-draft — WBS는 바뀌지 않는다. 재전송하면 새 초안·새 토큰 */
 export const generateWbsDraft = async function ({ projectId, input, signal }: { projectId: number; input: DraftInput; signal?: AbortSignal }) {
   const body = {
@@ -464,7 +470,13 @@ export const generateWbsDraft = async function ({ projectId, input, signal }: { 
     constraints: input.constraints.map((c) => c.trim()).filter(Boolean),
     userInstruction: input.userInstruction.trim() || null,
   };
-  const result = await apiRequest<WbsDraftDto>({ method: "POST", path: `${wbsPath(projectId)}/ai-draft`, body, signal });
+  const result = await apiRequest<WbsDraftDto>({
+    method: "POST",
+    path: `${wbsPath(projectId)}/ai-draft`,
+    body,
+    signal,
+    timeoutMs: AI_DRAFT_TIMEOUT_MS,
+  });
   return mapResult(result, toDraft);
 };
 

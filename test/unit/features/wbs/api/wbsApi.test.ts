@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AI_DRAFT_TIMEOUT_MS,
   applyWbsDraft,
   createWbsTask,
   deleteWbsTask,
@@ -192,6 +193,40 @@ describe("AI 초안", () => {
     });
     expect(calls[0].body).toEqual({ projectPurpose: "발주 전산화", requirementsText: null, constraints: ["12월 오픈"], userInstruction: null });
     expect(result).toMatchObject({ ok: false, failure: { status: 503 } });
+  });
+
+  it("생성 요청은 30초가 되기 전에는 끊기지 않고, 30초에 시간 초과가 된다", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((...args: Parameters<typeof fetch>) => {
+          const init = args[1];
+          return new Promise((_resolve, reject) => {
+            const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+            if (init?.signal?.aborted) abort();
+            init?.signal?.addEventListener("abort", abort, { once: true });
+          });
+        }),
+      );
+      let settled = false;
+      const pending = generateWbsDraft({
+        projectId: 7,
+        input: { projectPurpose: "목적", requirementsText: "요구", constraints: [], userInstruction: "" },
+      }).then((result) => {
+        settled = true;
+        return result;
+      });
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(AI_DRAFT_TIMEOUT_MS - 10_000 - 1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toEqual({ ok: false, failure: { kind: "timeout" } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("toDraft: 단계별 작업을 펼치고 단계 ID를 붙이며 잘못된 항목은 버린다", () => {
