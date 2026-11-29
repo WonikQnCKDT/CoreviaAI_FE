@@ -845,6 +845,7 @@
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.knowledge` | 지식 허브 | menu.nav |
 | `menu.nav.myWork` | 내 업무 | menu.nav |
+| `menu.nav.notes` | 노트 | menu.nav |
 | `menu.nav.portfolio` | 전체 현황 | menu.nav |
 | `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
@@ -1018,6 +1019,137 @@
 | `mywork.worklog.today` | 오늘 | mywork.worklog |
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
+| `note.addLink` | 연결 추가 | note |
+| `note.addTag` | 추가 | note |
+| `note.blockStyle` | 문단 스타일 | note |
+| `note.bodyLabel` | 노트 본문 | note |
+| `note.bodyPlaceholder` | / 를 입력하면 블록을 고를 수 있습니다 | note |
+| `note.bold` | 굵게 | note |
+| `note.bulletList` | 글머리 목록 | note |
+| `note.cancel` | 취소 | note |
+| `note.checklist` | 체크리스트 | note |
+| `note.clearSearch` | 검색어 지우기 | note |
+| `note.closePanel` | 폴더 패널 접기 | note |
+| `note.closeTab` | {name} 탭 닫기 | note |
+| `note.codeBlock` | 코드 블록 | note |
+| `note.collapseFolder` | {name} 접기 | note |
+| `note.comingSoonDescription` | 사내 서버에 저장하는 개인 노트입니다. 서버 노트 API가 준비되면 연결됩니다. | note |
+| `note.comingSoonFeatureEditor` | Markdown 편집기와 .md 저장·내보내기 | note |
+| `note.comingSoonFeatureLinks` | 노트 ↔ 업무 ↔ 캘린더 연결 | note |
+| `note.comingSoonFeatureTree` | 폴더·페이지 계층과 이동·이름 변경·삭제 | note |
+| `note.comingSoonTitle` | 노트 | note |
+| `note.confirmDelete` | 삭제 | note |
+| `note.confirmMove` | 이동 | note |
+| `note.delete` | 삭제 | note |
+| `note.deleteFolderBody` | '{name}' 폴더와 그 안의 하위 폴더·노트를 함께 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
+| `note.deleteNoteBody` | '{name}' 노트를 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
+| `note.dialogDeleteFolder` | 폴더 삭제 | note |
+| `note.dialogDeleteNote` | 노트 삭제 | note |
+| `note.dialogMoveFolder` | 폴더 이동 | note |
+| `note.dialogMoveNote` | 노트 이동 | note |
+| `note.dialogNewFolder` | 새 폴더 | note |
+| `note.dialogRenameFolder` | 폴더 이름 변경 | note |
+| `note.dialogRenameNote` | 노트 이름 변경 | note |
+| `note.divider` | 구분선 | note |
+| `note.emptyDescription` | 왼쪽 폴더에서 노트를 선택하거나 새 노트를 만들어 주세요. | note |
+| `note.emptyTitle` | 열린 노트가 없습니다 | note |
+| `note.expandFolder` | {name} 펼치기 | note |
+| `note.exportMd` | .md로 내보내기 | note |
+| `note.folderName` | 폴더 이름 | note |
+| `note.folderNameEmpty` | 폴더 이름을 입력해 주세요. | note |
+| `note.folderNameTooLong` | 폴더 이름은 50자 이하로 입력해 주세요. | note |
+| `note.footerCount` | 폴더 {folders}개 · 노트 {notes}개 | note |
+| `note.footerSaved` | 최근 수정 {at} · 이 브라우저에 자동 저장됩니다. | note |
+| `note.heading1` | 제목1 | note |
+| `note.heading2` | 제목2 | note |
+| `note.heading3` | 제목3 | note |
+| `note.importHint` | 불러오면 이 노트 본문을 파일 내용으로 바꿉니다. | note |
+| `note.importMd` | .md 불러오기 | note |
+| `note.insertTable` | 표 삽입 | note |
+| `note.italic` | 기울임 | note |
+| `note.itemMenu` | {name} 메뉴 | note |
+| `note.linkApply` | 링크 적용 | note |
+| `note.linkDialogDescription` | 내가 담당한 업무와 내 일정 중에서 연결할 항목을 고릅니다. | note |
+| `note.linkDialogTitle` | 업무·일정 연결 | note |
+| `note.linkDone` | 완료 | note |
+| `note.linkInvalid` | http://, https://, mailto: 로 시작하는 주소만 연결할 수 있습니다. | note |
+| `note.linkLabel` | 링크 주소 | note |
+| `note.linkMissing` | 삭제된 항목 | note |
+| `note.linkRemove` | 링크 해제 | note |
+| `note.linkSchedules` | 내 일정 | note |
+| `note.linkSchedulesEmpty` | 등록된 일정이 없습니다. | note |
+| `note.linksEmpty` | 연결된 업무·일정이 없습니다. | note |
+| `note.linksTitle` | 연결된 업무·일정 | note |
+| `note.linkTasks` | 내 업무 | note |
+| `note.linkTasksEmpty` | 담당한 업무가 없습니다. | note |
+| `note.loadFailed` | 노트 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | note |
+| `note.loading` | 노트를 불러오는 중입니다 | note |
+| `note.more` | 더 보기 | note |
+| `note.move` | 이동 | note |
+| `note.moveTarget` | 옮길 위치 | note |
+| `note.newFolder` | 새 폴더 | note |
+| `note.newNote` | 새 노트 | note |
+| `note.newSubfolder` | 새 하위 폴더 | note |
+| `note.noOpenTabs` | 노트를 선택하거나 새 노트를 만들어 주세요. | note |
+| `note.noteName` | 노트 이름 | note |
+| `note.openNewWindow` | 새 창으로 열기 | note |
+| `note.openPanel` | 폴더 패널 열기 | note |
+| `note.openSchedule` | {name} 일정을 캘린더에서 보기 | note |
+| `note.openTask` | {name} 업무 열기 | note |
+| `note.orderedList` | 번호 목록 | note |
+| `note.panelTitle` | 노트 | note |
+| `note.paragraph` | 본문 | note |
+| `note.privateOnly` | 나만 보기 | note |
+| `note.privateOnlyHint` | 노트는 작성자 본인만 볼 수 있습니다. | note |
+| `note.quote` | 인용 | note |
+| `note.redo` | 다시 실행 | note |
+| `note.removeLink` | {name} 연결 해제 | note |
+| `note.removeTag` | {tag} 태그 삭제 | note |
+| `note.rename` | 이름 변경 | note |
+| `note.retry` | 다시 시도 | note |
+| `note.rootFolder` | 최상위 | note |
+| `note.save` | 저장 | note |
+| `note.saved` | 저장됨 | note |
+| `note.saveFailed` | 저장하지 못함 | note |
+| `note.saving` | 저장 중… | note |
+| `note.search` | 노트 검색 | note |
+| `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색합니다. | note |
+| `note.slashTable` | 표 | note |
+| `note.slashTitle` | 블록 선택 | note |
+| `note.sortName` | 정렬: 이름순 | note |
+| `note.sortUpdated` | 정렬: 최근 수정순 | note |
+| `note.strike` | 취소선 | note |
+| `note.tabsLabel` | 열린 노트 | note |
+| `note.tagDuplicate` | 이미 있는 태그입니다. | note |
+| `note.tagFull` | 태그는 노트당 10개까지 넣을 수 있습니다. | note |
+| `note.tagInput` | 태그 입력 | note |
+| `note.tagInputHint` | 태그 입력 후 Enter | note |
+| `note.tagsEmpty` | 태그를 추가하면 검색에 함께 사용됩니다. | note |
+| `note.tagsLabel` | 태그 | note |
+| `note.tagTooLong` | 태그는 30자 이하로 입력해 주세요. | note |
+| `note.task.open` | {name} 노트 열기 | note.task |
+| `note.task.title` | 연결 노트 | note.task |
+| `note.titleLabel` | 노트 제목 | note |
+| `note.titlePlaceholder` | 제목 | note |
+| `note.toastExported` | {file} 파일로 내보냈습니다. | note |
+| `note.toastFolderCreated` | 폴더를 만들었습니다. | note |
+| `note.toastFolderDeleted` | 폴더를 삭제했습니다. | note |
+| `note.toastFolderRenamed` | 폴더 이름을 바꿨습니다. | note |
+| `note.toastImported` | Markdown 파일을 불러왔습니다. | note |
+| `note.toastImportEmpty` | 내용이 없는 파일입니다. | note |
+| `note.toastImportFailed` | 파일을 읽지 못했습니다. 다시 시도해 주세요. | note |
+| `note.toastImportSize` | 1MB 이하 파일만 불러올 수 있습니다. | note |
+| `note.toastImportType` | .md, .markdown, .txt 파일만 불러올 수 있습니다. | note |
+| `note.toastMoved` | 옮겼습니다. | note |
+| `note.toastNoteDeleted` | 노트를 삭제했습니다. | note |
+| `note.toastNoteRenamed` | 노트 이름을 바꿨습니다. | note |
+| `note.toastStorageFull` | 이 브라우저에 저장하지 못했습니다. 저장 공간을 확인해 주세요. | note |
+| `note.toggleAll` | 전체 접기 또는 펼치기 | note |
+| `note.toolbarLabel` | 서식 도구 | note |
+| `note.underline` | 밑줄 | note |
+| `note.undo` | 실행 취소 | note |
+| `note.unsavedDot` | 저장 중 | note |
+| `note.untitled` | 무제 {index} | note |
 | `notification.assigned` | '{taskName}' 업무가 배정되었습니다. | notification |
 | `notification.demoFooter` | 데모 알림 · 예약 실행·실시간 발송 미연결 | notification |
 | `notification.dueSoon` | '{taskName}' 업무가 내일({endDate}) 마감입니다. | notification |

@@ -9,6 +9,7 @@ export const NAV_TEXT = defineLabels("menu.nav", {
   myWork: "내 업무",
   projects: "프로젝트",
   knowledge: "지식 허브",
+  notes: "노트",
   portfolio: "전체 현황",
   admin: "시스템 관리",
 });

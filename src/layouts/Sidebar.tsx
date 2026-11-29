@@ -33,6 +33,7 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
     { label: NAV_TEXT.myWork, path: "/", icon: "ri-todo-line" },
     { label: NAV_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" },
     { label: NAV_TEXT.knowledge, path: "/knowledge", icon: "ri-book-read-line" },
+    { label: NAV_TEXT.notes, path: "/notes", icon: "ri-sticky-note-line" },
     ...(canPortfolio ? [{ label: NAV_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
   ];
 
