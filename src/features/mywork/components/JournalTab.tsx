@@ -1,27 +1,55 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
-import { addDays, diffDays, formatDate, startOfWeek, TODAY, weekdayOf } from "@/utils/date";
-import { Badge, PriorityBadge } from "@/components/ui/Badge";
+import { addDays, formatDate, TODAY, weekdayOf } from "@/utils/date";
+import { PriorityBadge } from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import InfoTip from "@/components/ui/InfoTip";
-import { TASK_STATUS_LABEL } from "@/utils/ui";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_JOURNALTAB_TEXT } from "@/features/mywork/i18n/literal/journalTab";
+import { JOURNAL_SUMMARY_TEXT } from "@/features/mywork/i18n/ko";
+import JournalSummaryCards from "@/features/mywork/components/JournalSummaryCards";
+import { buildJournalSummary, type JournalSummaryData } from "@/features/mywork/utils/journalSummary";
 import { formatLabel } from "@/shared/i18n/store";
 
+/** 처음 조회 기간: 오늘을 포함한 최근 7일 */
+const DEFAULT_RANGE_DAYS = 7;
+/** 데모 요약의 '분석 중' 표시 시간. AI 요약(SCRUM-126)이 붙으면 실제 응답 대기로 바뀐다 */
+const DEMO_SUMMARY_DELAY_MS = 700;
 
-type Scope = "day" | "week";
+interface DateBoxProps {
+  label: string;
+  value: string;
+  min?: string;
+  max?: string;
+  onChange: (value: string) => void;
+}
 
-interface SummaryItem {
-  title: string;
-  lines: string[];
+/** 날짜를 크게 보여 주고 칸 전체를 눌러 고르는 입력. 실제 입력은 투명한 date input이 받는다 */
+function DateBox({ label, value, min, max, onChange }: DateBoxProps) {
+  return (
+    <label className="relative block min-w-0 flex-1 cursor-pointer rounded-xl border border-background-200 bg-background-50 px-3.5 py-3 transition hover:border-primary-300 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100">
+      <i className="ri-calendar-line text-[15px] text-foreground-400" aria-hidden="true" />
+      <span className="mt-1.5 block text-[14px] font-medium tabular-nums text-foreground-950" aria-hidden="true">
+        {formatDate(value)}
+      </span>
+      <input
+        type="date"
+        value={value}
+        min={min}
+        max={max}
+        aria-label={label}
+        onChange={(event) => onChange(event.target.value)}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </label>
+  );
 }
 
 export default function JournalTab({ focusRequest }: { focusRequest: number }) {
   const { journals, tasks, projects, currentUser, addJournal, setTaskStatus, openTask } = useDemoStore();
-  const [scope, setScope] = useState<Scope>("day");
-  const [anchor, setAnchor] = useState(TODAY);
+  const [startDate, setStartDate] = useState(() => addDays(TODAY, -(DEFAULT_RANGE_DAYS - 1)));
+  const [endDate, setEndDate] = useState(TODAY);
   const [form, setForm] = useState({
     date: TODAY,
     content: "",
@@ -30,9 +58,10 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
     hours: 1,
   });
   const [error, setError] = useState("");
-  const [summary, setSummary] = useState<SummaryItem[] | null>(null);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [summary, setSummary] = useState<JournalSummaryData | null>(null);
+  const [loading, setLoading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const summaryTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (focusRequest > 0) {
@@ -41,23 +70,42 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
     }
   }, [focusRequest]);
 
+  // 화면을 떠나면 남은 요약 타이머를 정리한다
+  useEffect(
+    () => () => {
+      if (summaryTimerRef.current) window.clearTimeout(summaryTimerRef.current);
+    },
+    [],
+  );
+
   const linkableTasks = tasks.filter((t) => t.assigneeId === currentUser.id);
   const selectedTask = tasks.find((t) => t.id === form.taskId);
 
-  const range = useMemo(() => {
-    if (scope === "day") return { start: anchor, end: anchor };
-    const start = startOfWeek(anchor);
-    return { start, end: addDays(start, 6) };
-  }, [scope, anchor]);
-
   const scopedJournals = journals
-    .filter((j) => j.userId === currentUser.id && j.date >= range.start && j.date <= range.end)
+    .filter((j) => j.userId === currentUser.id && j.date >= startDate && j.date <= endDate)
     .slice()
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 
-  const shift = (direction: number) => {
-    setAnchor((prev) => addDays(prev, direction * (scope === "day" ? 1 : 7)));
+  const resetSummary = () => {
+    if (summaryTimerRef.current) window.clearTimeout(summaryTimerRef.current);
+    summaryTimerRef.current = null;
+    setLoading(false);
     setSummary(null);
+  };
+
+  /** 시작일이 종료일보다 늦어지면 종료일을 같이 옮긴다(반대도 같다). 빈 값은 무시한다 */
+  const handleStartChange = (value: string) => {
+    if (!value) return;
+    setStartDate(value);
+    if (value > endDate) setEndDate(value);
+    resetSummary();
+  };
+
+  const handleEndChange = (value: string) => {
+    if (!value) return;
+    setEndDate(value);
+    if (value < startDate) setStartDate(value);
+    resetSummary();
   };
 
   const handleSubmit = () => {
@@ -82,55 +130,24 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
     });
     setForm({ date: form.date, content: "", taskId: "", progress: 0, hours: 1 });
     setError("");
-    setAnchor(form.date);
-    setSummary(null);
+    // 기간 밖 날짜로 쓰면 그 날짜가 보이도록 기간을 옮긴다
+    if (form.date < startDate || form.date > endDate) {
+      setStartDate(addDays(form.date, -(DEFAULT_RANGE_DAYS - 1)));
+      setEndDate(form.date);
+    }
+    resetSummary();
   };
 
   const buildSummary = () => {
-    const progressed = scopedJournals.filter((j) => j.taskId);
-    const hours = scopedJournals.reduce((sum, j) => sum + j.hours, 0);
-    const tasksTouched = progressed
-      .map((j) => tasks.find((t) => t.id === j.taskId))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
-    const uniqueTasks = Array.from(new Map(tasksTouched.map((t) => [t.id, t])).values());
-    const doneTasks = uniqueTasks.filter((t) => t.status === "done");
-    const riskTasks = uniqueTasks.filter((t) => t.status !== "done" && t.endDate <= addDays(TODAY, 3));
-    const nextActions = tasks
-      .filter((t) => t.assigneeId === currentUser.id && t.status !== "done" && diffDays(TODAY, t.endDate) <= 3)
-      .slice(0, 3);
-
-    const items: SummaryItem[] = [
-      {
-        title: formatLabel(MYWORK_JOURNALTAB_TEXT.girokP1GeonSoyoP2Sigan, { p1: scopedJournals.length, p2: hours }),
-        lines: scopedJournals.slice(0, 3).map((j) => `${formatDate(j.date)} · ${j.content.slice(0, 44)}${j.content.length > 44 ? "…" : ""}`),
-      },
-      {
-        title: formatLabel(MYWORK_JOURNALTAB_TEXT.yeongyeolEopmuP1GeonJungWanryoP2Geon, { p1: uniqueTasks.length, p2: doneTasks.length }),
-        lines: uniqueTasks.slice(0, 4).map((t) => `${t.name} · ${TASK_STATUS_LABEL[t.status]} ${t.progress}%`),
-      },
-      {
-        title: MYWORK_JOURNALTAB_TEXT.ibeonJuHwakiniPilyohanEopmu,
-        lines: nextActions.length
-          ? nextActions.map((t) => formatLabel(MYWORK_JOURNALTAB_TEXT.p1MagamP2P3, { p1: t.name, p2: formatDate(t.endDate), p3: projects.find((p) => p.id === t.projectId)?.name || MYWORK_JOURNALTAB_TEXT.gaein }))
-          : [MYWORK_JOURNALTAB_TEXT.magamiImbakhanEopmugaEopsseupnida],
-      },
-      {
-        title: MYWORK_JOURNALTAB_TEXT.iljeongJiyeonSinho,
-        lines: riskTasks.length
-          ? riskTasks.map((t) => formatLabel(MYWORK_JOURNALTAB_TEXT.p1MagamImbakJiyeonP2, { p1: t.name, p2: formatDate(t.endDate) }))
-          : [MYWORK_JOURNALTAB_TEXT.hyeonjaeJiyeonSinhogaGamjidoejiAnhassseu],
-      },
-    ];
-    setSummary(items);
-  };
-
-  const goToOrigin = () => {
-    const first = scopedJournals[0];
-    if (!first) return;
-    setHighlightId(first.id);
-    const element = document.getElementById(`journal-${first.id}`);
-    element?.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => setHighlightId(null), 2600);
+    if (summaryTimerRef.current) window.clearTimeout(summaryTimerRef.current);
+    const target = scopedJournals;
+    setSummary(null);
+    setLoading(true);
+    summaryTimerRef.current = window.setTimeout(() => {
+      summaryTimerRef.current = null;
+      setLoading(false);
+      setSummary(buildJournalSummary(target, tasks));
+    }, DEMO_SUMMARY_DELAY_MS);
   };
 
   return (
@@ -220,7 +237,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             </div>
           )}
           {error && <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] text-rose-700">{error}</p>}
-          <button type="button" className="btn-primary w-full" onClick={handleSubmit}>
+          <button type="button" className="btn-primary w-full whitespace-nowrap" onClick={handleSubmit}>
             <i className="ri-save-line" />
             {BUTTON_TEXT.saveJournal}
           </button>
@@ -228,96 +245,83 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
       </section>
 
       <section className="space-y-4 lg:col-span-3">
-        <div className="card px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 rounded-full border border-background-300 bg-background-100 p-1">
-              {(["day", "week"] as Scope[]).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => {
-                    setScope(item);
-                    setSummary(null);
-                  }}
-                  className={`cursor-pointer rounded-full px-3.5 py-1 text-[12px] font-medium ${
-                    scope === item ? "bg-background-50 text-primary-700 shadow-card" : "text-foreground-600 hover:text-foreground-900"
-                  }`}
-                >
-                  {item === "day" ? BUTTON_TEXT.periodDay : BUTTON_TEXT.periodWeek}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button type="button" className="btn-outline" onClick={() => shift(-1)} aria-label={BUTTON_TEXT.previousPeriod}>
-                <i className="ri-arrow-left-s-line" />
-              </button>
-              <button type="button" className="btn-outline" onClick={() => setAnchor(TODAY)}>
-                {scope === "day" ? BUTTON_TEXT.thisDay : BUTTON_TEXT.thisWeek}
-              </button>
-              <button type="button" className="btn-outline" onClick={() => shift(1)} aria-label={BUTTON_TEXT.nextPeriod}>
-                <i className="ri-arrow-right-s-line" />
-              </button>
-            </div>
+        <div className="card px-4 py-4">
+          <p className="text-[12px] font-medium text-foreground-600">{JOURNAL_SUMMARY_TEXT.rangeTitle}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <DateBox label={JOURNAL_SUMMARY_TEXT.rangeStart} value={startDate} max={endDate} onChange={handleStartChange} />
+            <span className="shrink-0 text-[13px] text-foreground-400" aria-hidden="true">
+              ~
+            </span>
+            <DateBox label={JOURNAL_SUMMARY_TEXT.rangeEnd} value={endDate} min={startDate} onChange={handleEndChange} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[12px] font-medium text-foreground-800">
-              {scope === "day" ? `${formatDate(anchor)} (${weekdayOf(anchor)})` : `${formatDate(range.start)} ~ ${formatDate(range.end)}`}
-              <span className="ml-2 text-[11px] font-normal text-foreground-500">{MYWORK_JOURNALTAB_TEXT.ilji}{scopedJournals.length}{MYWORK_JOURNALTAB_TEXT.geon}</span>
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="text-[12.5px] text-foreground-500">
+              {/* 건수 숫자만 굵게 보인다(Figma). 문구 안의 {count} 자리를 기준으로 나눈다 */}
+              {JOURNAL_SUMMARY_TEXT.journalCount.split("{count}").map((part, index) => (
+                <span key={index}>
+                  {index > 0 && <span className="font-semibold tabular-nums text-foreground-900">{scopedJournals.length}</span>}
+                  {part}
+                </span>
+              ))}
             </p>
-            <button type="button" className="btn-outline" onClick={buildSummary}>
-              <i className="ri-sparkling-2-line text-primary-500" />
-              {BUTTON_TEXT.aiSummary}
+            <button
+              type="button"
+              onClick={buildSummary}
+              disabled={loading}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-background-300 bg-background-50 px-3 py-1.5 text-[12px] font-semibold text-foreground-800 transition hover:border-primary-300 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <i
+                className={loading ? "ri-loader-4-line animate-spin text-[14px] text-primary-500" : "ri-sparkling-2-line text-[14px] text-primary-500"}
+                aria-hidden="true"
+              />
+              {loading ? JOURNAL_SUMMARY_TEXT.summarizing : JOURNAL_SUMMARY_TEXT.summarize}
             </button>
           </div>
         </div>
 
-        {summary && (
-          <div className="card border-primary-200 bg-primary-50/40 px-4 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500 text-background-50">
-                  <i className="ri-sparkling-2-line text-[13px]" />
-                </span>
-                <h3 className="text-[13px] font-semibold text-foreground-950">{MYWORK_JOURNALTAB_TEXT.aiYoyak}</h3>
-                <Badge className="border-amber-200 bg-amber-50 text-amber-700">{MYWORK_JOURNALTAB_TEXT.demoGyeolgwaAiChoan}</Badge>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" className="btn-ghost" onClick={goToOrigin}>
-                  {BUTTON_TEXT.openSourceJournal}
-                  <i className="ri-arrow-right-up-line" />
-                </button>
-                <button type="button" className="btn-ghost" onClick={() => setSummary(null)} aria-label={BUTTON_TEXT.closeSummary}>
-                  <i className="ri-close-line" />
-                </button>
-              </div>
+        {loading && (
+          <div className="card px-5 py-6" role="status">
+            <p className="flex items-center gap-2 text-[12px] font-medium text-foreground-800">
+              <i className="ri-loader-4-line animate-spin text-primary-500" aria-hidden="true" />
+              {JOURNAL_SUMMARY_TEXT.analyzing}
+            </p>
+            <div className="mt-3 space-y-2" aria-hidden="true">
+              <div className="h-2.5 w-3/4 animate-pulse rounded bg-background-200" />
+              <div className="h-2.5 w-full animate-pulse rounded bg-background-200" />
+              <div className="h-2.5 w-2/3 animate-pulse rounded bg-background-200" />
             </div>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {summary.map((item) => (
-                <div key={item.title} className="rounded-lg border border-primary-100 bg-background-50 px-3 py-2.5">
-                  <p className="text-[11.5px] font-semibold text-foreground-900">{item.title}</p>
-                  <ul className="mt-1.5 space-y-1">
-                    {item.lines.map((line, index) => (
-                      <li key={`${item.title}-${index}`} className="flex gap-1.5 text-[11.5px] leading-5 text-foreground-700">
-                        <i className="ri-checkbox-blank-circle-fill mt-[6px] text-[4px] text-primary-400" />
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2.5 text-[10.5px] leading-4 text-foreground-500">
-              {MYWORK_JOURNALTAB_TEXT.gyuchikGibaneuroJeongrihanDemoChoanipnid}</p>
           </div>
         )}
 
+        {!loading && summary && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-background-200 bg-background-100 px-3.5 py-2.5">
+              <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-foreground-900">
+                <i className="ri-sparkling-2-line text-[14px] text-primary-500" aria-hidden="true" />
+                {JOURNAL_SUMMARY_TEXT.resultTitle}
+              </p>
+              <button
+                type="button"
+                onClick={resetSummary}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-background-300 bg-background-50 px-2.5 py-1.5 text-[11.5px] font-medium text-foreground-700 transition hover:border-primary-300 hover:bg-primary-50"
+              >
+                <i className="ri-arrow-left-line text-[13px]" aria-hidden="true" />
+                {JOURNAL_SUMMARY_TEXT.backToList}
+              </button>
+            </div>
+            <JournalSummaryCards data={summary} onClose={resetSummary} />
+          </div>
+        )}
+
+        {!loading && !summary && (
         <div className="space-y-3">
           {scopedJournals.length === 0 ? (
             <div className="card">
               <EmptyState
                 icon="ri-file-text-line"
                 title={MYWORK_JOURNALTAB_TEXT.seontaekhanGiganeJakseongdoenEopmuiljiga}
-                description={MYWORK_JOURNALTAB_TEXT.oenjjokJakseongPomeseoSuhaengNaeyongeulI}
+                description={JOURNAL_SUMMARY_TEXT.emptyHint}
               />
             </div>
           ) : (
@@ -325,13 +329,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
               const task = tasks.find((t) => t.id === journal.taskId);
               const project = task ? projects.find((p) => p.id === task.projectId) : null;
               return (
-                <article
-                  key={journal.id}
-                  id={`journal-${journal.id}`}
-                  className={`card px-4 py-3 transition ${
-                    highlightId === journal.id ? "border-primary-400 ring-2 ring-primary-200" : ""
-                  }`}
-                >
+                <article key={journal.id} id={`journal-${journal.id}`} className="card px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-[12px] font-semibold text-foreground-950">
                       {formatDate(journal.date)}
@@ -358,13 +356,13 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                           {task.status !== "done" ? (
                             <button
                               type="button"
-                              className="cursor-pointer text-[11.5px] font-medium text-emerald-700 hover:text-emerald-800"
+                              className="cursor-pointer whitespace-nowrap text-[11.5px] font-medium text-emerald-700 hover:text-emerald-800"
                               onClick={() => setTaskStatus(task.id, "done")}
                             >
                               {BUTTON_TEXT.completeLinkedTask}
                             </button>
                           ) : (
-                            <span className="text-[11.5px] font-medium text-emerald-700">{MYWORK_JOURNALTAB_TEXT.wanryodoenEopmu}</span>
+                            <span className="whitespace-nowrap text-[11.5px] font-medium text-emerald-700">{MYWORK_JOURNALTAB_TEXT.wanryodoenEopmu}</span>
                           )}
                         </div>
                       </div>
@@ -376,6 +374,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             })
           )}
         </div>
+        )}
       </section>
     </div>
   );

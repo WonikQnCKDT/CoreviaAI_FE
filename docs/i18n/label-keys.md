@@ -534,7 +534,6 @@
 | `button.addWork` | 작업 추가 | button |
 | `button.advanceStage` | 다음 단계로 전환 | button |
 | `button.aiOrganize` | AI 정리 | button |
-| `button.aiSummary` | AI 요약 | button |
 | `button.allowMove` | 이동 허용 | button |
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
@@ -559,7 +558,6 @@
 | `button.closeMenu` | 메뉴 닫기 | button |
 | `button.closeNotice` | 안내 닫기 | button |
 | `button.closeNotifications` | 알림 닫기 | button |
-| `button.closeSummary` | 요약 닫기 | button |
 | `button.closeTaskDetail` | 업무 상세 닫기 | button |
 | `button.closeUserMenu` | 사용자 메뉴 닫기 | button |
 | `button.collapse` | 접기 | button |
@@ -632,10 +630,7 @@
 | `button.openDayView` | 이 날짜의 일간 보기 | button |
 | `button.openIssues` | 이슈·결함 화면 | button |
 | `button.openMenu` | 메뉴 열기 | button |
-| `button.openSourceJournal` | 원본 일지로 이동 | button |
 | `button.outdent` | 상위 레벨로 내어쓰기 | button |
-| `button.periodDay` | 일 | button |
-| `button.periodWeek` | 주 | button |
 | `button.pinTop` | 상단 고정 | button |
 | `button.previous` | 이전 | button |
 | `button.previousPeriod` | 이전 기간 | button |
@@ -676,8 +671,6 @@
 | `button.switch` | 전환 | button |
 | `button.switchDemoAccount` | 데모 계정 전환 | button |
 | `button.taskDetail` | 업무 상세 | button |
-| `button.thisDay` | 이번 날 | button |
-| `button.thisWeek` | 이번 주 | button |
 | `button.today` | 오늘 | button |
 | `button.undoDone` | 완료 취소 | button |
 | `button.unlockDemoAccount` | 데모 계정 잠금 해제 | button |
@@ -868,6 +861,23 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
+| `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
+| `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
+| `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
+| `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
+| `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
+| `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
+| `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
+| `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
+| `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
+| `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
+| `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
+| `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
+| `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
+| `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
+| `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.allDay` | 종일 | mywork.schedule |
@@ -1943,28 +1953,14 @@
 | `screen.mywork.calendarTab.p1P2EIljeongChuga` | {p1} {p2}에 일정 추가 | screen.mywork.calendarTab |
 | `screen.mywork.calendarTab.p1Sijak` | {p1} 시작 | screen.mywork.calendarTab |
 | `screen.mywork.calendarTab.saeksangGubun` | 색상 구분 | screen.mywork.calendarTab |
-| `screen.mywork.journalTab.aiYoyak` | AI 요약 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.eopmuiljiJakseong` | 업무일지 작성 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gaein` | 개인 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.gaeinHalIl` | 개인 할 일 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.geon` | 건 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.girokP1GeonSoyoP2Sigan` | 기록 {p1}건 · 소요 {p2}시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gyuchikGibaneuroJeongrihanDemoChoanipnid` | 규칙 기반으로 정리한 데모 초안입니다. 실제 AI 모델을 호출하지 않습니다. | screen.mywork.journalTab |
 | `screen.mywork.journalTab.hyeonjae` | · 현재 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.hyeonjaeJiyeonSinhogaGamjidoejiAnhassseu` | 현재 지연 신호가 감지되지 않았습니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.ibeonJuHwakiniPilyohanEopmu` | 이번 주 확인이 필요한 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.iljeongJiyeonSinho` | 일정 지연 신호 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.ilji` | 일지 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.jincheok` | 진척 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.jincheokryuleulIpryeokhamyeonYeongyeoldo` | 진척률을 입력하면 연결된 업무의 진척률에 반영됩니다. 데모 환경이라 브라우저에만 저장됩니다. | screen.mywork.journalTab |
 | `screen.mywork.journalTab.jincheokryuleun0100SairoIpryeokhaeJuseyo` | 진척률은 0~100 사이로 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.magamiImbakhanEopmugaEopsseupnida` | 마감이 임박한 업무가 없습니다. | screen.mywork.journalTab |
 | `screen.mywork.journalTab.naljja` | 날짜 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.oenjjokJakseongPomeseoSuhaengNaeyongeulI` | 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | screen.mywork.journalTab |
 | `screen.mywork.journalTab.oneulSuhaenghanEopmuwaJinhaengSanghwange` | 오늘 수행한 업무와 진행 상황을 적어 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.p1MagamImbakJiyeonP2` | {p1} · 마감 임박/지연 ({p2}) | screen.mywork.journalTab |
-| `screen.mywork.journalTab.p1MagamP2P3` | {p1} · 마감 {p2} ({p3}) | screen.mywork.journalTab |
 | `screen.mywork.journalTab.seontaekhanGiganeJakseongdoenEopmuiljiga` | 선택한 기간에 작성된 업무일지가 없습니다 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.sigan` | 시간 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.soyoSigan` | 소요 시간 | screen.mywork.journalTab |
@@ -1973,7 +1969,6 @@
 | `screen.mywork.journalTab.suhaengNaeyongeulIpryeokhaeJuseyo` | 수행 내용을 입력해 주세요. | screen.mywork.journalTab |
 | `screen.mywork.journalTab.wanryodoenEopmu` | 완료된 업무 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.yeongyeolEopmu` | 연결 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolEopmuP1GeonJungWanryoP2Geon` | 연결 업무 {p1}건 중 완료 {p2}건 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.yeongyeolhajiAnheum` | 연결하지 않음 | screen.mywork.journalTab |
 | `screen.mywork.journalTab.yoil` | 요일 | screen.mywork.journalTab |
 | `screen.mywork.page.jiyeonEopmu` | 지연 업무 | screen.mywork.page |
