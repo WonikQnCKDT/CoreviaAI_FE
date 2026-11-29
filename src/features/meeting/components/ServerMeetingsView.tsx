@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
@@ -31,6 +32,7 @@ import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import type { Project } from "@/types";
+import { parseRouteId } from "@/utils/routeId";
 
 type ListState =
   | { phase: "loading" }
@@ -53,7 +55,9 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [keyword, setKeyword] = useState("");
   const [appliedKeyword, setAppliedKeyword] = useState("");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // 캘린더 등 다른 화면에서 ?meeting=ID로 오면 그 회의를 바로 연다
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<number | null>(() => parseRouteId(searchParams.get("meeting")));
   const [detail, setDetail] = useState<DetailState>({ phase: "idle" });
   const [dialog, setDialog] = useState<"create" | "edit" | null>(null);
   const [dialogError, setDialogError] = useState("");
