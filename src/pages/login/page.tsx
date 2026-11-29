@@ -15,6 +15,8 @@ import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import type { Project, User } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";import { AUTH_LOGINPAGE_TEXT } from "@/features/auth/i18n/literal/loginPage";
+import { AccountApplyForm, AccountStatusForm } from "@/features/account/components/AccountRequestForms";
+import { ACCOUNT_TEXT } from "@/features/account/i18n/ko";
 
 
 type FieldErrors = { account?: string; password?: string; form?: string };
@@ -63,6 +65,7 @@ export default function LoginPage() {
   const [sessionNotice, setSessionNotice] = useState<SessionNotice | null>(peekSessionNotice);
   const [offline, setOffline] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [accountScreen, setAccountScreen] = useState<"login" | "apply" | "status">("login");
   const controllerRef = useRef<AbortController | null>(null);
 
   const activeUsers = useMemo(() => users.filter((u) => u.active), [users]);
@@ -222,6 +225,10 @@ export default function LoginPage() {
           </div>
         )}
 
+        {isApi && accountScreen === "apply" && <AccountApplyForm onBack={() => setAccountScreen("login")} />}
+        {isApi && accountScreen === "status" && <AccountStatusForm onBack={() => setAccountScreen("login")} />}
+
+        {accountScreen === "login" && (
         <form className="card space-y-3.5 p-5 md:p-6" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
           <div>
             <label htmlFor="login-account" className="mb-1.5 block text-[12px] font-medium text-foreground-800">
@@ -354,7 +361,18 @@ export default function LoginPage() {
               BUTTON_TEXT.signIn
             )}
           </button>
+          {isApi && (
+            <div className="flex gap-2">
+              <button type="button" className="btn-outline flex-1 py-2 text-[12.5px]" onClick={() => setAccountScreen("apply")}>
+                {ACCOUNT_TEXT.openApply}
+              </button>
+              <button type="button" className="btn-outline flex-1 py-2 text-[12.5px]" onClick={() => setAccountScreen("status")}>
+                {ACCOUNT_TEXT.openStatus}
+              </button>
+            </div>
+          )}
         </form>
+        )}
 
         {!isApi && (
           <div className="mt-4 rounded-lg border border-background-300 bg-background-50 p-3.5">

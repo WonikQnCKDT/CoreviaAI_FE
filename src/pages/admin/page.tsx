@@ -10,12 +10,13 @@ import ServerCodesPanel from "@/features/admin/components/ServerCodesPanel";
 import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
+import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
 import { useAuth } from "@/features/auth/authContext";
 import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
 
-type TabKey = "users" | "departments" | "codes" | "labels" | "errorLogs" | "pmReassign" | "risk" | "audit";
+type TabKey = "users" | "departments" | "codes" | "labels" | "errorLogs" | "pmReassign" | "accountRequests" | "risk" | "audit";
 
 interface TabItem {
   key: TabKey;
@@ -52,6 +53,7 @@ const API_TABS: TabItem[] = [
   tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
   tabItem("errorLogs", "errorLogs", "ri-bug-line", "hintErrorLogs"),
   tabItem("pmReassign", "pmReassign", "ri-user-star-line", "hintPmReassign"),
+  tabItem("accountRequests", "accountRequests", "ri-user-add-line", "hintAccountRequests"),
   tabItem("risk", "risk", "ri-equalizer-line", "hintDemoData"),
   tabItem("audit", "audit", "ri-file-shield-2-line", "hintDemoData"),
 ];
@@ -113,6 +115,7 @@ export default function AdminPage() {
       {tab === "labels" && isApi && <ServerLabelsPanel />}
       {tab === "errorLogs" && isApi && <ServerErrorLogsPanel />}
       {tab === "pmReassign" && isApi && <ServerPmReassignPanel />}
+      {tab === "accountRequests" && isApi && <ServerAccountRequestsPanel />}
       {tab === "risk" && <AdminRiskSettings />}
       {tab === "audit" && <AdminAudit />}
     </div>
