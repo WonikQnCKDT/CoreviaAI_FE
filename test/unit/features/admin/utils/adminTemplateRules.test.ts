@@ -79,3 +79,17 @@ describe("템플릿 저장 실패 해석", () => {
     expect(interpretTemplateFailure(http(400, "PM 액터는 반드시 포함해야 합니다"))).toEqual({ message: "PM 액터는 반드시 포함해야 합니다", stale: false });
   });
 });
+
+describe("빈 템플릿 단계 (SCRUM-173)", () => {
+  it("빈 템플릿에 단계를 넣으면 단계 오류다", () => {
+    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), "empty").phases).toBe(ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases);
+  });
+
+  it("빈 템플릿에 단계가 없으면 통과한다", () => {
+    expect(validateTemplate(base({ phases: [], requiredDeliverables: [] }), "empty").phases).toBeUndefined();
+  });
+
+  it("다른 템플릿은 단계를 가질 수 있다", () => {
+    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), "itProject").phases).toBeUndefined();
+  });
+});

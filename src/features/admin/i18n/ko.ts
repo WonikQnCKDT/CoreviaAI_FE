@@ -357,6 +357,7 @@ export const ADMIN_TEMPLATE_TEXT = defineLabels("admin.template", {
   nameTooLong: "템플릿 이름은 100자 이하로 입력해 주세요.",
   controlCharacter: "줄바꿈·탭 같은 제어 문자는 쓸 수 없습니다.",
   phaseRequired: "단계 이름을 입력해 주세요.",
+  emptyTemplateNoPhases: "빈 템플릿에는 단계를 둘 수 없습니다. 단계를 지워 주세요.",
   phaseTooLong: "단계 이름은 100자 이하로 입력해 주세요.",
   phaseDuplicate: "단계 이름이 겹칩니다.",
   phasesTooMany: "단계는 최대 {max}개까지 지정할 수 있습니다.",
