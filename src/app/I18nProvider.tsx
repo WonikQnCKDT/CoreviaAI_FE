@@ -6,7 +6,7 @@ import { fetchMyLabels, fetchMyLanguage, fetchPublicLabels, updateMyLanguage, ty
 import { readStoredLanguage, storeLanguage, type Language } from "@/shared/i18n/language";
 import { applyLabels, currentLanguage, isCurrentBundle } from "@/shared/i18n/store";
 import { demoBundle, readDemoLabelState, writeDemoLabelState } from "@/shared/i18n/demoLabels";
-import { setFallbackCodeOrder } from "@/shared/codes/codeStore";
+import { setFallbackSortOrders } from "@/shared/codes/codeStore";
 import type { ApiFailure } from "@/shared/api/client";
 
 /** 어디서 라벨을 받을지. 데모 모드는 이 브라우저의 데모 라벨, 로그인 확인 중에는 받지 않고 한국어 기본 문구를 쓴다. */
@@ -49,7 +49,7 @@ const I18nProvider = function ({ children }: { children: ReactNode }) {
         const saved = readDemoLabelState();
         const language = requested ?? saved.language;
         if (language !== saved.language) writeDemoLabelState({ ...saved, language });
-        setFallbackCodeOrder(saved.codeOrder);
+        setFallbackSortOrders(saved.codeSortOrder);
         apply(demoBundle(saved, language));
         return true;
       }

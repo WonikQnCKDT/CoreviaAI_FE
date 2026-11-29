@@ -72,37 +72,34 @@ export const getCachedCommonCodes = function (groupCode: string): CommonCodeGrou
   return cache.get(groupCode) ?? null;
 };
 
-/** 데모 모드에서 관리자가 바꾼 표시 순서(그룹 → 코드 값 목록). 비어 있으면 시드 순서 */
-let fallbackOrder: Readonly<Record<string, readonly string[]>> = {};
+/** 데모 모드에서 관리자가 바꾼 정렬 순서(codes.sort_order). 그룹 → 코드 → 순서. 없으면 V8 시드 값 */
+let fallbackSortOrders: Readonly<Record<string, Readonly<Record<string, number>>>> = {};
 
-/** 데모 공통 코드 화면이 저장한 순서를 폴백 목록에 적용한다. 순서가 바뀐 그룹을 구독자에게 알린다 */
-export const setFallbackCodeOrder = function (order: Record<string, readonly string[]>) {
-  fallbackOrder = { ...order };
+/** 데모 공통 코드 화면이 저장한 정렬 순서를 폴백 목록에 적용하고 구독자에게 알린다 */
+export const setFallbackSortOrders = function (orders: Record<string, Record<string, number>>) {
+  fallbackSortOrders = { ...orders };
   notify();
 };
 
-/** 폴백 항목의 표시 순서. 저장된 순서에 없는 코드는 원래 순서대로 뒤에 둔다 */
+/** 폴백 항목(바뀐 정렬 순서 반영). 서버와 같이 sortOrder 오름차순, 같으면 시드 순서 */
 const orderedEntries = (groupCode: CommonCodeGroup): FallbackCodeEntry[] => {
-  const entries = [...(FALLBACK_ENTRIES[groupCode] ?? [])];
-  const order = fallbackOrder[groupCode];
-  if (!order || order.length === 0) return entries;
-  const rank = (code: string) => {
-    const index = order.indexOf(code);
-    return index === -1 ? order.length : index;
-  };
-  return entries.sort((a, b) => rank(a.code) - rank(b.code) || a.sortOrder - b.sortOrder);
+  const overrides = fallbackSortOrders[groupCode] ?? {};
+  return (FALLBACK_ENTRIES[groupCode] ?? [])
+    .map((entry, index) => ({ entry: { ...entry, sortOrder: overrides[entry.code] ?? entry.sortOrder }, index }))
+    .sort((a, b) => a.entry.sortOrder - b.entry.sortOrder || a.index - b.index)
+    .map(({ entry }) => entry);
 };
 
-/** 그룹의 정적 폴백 목록(BE V8 시드 기준, 데모에서 바꾼 순서 반영). sortOrder는 10 단위다 */
+/** 그룹의 정적 폴백 목록(BE V8 시드 기준, 데모에서 바꾼 정렬 순서 반영) */
 export const fallbackCommonCodes = function (groupCode: CommonCodeGroup): CommonCodeGroupData {
   return {
     groupCode,
     labelKey: `codeGroup.${groupCode}`,
-    codes: orderedEntries(groupCode).map(({ code, labelKey }, index) => ({ code, labelKey, sortOrder: (index + 1) * 10 })),
+    codes: orderedEntries(groupCode).map(({ code, labelKey, sortOrder }) => ({ code, labelKey, sortOrder })),
   };
 };
 
-/** 데모 공통 코드 화면용: 그룹의 폴백 항목(현재 순서)과 한국어 기본 문구 */
+/** 데모 공통 코드 화면용: 그룹의 폴백 항목(현재 정렬 순서)과 한국어 기본 문구 */
 export const fallbackCodeEntries = (groupCode: CommonCodeGroup): FallbackCodeEntry[] => orderedEntries(groupCode);
 
 /** 폴백이 있는 코드 그룹 목록 */

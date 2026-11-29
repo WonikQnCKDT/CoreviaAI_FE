@@ -1,6 +1,7 @@
 import type { LabelDefinition } from "@/shared/i18n/defineLabels";
 import type { DemoLabelState } from "@/shared/i18n/demoLabels";
 import type { Language } from "@/shared/i18n/language";
+import { LABEL_KEY_PATTERN, validateLabel, type LabelField } from "@/features/admin/utils/adminLabelRules";
 
 /** 데모 다국어 라벨 표의 한 줄. 문구가 빈 문자열이면 미번역이다 */
 export interface DemoLabelRow {
@@ -11,9 +12,6 @@ export interface DemoLabelRow {
 }
 
 export type DemoLabelFilter = "all" | "enMissing" | "zhMissing";
-
-/** BE 라벨 키 규칙(I18nLabel.LABEL_KEY_PATTERN, 100자 이하)과 같은 검사 */
-export const DEMO_LABEL_KEY_PATTERN = /^(?=.{1,100}$)[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*$/;
 
 /** 표 한 쪽에 보일 줄 수(라벨이 수천 개라 나눠 보인다) */
 export const DEMO_LABEL_PAGE_SIZE = 50;
@@ -64,6 +62,17 @@ export type DemoLabelKeyCheck = "ok" | "invalid" | "duplicate";
 
 export const checkNewLabelKey = function (key: string, rows: readonly DemoLabelRow[]): DemoLabelKeyCheck {
   const trimmed = key.trim();
-  if (!DEMO_LABEL_KEY_PATTERN.test(trimmed)) return "invalid";
+  if (!LABEL_KEY_PATTERN.test(trimmed)) return "invalid";
   return rows.some((row) => row.key === trimmed) ? "duplicate" : "ok";
+};
+
+const FIELD_OF: Record<Language, LabelField> = { ko: "textKo", en: "textEn", "zh-TW": "textZhTw" };
+
+/**
+ * 한 언어 문구를 고칠 때의 검사. api 관리 화면과 같은 규칙(ERD i18n_labels: 한국어 필수, 500자 이하, 제어 문자 불가)이다.
+ * 문제가 없으면 null
+ */
+export const checkLabelText = function (row: DemoLabelRow, language: Language, text: string): string | null {
+  const texts = { textKo: row.texts.ko, textEn: row.texts.en, textZhTw: row.texts["zh-TW"], [FIELD_OF[language]]: text };
+  return validateLabel({ labelKey: row.key, texts, creating: false })[FIELD_OF[language]] ?? null;
 };
