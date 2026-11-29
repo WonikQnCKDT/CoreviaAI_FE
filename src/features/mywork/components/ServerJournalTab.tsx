@@ -44,7 +44,15 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
  * 노트 원문은 브라우저 저장소에 남기지 않는다. Markdown 미리보기는 MarkdownPreview가 노드를 React 요소로 그리며(HTML 문자열 사용 안 함), 입력칸은 텍스트로만 다룬다.
  * 업무 기록은 저장 직전에 업무 상세로 최신 업무 version을 받아 보낸다(서버가 진척·완료를 업무에 반영).
  */
-export default function ServerJournalTab({ today = kstToday(), initialDate }: { today?: string; initialDate?: string }) {
+export default function ServerJournalTab({
+  today = kstToday(),
+  initialDate,
+  onOpenCalendar,
+}: {
+  today?: string;
+  initialDate?: string;
+  onOpenCalendar?: (date: string) => void;
+}) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [date, setDate] = useState(initialDate ?? today);
   const [day, setDay] = useState<DayState>({ phase: "loading" });
@@ -227,6 +235,18 @@ export default function ServerJournalTab({ today = kstToday(), initialDate }: { 
             <section className="card space-y-2 p-3" aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}>
               <h3 className="text-[13px] font-semibold text-foreground-950">{formatLabel(WORKLOG_TEXT.noteTitle, { date })}</h3>
               <p className="text-[11.5px] text-foreground-500">{WORKLOG_TEXT.noteHint}</p>
+              {onOpenCalendar && (
+                <button
+                  type="button"
+                  className="btn-ghost self-start px-2 py-1 text-[12px]"
+                  onClick={() => {
+                    if (content !== day.savedContent && !window.confirm(WORKLOG_TEXT.confirmLeave)) return;
+                    onOpenCalendar(date);
+                  }}
+                >
+                  <i className="ri-calendar-line" aria-hidden="true" /> {WORKLOG_TEXT.openCalendar}
+                </button>
+              )}
               <div role="tablist" aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })} className="flex gap-1">
                 {(["edit", "preview"] as const).map((view) => (
                   <button

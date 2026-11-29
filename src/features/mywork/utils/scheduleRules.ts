@@ -1,7 +1,7 @@
 import type { ApiFailure } from "@/shared/api/client";
 import type { EventInput, PersonalEvent } from "@/features/mywork/api/scheduleApi";
 import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
-import { addDays } from "@/utils/date";
+import { addDays, startOfWeek } from "@/utils/date";
 
 /* =====================================================================
  * 한국 날짜·시각. 서버는 업무 기간을 한국 날짜 00:00(+09:00) 기준 종일 항목으로 주고,
@@ -29,6 +29,19 @@ export const kstInstant = (date: string, time: string) => new Date(`${date}T${ti
 export const monthRange = function (year: number, month: number) {
   const first = `${year}-${String(month + 1).padStart(2, "0")}-01`;
   const next = month === 11 ? `${year + 1}-01-01` : `${year}-${String(month + 2).padStart(2, "0")}-01`;
+  return { from: kstDayStart(first), to: kstDayStart(next), firstDate: first, nextDate: next };
+};
+
+export type CalendarView = "month" | "week" | "day";
+
+/**
+ * 보기 단위에 따른 조회·표시 범위(한국 날짜, 끝은 배타적).
+ * 월은 cursor의 달, 주는 기준 날짜가 속한 월요일~일요일, 일은 기준 날짜 하루다.
+ */
+export const calendarPeriod = function (view: CalendarView, anchor: string, cursor: { year: number; month: number }) {
+  if (view === "month") return monthRange(cursor.year, cursor.month);
+  const first = view === "week" ? startOfWeek(anchor) : anchor;
+  const next = addDays(first, view === "week" ? 7 : 1);
   return { from: kstDayStart(first), to: kstDayStart(next), firstDate: first, nextDate: next };
 };
 

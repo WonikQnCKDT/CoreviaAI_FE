@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2789개)
+## 등록 필요 (2797개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -817,12 +817,14 @@
 | `mywork.schedule.more` | +{count} | mywork.schedule |
 | `mywork.schedule.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | mywork.schedule |
 | `mywork.schedule.nextMonth` | 다음 달 | mywork.schedule |
+| `mywork.schedule.nextPeriod` | 다음 기간 | mywork.schedule |
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
 | `mywork.schedule.periodInvalid` | 종료는 시작보다 뒤여야 합니다. | mywork.schedule |
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
+| `mywork.schedule.prevPeriod` | 이전 기간 | mywork.schedule |
 | `mywork.schedule.retry` | 다시 시도 | mywork.schedule |
 | `mywork.schedule.save` | 저장 | mywork.schedule |
 | `mywork.schedule.saving` | 저장 중 | mywork.schedule |
@@ -838,9 +840,14 @@
 | `mywork.schedule.titleLabel` | 제목 | mywork.schedule |
 | `mywork.schedule.titleRequired` | 제목을 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.titleTooLong` | 제목은 200자 이하로 입력해 주세요. | mywork.schedule |
+| `mywork.schedule.today` | 오늘 | mywork.schedule |
 | `mywork.schedule.truncated` | 항목이 많아 일부만 표시합니다. | mywork.schedule |
 | `mywork.schedule.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.schedule |
 | `mywork.schedule.updated` | '{name}' 일정을 수정했습니다. | mywork.schedule |
+| `mywork.schedule.viewDay` | 일 | mywork.schedule |
+| `mywork.schedule.viewLabel` | 보기 단위 | mywork.schedule |
+| `mywork.schedule.viewMonth` | 월 | mywork.schedule |
+| `mywork.schedule.viewWeek` | 주 | mywork.schedule |
 | `mywork.todo.add` | 할 일 추가 | mywork.todo |
 | `mywork.todo.addTitle` | 개인 할 일 추가 | mywork.todo |
 | `mywork.todo.approvalPendingDesc` | 승인 요청 목록은 후속 서버 연동 후 표시됩니다. | mywork.todo |
@@ -913,6 +920,7 @@
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
+| `mywork.worklog.openCalendar` | 캘린더에서 이 날 보기 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
 | `mywork.worklog.prevDay` | 전날 | mywork.worklog |
 | `mywork.worklog.previewEmpty` | 미리볼 내용이 없습니다. | mywork.worklog |
