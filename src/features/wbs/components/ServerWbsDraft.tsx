@@ -1,7 +1,8 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import { fetchAiGovernance, type AiModelScope } from "@/features/wbs/api/aiGovernanceApi";
 import { applyWbsDraft, generateWbsDraft, type DraftInput, type WbsDraft } from "@/features/wbs/api/wbsApi";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
@@ -40,7 +41,18 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   const [busy, setBusy] = useState<"generate" | "apply" | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [applied, setApplied] = useState(false);
+  const [modelScope, setModelScope] = useState<AiModelScope>("INTERNAL");
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAiGovernance({ signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted || result.ok !== true) return;
+      const wbs = result.data.find((item) => item.feature === "WBS_DRAFT");
+      if (wbs?.scope === "EXTERNAL") setModelScope("EXTERNAL");
+    });
+    return () => controller.abort();
+  }, []);
 
   if (state.phase === "loading") {
     return <p className="py-10 text-center text-[13px] text-foreground-500" role="status">{WBS_TEXT.loading}</p>;
@@ -168,6 +180,9 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
         <div>
           <h2 className="text-[15px] font-semibold text-foreground-950">{WBS_DRAFT_TEXT.title}</h2>
           <p className="text-[12px] text-foreground-600">{WBS_DRAFT_TEXT.description}</p>
+          <p className="mt-1 text-[12px] text-foreground-500">
+            {modelScope === "EXTERNAL" ? WBS_DRAFT_TEXT.governanceExternal : WBS_DRAFT_TEXT.governanceInternal}
+          </p>
         </div>
         {backLink}
       </div>
