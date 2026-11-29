@@ -458,9 +458,9 @@ export interface DraftInput {
 
 /**
  * AI 초안 생성만 공통 10초보다 길게 기다린다.
- * 인수 기준은 30초 이내 표시라, 그 전에 끊기면 서버가 만든 초안이 화면에 닿지 않는다.
+ * 60초로 둔다. 30초에 끊기면 서버는 계속 만들어 ai_drafts에 남기므로, 같은 요청을 다시 보내면 서버가 저장된 초안을 돌려준다.
  */
-export const AI_DRAFT_TIMEOUT_MS = 30_000;
+export const AI_DRAFT_TIMEOUT_MS = 60_000;
 
 /** POST .../wbs/ai-draft — WBS는 바뀌지 않는다. 재전송하면 새 초안·새 토큰 */
 export const generateWbsDraft = async function ({ projectId, input, signal }: { projectId: number; input: DraftInput; signal?: AbortSignal }) {
