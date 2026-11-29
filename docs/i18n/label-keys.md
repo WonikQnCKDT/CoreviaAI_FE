@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2720개)
+## 등록 필요 (2723개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -2555,6 +2555,8 @@
 | `wbs.draft.feasible` | 실현 가능 | wbs.draft |
 | `wbs.draft.generate` | 초안 만들기 | wbs.draft |
 | `wbs.draft.generating` | AI가 초안을 만드는 중입니다 | wbs.draft |
+| `wbs.draft.governanceExternal` | 이 기능은 외부 모델로 보낼 수 있습니다. 소스 본문은 빼고 언어와 줄 수만 전송합니다. | wbs.draft |
+| `wbs.draft.governanceInternal` | 사내 모델로 전송합니다. 비밀값·이메일·전화번호는 보내기 전에 가리고, 소스 본문은 외부 모델로 보내지 않습니다. | wbs.draft |
 | `wbs.draft.goWbs` | WBS로 이동 | wbs.draft |
 | `wbs.draft.infeasible` | 실현 어려움 | wbs.draft |
 | `wbs.draft.inputRequired` | 프로젝트 목적이나 요구사항 중 하나 이상 입력해 주세요. | wbs.draft |
@@ -2574,6 +2576,7 @@
 | `wbs.draft.reviewNote` | AI가 만든 결과입니다. 반드시 검토한 뒤 반영할 항목만 고르세요. | wbs.draft |
 | `wbs.draft.selectAll` | 전체 선택 | wbs.draft |
 | `wbs.draft.selectNone` | 전체 해제 | wbs.draft |
+| `wbs.draft.sourceBlocked` | 소스코드 본문은 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | wbs.draft |
 | `wbs.draft.subtaskCount` | 하위작업 {count}개 | wbs.draft |
 | `wbs.draft.suggestions` | 제안 | wbs.draft |
 | `wbs.draft.targetDate` | 목표일 | wbs.draft |
