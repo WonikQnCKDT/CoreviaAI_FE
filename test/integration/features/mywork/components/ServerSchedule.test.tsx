@@ -235,7 +235,7 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
     expect(within(milestoneRow).getByText(MILESTONE_TEXT.title)).toBeTruthy();
     // 프로젝트 76은 accent 색 키(76 % 5 = 1)
     expect(within(milestoneRow).getByText(MILESTONE_TEXT.title).className).toContain("bg-accent-50");
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs?milestone=3");
     const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
     expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting?meeting=5");
@@ -276,5 +276,100 @@ describe("api 모드 내 일정 자동 새로고침", () => {
     const before = countCalendar();
     fireEvent(window, new Event("focus"));
     await waitFor(() => expect(countCalendar()).toBe(before + 1));
+  });
+});
+
+describe("api 모드 내 일정: 주·일 보기와 업무일지 연결", () => {
+  const lastParams = (calls: { path: string }[], prefix: string) => {
+    const matched = calls.filter((c) => c.path.startsWith(prefix));
+    return new URL(matched[matched.length - 1].path, "http://x").searchParams;
+  };
+  const baseHandlers = () => ({
+    "GET /api/me/events": () => jsonOk(eventsPage([])),
+    "GET /api/me/calendar": () => jsonOk({ items: [calendarTask()], hasNext: false }),
+    "GET /api/me/worklogs": () => jsonOk([]),
+  });
+
+  it("주 보기는 기준 날짜가 속한 월~일 범위를 조회하고, 그 주의 칸에 업무를 놓는다", async () => {
+    const { calls } = stubFetch(baseHandlers());
+    renderTab(<ServerCalendarTab today={TODAY} />);
+    await screen.findByRole("region", { name: "2026-12-01 일정" });
+    fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.viewWeek }));
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("to")).toBe("2026-12-06T15:00:00.000Z"));
+    expect(lastParams(calls, "/api/me/events").get("from")).toBe("2026-11-29T15:00:00.000Z");
+    expect(screen.getByRole("button", { name: SCHEDULE_TEXT.viewWeek }).getAttribute("aria-pressed")).toBe("true");
+    // 주의 7일 칸이 있고 지난주 칸은 없다
+    expect(screen.getByRole("button", { name: "2026-11-30 선택" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "2026-12-06 선택" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "2026-11-29 선택" })).toBeNull();
+    // 업무는 12-01~12-03 칸에 모두 보인다
+    expect(within(screen.getByRole("button", { name: "2026-12-02 선택" })).getByText("API 설계")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: "2026-12-04 선택" })).queryByText("API 설계")).toBeNull();
+  });
+
+  it("주 보기에서 이전 기간을 누르면 지난주를 조회한다", async () => {
+    const { calls } = stubFetch(baseHandlers());
+    renderTab(<ServerCalendarTab today={TODAY} />);
+    await screen.findByRole("region", { name: "2026-12-01 일정" });
+    fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.viewWeek }));
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("to")).toBe("2026-12-06T15:00:00.000Z"));
+    fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.prevPeriod }));
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("to")).toBe("2026-11-29T15:00:00.000Z"));
+  });
+
+  it("일 보기는 기준 날짜 하루만 조회하고 칸 격자를 보여 주지 않는다", async () => {
+    const { calls } = stubFetch(baseHandlers());
+    renderTab(<ServerCalendarTab today={TODAY} />);
+    await screen.findByRole("region", { name: "2026-12-01 일정" });
+    fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.viewDay }));
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("to")).toBe("2026-12-01T15:00:00.000Z"));
+    expect(lastParams(calls, "/api/me/events").get("from")).toBe("2026-11-30T15:00:00.000Z");
+    expect(screen.queryByRole("button", { name: "2026-12-02 선택" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "2026-12-01 일정" })).getByText("API 설계")).toBeTruthy();
+  });
+
+  it("initialDate가 있으면 그 날짜가 속한 달을 열고 그 날을 고른다", async () => {
+    stubFetch(baseHandlers());
+    renderTab(<ServerCalendarTab today={TODAY} initialDate="2026-11-15" />);
+    expect(await screen.findByRole("region", { name: "2026-11-15 일정" })).toBeTruthy();
+    expect(screen.getByText(formatLabel(SCHEDULE_TEXT.monthTitle, { year: 2026, month: 11 }))).toBeTruthy();
+  });
+
+  it("업무일지의 캘린더 버튼은 그 날짜를 넘기고, 저장하지 않은 노트는 확인 뒤에만 넘긴다", async () => {
+    stubFetch({
+      "GET /api/me/worklogs/2026-12-01": () => jsonOk({ logDate: TODAY, content: "원래 내용", createdAt: "", updatedAt: "" }),
+      "GET /api/me/worklogs/2026-12-01/tasks": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
+    });
+    const onOpenCalendar = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderTab(<ServerJournalTab today={TODAY} onOpenCalendar={onOpenCalendar} />);
+    const note = await screen.findByRole("textbox", { name: formatLabel(WORKLOG_TEXT.noteTitle, { date: TODAY }) });
+    fireEvent.change(note, { target: { value: "고치는 중" } });
+    fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.openCalendar }));
+    expect(confirm).toHaveBeenCalledWith(WORKLOG_TEXT.confirmLeave);
+    expect(onOpenCalendar).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.openCalendar }));
+    expect(onOpenCalendar).toHaveBeenCalledWith(TODAY);
+    confirm.mockRestore();
+  });
+
+  it("저장한 상태에서는 확인 없이 캘린더로 넘긴다", async () => {
+    stubFetch({
+      "GET /api/me/worklogs/2026-12-01": () => jsonOk({ logDate: TODAY, content: "원래 내용", createdAt: "", updatedAt: "" }),
+      "GET /api/me/worklogs/2026-12-01/tasks": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/calendar": () => jsonOk({ items: [], hasNext: false }),
+      "GET /api/me/worklogs": () => jsonOk([]),
+    });
+    const onOpenCalendar = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderTab(<ServerJournalTab today={TODAY} onOpenCalendar={onOpenCalendar} />);
+    fireEvent.click(await screen.findByRole("button", { name: WORKLOG_TEXT.openCalendar }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(onOpenCalendar).toHaveBeenCalledWith(TODAY);
+    confirm.mockRestore();
   });
 });

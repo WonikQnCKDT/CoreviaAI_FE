@@ -14,7 +14,7 @@ describe("캘린더 항목 링크 (FR-PSN-02)", () => {
   });
 
   it("마일스톤은 WBS로 연다", () => {
-    expect(projectItemLink(item("MILESTONE"))).toBe("/projects/77/wbs");
+    expect(projectItemLink(item("MILESTONE"))).toBe("/projects/77/wbs?milestone=9");
   });
 });
 
