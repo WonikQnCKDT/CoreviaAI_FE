@@ -46,7 +46,7 @@ export type TemplateErrors = Partial<{
 }>;
 
 /** 서버(UpdateProjectTemplateRequest·ProjectTemplateService.validate)와 같은 규칙으로 보내기 전에 확인한다 */
-export const validateTemplate = function (input: TemplateInput): TemplateErrors {
+export const validateTemplate = function (input: TemplateInput, templateKey?: string): TemplateErrors {
   const errors: TemplateErrors = {};
   const name = input.name.trim();
   if (!name) errors.name = ADMIN_TEMPLATE_TEXT.nameRequired;
@@ -54,6 +54,8 @@ export const validateTemplate = function (input: TemplateInput): TemplateErrors 
   else if (CONTROL_CHARACTER.test(name)) errors.name = ADMIN_TEMPLATE_TEXT.controlCharacter;
 
   if (input.phases.length > MAX_TEMPLATE_PHASES) errors.phases = formatLabel(ADMIN_TEMPLATE_TEXT.phasesTooMany, { max: MAX_TEMPLATE_PHASES });
+  // 빈 템플릿은 단계를 가질 수 없다(SCRUM-173). 서버도 같은 규칙으로 거부한다.
+  if (templateKey === "empty" && input.phases.length > 0) errors.phases = ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases;
   const phaseItems: Record<number, string> = {};
   const seenPhases = new Set<string>();
   input.phases.forEach((raw, index) => {

@@ -107,7 +107,7 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!template || submitting) return;
-    const found = validateTemplate(input);
+    const found = validateTemplate(input, template?.templateKey);
     setErrors(found);
     if (hasTemplateErrors(found)) return;
 
@@ -241,7 +241,7 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
             );
           })}
           {alertText(errors.phases, "template-phases-error")}
-          <button type="button" className="btn-ghost py-1 text-xs" disabled={submitting || input.phases.length >= MAX_TEMPLATE_PHASES}
+          <button type="button" className="btn-ghost py-1 text-xs" disabled={submitting || input.phases.length >= MAX_TEMPLATE_PHASES || template?.templateKey === "empty"}
             onClick={() => update({ phases: [...input.phases, ""] })}>
             + {ADMIN_TEMPLATE_TEXT.addPhase}
           </button>
