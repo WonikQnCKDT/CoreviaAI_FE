@@ -229,6 +229,10 @@ describe("AI 초안", () => {
     }
   });
 
+  it("AI 초안 생성 제한 시간은 60초다", () => {
+    expect(AI_DRAFT_TIMEOUT_MS).toBe(60_000);
+  });
+
   it("toDraft: 단계별 작업을 펼치고 단계 ID를 붙이며 잘못된 항목은 버린다", () => {
     const draft = toDraft({
       status: "AI_DRAFT",
