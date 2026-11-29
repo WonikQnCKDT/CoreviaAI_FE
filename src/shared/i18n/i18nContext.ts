@@ -6,7 +6,7 @@ export type ChangeLanguageOutcome = { ok: true } | { ok: false; message: string 
 export interface I18nContextValue {
   /** 지금 화면에 적용한 언어 */
   language: Language;
-  /** 서버 라벨을 쓸 수 있는지. 데모 모드에서는 false이고 한국어 기본 문구만 쓴다. */
+  /** 언어를 바꿀 수 있는지. 데모 모드는 이 브라우저의 데모 라벨로 바꾼다. 로그인 확인 중에는 false */
   canChangeLanguage: boolean;
   /** 로그인했으면 본인 설정으로 저장하고, 로그인 전이면 이 브라우저에만 적용한다. */
   changeLanguage: (language: Language) => Promise<ChangeLanguageOutcome>;

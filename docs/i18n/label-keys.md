@@ -135,7 +135,73 @@
 | `admin.deactivateDepartmentBody` | 비활성 부서에는 사용자를 새로 배치하거나 하위 부서를 만들 수 없습니다. 활성 사용자나 활성 하위 부서가 있으면 비활성화할 수 없습니다. | admin |
 | `admin.deactivateDepartmentLead` | {name} 부서를 비활성화합니다. | admin |
 | `admin.deactivateDepartmentTitle` | 부서 비활성화 | admin |
+| `admin.demoCodes.columnActions` | 관리 | admin.demoCodes |
+| `admin.demoCodes.columnCode` | 코드 | admin.demoCodes |
+| `admin.demoCodes.columnCodeInfo` | 코드 값은 다른 화면과 데이터가 참조하므로 바꿀 수 없습니다. | admin.demoCodes |
+| `admin.demoCodes.columnEnabled` | 사용 여부 | admin.demoCodes |
+| `admin.demoCodes.columnName` | 표시 이름 | admin.demoCodes |
+| `admin.demoCodes.columnOrder` | 표시 순서 | admin.demoCodes |
+| `admin.demoCodes.columnOrderInfo` | 목록·선택 상자에 보이는 순서입니다. | admin.demoCodes |
+| `admin.demoCodes.editName` | 문구 수정 | admin.demoCodes |
+| `admin.demoCodes.editOrder` | 순서 수정 | admin.demoCodes |
+| `admin.demoCodes.enabled` | 사용 | admin.demoCodes |
+| `admin.demoCodes.footer` | 표시 이름을 두 번 클릭하면 그 자리에서 바로 수정할 수 있고, 저장하면 왼쪽 메뉴와 화면 제목 이름도 함께 바뀝니다. 코드 추가·삭제와 사용 여부 변경은 제공하지 않습니다. | admin.demoCodes |
+| `admin.demoCodes.groupMenu` | 메뉴 이름 | admin.demoCodes |
+| `admin.demoCodes.history` | 이력 | admin.demoCodes |
+| `admin.demoCodes.menuOrderFixed` | 메뉴 순서는 바꿀 수 없습니다. | admin.demoCodes |
+| `admin.demoCodes.moveDown` | {name} 아래로 | admin.demoCodes |
+| `admin.demoCodes.moveUp` | {name} 위로 | admin.demoCodes |
+| `admin.demoCodes.nameAria` | {code} 표시 이름 | admin.demoCodes |
+| `admin.demoCodes.nameRequired` | 표시 이름은 비울 수 없습니다. | admin.demoCodes |
+| `admin.demoCodes.nameSaved` | '{code}' 표시 이름을 저장했습니다. | admin.demoCodes |
+| `admin.demoCodes.orderSaved` | '{group}' 표시 순서를 저장했습니다. | admin.demoCodes |
+| `admin.demoCodes.orderTitle` | '{group}' 표시 순서 | admin.demoCodes |
+| `admin.demoCodes.readOnlyBadge` | 코드값·사용 여부 읽기 전용 | admin.demoCodes |
+| `admin.demoCodes.title` | 공통 코드 | admin.demoCodes |
+| `admin.demoCodes.total` | 총 {count}개 코드 | admin.demoCodes |
 | `admin.demoHeaderNote` | 시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다 | admin |
+| `admin.demoLabels.actorDemo` | 데모 관리자 | admin.demoLabels |
+| `admin.demoLabels.cancel` | 취소 | admin.demoLabels |
+| `admin.demoLabels.close` | 닫기 | admin.demoLabels |
+| `admin.demoLabels.columnActions` | 관리 | admin.demoLabels |
+| `admin.demoLabels.columnKey` | 라벨 키 | admin.demoLabels |
+| `admin.demoLabels.columnKeyInfo` | 화면 코드에서 참조하는 고유 키입니다. 등록 후에는 변경할 수 없습니다. | admin.demoLabels |
+| `admin.demoLabels.columnKoInfo` | 번역이 비어 있을 때 실제 화면에 표시되는 기본 문구입니다. 머리글을 누르면 화면 표시 언어가 한국어로 바뀝니다. | admin.demoLabels |
+| `admin.demoLabels.created` | '{key}' 라벨을 등록했습니다. | admin.demoLabels |
+| `admin.demoLabels.createTitle` | 라벨 등록 | admin.demoLabels |
+| `admin.demoLabels.displayLanguage` | 화면 표시 언어 | admin.demoLabels |
+| `admin.demoLabels.editAria` | {key} {language} 문구 | admin.demoLabels |
+| `admin.demoLabels.editHint` | 두 번 클릭해 수정 | admin.demoLabels |
+| `admin.demoLabels.emptyDescription` | 검색어나 번역 필터를 변경해 다시 확인해 주세요. | admin.demoLabels |
+| `admin.demoLabels.emptyTitle` | 조건에 맞는 라벨이 없습니다 | admin.demoLabels |
+| `admin.demoLabels.filterAll` | 전체 | admin.demoLabels |
+| `admin.demoLabels.filterAria` | 번역 상태 필터 | admin.demoLabels |
+| `admin.demoLabels.filterEnMissing` | 영어 누락 | admin.demoLabels |
+| `admin.demoLabels.filterZhMissing` | 번체 중국어 누락 | admin.demoLabels |
+| `admin.demoLabels.footerLanguage` | 화면 표시 언어 {language} | admin.demoLabels |
+| `admin.demoLabels.footerMissing` | 영어 누락 {en}개 · 번체 중국어 누락 {zh}개 | admin.demoLabels |
+| `admin.demoLabels.footerTotal` | 총 {count}개 라벨 · 문구를 두 번 클릭하면 그 언어만 바로 수정됩니다 | admin.demoLabels |
+| `admin.demoLabels.history` | 이력 | admin.demoLabels |
+| `admin.demoLabels.historyChange` | {before} → {after} | admin.demoLabels |
+| `admin.demoLabels.historyEmpty` | 아직 바뀐 적이 없습니다. | admin.demoLabels |
+| `admin.demoLabels.historyOrder` | 순서 {before} → {after} | admin.demoLabels |
+| `admin.demoLabels.historyTitle` | '{key}' 변경 이력 | admin.demoLabels |
+| `admin.demoLabels.keyDuplicate` | 이미 있는 라벨 키입니다. | admin.demoLabels |
+| `admin.demoLabels.keyHint` | 영문으로 시작하고 점(.)으로 구분합니다. 예) menu.NOTES | admin.demoLabels |
+| `admin.demoLabels.keyInvalid` | 라벨 키 형식을 확인해 주세요. | admin.demoLabels |
+| `admin.demoLabels.keyLabel` | 라벨 키 | admin.demoLabels |
+| `admin.demoLabels.koRequired` | 한국어 문구는 비울 수 없습니다. | admin.demoLabels |
+| `admin.demoLabels.languageChanged` | 화면 표시 언어를 {language}(으)로 바꿨습니다. 메뉴와 화면 제목에 바로 적용됩니다. | admin.demoLabels |
+| `admin.demoLabels.nextPage` | 다음 | admin.demoLabels |
+| `admin.demoLabels.pageInfo` | {page} / {total} 쪽 | admin.demoLabels |
+| `admin.demoLabels.prevPage` | 이전 | admin.demoLabels |
+| `admin.demoLabels.register` | 라벨 등록 | admin.demoLabels |
+| `admin.demoLabels.resetFilter` | 필터 초기화 | admin.demoLabels |
+| `admin.demoLabels.save` | 저장 | admin.demoLabels |
+| `admin.demoLabels.saved` | '{key}' {language} 문구를 저장했습니다. | admin.demoLabels |
+| `admin.demoLabels.search` | 라벨 키 또는 한국어 문구 검색 | admin.demoLabels |
+| `admin.demoLabels.title` | 다국어 라벨 | admin.demoLabels |
+| `admin.demoLabels.untranslated` | 미번역 | admin.demoLabels |
 | `admin.departmentCreateDescription` | 같은 상위 부서 안에서는 이름이 겹칠 수 없습니다. | admin |
 | `admin.departmentEditDescription` | 이름을 바꾸거나 다른 상위 부서 밑으로 옮깁니다. | admin |
 | `admin.departmentNameRequired` | 부서 이름을 입력해 주세요. | admin |

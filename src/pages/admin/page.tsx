@@ -13,6 +13,8 @@ import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
 import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
+import DemoLabelsPanel from "@/features/admin/components/demo/DemoLabelsPanel";
+import DemoCodesPanel from "@/features/admin/components/demo/DemoCodesPanel";
 import { useAuth } from "@/features/auth/authContext";
 import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
@@ -45,6 +47,9 @@ const DEMO_TABS: TabItem[] = [
   tabItem("users", "usersAndOrg", "ri-team-line", "hintUsers"),
   tabItem("risk", "risk", "ri-equalizer-line", "hintRisk"),
   tabItem("audit", "audit", "ri-file-shield-2-line", "hintAudit"),
+  // Figma: 데모에도 다국어 라벨·공통 코드 탭이 있다(이 브라우저에만 저장)
+  tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
+  tabItem("codes", "codes", "ri-price-tag-3-line", "hintCodes"),
 ];
 
 // api 모드: 사용자·부서·공통 코드·다국어 라벨·에러 로그·PM 재지정은 서버 API, 나머지 탭은 아직 데모 데이터
@@ -115,10 +120,10 @@ export default function AdminPage() {
 
       {tab === "users" && (isApi ? <ServerUsersPanel /> : <AdminUsers />)}
       {tab === "departments" && isApi && <ServerDepartmentsPanel />}
-      {tab === "codes" && isApi && <ServerCodesPanel />}
+      {tab === "codes" && (isApi ? <ServerCodesPanel /> : <DemoCodesPanel />)}
       {tab === "menus" && isApi && <ServerMenusPanel />}
       {tab === "templates" && isApi && <ServerTemplatesPanel />}
-      {tab === "labels" && isApi && <ServerLabelsPanel />}
+      {tab === "labels" && (isApi ? <ServerLabelsPanel /> : <DemoLabelsPanel />)}
       {tab === "errorLogs" && isApi && <ServerErrorLogsPanel />}
       {tab === "pmReassign" && isApi && <ServerPmReassignPanel />}
       {tab === "accountRequests" && isApi && <ServerAccountRequestsPanel />}
