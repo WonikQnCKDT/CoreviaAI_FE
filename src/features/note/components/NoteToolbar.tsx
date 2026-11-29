@@ -16,6 +16,8 @@ interface NoteToolbarProps {
 
 const ICON_BTN = "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[15px] text-fg hover:bg-surface-strong disabled:cursor-not-allowed disabled:opacity-40";
 const Separator = () => <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden="true" />;
+/** 마우스로 누를 때 버튼이 focus를 가져가지 않게 해 편집기의 선택 영역·커서를 그대로 둔다(키보드 조작은 그대로) */
+const keepSelection = (event: { preventDefault: () => void }) => event.preventDefault();
 
 /**
  * 노트 서식 도구(Figma '노트' 툴바). Markdown으로 저장할 수 있는 서식만 둔다.
@@ -40,7 +42,7 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
   });
 
   const toggleButton = (label: string, icon: string, active: boolean, run: () => void) => (
-    <button type="button" className={`${ICON_BTN} ${active ? "bg-surface-selected text-fg-selected" : ""}`} aria-label={label} aria-pressed={active} title={label} disabled={!editor} onClick={run}>
+    <button type="button" onMouseDown={keepSelection} className={`${ICON_BTN} ${active ? "bg-surface-selected text-fg-selected" : ""}`} aria-label={label} aria-pressed={active} title={label} disabled={!editor} onClick={run}>
       <i className={icon} aria-hidden="true" />
     </button>
   );
@@ -52,7 +54,12 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
       setLinkError(NOTE_TEXT.linkInvalid);
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    // 고른 글자가 있으면 그 글자를 링크로, 없으면 주소를 글자로 넣어 링크로 만든다
+    if (editor.state.selection.empty && !editor.isActive("link")) {
+      editor.chain().focus().insertContent({ type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] }).run();
+    } else {
+      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
     setLinkValue("");
     setLinkError("");
     close();
@@ -74,16 +81,16 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
         </span>
 
         <Separator />
-        <button type="button" className={ICON_BTN} aria-label={NOTE_TEXT.insertTable} title={NOTE_TEXT.insertTable} disabled={!editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.insertTable} title={NOTE_TEXT.insertTable} disabled={!editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
           <i className="ri-table-line" aria-hidden="true" />
         </button>
         {toggleButton(NOTE_TEXT.checklist, "ri-checkbox-circle-line", Boolean(active?.taskList), () => editor?.chain().focus().toggleTaskList().run())}
 
         <Separator />
-        <button type="button" className={ICON_BTN} aria-label={NOTE_TEXT.undo} title={NOTE_TEXT.undo} disabled={!editor} onClick={() => editor?.chain().focus().undo().run()}>
+        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.undo} title={NOTE_TEXT.undo} disabled={!editor} onClick={() => editor?.chain().focus().undo().run()}>
           <i className="ri-arrow-go-back-line" aria-hidden="true" />
         </button>
-        <button type="button" className={ICON_BTN} aria-label={NOTE_TEXT.redo} title={NOTE_TEXT.redo} disabled={!editor} onClick={() => editor?.chain().focus().redo().run()}>
+        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.redo} title={NOTE_TEXT.redo} disabled={!editor} onClick={() => editor?.chain().focus().redo().run()}>
           <i className="ri-arrow-go-forward-line" aria-hidden="true" />
         </button>
 

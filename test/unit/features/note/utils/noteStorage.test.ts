@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { noteSeed } from "@/mocks/notes";
+import { schedules } from "@/mocks/schedules";
+import { tasks } from "@/mocks/tasks";
 import { NOTES_STORAGE_KEY, readNotesState, writeNotesState } from "@/features/note/utils/noteStorage";
 
 beforeEach(() => localStorage.clear());
@@ -39,5 +41,25 @@ describe("시드", () => {
       if (note.folderId === null) return;
       expect(noteSeed.folders.find((folder) => folder.id === note.folderId)?.ownerId).toBe(note.ownerId);
     });
+  });
+});
+
+describe("시드 연결·태그", () => {
+  it("연결한 업무·일정·노트가 실제로 있고, 노트 연결은 같은 사람 노트를 가리킨다", () => {
+    noteSeed.notes.forEach((note) =>
+      note.links.forEach((link) => {
+        if (link.kind === "task") expect(tasks.some((task) => task.id === link.id), link.id).toBe(true);
+        if (link.kind === "schedule") expect(schedules.find((schedule) => schedule.id === link.id)?.userId, link.id).toBe(note.ownerId);
+        if (link.kind === "note") expect(noteSeed.notes.find((item) => item.id === link.id)?.ownerId, link.id).toBe(note.ownerId);
+      }),
+    );
+  });
+
+  it("u1의 서로 다른 폴더 노트에 'API' 태그가 있고, 태그 없는 노트도 있다", () => {
+    const apiNotes = noteSeed.notes.filter((note) => note.ownerId === "u1" && note.tags.includes("API"));
+    expect(apiNotes.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(apiNotes.map((note) => note.folderId)).size).toBeGreaterThanOrEqual(3);
+    expect(noteSeed.notes.some((note) => note.ownerId === "u1" && note.tags.length === 0)).toBe(true);
+    expect(schedules.some((schedule) => schedule.title === "12월 주간회의" && schedule.userId === "u1")).toBe(true);
   });
 });

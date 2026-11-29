@@ -71,9 +71,12 @@ export default function CalendarTab() {
     deleteSchedule,
   } = useDemoStore();
   const [searchParams] = useSearchParams();
+  // 노트의 일정 연결에서 오면(?schedule=) 내 일정일 때만 그 일정의 상세(수정 창)를 연다
+  const linkedSchedule = schedules.find((s) => s.id === searchParams.get("schedule") && s.userId === currentUser.id);
   const [view, setView] = useState<ViewMode>("month");
   // 노트의 일정 연결에서 오면(?date=YYYY-MM-DD) 그 날짜의 달을 연다
   const [cursor, setCursor] = useState(() => {
+    if (linkedSchedule) return linkedSchedule.date;
     const requested = searchParams.get("date");
     return requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toISO(parseDate(requested)) === requested ? requested : TODAY;
   });
@@ -81,7 +84,15 @@ export default function CalendarTab() {
     mode: "create" | "edit";
     scheduleId: string | null;
     form: ScheduleFormValue;
-  } | null>(null);
+  } | null>(() =>
+    linkedSchedule
+      ? {
+          mode: "edit",
+          scheduleId: linkedSchedule.id,
+          form: { title: linkedSchedule.title, date: linkedSchedule.date, startTime: linkedSchedule.startTime, endTime: linkedSchedule.endTime, type: linkedSchedule.type },
+        }
+      : null,
+  );
 
   const mySchedules = useMemo(
     () => schedules.filter((s) => s.userId === currentUser.id),

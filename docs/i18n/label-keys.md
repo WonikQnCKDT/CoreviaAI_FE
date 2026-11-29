@@ -1051,6 +1051,7 @@
 | `note.dialogRenameFolder` | 폴더 이름 변경 | note |
 | `note.dialogRenameNote` | 노트 이름 변경 | note |
 | `note.divider` | 구분선 | note |
+| `note.dragHint` | 노트와 폴더를 끌어서 순서를 바꾸거나 폴더 안으로 옮길 수 있습니다. 항목 메뉴의 위로·아래로 이동으로도 바꿀 수 있습니다. | note |
 | `note.emptyDescription` | 왼쪽 폴더에서 노트를 선택하거나 새 노트를 만들어 주세요. | note |
 | `note.emptyTitle` | 열린 노트가 없습니다 | note |
 | `note.expandFolder` | {name} 펼치기 | note |
@@ -1068,33 +1069,41 @@
 | `note.insertTable` | 표 삽입 | note |
 | `note.italic` | 기울임 | note |
 | `note.itemMenu` | {name} 메뉴 | note |
+| `note.linkAll` | 전체 | note |
 | `note.linkApply` | 링크 적용 | note |
-| `note.linkDialogDescription` | 내가 담당한 업무와 내 일정 중에서 연결할 항목을 고릅니다. | note |
-| `note.linkDialogTitle` | 업무·일정 연결 | note |
+| `note.linkDialogDescription` | 내가 담당한 업무, 내 일정, 내 다른 노트 중에서 이름으로 찾아 고릅니다. | note |
+| `note.linkDialogTitle` | 업무·일정·노트 연결 | note |
 | `note.linkDone` | 완료 | note |
 | `note.linkInvalid` | http://, https://, mailto: 로 시작하는 주소만 연결할 수 있습니다. | note |
+| `note.linkKind` | 연결할 항목 종류 | note |
 | `note.linkLabel` | 링크 주소 | note |
 | `note.linkMissing` | 삭제된 항목 | note |
+| `note.linkMore` | 그 밖에 {count}개가 더 있습니다. 검색어로 좁혀 주세요. | note |
+| `note.linkNotes` | 노트 | note |
 | `note.linkRemove` | 링크 해제 | note |
-| `note.linkSchedules` | 내 일정 | note |
-| `note.linkSchedulesEmpty` | 등록된 일정이 없습니다. | note |
-| `note.linksEmpty` | 연결된 업무·일정이 없습니다. | note |
-| `note.linksTitle` | 연결된 업무·일정 | note |
-| `note.linkTasks` | 내 업무 | note |
-| `note.linkTasksEmpty` | 담당한 업무가 없습니다. | note |
+| `note.linkResults` | 검색 결과 | note |
+| `note.linkSchedules` | 일정 | note |
+| `note.linkSearch` | 연결할 업무·일정·노트 검색 | note |
+| `note.linkSearchEmpty` | 검색 결과가 없습니다. | note |
+| `note.linksEmpty` | 연결된 업무·일정·노트가 없습니다. | note |
+| `note.linksTitle` | 연결된 업무·일정·노트 | note |
+| `note.linkTasks` | 업무 | note |
 | `note.loadFailed` | 노트 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | note |
 | `note.loading` | 노트를 불러오는 중입니다 | note |
 | `note.more` | 더 보기 | note |
 | `note.move` | 이동 | note |
+| `note.moveDown` | 아래로 이동 | note |
 | `note.moveTarget` | 옮길 위치 | note |
+| `note.moveUp` | 위로 이동 | note |
 | `note.newFolder` | 새 폴더 | note |
 | `note.newNote` | 새 노트 | note |
 | `note.newSubfolder` | 새 하위 폴더 | note |
 | `note.noOpenTabs` | 노트를 선택하거나 새 노트를 만들어 주세요. | note |
 | `note.noteName` | 노트 이름 | note |
 | `note.openNewWindow` | 새 창으로 열기 | note |
+| `note.openNote` | {name} 노트 열기 | note |
 | `note.openPanel` | 폴더 패널 열기 | note |
-| `note.openSchedule` | {name} 일정을 캘린더에서 보기 | note |
+| `note.openSchedule` | {name} 일정 상세 열기 | note |
 | `note.openTask` | {name} 업무 열기 | note |
 | `note.orderedList` | 번호 목록 | note |
 | `note.panelTitle` | 노트 | note |
@@ -1113,9 +1122,11 @@
 | `note.saveFailed` | 저장하지 못함 | note |
 | `note.saving` | 저장 중… | note |
 | `note.search` | 노트 검색 | note |
-| `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색합니다. | note |
+| `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색하고, #태그로 쓰면 그 태그가 붙은 노트만 찾습니다. | note |
+| `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
 | `note.slashTable` | 표 | note |
 | `note.slashTitle` | 블록 선택 | note |
+| `note.sortManual` | 정렬: 직접 정렬(끌어서 순서 변경) | note |
 | `note.sortName` | 정렬: 이름순 | note |
 | `note.sortUpdated` | 정렬: 최근 수정순 | note |
 | `note.strike` | 취소선 | note |
@@ -1124,7 +1135,7 @@
 | `note.tagFull` | 태그는 노트당 10개까지 넣을 수 있습니다. | note |
 | `note.tagInput` | 태그 입력 | note |
 | `note.tagInputHint` | 태그 입력 후 Enter | note |
-| `note.tagsEmpty` | 태그를 추가하면 검색에 함께 사용됩니다. | note |
+| `note.tagsEmpty` | 태그는 넣지 않아도 됩니다. 넣으면 왼쪽 검색에서 태그 이름(#태그)으로 찾을 수 있습니다. | note |
 | `note.tagsLabel` | 태그 | note |
 | `note.tagTooLong` | 태그는 30자 이하로 입력해 주세요. | note |
 | `note.task.open` | {name} 노트 열기 | note.task |

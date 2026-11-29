@@ -69,6 +69,7 @@ export default function ToolbarMenu({ label, trigger, children, panelClassName =
         aria-haspopup="true"
         aria-expanded={open}
         title={label}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((prev) => !prev)}
         className={
           triggerClassName ??
@@ -99,6 +100,7 @@ export function MenuItem({ icon, label, hint, danger, onClick }: { icon?: string
   return (
     <button
       type="button"
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] ${
         danger ? "text-danger hover:bg-danger-soft" : "text-fg hover:bg-surface-hover"

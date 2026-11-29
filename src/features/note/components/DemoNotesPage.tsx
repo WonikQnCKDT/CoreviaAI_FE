@@ -23,6 +23,8 @@ import {
   noteMarkdownForExport,
   ownedBy,
   renameFolder,
+  reorderItem,
+  shiftItem,
   titleFromFileName,
   toggleLink,
   updateNote,
@@ -193,26 +195,44 @@ export default function DemoNotesPage() {
     window.open(`${window.location.origin}${base}/notes?note=${encodeURIComponent(activeNote.id)}`, "_blank", "noopener,noreferrer");
   };
 
-  const candidates = useMemo<LinkCandidate[]>(
-    () => [
-      ...tasks.filter((task) => isAssignedTo(task, me)).map((task) => ({ kind: "task" as const, id: task.id, name: task.name, date: task.endDate })),
-      ...schedules.filter((schedule) => schedule.userId === me).map((schedule) => ({ kind: "schedule" as const, id: schedule.id, name: schedule.title, date: schedule.date })),
-    ],
-    [tasks, schedules, me],
+  const folderLabel = useCallback(
+    (folderId: string | null) => folderPath(state.folders, folderId).map((folder) => folder.name).join(" / ") || NOTE_TEXT.rootFolder,
+    [state.folders],
+  );
+  const noteCandidate = useCallback(
+    (note: Note): LinkCandidate => ({ kind: "note", id: note.id, name: titleOf(note), detail: folderLabel(note.folderId) }),
+    [titleOf, folderLabel],
   );
 
+  /** 연결할 수 있는 항목: 내가 담당한 업무, 내 일정, 내 다른 노트(지금 노트 제외) */
+  const candidates = useMemo<LinkCandidate[]>(
+    () => [
+      ...tasks.filter((task) => isAssignedTo(task, me)).map((task) => ({ kind: "task" as const, id: task.id, name: task.name, detail: task.endDate })),
+      ...schedules.filter((schedule) => schedule.userId === me).map((schedule) => ({ kind: "schedule" as const, id: schedule.id, name: schedule.title, detail: schedule.date })),
+      ...state.notes.filter((note) => note.id !== activeId).map(noteCandidate),
+    ],
+    [tasks, schedules, me, state.notes, activeId, noteCandidate],
+  );
+
+  /** 연결된 항목의 이름. 일정·노트는 내 것만 보인다(다른 사람 것은 삭제된 항목처럼 보인다) */
   const resolveLink = (link: NoteLink): LinkCandidate | undefined => {
     if (link.kind === "task") {
       const task = tasks.find((item) => item.id === link.id);
-      return task && { kind: "task", id: task.id, name: task.name, date: task.endDate };
+      return task && { kind: "task", id: task.id, name: task.name, detail: task.endDate };
     }
-    const schedule = schedules.find((item) => item.id === link.id && item.userId === me);
-    return schedule && { kind: "schedule", id: schedule.id, name: schedule.title, date: schedule.date };
+    if (link.kind === "schedule") {
+      const schedule = schedules.find((item) => item.id === link.id && item.userId === me);
+      return schedule && { kind: "schedule", id: schedule.id, name: schedule.title, detail: schedule.date };
+    }
+    const note = state.notes.find((item) => item.id === link.id);
+    return note && noteCandidate(note);
   };
 
+  /** 업무는 업무 상세 패널, 일정은 내 업무 캘린더의 일정 상세, 노트는 이 화면에서 연다 */
   const openLink = (target: LinkCandidate) => {
     if (target.kind === "task") openTask(target.id);
-    else navigate(`/?tab=calendar&date=${encodeURIComponent(target.date)}`);
+    else if (target.kind === "schedule") navigate(`/?tab=calendar&date=${encodeURIComponent(target.detail)}&schedule=${encodeURIComponent(target.id)}`);
+    else openNote(target.id);
   };
 
   const tabs = openIds.map((id) => state.notes.find((note) => note.id === id)).filter((note): note is Note => Boolean(note)).map((note) => ({ id: note.id, title: titleOf(note) }));
@@ -272,6 +292,11 @@ export default function DemoNotesPage() {
               closeTabs([id]);
               notify(NOTE_TEXT.toastNoteDeleted);
             }}
+            onReorder={(dragged, target, position) => {
+              change((prev) => reorderItem(prev, me, dragged, target, position));
+              if (position === "inside") setExpandedIds((prev) => Array.from(new Set([...prev, target.id])));
+            }}
+            onShift={(item, direction) => change((prev) => shiftItem(prev, me, item, direction))}
             onClosePanel={() => setPanelOpen(false)}
           />
         </aside>
