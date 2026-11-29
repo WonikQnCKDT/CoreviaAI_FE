@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import { canUseSystemAdmin, canViewPortfolio } from "@/utils/permission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -30,14 +30,14 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
   const isAdmin = canUseSystemAdmin(currentUser);
 
   const mainNav: NavEntry[] = [
-    { label: MENU_TEXT.myWork, path: "/", icon: "ri-todo-line" },
-    { label: MENU_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" },
-    { label: MENU_TEXT.knowledge, path: "/knowledge", icon: "ri-book-read-line" },
-    ...(canPortfolio ? [{ label: MENU_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
+    { label: NAV_TEXT.myWork, path: "/", icon: "ri-todo-line" },
+    { label: NAV_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" },
+    { label: NAV_TEXT.knowledge, path: "/knowledge", icon: "ri-book-read-line" },
+    ...(canPortfolio ? [{ label: NAV_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
   ];
 
   const adminNav: NavEntry[] = isAdmin
-    ? [{ label: MENU_TEXT.admin, path: "/admin", icon: "ri-settings-3-line" }]
+    ? [{ label: NAV_TEXT.admin, path: "/admin", icon: "ri-settings-3-line" }]
     : [];
 
   const isActive = (path: string) => {
