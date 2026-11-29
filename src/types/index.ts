@@ -10,6 +10,9 @@ export type RoleKey = "pm" | "biz" | "dev" | "qa";
 
 export type Visibility = "company" | "department" | "members";
 
+/** 프로젝트 기능 모듈(FR-PRJ-06). 서버 ProjectFeature와 같은 값 */
+export type ProjectFeatureKey = "wbs" | "kanban" | "board" | "meeting" | "deliverable" | "issue" | "file" | "git";
+
 /** 운영 방식. none = 단계 없음(업무 목록으로 운영), waterfall = 폭포수, agile = 애자일(MVP 선택 비활성) */
 export type MethodKey = "none" | "waterfall" | "agile";
 
@@ -82,6 +85,11 @@ export interface Project {
    * 서버 프로젝트인데 값이 없으면 아직 모르는 것이며, 데모 업무로 계산한 값으로 대신하지 않는다.
    */
   serverProgress?: number;
+  /**
+   * 서버 프로젝트에서 켜 둔 기능 모듈(FR-PRJ-06). 상세 API에만 있어 상세를 받은 뒤에 채워진다.
+   * 값이 없으면(데모 프로젝트·상세 전) 모든 메뉴를 보인다. 꺼진 모듈의 데이터는 서버가 보존한다.
+   */
+  features?: ProjectFeatureKey[];
 }
 
 export interface Task {

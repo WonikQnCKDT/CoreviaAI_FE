@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2828개)
+## 등록 필요 (2831개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -1111,6 +1111,9 @@
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
+| `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
+| `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |
+| `project.featureOff.title` | 이 프로젝트에서 사용하지 않는 기능입니다 | project.featureOff |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
 | `project.list.allRisks` | 리스크 전체 | project.list |
