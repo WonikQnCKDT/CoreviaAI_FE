@@ -4,6 +4,7 @@ import InfoTip from "@/components/ui/InfoTip";
 import SidePanel from "@/features/admin/components/demo/SidePanel";
 import { DEMO_LABELS_TEXT as T } from "@/features/admin/i18n/demoLocale";
 import {
+  checkLabelText,
   checkNewLabelKey,
   clampPage,
   countMissing,
@@ -19,6 +20,7 @@ import { readDemoLabelState, setDemoText, writeDemoLabelState, type DemoLabelSta
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { LANGUAGES, type Language } from "@/shared/i18n/language";
 import { formatLabel } from "@/shared/i18n/store";
+import { validateLabel } from "@/features/admin/utils/adminLabelRules";
 
 type Editing = { key: string; language: Language; draft: string; error: string } | null;
 type Panel = { type: "create" } | { type: "history"; key: string } | null;
@@ -80,8 +82,9 @@ export default function DemoLabelsPanel() {
     if (!editing) return;
     const row = rows.find((item) => item.key === editing.key);
     if (!row) return;
-    if (editing.language === "ko" && !editing.draft.trim()) {
-      setEditing({ ...editing, error: T.koRequired });
+    const problem = checkLabelText(row, editing.language, editing.draft);
+    if (problem) {
+      setEditing({ ...editing, error: problem });
       return;
     }
     const before = row.texts[editing.language];
@@ -377,8 +380,10 @@ function CreateLabelPanel({ rows, onClose, onSubmit }: { rows: DemoLabelRow[]; o
       setError(check === "duplicate" ? T.keyDuplicate : T.keyInvalid);
       return;
     }
-    if (!values.ko.trim()) {
-      setError(T.koRequired);
+    const problems = validateLabel({ labelKey: values.key, texts: { textKo: values.ko, textEn: values.en, textZhTw: values["zh-TW"] }, creating: true });
+    const first = problems.labelKey ?? problems.textKo ?? problems.textEn ?? problems.textZhTw;
+    if (first) {
+      setError(first);
       return;
     }
     onSubmit({ ...values, key: values.key.trim(), ko: values.ko.trim() });

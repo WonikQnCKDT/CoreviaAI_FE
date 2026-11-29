@@ -135,28 +135,24 @@
 | `admin.deactivateDepartmentBody` | 비활성 부서에는 사용자를 새로 배치하거나 하위 부서를 만들 수 없습니다. 활성 사용자나 활성 하위 부서가 있으면 비활성화할 수 없습니다. | admin |
 | `admin.deactivateDepartmentLead` | {name} 부서를 비활성화합니다. | admin |
 | `admin.deactivateDepartmentTitle` | 부서 비활성화 | admin |
-| `admin.demoCodes.columnActions` | 관리 | admin.demoCodes |
-| `admin.demoCodes.columnCode` | 코드 | admin.demoCodes |
+| `admin.demoCodes.columnActions` | 이력 | admin.demoCodes |
+| `admin.demoCodes.columnCode` | 코드 값 | admin.demoCodes |
 | `admin.demoCodes.columnCodeInfo` | 코드 값은 다른 화면과 데이터가 참조하므로 바꿀 수 없습니다. | admin.demoCodes |
 | `admin.demoCodes.columnEnabled` | 사용 여부 | admin.demoCodes |
-| `admin.demoCodes.columnName` | 표시 이름 | admin.demoCodes |
-| `admin.demoCodes.columnOrder` | 표시 순서 | admin.demoCodes |
-| `admin.demoCodes.columnOrderInfo` | 목록·선택 상자에 보이는 순서입니다. | admin.demoCodes |
-| `admin.demoCodes.editName` | 문구 수정 | admin.demoCodes |
-| `admin.demoCodes.editOrder` | 순서 수정 | admin.demoCodes |
+| `admin.demoCodes.columnLabelKey` | 라벨 키 | admin.demoCodes |
+| `admin.demoCodes.columnName` | 표시 문구 | admin.demoCodes |
+| `admin.demoCodes.columnNameInfo` | 지금 화면 언어의 문구입니다. 문구는 '다국어 라벨' 탭에서 이 라벨 키로 바꿉니다. | admin.demoCodes |
+| `admin.demoCodes.columnOrder` | 정렬 순서 | admin.demoCodes |
+| `admin.demoCodes.columnOrderInfo` | 작은 수가 먼저 보입니다(0~9999). 같으면 원래 순서를 따릅니다. | admin.demoCodes |
 | `admin.demoCodes.enabled` | 사용 | admin.demoCodes |
-| `admin.demoCodes.footer` | 표시 이름을 두 번 클릭하면 그 자리에서 바로 수정할 수 있고, 저장하면 왼쪽 메뉴와 화면 제목 이름도 함께 바뀝니다. 코드 추가·삭제와 사용 여부 변경은 제공하지 않습니다. | admin.demoCodes |
-| `admin.demoCodes.groupMenu` | 메뉴 이름 | admin.demoCodes |
+| `admin.demoCodes.footer` | 코드 값·라벨 키·사용 여부는 바꿀 수 없고, 코드 추가·삭제는 제공하지 않습니다. 정렬 순서만 바꿀 수 있으며, 표시 문구는 '다국어 라벨'에서 바꿉니다. | admin.demoCodes |
 | `admin.demoCodes.history` | 이력 | admin.demoCodes |
-| `admin.demoCodes.menuOrderFixed` | 메뉴 순서는 바꿀 수 없습니다. | admin.demoCodes |
-| `admin.demoCodes.moveDown` | {name} 아래로 | admin.demoCodes |
-| `admin.demoCodes.moveUp` | {name} 위로 | admin.demoCodes |
-| `admin.demoCodes.nameAria` | {code} 표시 이름 | admin.demoCodes |
-| `admin.demoCodes.nameRequired` | 표시 이름은 비울 수 없습니다. | admin.demoCodes |
-| `admin.demoCodes.nameSaved` | '{code}' 표시 이름을 저장했습니다. | admin.demoCodes |
-| `admin.demoCodes.orderSaved` | '{group}' 표시 순서를 저장했습니다. | admin.demoCodes |
-| `admin.demoCodes.orderTitle` | '{group}' 표시 순서 | admin.demoCodes |
-| `admin.demoCodes.readOnlyBadge` | 코드값·사용 여부 읽기 전용 | admin.demoCodes |
+| `admin.demoCodes.historyAria` | {code} 변경 이력 | admin.demoCodes |
+| `admin.demoCodes.historyTitle` | '{code}' 정렬 순서 변경 이력 | admin.demoCodes |
+| `admin.demoCodes.readOnlyBadge` | 코드값·라벨 키·사용 여부 읽기 전용 | admin.demoCodes |
+| `admin.demoCodes.saveOrder` | 저장 | admin.demoCodes |
+| `admin.demoCodes.sortOrderAria` | {code} 정렬 순서 | admin.demoCodes |
+| `admin.demoCodes.sortOrderSaved` | '{code}' 정렬 순서를 {sortOrder}(으)로 바꿨습니다. | admin.demoCodes |
 | `admin.demoCodes.title` | 공통 코드 | admin.demoCodes |
 | `admin.demoCodes.total` | 총 {count}개 코드 | admin.demoCodes |
 | `admin.demoHeaderNote` | 시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다 | admin |
@@ -190,7 +186,6 @@
 | `admin.demoLabels.keyHint` | 영문으로 시작하고 점(.)으로 구분합니다. 예) menu.NOTES | admin.demoLabels |
 | `admin.demoLabels.keyInvalid` | 라벨 키 형식을 확인해 주세요. | admin.demoLabels |
 | `admin.demoLabels.keyLabel` | 라벨 키 | admin.demoLabels |
-| `admin.demoLabels.koRequired` | 한국어 문구는 비울 수 없습니다. | admin.demoLabels |
 | `admin.demoLabels.languageChanged` | 화면 표시 언어를 {language}(으)로 바꿨습니다. 메뉴와 화면 제목에 바로 적용됩니다. | admin.demoLabels |
 | `admin.demoLabels.nextPage` | 다음 | admin.demoLabels |
 | `admin.demoLabels.pageInfo` | {page} / {total} 쪽 | admin.demoLabels |

@@ -1,9 +1,11 @@
 import { LANGUAGES, normalizeLanguage, type Language } from "@/shared/i18n/language";
+import { i18nLabelSeeds } from "@/mocks/i18nLabels";
 
 /**
  * 데모 모드의 다국어 라벨·공통 코드 순서 저장소(FR-ADM-06·07, Figma '다국어 라벨'·'공통 코드').
  * 서버 없이 이 브라우저(localStorage)에만 저장하고, I18nProvider가 선택한 언어의 문구를 화면 전체에 적용한다.
  * 번역이 비어 있는 키는 묶음에 넣지 않아 화면이 한국어 기본 문구로 보인다(번역 누락 규칙).
+ * 처음 상태는 ERD 02. 관리의 시드와 같다: i18n_labels는 V9·V24 번역 행(mocks/i18nLabels), codes.sort_order는 V8 값.
  */
 
 export const DEMO_LABEL_STORAGE_KEY = "coreviaai-demo-labels-v1";
@@ -26,14 +28,35 @@ export interface DemoLabelState {
   custom: Record<string, string>;
   /** 라벨 키별 변경 이력(최신이 앞) */
   history: Record<string, DemoLabelHistoryEntry[]>;
-  /** 공통 코드 그룹별 표시 순서(코드 값 목록) */
-  codeOrder: Record<string, string[]>;
+  /** 공통 코드 정렬 순서(codes.sort_order). 그룹 → 코드 값 → 순서. 없으면 V8 시드 값 */
+  codeSortOrder: Record<string, Record<string, number>>;
+  /** 공통 코드 변경 이력(audit_logs CODE_CHANGED: sortOrder 전·후). 키는 '그룹.코드' */
+  codeHistory: Record<string, DemoCodeHistoryEntry[]>;
 }
+
+export interface DemoCodeHistoryEntry {
+  at: string;
+  actorName: string;
+  before: number;
+  after: number;
+}
+
+/** 시드 문구(언어 → 라벨 키 → 문구). ERD의 text_ko·text_en·text_zh_tw 값 */
+const seedTexts = (): Record<Language, Record<string, string>> => {
+  const texts = emptyTexts();
+  i18nLabelSeeds.forEach(({ labelKey, textKo, textEn, textZhTw }) => {
+    texts.ko[labelKey] = textKo;
+    texts.en[labelKey] = textEn;
+    texts["zh-TW"][labelKey] = textZhTw;
+  });
+  return texts;
+};
 
 const emptyTexts = (): Record<Language, Record<string, string>> =>
   Object.fromEntries(LANGUAGES.map((language) => [language, {}])) as Record<Language, Record<string, string>>;
 
-export const emptyDemoLabelState = (): DemoLabelState => ({ language: "ko", texts: emptyTexts(), custom: {}, history: {}, codeOrder: {} });
+/** 처음 상태(시드). 저장해 둔 값이 없으면 이 상태로 시작한다 */
+export const emptyDemoLabelState = (): DemoLabelState => ({ language: "ko", texts: seedTexts(), custom: {}, history: {}, codeSortOrder: {}, codeHistory: {} });
 
 /** 문자열 값만 남긴다(저장소가 깨졌거나 다른 형식이어도 화면이 깨지지 않게) */
 const stringRecord = (raw: unknown): Record<string, string> => {
@@ -50,10 +73,11 @@ export const parseDemoLabelState = function (raw: unknown): DemoLabelState {
   const base = emptyDemoLabelState();
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
   const input = raw as Record<string, unknown>;
-  const texts = emptyTexts();
+  // 시드 위에 저장값을 덮는다. 시드 번역을 지운 값('')도 그대로 둔다(미번역으로 돌아감)
+  const texts = seedTexts();
   const rawTexts = input.texts && typeof input.texts === "object" ? (input.texts as Record<string, unknown>) : {};
   LANGUAGES.forEach((language) => {
-    texts[language] = stringRecord(rawTexts[language]);
+    texts[language] = { ...texts[language], ...stringRecord(rawTexts[language]) };
   });
   const history: Record<string, DemoLabelHistoryEntry[]> = {};
   if (input.history && typeof input.history === "object") {
@@ -70,13 +94,28 @@ export const parseDemoLabelState = function (raw: unknown): DemoLabelState {
         }));
     });
   }
-  const codeOrder: Record<string, string[]> = {};
-  if (input.codeOrder && typeof input.codeOrder === "object") {
-    Object.entries(input.codeOrder as Record<string, unknown>).forEach(([group, list]) => {
-      if (Array.isArray(list)) codeOrder[group] = list.filter((code): code is string => typeof code === "string");
+  const codeSortOrder: Record<string, Record<string, number>> = {};
+  if (input.codeSortOrder && typeof input.codeSortOrder === "object") {
+    Object.entries(input.codeSortOrder as Record<string, unknown>).forEach(([group, map]) => {
+      if (!map || typeof map !== "object" || Array.isArray(map)) return;
+      const valid: Record<string, number> = {};
+      Object.entries(map as Record<string, unknown>).forEach(([code, value]) => {
+        if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 9999) valid[code] = value;
+      });
+      codeSortOrder[group] = valid;
     });
   }
-  return { language: normalizeLanguage(input.language) ?? "ko", texts, custom: stringRecord(input.custom), history, codeOrder };
+  const codeHistory: Record<string, DemoCodeHistoryEntry[]> = {};
+  if (input.codeHistory && typeof input.codeHistory === "object") {
+    Object.entries(input.codeHistory as Record<string, unknown>).forEach(([key, list]) => {
+      if (!Array.isArray(list)) return;
+      codeHistory[key] = list
+        .filter((item): item is DemoCodeHistoryEntry => Boolean(item) && typeof item === "object" && typeof (item as DemoCodeHistoryEntry).at === "string")
+        .filter((item) => Number.isInteger(item.before) && Number.isInteger(item.after))
+        .map((item) => ({ at: item.at, actorName: typeof item.actorName === "string" ? item.actorName : "", before: item.before, after: item.after }));
+    });
+  }
+  return { language: normalizeLanguage(input.language) ?? "ko", texts, custom: stringRecord(input.custom), history, codeSortOrder, codeHistory };
 };
 
 export const readDemoLabelState = function (): DemoLabelState {
@@ -116,4 +155,18 @@ export const setDemoText = function (
   const texts = { ...state.texts, [language]: { ...state.texts[language], [key]: next } };
   const entry: DemoLabelHistoryEntry = { at, actorName, language, before, after: next };
   return { ...state, texts, history: { ...state.history, [key]: [entry, ...(state.history[key] ?? [])] } };
+};
+
+/** 공통 코드 정렬 순서를 바꾸고 CODE_CHANGED 이력을 남긴다. 같은 값이면 상태를 그대로 돌려준다 */
+export const setDemoCodeSortOrder = function (
+  state: DemoLabelState,
+  { group, code, before, after, actorName, at }: { group: string; code: string; before: number; after: number; actorName: string; at: string },
+): DemoLabelState {
+  if (before === after) return state;
+  const key = `${group}.${code}`;
+  return {
+    ...state,
+    codeSortOrder: { ...state.codeSortOrder, [group]: { ...state.codeSortOrder[group], [code]: after } },
+    codeHistory: { ...state.codeHistory, [key]: [{ at, actorName, before, after }, ...(state.codeHistory[key] ?? [])] },
+  };
 };

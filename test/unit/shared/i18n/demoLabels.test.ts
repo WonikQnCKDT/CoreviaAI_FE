@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { demoBundle, emptyDemoLabelState, parseDemoLabelState, setDemoText } from "@/shared/i18n/demoLabels";
+import { demoBundle, emptyDemoLabelState, parseDemoLabelState, setDemoCodeSortOrder, setDemoText } from "@/shared/i18n/demoLabels";
 
 const AT = "2026-11-08T01:00:00.000Z";
 
 describe("parseDemoLabelState", () => {
-  it("비었거나 형식이 틀린 값은 기본 상태(한국어, 빈 문구)", () => {
+  it("비었거나 형식이 틀린 값은 처음 상태(한국어, 시드 문구)", () => {
     [null, undefined, "x", 3, [], { texts: "no" }].forEach((raw) => expect(parseDemoLabelState(raw)).toEqual(emptyDemoLabelState()));
   });
 
@@ -14,15 +14,16 @@ describe("parseDemoLabelState", () => {
       texts: { en: { a: "A", b: 3 }, "zh-TW": "x" },
       custom: { "my.key": "내 키", bad: {} },
       history: { a: [{ at: AT, actorName: "관리자", language: "en", before: "", after: "A" }, { nope: true }], b: "x" },
-      codeOrder: { TASK_STATUS: ["DONE", 1, "TODO"], X: "no" },
+      codeSortOrder: { TASK_STATUS: { DONE: 0, TODO: 5, REVIEW: -1, IN_PROGRESS: 10000, X: 1.5 }, BAD: "no" },
     });
     expect(state.language).toBe("ko");
-    expect(state.texts.en).toEqual({ a: "A" });
-    expect(state.texts["zh-TW"]).toEqual({});
+    expect(state.texts.en.a).toBe("A");
+    expect(state.texts.en.b).toBeUndefined();
     expect(state.custom).toEqual({ "my.key": "내 키" });
     expect(state.history.a).toHaveLength(1);
     expect(state.history.b).toBeUndefined();
-    expect(state.codeOrder).toEqual({ TASK_STATUS: ["DONE", "TODO"] });
+    // 정렬 순서는 0~9999 정수만 남긴다(API 범위)
+    expect(state.codeSortOrder).toEqual({ TASK_STATUS: { DONE: 0, TODO: 5 } });
   });
 
   it("알려진 언어는 그대로 둔다", () => {
@@ -55,6 +56,38 @@ describe("setDemoText", () => {
   it("빈 문자열로 바꾸면 미번역으로 돌아간다(묶음에서 빠진다)", () => {
     const filled = setDemoText(emptyDemoLabelState(), { key: "a", language: "en", text: "A", before: "", actorName: "관리자", at: AT });
     const cleared = setDemoText(filled, { key: "a", language: "en", text: "", before: "A", actorName: "관리자", at: AT });
-    expect(demoBundle(cleared, "en").labels).toEqual({});
+    expect(demoBundle(cleared, "en").labels.a).toBeUndefined();
+  });
+});
+
+describe("시드(ERD 02. 관리 · BE V9·V24)", () => {
+  it("처음 상태에 공통 코드·메뉴 라벨의 세 언어 문구가 들어 있다(그 밖의 라벨은 번역 없음)", () => {
+    const state = emptyDemoLabelState();
+    expect(state.texts.ko["code.TASK_STATUS.TODO"]).toBe("대기");
+    expect(state.texts.en["code.TASK_STATUS.TODO"]).toBe("To do");
+    expect(state.texts["zh-TW"]["code.TASK_STATUS.TODO"]).toBe("待辦");
+    expect(state.texts.en["menu.nav.admin"]).toBe("Administration");
+    expect(state.texts.en["button.save"]).toBeUndefined();
+    expect(Object.keys(state.texts.en)).toHaveLength(23);
+  });
+
+  it("저장값은 시드 위에 덮고, 시드 번역을 지운 값('')은 미번역으로 남는다", () => {
+    const state = parseDemoLabelState({ texts: { en: { "code.TASK_STATUS.TODO": "" } } });
+    expect(state.texts.en["code.TASK_STATUS.TODO"]).toBe("");
+    expect(state.texts.en["code.TASK_STATUS.DONE"]).toBe("Done");
+    expect(demoBundle(state, "en").labels["code.TASK_STATUS.TODO"]).toBeUndefined();
+  });
+});
+
+describe("setDemoCodeSortOrder", () => {
+  it("정렬 순서를 바꾸고 CODE_CHANGED 이력(전·후)을 '그룹.코드'로 남긴다", () => {
+    const next = setDemoCodeSortOrder(emptyDemoLabelState(), { group: "TASK_STATUS", code: "TODO", before: 1, after: 5, actorName: "관리자", at: AT });
+    expect(next.codeSortOrder.TASK_STATUS).toEqual({ TODO: 5 });
+    expect(next.codeHistory["TASK_STATUS.TODO"]).toEqual([{ at: AT, actorName: "관리자", before: 1, after: 5 }]);
+  });
+
+  it("같은 값이면 상태를 그대로 돌려준다(이력 없음)", () => {
+    const state = emptyDemoLabelState();
+    expect(setDemoCodeSortOrder(state, { group: "TASK_STATUS", code: "TODO", before: 1, after: 1, actorName: "관리자", at: AT })).toBe(state);
   });
 });
