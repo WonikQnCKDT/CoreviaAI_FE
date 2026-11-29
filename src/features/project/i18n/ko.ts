@@ -3,10 +3,9 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 /** api 모드 프로젝트 생성 화면 문구 (03. 프로젝트 API, FR-PRJ-01). {name}·{code} 등은 FE가 값을 넣는 자리 */
 export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   title: "새 프로젝트",
-  description: "입력한 내용으로 서버에 프로젝트를 만듭니다. 만든 사람이 첫 PM이 됩니다.",
   loadingOptions: "생성 선택지를 불러오는 중입니다",
   optionsFailed: "생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다.",
-  basicSection: "기본 정보",
+
   name: "프로젝트명",
   namePlaceholder: "예) 사내 업무포털 고도화",
   code: "프로젝트 코드",
@@ -73,13 +72,14 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   forbidden: "이 계정은 프로젝트를 만들 수 없습니다. 활성 일반 사용자만 만들 수 있습니다.",
   unsavedMessage: "저장하지 않은 프로젝트 정보가 있습니다.",
   stepsNavAria: "프로젝트 생성 단계",
+  stepProgress: "{current} / {total} 단계",
   stepBasic: "기본 정보",
   stepStructure: "템플릿·운영 방식",
   stepActors: "액터",
   stepFeatures: "기능 구성",
   stepMembers: "멤버",
   prevStep: "이전",
-  nextStep: "다음",
+  nextStep: "다음 단계",
   noAccessTitle: "프로젝트를 만들 수 없는 계정입니다",
   noAccessDescription:
     "프로젝트는 활성 상태의 일반 사용자라면 누구나 만들 수 있습니다. 경영진은 프로젝트를 조회만 하고, 시스템 관리자는 프로젝트 데이터에 접근하지 않습니다.",

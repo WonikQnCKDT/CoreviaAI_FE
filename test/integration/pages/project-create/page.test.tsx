@@ -98,13 +98,17 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
     // 게이트 승인자는 생성 후 '멤버·설정'에서 지정한다: 단계 버튼이 없고, 마지막 단계(멤버)에서 바로 만든다
     const stepsNav = screen.getByRole("navigation", { name: PROJECT_CREATE_TEXT.stepsNavAria });
-    expect(within(stepsNav).getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "1.기본 정보",
-      "2.템플릿·운영 방식",
-      "3.액터",
-      "4.기능 구성",
-      "5.멤버",
+    // Figma: 단계 이름이 제목이고, 'n / 5 단계'와 진행 막대(단계마다 한 칸)로 위치를 보인다
+    expect(within(stepsNav).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "1. 기본 정보",
+      "2. 템플릿·운영 방식",
+      "3. 액터",
+      "4. 기능 구성",
+      "5. 멤버",
     ]);
+    expect(within(stepsNav).getByText("5 / 5 단계")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "멤버" })).toBeTruthy();
+    expect(within(stepsNav).getByRole("button", { name: "5. 멤버" }).getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) })).toBeTruthy();
     // 빈 템플릿은 단계가 없어 승인자 안내도 없다
     expect(screen.queryByText(PROJECT_CREATE_TEXT.approverLater)).toBeNull();

@@ -10,7 +10,7 @@
 - 등록하지 않은 키도 FE는 한국어 기본 문구로 표시하므로 화면이 깨지지 않습니다.
 - `{name}`처럼 중괄호로 감싼 부분은 FE가 값을 넣는 자리입니다. 번역문에도 같은 이름으로 남겨 주세요.
 
-## 등록 필요 (2887개)
+## 등록 필요 (2886개)
 
 | 라벨 키 | 한국어 기본 문구 | 구분 |
 | --- | --- | --- |
@@ -1098,7 +1098,6 @@
 | `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
 | `project.create.approverNoPhases` | 단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다. | project.create |
 | `project.create.approverNotMember` | 게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다. | project.create |
-| `project.create.basicSection` | 기본 정보 | project.create |
 | `project.create.blockedTitle` | 다음 필수 항목을 선택할 수 없어 만들 수 없습니다 | project.create |
 | `project.create.cancel` | 취소 | project.create |
 | `project.create.checkCode` | 중복 확인 | project.create |
@@ -1120,7 +1119,6 @@
 | `project.create.departmentsNoMatch` | 이름이 맞는 부서가 없습니다. | project.create |
 | `project.create.departmentsSection` | 주관 부서 (선택) | project.create |
 | `project.create.departmentsSelected` | {count}개 선택 (최대 20개) | project.create |
-| `project.create.description` | 입력한 내용으로 서버에 프로젝트를 만듭니다. 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.endDate` | 종료일 (선택) | project.create |
 | `project.create.featureNeedsPhases` | 단계 필요 | project.create |
 | `project.create.featuresHint` | 템플릿 기본 기능이 체크됩니다. 만들기 전에 하나씩 바꿀 수 있고, 산출물·게이트처럼 단계가 필요한 기능은 단계가 있는 운영 방식(폭포수)에서만 고를 수 있습니다. | project.create |
@@ -1141,7 +1139,7 @@
 | `project.create.namePlaceholder` | 예) 사내 업무포털 고도화 | project.create |
 | `project.create.nameRequired` | 프로젝트명을 입력해 주세요. | project.create |
 | `project.create.nameTooLong` | 프로젝트명은 100자 이하로 입력해 주세요. | project.create |
-| `project.create.nextStep` | 다음 | project.create |
+| `project.create.nextStep` | 다음 단계 | project.create |
 | `project.create.noAccessDescription` | 프로젝트는 활성 상태의 일반 사용자라면 누구나 만들 수 있습니다. 경영진은 프로젝트를 조회만 하고, 시스템 관리자는 프로젝트 데이터에 접근하지 않습니다. | project.create |
 | `project.create.noAccessTitle` | 프로젝트를 만들 수 없는 계정입니다 | project.create |
 | `project.create.noDepartmentType` | 부서 유형 — SW 부서 유형이 활성 상태가 아닙니다. | project.create |
@@ -1162,6 +1160,7 @@
 | `project.create.stepBasic` | 기본 정보 | project.create |
 | `project.create.stepFeatures` | 기능 구성 | project.create |
 | `project.create.stepMembers` | 멤버 | project.create |
+| `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepStructure` | 템플릿·운영 방식 | project.create |
 | `project.create.structureSection` | 템플릿·운영 방식 | project.create |
