@@ -197,6 +197,8 @@ export const mergeServerDetail = function ({
       serverStageKnown: known.length > 0,
       // 진척률은 상세에만 있다. 목록 갱신(mergeServerSummary)은 기존 값을 그대로 이어받는다
       serverProgress: detail.progress,
+      // 기능 구성도 상세에만 있다. 프로젝트 메뉴가 이 값으로 꺼진 모듈을 숨긴다(FR-PRJ-06)
+      features: [...detail.features],
       gateApprovers: phases ? gateApprovers : merged.project.gateApprovers,
     },
   };
