@@ -169,6 +169,13 @@ export const PROJECT_LOAD_TEXT = defineLabels("project.load", {
   staleDetailBanner: "최신 프로젝트 정보를 불러오지 못해 마지막으로 받은 내용을 보여주고 있습니다. {message}",
 });
 
+/** 기능 구성(FR-PRJ-06)에서 끈 모듈에 들어왔을 때 */
+export const PROJECT_FEATURE_OFF_TEXT = defineLabels("project.featureOff", {
+  title: "이 프로젝트에서 사용하지 않는 기능입니다",
+  description: "'{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다.",
+  goOverview: "프로젝트 개요로",
+});
+
 /** 프로젝트 목록 화면 문구 */
 export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   visibleCountApi: "볼 수 있는 프로젝트 {count}건",

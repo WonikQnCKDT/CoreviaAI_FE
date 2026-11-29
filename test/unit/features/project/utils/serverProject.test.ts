@@ -182,3 +182,33 @@ describe("서버 진척률 (PR #2 P2)", () => {
   });
 });
 
+describe("기능 구성 (FR-PRJ-06)", () => {
+  it("상세의 기능 목록을 화면 모델에 넣는다", () => {
+    const { project } = mergeServerDetail({ detail: detail({ features: ["kanban", "meeting"] }), phases: [], members: null, users });
+    expect(project.features).toEqual(["kanban", "meeting"]);
+  });
+
+  it("모든 기능을 끈 프로젝트(빈 배열)는 빈 배열로 둔다('모름'과 구분)", () => {
+    const { project } = mergeServerDetail({ detail: detail({ features: [] }), phases: [], members: null, users });
+    expect(project.features).toEqual([]);
+  });
+
+  it("목록만 받은 새 프로젝트는 기능 구성을 모른다(undefined → 메뉴 전부 표시)", () => {
+    expect(mergeServerSummary({ summary: summary(), users }).project.features).toBeUndefined();
+  });
+
+  it("목록을 다시 받아도 상세에서 받은 기능 구성을 지우지 않고, 상세를 다시 받으면 바뀐다", () => {
+    const first = mergeServerDetail({ detail: detail({ features: ["wbs"] }), phases: [], members: null, users });
+    const listed = mergeServerSummary({ summary: summary(), existing: first.project, users: first.users });
+    expect(listed.project.features).toEqual(["wbs"]);
+    const again = mergeServerDetail({ detail: detail({ features: ["wbs", "board"] }), phases: [], members: null, existing: listed.project, users: listed.users });
+    expect(again.project.features).toEqual(["wbs", "board"]);
+  });
+
+  it("서버 응답 배열을 그대로 공유하지 않는다(복사본)", () => {
+    const source = detail({ features: ["wbs"] });
+    const { project } = mergeServerDetail({ detail: source, phases: [], members: null, users });
+    expect(project.features).not.toBe(source.features);
+  });
+});
+
