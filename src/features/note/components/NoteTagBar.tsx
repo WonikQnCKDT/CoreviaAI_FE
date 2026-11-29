@@ -11,7 +11,7 @@ interface NoteTagBarProps {
 
 const TAG_ERROR = { tooLong: () => NOTE_TEXT.tagTooLong, duplicate: () => NOTE_TEXT.tagDuplicate, full: () => NOTE_TEXT.tagFull } as const;
 
-/** 노트 태그(Figma). 태그는 검색에 함께 쓴다 */
+/** 노트 맨 아래 태그 영역(Figma). 넣지 않아도 저장되고, 왼쪽 검색에서 태그 이름(#태그)으로 찾는다 */
 export default function NoteTagBar({ tags, onAdd, onRemove }: NoteTagBarProps) {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
@@ -35,7 +35,10 @@ export default function NoteTagBar({ tags, onAdd, onRemove }: NoteTagBarProps) {
   };
 
   return (
-    <div className="mt-10 border-t border-line-subtle pt-4">
+    <section aria-labelledby="note-tags-title" className="mt-10 border-t border-line-subtle pt-4">
+      <h3 id="note-tags-title" className="mb-2 flex items-center gap-1 text-[12px] font-semibold text-fg">
+        <i className="ri-price-tag-3-line text-fg-subtle" aria-hidden="true" /> {NOTE_TEXT.tagsLabel}
+      </h3>
       <div role="group" aria-label={NOTE_TEXT.tagsLabel} className="flex flex-wrap items-center gap-1.5">
         {adding ? (
           <div className="flex items-center gap-1.5">
@@ -73,6 +76,6 @@ export default function NoteTagBar({ tags, onAdd, onRemove }: NoteTagBarProps) {
         {tags.length === 0 && !adding && <span className="text-[11px] text-fg-placeholder">{NOTE_TEXT.tagsEmpty}</span>}
       </div>
       {error && <p role="alert" className="mt-1 text-[11px] text-danger">{error}</p>}
-    </div>
+    </section>
   );
 }

@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import NoteTree, { type TreeAction } from "@/features/note/components/NoteTree";
 import { NOTE_TEXT } from "@/features/note/i18n/ko";
-import type { Note, NotesSortMode, NotesState } from "@/features/note/types";
-import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, NOTE_TITLE_MAX, searchNotes } from "@/features/note/utils/noteRules";
+import type { DropPosition, Note, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
+import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, matchedTags, NOTE_TITLE_MAX, searchNotes } from "@/features/note/utils/noteRules";
 import { formatLabel } from "@/shared/i18n/store";
 
 interface NoteFolderPanelProps {
@@ -25,6 +25,8 @@ interface NoteFolderPanelProps {
   onMoveNote: (id: string, folderId: string | null) => void;
   onDeleteFolder: (id: string) => void;
   onDeleteNote: (id: string) => void;
+  onReorder: (dragged: TreeItemRef, target: TreeItemRef, position: DropPosition) => void;
+  onShift: (item: TreeItemRef, direction: -1 | 1) => void;
   onClosePanel: () => void;
 }
 
@@ -38,12 +40,15 @@ type Dialog =
 
 const ACTION_BTN = "flex h-8 w-full cursor-pointer items-center justify-center rounded-md text-[15px] text-fg hover:bg-surface-strong";
 const ROOT = "__root__";
+const NEXT_SORT: Record<NotesSortMode, NotesSortMode> = { manual: "updated", updated: "name", name: "manual" };
+const SORT_ICON: Record<NotesSortMode, string> = { manual: "ri-drag-move-2-line", updated: "ri-sort-desc", name: "ri-sort-asc" };
+const sortLabel = (mode: NotesSortMode) => (mode === "manual" ? NOTE_TEXT.sortManual : mode === "updated" ? NOTE_TEXT.sortUpdated : NOTE_TEXT.sortName);
 
 /** 노트 왼쪽 패널: 검색, 새 노트·새 폴더·정렬·전체 접기, 폴더 트리, 이름 변경·이동·삭제 대화 상자 */
 export default function NoteFolderPanel(props: NoteFolderPanelProps) {
   const { state, titleOf, selectedFolderId, activeNoteId, expandedIds } = props;
   const [query, setQuery] = useState("");
-  const [sortMode, setSortMode] = useState<NotesSortMode>("updated");
+  const [sortMode, setSortMode] = useState<NotesSortMode>("manual");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState("");
 
@@ -56,6 +61,10 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
   };
 
   const onAction = (action: TreeAction, kind: "folder" | "note", id: string) => {
+    if (action === "moveUp" || action === "moveDown") {
+      props.onShift({ kind, id }, action === "moveUp" ? -1 : 1);
+      return;
+    }
     if (kind === "folder") {
       const folder = state.folders.find((item) => item.id === id);
       if (!folder) return;
@@ -124,7 +133,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={NOTE_TEXT.search}
+            placeholder={NOTE_TEXT.searchPlaceholder}
             aria-label={NOTE_TEXT.search}
             className="w-full rounded-full border border-line bg-surface py-1.5 pl-8 pr-8 text-[12px] text-fg outline-none placeholder:text-fg-placeholder focus:border-line-focus"
           />
@@ -141,14 +150,8 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.newFolder} aria-label={NOTE_TEXT.newFolder} onClick={() => open({ mode: "createFolder", parentId: selectedFolderId, value: "" })}>
             <i className="ri-folder-add-line" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className={ACTION_BTN}
-            title={sortMode === "updated" ? NOTE_TEXT.sortUpdated : NOTE_TEXT.sortName}
-            aria-label={sortMode === "updated" ? NOTE_TEXT.sortUpdated : NOTE_TEXT.sortName}
-            onClick={() => setSortMode((prev) => (prev === "updated" ? "name" : "updated"))}
-          >
-            <i className={sortMode === "updated" ? "ri-sort-desc" : "ri-sort-asc"} aria-hidden="true" />
+          <button type="button" className={ACTION_BTN} title={sortLabel(sortMode)} aria-label={sortLabel(sortMode)} onClick={() => setSortMode((prev) => NEXT_SORT[prev])}>
+            <i className={SORT_ICON[sortMode]} aria-hidden="true" />
           </button>
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={() => (expandedIds.length > 0 ? props.onCollapseAll() : props.onExpandAll())}>
             <i className="ri-contract-up-down-line" aria-hidden="true" />
@@ -174,10 +177,16 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
                       <i className="ri-file-text-line shrink-0 text-[13px] text-fg-subtle" aria-hidden="true" />
                       <span className="truncate">{titleOf(note)}</span>
                     </span>
-                    <span className="w-full truncate pl-5 text-[10.5px] text-fg-subtle">
-                      {pathLabel(note.folderId)}
-                      {note.tags.length > 0 ? ` · #${note.tags.join(" #")}` : ""}
-                    </span>
+                    <span className="w-full truncate pl-5 text-[10.5px] text-fg-subtle">{pathLabel(note.folderId)}</span>
+                    {note.tags.length > 0 && (
+                      <span className="flex w-full flex-wrap gap-1 pl-5">
+                        {note.tags.map((tag) => (
+                          <span key={tag} className={`rounded px-1 text-[10.5px] ${matchedTags(note, query).includes(tag) ? "bg-action-soft font-semibold text-fg-selected" : "text-fg-subtle"}`}>
+                            #{tag}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
@@ -195,6 +204,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             onSelectFolder={props.onSelectFolder}
             onOpenNote={props.onOpenNote}
             onAction={onAction}
+            onReorder={props.onReorder}
           />
         )}
       </nav>

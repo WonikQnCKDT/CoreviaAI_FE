@@ -77,7 +77,6 @@ export default function NoteEditor({ note, onTitleChange, onMarkdownChange, onDi
     content: note.markdown,
     contentType: "markdown",
     editorProps: { attributes: { class: "note-prose", spellcheck: "false", "aria-label": NOTE_TEXT.bodyLabel, "aria-multiline": "true" } },
-    onCreate: ({ editor: instance }) => handlers.current.onEditorReady(instance),
     onUpdate: ({ editor: instance }) => {
       setEmpty(instance.isEmpty);
       handlers.current.onDirty();
@@ -96,6 +95,11 @@ export default function NoteEditor({ note, onTitleChange, onMarkdownChange, onDi
       }
     },
   });
+
+  // 편집기가 만들어지거나 바뀔 때마다 툴바에 넘긴다(개발 모드에서 다시 만들어져도 툴바가 지난 편집기를 잡지 않게)
+  useEffect(() => {
+    handlers.current.onEditorReady(editor);
+  }, [editor]);
 
   useEffect(
     () => () => {

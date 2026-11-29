@@ -1,4 +1,4 @@
-import type { Note, NoteFolder, NoteLink, NotesSortMode, NotesState } from "@/features/note/types";
+import type { DropPosition, Note, NoteFolder, NoteLink, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
 
 /**
  * 노트·폴더 규칙(화면·저장소와 무관한 순수 함수). 모든 변경 함수는 새 상태를 돌려주고,
@@ -30,11 +30,28 @@ export const ownedBy = (state: NotesState, ownerId: string): NotesState => ({
   notes: state.notes.filter((note) => note.ownerId === ownerId),
 });
 
-export const sortFolders = (folders: readonly NoteFolder[], mode: NotesSortMode) =>
-  [...folders].sort((a, b) => (mode === "name" ? a.name.localeCompare(b.name, "ko") : a.order - b.order || a.name.localeCompare(b.name, "ko")));
+/** 목록의 한 줄(폴더 또는 노트) */
+export type TreeEntry = { kind: "folder"; folder: NoteFolder } | { kind: "note"; note: Note };
 
-export const sortNotes = (notes: readonly Note[], mode: NotesSortMode, titleOf: (note: Note) => string) =>
-  [...notes].sort((a, b) => (mode === "name" ? titleOf(a).localeCompare(titleOf(b), "ko") : b.updatedAt.localeCompare(a.updatedAt)));
+const entryId = (entry: TreeEntry) => (entry.kind === "folder" ? entry.folder.id : entry.note.id);
+const entryOrder = (entry: TreeEntry) => (entry.kind === "folder" ? entry.folder.order : entry.note.order);
+
+/**
+ * 한 폴더(또는 최상위) 바로 아래의 폴더·노트.
+ * manual: 끌어서 정한 순서대로 폴더·노트를 섞어 놓는다(같으면 폴더 먼저).
+ * updated·name: 폴더를 위에(이름순), 노트를 아래에(최근 수정순·이름순) 둔다.
+ */
+export const treeChildren = function (state: NotesState, parentId: string | null, mode: NotesSortMode, titleOf: (note: Note) => string): TreeEntry[] {
+  const folders = state.folders.filter((folder) => folder.parentId === parentId);
+  const notes = state.notes.filter((note) => note.folderId === parentId);
+  if (mode === "manual") {
+    const entries: TreeEntry[] = [...folders.map((folder) => ({ kind: "folder" as const, folder })), ...notes.map((note) => ({ kind: "note" as const, note }))];
+    return entries.sort((a, b) => entryOrder(a) - entryOrder(b) || (a.kind === b.kind ? entryId(a).localeCompare(entryId(b)) : a.kind === "folder" ? -1 : 1));
+  }
+  const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const sortedNotes = [...notes].sort((a, b) => (mode === "name" ? titleOf(a).localeCompare(titleOf(b), "ko") : b.updatedAt.localeCompare(a.updatedAt)));
+  return [...sortedFolders.map((folder) => ({ kind: "folder" as const, folder })), ...sortedNotes.map((note) => ({ kind: "note" as const, note }))];
+};
 
 /** 폴더와 그 아래 모든 하위 폴더 id */
 export const folderWithDescendants = function (folders: readonly NoteFolder[], folderId: string): Set<string> {
@@ -76,13 +93,28 @@ export const noteDisplayTitle = function (note: Note, notes: readonly Note[], un
   return untitled(order.findIndex((item) => item.id === note.id) + 1);
 };
 
-/** 검색어(제목·본문·태그, 대소문자·앞뒤 공백 무시)에 맞는 노트, 최근 수정순 */
+/**
+ * 검색어에 맞는 노트, 최근 수정순(대소문자·앞뒤 공백 무시).
+ * 보통은 제목·본문·태그에서 찾고, '#API'처럼 '#'로 시작하면 그 이름의 태그가 붙은 노트만 찾는다.
+ */
 export const searchNotes = function (notes: readonly Note[], query: string): Note[] {
   const keyword = query.trim().toLowerCase();
-  if (!keyword) return [];
+  const tagOnly = keyword.startsWith("#");
+  const tag = keyword.replace(/^#+/, "").trim();
+  if (!keyword || (tagOnly && !tag)) return [];
   return notes
-    .filter((note) => `${note.title}\n${note.markdown}\n${note.tags.join(" ")}`.toLowerCase().includes(keyword))
+    .filter((note) =>
+      tagOnly ? note.tags.some((item) => item.toLowerCase() === tag) : `${note.title}\n${note.markdown}\n${note.tags.join("\n")}`.toLowerCase().includes(keyword),
+    )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+};
+
+/** 검색어와 맞는 태그(검색 결과에 강조해 보인다) */
+export const matchedTags = function (note: Note, query: string): string[] {
+  const keyword = query.trim().toLowerCase().replace(/^#+/, "").trim();
+  if (!keyword) return [];
+  const exact = query.trim().startsWith("#");
+  return note.tags.filter((tag) => (exact ? tag.toLowerCase() === keyword : tag.toLowerCase().includes(keyword)));
 };
 
 /** 이 업무·일정에 연결된 노트(본인 것만) */
@@ -93,6 +125,14 @@ export const notesLinkedTo = (state: NotesState, ownerId: string, link: NoteLink
 
 const ownFolder = (state: NotesState, ownerId: string, folderId: string | null) =>
   folderId === null || state.folders.some((folder) => folder.id === folderId && folder.ownerId === ownerId);
+
+/** 이 폴더(또는 최상위) 맨 아래 순서 */
+const nextOrder = (state: NotesState, ownerId: string, parentId: string | null) =>
+  Math.max(
+    0,
+    ...state.folders.filter((folder) => folder.ownerId === ownerId && folder.parentId === parentId).map((folder) => folder.order),
+    ...state.notes.filter((note) => note.ownerId === ownerId && note.folderId === parentId).map((note) => note.order),
+  ) + 1;
 
 export type FolderNameCheck = "ok" | "empty" | "tooLong";
 
@@ -108,8 +148,7 @@ export const addFolder = function (
 ): NotesState {
   if (checkFolderName(name) !== "ok" || !ownFolder(state, ownerId, parentId)) return state;
   if (folderPath(state.folders, parentId).length >= MAX_DEPTH) return state;
-  const order = state.folders.filter((folder) => folder.ownerId === ownerId && folder.parentId === parentId).reduce((max, folder) => Math.max(max, folder.order), 0) + 1;
-  return { ...state, folders: [...state.folders, { id, ownerId, parentId, name: clean(name, FOLDER_NAME_MAX), order }] };
+  return { ...state, folders: [...state.folders, { id, ownerId, parentId, name: clean(name, FOLDER_NAME_MAX), order: nextOrder(state, ownerId, parentId) }] };
 };
 
 export const renameFolder = function (state: NotesState, ownerId: string, folderId: string, name: string): NotesState {
@@ -136,7 +175,7 @@ export const moveFolder = function (state: NotesState, ownerId: string, folderId
   const target = state.folders.find((folder) => folder.id === folderId && folder.ownerId === ownerId);
   if (!target || target.parentId === parentId || !ownFolder(state, ownerId, parentId)) return state;
   if (parentId !== null && folderWithDescendants(state.folders, folderId).has(parentId)) return state;
-  const order = state.folders.filter((folder) => folder.ownerId === ownerId && folder.parentId === parentId).reduce((max, folder) => Math.max(max, folder.order), 0) + 1;
+  const order = nextOrder(state, ownerId, parentId);
   return { ...state, folders: state.folders.map((folder) => (folder.id === folderId ? { ...folder, parentId, order } : folder)) };
 };
 
@@ -151,7 +190,7 @@ export const addNote = function (
   { id, ownerId, folderId, now, title = "", markdown = "" }: { id: string; ownerId: string; folderId: string | null; now: string; title?: string; markdown?: string },
 ): NotesState {
   const target = ownFolder(state, ownerId, folderId) ? folderId : null;
-  const note: Note = { id, ownerId, title: clean(title, NOTE_TITLE_MAX), markdown, folderId: target, tags: [], links: [], createdAt: now, updatedAt: now };
+  const note: Note = { id, ownerId, title: clean(title, NOTE_TITLE_MAX), markdown, folderId: target, order: nextOrder(state, ownerId, target), tags: [], links: [], createdAt: now, updatedAt: now };
   return { ...state, notes: [note, ...state.notes] };
 };
 
@@ -168,10 +207,74 @@ export const updateNote = function (state: NotesState, ownerId: string, noteId: 
 
 export const moveNote = function (state: NotesState, ownerId: string, noteId: string, folderId: string | null, now: string): NotesState {
   if (!ownFolder(state, ownerId, folderId)) return state;
+  const order = nextOrder(state, ownerId, folderId);
   return {
     ...state,
-    notes: state.notes.map((note) => (note.id === noteId && note.ownerId === ownerId && note.folderId !== folderId ? { ...note, folderId, updatedAt: now } : note)),
+    notes: state.notes.map((note) => (note.id === noteId && note.ownerId === ownerId && note.folderId !== folderId ? { ...note, folderId, order, updatedAt: now } : note)),
   };
+};
+
+/* ===== 순서 바꾸기(끌어 놓기·한 칸 옮기기) ===== */
+
+const findItem = (state: NotesState, ownerId: string, ref: TreeItemRef): NoteFolder | Note | undefined =>
+  ref.kind === "folder"
+    ? state.folders.find((folder) => folder.id === ref.id && folder.ownerId === ownerId)
+    : state.notes.find((note) => note.id === ref.id && note.ownerId === ownerId);
+
+/** 항목의 부모 폴더 id(최상위는 null). 내 항목이 아니면 undefined */
+const parentOf = function (state: NotesState, ownerId: string, ref: TreeItemRef): string | null | undefined {
+  if (ref.kind === "folder") return state.folders.find((folder) => folder.id === ref.id && folder.ownerId === ownerId)?.parentId;
+  return state.notes.find((note) => note.id === ref.id && note.ownerId === ownerId)?.folderId;
+};
+
+/** 같은 부모 아래 항목들을 주어진 순서로 1, 2, 3… 다시 매긴다(옮긴 항목은 그 부모로 들어간다) */
+const placeInOrder = function (state: NotesState, parentId: string | null, ordered: readonly TreeItemRef[]): NotesState {
+  const rank = new Map(ordered.map((ref, index) => [`${ref.kind}:${ref.id}`, index + 1]));
+  return {
+    folders: state.folders.map((folder) => {
+      const order = rank.get(`folder:${folder.id}`);
+      return order === undefined ? folder : { ...folder, parentId, order };
+    }),
+    notes: state.notes.map((note) => {
+      const order = rank.get(`note:${note.id}`);
+      return order === undefined ? note : { ...note, folderId: parentId, order };
+    }),
+  };
+};
+
+const siblingsOf = (state: NotesState, ownerId: string, parentId: string | null): TreeItemRef[] =>
+  treeChildren(ownedBy(state, ownerId), parentId, "manual", () => "").map((entry) => ({ kind: entry.kind, id: entryId(entry) }));
+
+const sameRef = (a: TreeItemRef, b: TreeItemRef) => a.kind === b.kind && a.id === b.id;
+
+/**
+ * 끌어 놓은 결과를 반영한다. before·after는 대상 항목의 앞·뒤(같은 부모)에, inside는 대상 폴더의 맨 아래에 넣는다.
+ * 다른 사람 항목, 자기 자신, 폴더를 자기 하위 폴더로 옮기는 경우는 바꾸지 않는다. 내용을 고친 것이 아니라 수정 시각은 그대로 둔다.
+ */
+export const reorderItem = function (state: NotesState, ownerId: string, dragged: TreeItemRef, target: TreeItemRef, position: DropPosition): NotesState {
+  if (sameRef(dragged, target) || !findItem(state, ownerId, dragged) || !findItem(state, ownerId, target)) return state;
+  if (position === "inside" && target.kind !== "folder") return state;
+  const parentId = position === "inside" ? target.id : parentOf(state, ownerId, target);
+  if (parentId === undefined) return state;
+  if (dragged.kind === "folder" && parentId !== null && folderWithDescendants(state.folders, dragged.id).has(parentId)) return state;
+  if (dragged.kind === "folder" && folderPath(state.folders, parentId).length >= MAX_DEPTH) return state;
+  const siblings = siblingsOf(state, ownerId, parentId).filter((ref) => !sameRef(ref, dragged));
+  if (position === "inside") return placeInOrder(state, parentId, [...siblings, dragged]);
+  const index = siblings.findIndex((ref) => sameRef(ref, target));
+  siblings.splice(position === "before" ? index : index + 1, 0, dragged);
+  return placeInOrder(state, parentId, siblings);
+};
+
+/** 키보드로 한 칸 위(-1)·아래(+1)로 옮긴다. 맨 위·맨 아래면 그대로 둔다 */
+export const shiftItem = function (state: NotesState, ownerId: string, item: TreeItemRef, direction: -1 | 1): NotesState {
+  const parentId = parentOf(state, ownerId, item);
+  if (parentId === undefined) return state;
+  const siblings = siblingsOf(state, ownerId, parentId);
+  const index = siblings.findIndex((ref) => sameRef(ref, item));
+  const next = index + direction;
+  if (index < 0 || next < 0 || next >= siblings.length) return state;
+  [siblings[index], siblings[next]] = [siblings[next], siblings[index]];
+  return placeInOrder(state, parentId, siblings);
 };
 
 export const deleteNote = (state: NotesState, ownerId: string, noteId: string): NotesState => ({
@@ -242,7 +345,7 @@ const parseFolder = function (raw: unknown): NoteFolder | null {
 };
 
 const parseLink = function (raw: unknown): NoteLink | null {
-  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule")) return null;
+  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule" && raw.kind !== "note")) return null;
   const id = str(raw.id);
   return id ? { kind: raw.kind, id } : null;
 };
@@ -262,6 +365,8 @@ const parseNote = function (raw: unknown): Note | null {
     title: (str(raw.title) ?? "").slice(0, NOTE_TITLE_MAX),
     markdown: str(raw.markdown) ?? "",
     folderId: str(raw.folderId),
+    // 순서가 없던 예전 저장값은 parseNotesState가 맨 뒤에 붙인다
+    order: typeof raw.order === "number" && Number.isFinite(raw.order) ? raw.order : Number.NaN,
     tags,
     links,
     createdAt,
@@ -292,9 +397,34 @@ export const parseNotesState = function (raw: unknown): NotesState | null {
     }
     return folder;
   });
-  const notes = raw.notes
+  const parsed = raw.notes
     .map(parseNote)
     .filter((note): note is Note => note !== null)
     .map((note) => (note.folderId !== null && folderOwner.get(note.folderId) !== note.ownerId ? { ...note, folderId: null } : note));
+  // 순서가 없는 노트는 같은 자리(작성자·폴더)의 맨 뒤에 차례로 붙인다
+  const lastOrder = new Map<string, number>();
+  const raise = (key: string, order: number) => lastOrder.set(key, Math.max(lastOrder.get(key) ?? 0, order));
+  acyclic.forEach((folder) => raise(`${folder.ownerId}:${folder.parentId ?? ""}`, folder.order));
+  parsed.forEach((note) => {
+    if (Number.isFinite(note.order)) raise(`${note.ownerId}:${note.folderId ?? ""}`, note.order);
+  });
+  const notes = parsed.map((note) => {
+    if (Number.isFinite(note.order)) return note;
+    const key = `${note.ownerId}:${note.folderId ?? ""}`;
+    const order = (lastOrder.get(key) ?? 0) + 1;
+    lastOrder.set(key, order);
+    return { ...note, order };
+  });
   return { folders: acyclic, notes };
+};
+
+/**
+ * 끌고 있는 위치로 놓을 자리를 정한다. 노트는 위 절반이면 앞, 아래 절반이면 뒤.
+ * 폴더는 위 1/4이면 앞, 아래 1/4이면 뒤, 가운데면 폴더 안이다. 높이를 모르면(0) 뒤로 본다.
+ */
+export const dropPositionFor = function (kind: TreeItemRef["kind"], offsetY: number, height: number): DropPosition {
+  const ratio = height > 0 ? offsetY / height : 1;
+  if (kind === "note") return ratio < 0.5 ? "before" : "after";
+  if (ratio < 0.25) return "before";
+  return ratio > 0.75 ? "after" : "inside";
 };

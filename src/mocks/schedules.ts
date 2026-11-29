@@ -81,6 +81,17 @@ export const schedules: Schedule[] = [
     type: "personal",
     projectId: null,
   },
+  {
+    // 노트의 일정 연결 데모(SCRUM-178)
+    id: "s9",
+    userId: "u1",
+    title: "12월 주간회의",
+    date: "2026-12-07",
+    startTime: "10:00",
+    endTime: "11:00",
+    type: "meeting",
+    projectId: "p1",
+  },
 ];
 
 export default schedules;

@@ -8,12 +8,14 @@ import {
   checkTag,
   deleteFolder,
   deleteNote,
+  dropPositionFor,
   folderItemCount,
   folderMoveTargets,
   folderPath,
   IMPORT_MAX_BYTES,
   isSafeLinkUrl,
   markdownFileName,
+  matchedTags,
   moveFolder,
   moveNote,
   noteDisplayTitle,
@@ -22,9 +24,12 @@ import {
   ownedBy,
   parseNotesState,
   renameFolder,
+  reorderItem,
   searchNotes,
+  shiftItem,
   titleFromFileName,
   toggleLink,
+  treeChildren,
   updateNote,
 } from "@/features/note/utils/noteRules";
 
@@ -36,6 +41,7 @@ const note = (id: string, folderId: string | null, patch: Partial<Note> = {}): N
   title: id,
   markdown: "",
   folderId,
+  order: 1,
   tags: [],
   links: [],
   createdAt: "2026-11-01T00:00:00.000Z",
@@ -46,7 +52,7 @@ const note = (id: string, folderId: string | null, patch: Partial<Note> = {}): N
 /** u1: a > b > c, d / u2: x */
 const base = (): NotesState => ({
   folders: [folder("a", null), folder("b", "a"), folder("c", "b"), folder("d", null, "u1", 2), folder("x", null, "u2")],
-  notes: [note("n1", "a"), note("n2", "c"), note("n3", null), note("nx", "x", { ownerId: "u2" })],
+  notes: [note("n1", "a"), note("n2", "c"), note("n3", null, { order: 3 }), note("nx", "x", { ownerId: "u2" })],
 });
 
 describe("ownedBy (본인만 조회)", () => {
@@ -67,7 +73,8 @@ describe("폴더", () => {
 
   it("폴더를 만들면 같은 부모의 마지막 순서가 되고, 이름의 제어 문자·앞뒤 공백은 지운다", () => {
     const next = addFolder(base(), { id: "e", ownerId: "u1", parentId: null, name: " 새\u0007 폴더 " });
-    expect(next.folders.at(-1)).toEqual({ id: "e", ownerId: "u1", parentId: null, name: "새 폴더", order: 3 });
+    // 최상위의 폴더·노트(a 1, d 2, n3 3) 다음 순서
+    expect(next.folders.at(-1)).toEqual({ id: "e", ownerId: "u1", parentId: null, name: "새 폴더", order: 4 });
   });
 
   it("다른 사람 폴더나 없는 폴더 아래에는 만들지 않는다", () => {
@@ -121,7 +128,8 @@ describe("폴더", () => {
 describe("노트", () => {
   it("새 노트는 맨 앞에 들어가고, 다른 사람 폴더를 고르면 최상위에 만든다", () => {
     const next = addNote(base(), { id: "new", ownerId: "u1", folderId: "x", now: NOW });
-    expect(next.notes[0]).toMatchObject({ id: "new", folderId: null, title: "", createdAt: NOW, updatedAt: NOW });
+    // 최상위에는 a(1)·d(2)·n3(3)이 있어 맨 아래(4)에 들어간다
+    expect(next.notes[0]).toMatchObject({ id: "new", folderId: null, order: 4, title: "", createdAt: NOW, updatedAt: NOW });
   });
 
   it("고치면 수정 시각이 바뀌고, 제목의 제어 문자를 지우며 200자로 자른다", () => {
@@ -140,7 +148,7 @@ describe("노트", () => {
   });
 
   it("옮기기: 내 폴더·최상위로만, 같은 곳이면 수정 시각을 바꾸지 않는다", () => {
-    expect(moveNote(base(), "u1", "n1", "d", NOW).notes[0]).toMatchObject({ folderId: "d", updatedAt: NOW });
+    expect(moveNote(base(), "u1", "n1", "d", NOW).notes[0]).toMatchObject({ folderId: "d", order: 1, updatedAt: NOW });
     expect(moveNote(base(), "u1", "n1", null, NOW).notes[0].folderId).toBeNull();
     expect(moveNote(base(), "u1", "n1", "x", NOW).notes[0].folderId).toBe("a");
     expect(moveNote(base(), "u1", "n1", "a", NOW).notes[0].updatedAt).toBe("2026-11-01T00:00:00.000Z");
@@ -161,6 +169,23 @@ describe("노트", () => {
     ];
     expect(searchNotes(notes, "  aLpHa ").map((item) => item.id)).toEqual(["b", "t", "g"]);
     expect(searchNotes(notes, "   ")).toEqual([]);
+  });
+
+  it("'#태그'로 쓰면 그 이름의 태그가 붙은 노트만(정확히 같은 이름, 대소문자 무시) 찾는다", () => {
+    const notes = [
+      note("api1", "a", { tags: ["API"], updatedAt: "2026-11-03T00:00:00.000Z" }),
+      note("api2", "c", { tags: ["설계", "api"], updatedAt: "2026-11-02T00:00:00.000Z" }),
+      note("apis", null, { tags: ["APIs"] }),
+      note("body", null, { markdown: "API 본문" }),
+    ];
+    expect(searchNotes(notes, "#api").map((item) => item.id)).toEqual(["api1", "api2"]);
+    expect(searchNotes(notes, " ## API ").map((item) => item.id)).toEqual(["api1", "api2"]);
+    expect(searchNotes(notes, "#")).toEqual([]);
+    // '#' 없이 쓰면 기존처럼 제목·본문·태그에서 찾는다
+    expect(searchNotes(notes, "api").map((item) => item.id).sort()).toEqual(["api1", "api2", "apis", "body"]);
+    expect(matchedTags(notes[2], "#api")).toEqual([]);
+    expect(matchedTags(notes[2], "api")).toEqual(["APIs"]);
+    expect(matchedTags(notes[1], "#API")).toEqual(["api"]);
   });
 
   it("연결된 노트는 그 사람 것만 찾는다", () => {
@@ -240,7 +265,7 @@ describe("parseNotesState (저장값 검사)", () => {
       ],
     });
     expect(parsed?.folders.map((item) => item.id)).toEqual(["a"]);
-    expect(parsed?.notes).toEqual([{ id: "n", ownerId: "u1", title: "", markdown: "md", folderId: "a", tags: ["t"], links: [{ kind: "task", id: "t1" }], createdAt: NOW, updatedAt: NOW }]);
+    expect(parsed?.notes).toEqual([{ id: "n", ownerId: "u1", title: "", markdown: "md", folderId: "a", order: 1, tags: ["t"], links: [{ kind: "task", id: "t1" }], createdAt: NOW, updatedAt: NOW }]);
   });
 
   it("다른 사람 폴더·없는 폴더를 가리키면 최상위로, 순환하는 폴더도 최상위로 올린다", () => {
@@ -261,5 +286,81 @@ describe("parseNotesState (저장값 검사)", () => {
     const q = parsed?.folders.find((item) => item.id === "q");
     expect(p?.parentId === null || q?.parentId === null).toBe(true);
     expect(parsed?.notes.map((item) => item.folderId)).toEqual([null, null]);
+  });
+});
+
+describe("직접 정렬(끌어서 순서 바꾸기)", () => {
+  const titleOf = (item: Note) => item.title;
+  const ids = (state: NotesState, parentId: string | null) => treeChildren(ownedBy(state, "u1"), parentId, "manual", titleOf).map((entry) => (entry.kind === "folder" ? entry.folder.id : entry.note.id));
+
+  it("직접 정렬은 폴더·노트를 순서대로 섞고, 다른 정렬은 폴더를 위에 둔다", () => {
+    const state = base();
+    expect(ids(state, null)).toEqual(["a", "d", "n3"]);
+    const mixed = { ...state, notes: state.notes.map((item) => (item.id === "n3" ? { ...item, order: 0 } : item)) };
+    expect(ids(mixed, null)).toEqual(["n3", "a", "d"]);
+    expect(treeChildren(ownedBy(mixed, "u1"), null, "updated", titleOf).map((entry) => entry.kind)).toEqual(["folder", "folder", "note"]);
+  });
+
+  it("앞·뒤에 놓으면 같은 부모 안에서 순서를 1, 2, 3…으로 다시 매긴다(수정 시각은 그대로)", () => {
+    const before = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "a" }, "before");
+    expect(ids(before, null)).toEqual(["n3", "a", "d"]);
+    expect(before.notes.find((item) => item.id === "n3")?.updatedAt).toBe("2026-11-01T00:00:00.000Z");
+    const after = reorderItem(base(), "u1", { kind: "folder", id: "a" }, { kind: "note", id: "n3" }, "after");
+    expect(ids(after, null)).toEqual(["d", "n3", "a"]);
+    expect(after.folders.find((item) => item.id === "a")?.order).toBe(3);
+  });
+
+  it("다른 폴더의 항목 앞에 놓으면 그 폴더로 옮긴다", () => {
+    const next = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "b" }, "before");
+    expect(next.notes.find((item) => item.id === "n3")?.folderId).toBe("a");
+    expect(ids(next, "a")).toEqual(["n3", "b", "n1"]);
+  });
+
+  it("폴더 안에 놓으면 그 폴더 맨 아래로 들어간다", () => {
+    const next = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "d" }, "inside");
+    expect(next.notes.find((item) => item.id === "n3")).toMatchObject({ folderId: "d", order: 1 });
+  });
+
+  it("자기 자신, 자기 하위 폴더 안·옆, 노트 안, 다른 사람 항목은 바꾸지 않는다", () => {
+    const state = base();
+    expect(reorderItem(state, "u1", { kind: "folder", id: "a" }, { kind: "folder", id: "a" }, "before")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "folder", id: "a" }, { kind: "folder", id: "c" }, "inside")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "folder", id: "a" }, { kind: "folder", id: "c" }, "before")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "note", id: "n1" }, { kind: "note", id: "n3" }, "inside")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "note", id: "nx" }, { kind: "note", id: "n3" }, "before")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "x" }, "inside")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "note", id: "none" }, { kind: "note", id: "n3" }, "before")).toBe(state);
+  });
+
+  it("키보드로 한 칸 위·아래로 옮기고, 맨 위·맨 아래에서는 그대로 둔다", () => {
+    const state = base();
+    expect(ids(shiftItem(state, "u1", { kind: "note", id: "n3" }, -1), null)).toEqual(["a", "n3", "d"]);
+    expect(ids(shiftItem(state, "u1", { kind: "folder", id: "a" }, 1), null)).toEqual(["d", "a", "n3"]);
+    expect(shiftItem(state, "u1", { kind: "folder", id: "a" }, -1)).toBe(state);
+    expect(shiftItem(state, "u1", { kind: "note", id: "n3" }, 1)).toBe(state);
+    expect(shiftItem(state, "u1", { kind: "note", id: "nx" }, -1)).toBe(state);
+  });
+
+  it("놓을 자리: 노트는 절반 기준, 폴더는 위·아래 1/4이면 앞·뒤, 가운데면 안, 높이를 모르면 뒤", () => {
+    expect(dropPositionFor("note", 9, 20)).toBe("before");
+    expect(dropPositionFor("note", 10, 20)).toBe("after");
+    expect(dropPositionFor("folder", 4, 20)).toBe("before");
+    expect(dropPositionFor("folder", 5, 20)).toBe("inside");
+    expect(dropPositionFor("folder", 15, 20)).toBe("inside");
+    expect(dropPositionFor("folder", 16, 20)).toBe("after");
+    expect(dropPositionFor("folder", 0, 0)).toBe("after");
+  });
+
+  it("순서가 없던 예전 저장값은 같은 자리의 맨 뒤에 차례로 붙고, 노트 연결도 읽는다", () => {
+    const parsed = parseNotesState({
+      folders: [{ id: "f", ownerId: "u1", name: "f", parentId: null, order: 2 }],
+      notes: [
+        { id: "old1", ownerId: "u1", folderId: null, createdAt: NOW, updatedAt: NOW, links: [{ kind: "note", id: "old2" }] },
+        { id: "old2", ownerId: "u1", folderId: null, createdAt: NOW, updatedAt: NOW },
+        { id: "kept", ownerId: "u1", folderId: null, order: 5, createdAt: NOW, updatedAt: NOW },
+      ],
+    });
+    expect(parsed?.notes.map((item) => [item.id, item.order])).toEqual([["old1", 6], ["old2", 7], ["kept", 5]]);
+    expect(parsed?.notes[0].links).toEqual([{ kind: "note", id: "old2" }]);
   });
 });
