@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { TASK_WORKPLANTABS_TEXT } from "@/features/task/i18n/literal/workPlanTabs";
+
 
 export type WorkPlanView = "wbs" | "gantt" | "kanban";
 
@@ -19,7 +21,7 @@ export default function WorkPlanTabs({ projectId, active }: WorkPlanTabsProps) {
   return (
     <div
       role="tablist"
-      aria-label="업무 보기 전환"
+      aria-label={TASK_WORKPLANTABS_TEXT.eopmuBogiJeonhwan}
       className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-background-300 bg-background-100 p-0.5"
     >
       {VIEWS.map((view) => {

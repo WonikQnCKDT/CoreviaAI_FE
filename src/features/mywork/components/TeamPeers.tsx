@@ -3,6 +3,9 @@ import { useDemoStore } from "@/stores/DemoStore";
 import Avatar from "@/components/ui/Avatar";
 import { ROLE_LABEL } from "@/utils/ui";
 import type { RoleKey } from "@/types";
+import { MYWORK_TEAMPEERS_TEXT } from "@/features/mywork/i18n/literal/teamPeers";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface PeerRole {
   projectName: string;
@@ -52,8 +55,8 @@ export default function TeamPeers() {
   return (
     <section className="card px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="text-[12.5px] font-semibold text-foreground-800">함께 일하는 사람</h2>
-        <span className="text-[11px] text-foreground-500">{peers.length}명</span>
+        <h2 className="text-[12.5px] font-semibold text-foreground-800">{MYWORK_TEAMPEERS_TEXT.hamkkeIlhaneunSaram}</h2>
+        <span className="text-[11px] text-foreground-500">{peers.length}{MYWORK_TEAMPEERS_TEXT.myeong}</span>
         <div className="flex flex-wrap items-center gap-2">
           {peers.map((peer) => {
             const open = openId === peer.id;
@@ -62,7 +65,7 @@ export default function TeamPeers() {
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : peer.id)}
-                  aria-label={`${peer.name} 정보 보기`}
+                  aria-label={formatLabel(MYWORK_TEAMPEERS_TEXT.p1JeongboBogi, { p1: peer.name })}
                   aria-expanded={open}
                   title={`${peer.name} · ${peer.dept}`}
                   className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border bg-background-50 py-0.5 pl-0.5 pr-2 transition hover:border-primary-300 ${
@@ -77,7 +80,7 @@ export default function TeamPeers() {
                   <>
                     <button
                       type="button"
-                      aria-label="정보 닫기"
+                      aria-label={MYWORK_TEAMPEERS_TEXT.jeongboDatgi}
                       className="fixed inset-0 z-30 cursor-default"
                       onClick={() => setOpenId(null)}
                     />
@@ -92,7 +95,7 @@ export default function TeamPeers() {
                         </div>
                       </div>
                       <div className="mt-2.5 border-t border-background-200 pt-2">
-                        <p className="text-[10.5px] font-medium text-foreground-500">프로젝트 역할</p>
+                        <p className="text-[10.5px] font-medium text-foreground-500">{MYWORK_TEAMPEERS_TEXT.peurojekteuYeokhal}</p>
                         <ul className="mt-1 space-y-1">
                           {peer.roles.map((role) => (
                             <li key={role.projectName} className="flex items-center justify-between gap-2">

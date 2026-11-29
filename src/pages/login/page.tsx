@@ -14,7 +14,8 @@ import { useAuth } from "@/features/auth/authContext";
 import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import type { Project, User } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { formatLabel } from "@/shared/i18n/store";
+import { formatLabel } from "@/shared/i18n/store";import { AUTH_LOGINPAGE_TEXT } from "@/features/auth/i18n/literal/loginPage";
+
 
 type FieldErrors = { account?: string; password?: string; form?: string };
 
@@ -106,7 +107,7 @@ export default function LoginPage() {
     }
     const serverState = getLoginState(found.id);
     setLocked(serverState.locked);
-    setLockedMessage(serverState.locked ? "비밀번호 5회 연속 오류로 잠긴 계정입니다." : "");
+    setLockedMessage(serverState.locked ? AUTH_LOGINPAGE_TEXT.bimilbeonho5hoeYeonsokOryuroJamginGyejeo : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, users, getLoginState, isApi]);
 
@@ -174,7 +175,7 @@ export default function LoginPage() {
     setAccount(email);
     setPassword(DEMO_PASSWORD);
     setErrors({});
-    setNotice("데모 계정이 입력되었습니다. 로그인 버튼을 눌러 주세요.");
+    setNotice(AUTH_LOGINPAGE_TEXT.demoGyejeongiIpryeokdoeeossseupnidaRogeu);
     setSelectKey((prev) => prev + 1);
   };
 
@@ -184,7 +185,7 @@ export default function LoginPage() {
     setLocked(false);
     setLockedMessage("");
     setErrors({});
-    setNotice("데모 계정 잠금을 해제했습니다. 관리자 초기화를 시뮬레이션한 것입니다.");
+    setNotice(AUTH_LOGINPAGE_TEXT.demoGyejeongJamgeumeulHaejehaessseupnida);
   };
 
   return (
@@ -358,8 +359,7 @@ export default function LoginPage() {
         {!isApi && (
           <div className="mt-4 rounded-lg border border-background-300 bg-background-50 p-3.5">
             <label htmlFor="demo-account" className="block text-[12px] font-medium text-foreground-700">
-              데모 계정
-            </label>
+              {AUTH_LOGINPAGE_TEXT.demoGyejeong}</label>
             <select
               key={selectKey}
               id="demo-account"
@@ -369,16 +369,15 @@ export default function LoginPage() {
                 if (event.target.value) quickFill(event.target.value);
               }}
             >
-              <option value="">계정을 선택하면 자동 입력됩니다</option>
+              <option value="">{AUTH_LOGINPAGE_TEXT.gyejeongeulSeontaekhamyeonJadongIpryeokd}</option>
               {activeUsers.map((user) => (
                 <option key={user.id} value={user.email}>
-                  {user.name} · {isSystemAdmin(user) ? "시스템 관리자" : isExecutive(user) ? "경영진" : user.dept}
+                  {user.name} · {isSystemAdmin(user) ? AUTH_LOGINPAGE_TEXT.siseutemGwanrija : isExecutive(user) ? AUTH_LOGINPAGE_TEXT.gyeongyeongjin : user.dept}
                 </option>
               ))}
             </select>
             <p className="mt-1.5 text-[11px] leading-4 text-foreground-500">
-              데모 고정 비밀번호 <span className="font-mono text-foreground-700">corevia1234</span> · 실제 인증 서버 미연결
-            </p>
+              {AUTH_LOGINPAGE_TEXT.demoGojeongBimilbeonho}<span className="font-mono text-foreground-700">corevia1234</span> {AUTH_LOGINPAGE_TEXT.siljeInjeungSeobeoMiyeongyeol}</p>
           </div>
         )}
 

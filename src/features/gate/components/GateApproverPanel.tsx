@@ -9,6 +9,9 @@ import {
   type GateAssignResult,
 } from "@/features/gate/utils/gate";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { GATE_GATEAPPROVERPANEL_TEXT } from "@/features/gate/i18n/literal/gateApproverPanel";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface GateApproverPanelProps {
   project: Project;
@@ -58,13 +61,13 @@ export default function GateApproverPanel({
       {showBulk && canEdit && (
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-background-300 bg-background-100 px-3 py-2.5">
           <label className="min-w-0 flex-1">
-            <span className="mb-1 block text-[11px] font-medium text-foreground-700">모든 게이트에 동일 승인자 적용</span>
+            <span className="mb-1 block text-[11px] font-medium text-foreground-700">{GATE_GATEAPPROVERPANEL_TEXT.modeunGeiteueDongilSeunginjaJeokyong}</span>
             <select
               className="field text-[12px]"
               value={bulkId}
               onChange={(event) => setBulkId(event.target.value)}
             >
-              <option value="">승인자 선택</option>
+              <option value="">{GATE_GATEAPPROVERPANEL_TEXT.seunginjaSeontaek}</option>
               {candidates.map((user) => (
                 <option key={user.id} value={user.id}>
                   {user.name} · {user.dept}
@@ -114,10 +117,10 @@ export default function GateApproverPanel({
             compact ? "" : "sm:grid-cols-[100px_1fr_150px_auto]"
           }`}
         >
-          <span>단계</span>
-          <span>게이트 승인자</span>
-          {!compact && <span className="hidden sm:block">필수 산출물 승인</span>}
-          <span className="text-right">승인 상태</span>
+          <span>{GATE_GATEAPPROVERPANEL_TEXT.dangye}</span>
+          <span>{GATE_GATEAPPROVERPANEL_TEXT.geiteuSeunginja}</span>
+          {!compact && <span className="hidden sm:block">{GATE_GATEAPPROVERPANEL_TEXT.pilsuSanchulmulSeungin}</span>}
+          <span className="text-right">{GATE_GATEAPPROVERPANEL_TEXT.seunginSangtae}</span>
         </div>
         <ul className="divide-y divide-background-200">
           {infos.map((info) => (
@@ -129,7 +132,7 @@ export default function GateApproverPanel({
             >
               <span className="flex items-center gap-1.5">
                 <span className="text-[11.5px] font-medium text-foreground-900">{info.label}</span>
-                {info.isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-label="현재 단계" />}
+                {info.isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-label={GATE_GATEAPPROVERPANEL_TEXT.hyeonjaeDangye} />}
               </span>
 
               <span className="min-w-0">
@@ -138,9 +141,9 @@ export default function GateApproverPanel({
                     className="field text-[11.5px]"
                     value={info.approverId || ""}
                     onChange={(event) => apply(info.stage, event.target.value)}
-                    aria-label={`${info.label} 단계 게이트 승인자`}
+                    aria-label={formatLabel(GATE_GATEAPPROVERPANEL_TEXT.p1DangyeGeiteuSeunginja, { p1: info.label })}
                   >
-                    <option value="">승인자 미지정</option>
+                    <option value="">{GATE_GATEAPPROVERPANEL_TEXT.seunginjaMijijeong}</option>
                     {candidates.map((user) => (
                       <option key={user.id} value={user.id}>
                         {user.name} · {user.dept}
@@ -156,8 +159,7 @@ export default function GateApproverPanel({
                       </>
                     ) : (
                       <span className="flex items-center gap-1 text-[11.5px] text-rose-600">
-                        <i className="ri-user-unfollow-line text-[12px]" /> 미지정
-                      </span>
+                        <i className="ri-user-unfollow-line text-[12px]" /> {GATE_GATEAPPROVERPANEL_TEXT.mijijeong}</span>
                     )}
                   </span>
                 )}
@@ -165,9 +167,9 @@ export default function GateApproverPanel({
 
               {!compact && (
                 <span className="hidden text-[11px] text-foreground-600 sm:block">
-                  {info.requiredTotal > 0 ? `${info.approvedCount} / ${info.requiredTotal}건 승인` : "필수 산출물 없음"}
-                  {info.pendingCount > 0 && <span className="ml-1 text-primary-600">· 검수 대기 {info.pendingCount}</span>}
-                  {info.rejectedCount > 0 && <span className="ml-1 text-rose-600">· 반려 {info.rejectedCount}</span>}
+                  {info.requiredTotal > 0 ? formatLabel(GATE_GATEAPPROVERPANEL_TEXT.p1P2GeonSeungin, { p1: info.approvedCount, p2: info.requiredTotal }) : GATE_GATEAPPROVERPANEL_TEXT.pilsuSanchulmulEopseum}
+                  {info.pendingCount > 0 && <span className="ml-1 text-primary-600">{GATE_GATEAPPROVERPANEL_TEXT.geomsuDaegi}{info.pendingCount}</span>}
+                  {info.rejectedCount > 0 && <span className="ml-1 text-rose-600">{GATE_GATEAPPROVERPANEL_TEXT.banryeo}{info.rejectedCount}</span>}
                 </span>
               )}
 
@@ -180,9 +182,7 @@ export default function GateApproverPanel({
       </div>
 
       <p className="rounded-md border border-background-300 bg-background-100 px-2.5 py-2 text-[10.5px] leading-4 text-foreground-600">
-        승인자는 직무와 무관하게 프로젝트 멤버 중에서 지정합니다. 현재 PM은 승인자가 될 수 없고, 승인자 미지정 상태는
-        자동 승인으로 처리되지 않습니다.
-      </p>
+        {GATE_GATEAPPROVERPANEL_TEXT.seunginjaneunJikmuwaMugwanhagePeurojekte}</p>
     </div>
   );
 }

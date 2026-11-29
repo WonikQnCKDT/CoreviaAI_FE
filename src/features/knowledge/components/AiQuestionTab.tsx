@@ -17,6 +17,9 @@ import {
 } from "@/features/knowledge/utils/knowledgeChat";
 import { canViewKnowledge } from "@/utils/business";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { KNOWLEDGE_AIQUESTIONTAB_TEXT } from "@/features/knowledge/i18n/literal/aiQuestionTab";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface ChatMemory {
   conversations: ChatConversation[];
@@ -140,7 +143,7 @@ export default function AiQuestionTab() {
       if (message.sources.length > 0) {
         saveKnowledgeQuestion({
           question,
-          answer: `AI 초안입니다. ${message.content}`,
+          answer: formatLabel(KNOWLEDGE_AIQUESTIONTAB_TEXT.aiChoanipnidaP1, { p1: message.content }),
           sourceDocIds: message.sources.map((source) => source.id),
         });
       }
@@ -159,7 +162,7 @@ export default function AiQuestionTab() {
     if (!activeConv || pendingConvId) return;
     const question = raw.trim();
     if (question.length < 2) {
-      setInputError("질문을 2자 이상 입력해 주세요.");
+      setInputError(KNOWLEDGE_AIQUESTIONTAB_TEXT.jilmuneul2jaIsangIpryeokhaeJuseyo);
       return;
     }
     setInputError("");
@@ -246,9 +249,9 @@ export default function AiQuestionTab() {
           {!historyCollapsed && (
             <div
               role="separator"
-              aria-label="대화 기록 폭 조절"
+              aria-label={KNOWLEDGE_AIQUESTIONTAB_TEXT.daehwaGirokPokJojeol}
               aria-orientation="vertical"
-              title="드래그해서 폭 조절"
+              title={KNOWLEDGE_AIQUESTIONTAB_TEXT.deuraegeuhaeseoPokJojeol}
               onPointerDown={startHistoryResize}
               className="group absolute inset-y-0 right-0 z-0 hidden w-1.5 cursor-col-resize items-center justify-center lg:flex"
             >
@@ -295,8 +298,7 @@ export default function AiQuestionTab() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12.5px] font-semibold text-foreground-950">{activeConv.title}</p>
               <p className="truncate text-[10.5px] text-foreground-500">
-                조회 가능한 문서 {visibleDocs.length}건 기준 · 권한 밖 문서는 근거에서 제외
-              </p>
+                {KNOWLEDGE_AIQUESTIONTAB_TEXT.johoeGaneunghanMunseo}{visibleDocs.length}{KNOWLEDGE_AIQUESTIONTAB_TEXT.geonGijunGwonhanBakMunseoneunGeungeoeseo}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -329,27 +331,26 @@ export default function AiQuestionTab() {
         </div>
       </div>
 
-      <Modal open={helpOpen} title="AI 질문 도움말" onClose={() => setHelpOpen(false)} width="max-w-lg">
+      <Modal open={helpOpen} title={KNOWLEDGE_AIQUESTIONTAB_TEXT.aiJilmunDoummal} onClose={() => setHelpOpen(false)} width="max-w-lg">
         <div className="space-y-3 text-[11.5px] leading-5 text-foreground-700">
           <div>
-            <p className="text-[12px] font-semibold text-foreground-900">검색 범위</p>
-            <p className="mt-0.5">현재 사용자가 조회할 수 있는 지식 문서만 근거로 사용합니다. 멤버 전용·부서 공개 문서는 권한이 있을 때만 포함되며, 이미지·첨부 파일 내부 텍스트는 검색하지 않습니다.</p>
+            <p className="text-[12px] font-semibold text-foreground-900">{KNOWLEDGE_AIQUESTIONTAB_TEXT.geomsaekBeomwi}</p>
+            <p className="mt-0.5">{KNOWLEDGE_AIQUESTIONTAB_TEXT.hyeonjaeSayongjagaJohoehalSuIssneunJisik}</p>
           </div>
           <div>
-            <p className="text-[12px] font-semibold text-foreground-900">답변과 출처</p>
-            <p className="mt-0.5">답변 아래의 출처 버튼을 누르면 근거 문서 미리보기가 열립니다. 근거를 찾지 못하면 출처를 만들지 않고 ‘근거 문서를 찾지 못했습니다’로 안내합니다.</p>
+            <p className="text-[12px] font-semibold text-foreground-900">{KNOWLEDGE_AIQUESTIONTAB_TEXT.dapbyeongwaChulcheo}</p>
+            <p className="mt-0.5">{KNOWLEDGE_AIQUESTIONTAB_TEXT.dapbyeonAraeuiChulcheoBeoteuneulNureumye}</p>
           </div>
           <div>
-            <p className="text-[12px] font-semibold text-foreground-900">대화 기록 패널</p>
-            <p className="mt-0.5">왼쪽 대화 기록 패널은 상단의 <strong>&lt;</strong> 버튼으로 접을 수 있고, 접힌 상태에서는 <strong>&gt;</strong> 버튼으로 다시 펼칩니다. 패널 오른쪽 경계를 마우스로 끌면 폭을 원하는 만큼 넓히거나 좁힐 수 있습니다. 접으면 아이콘만 남아 대화 영역이 넓어집니다. 작은 화면에서는 헤더의 기록 아이콘을 눌러 패널을 열고 닫습니다.</p>
+            <p className="text-[12px] font-semibold text-foreground-900">{KNOWLEDGE_AIQUESTIONTAB_TEXT.daehwaGirokPaeneol}</p>
+            <p className="mt-0.5">{KNOWLEDGE_AIQUESTIONTAB_TEXT.oenjjokDaehwaGirokPaeneoleunSangdanui}<strong>&lt;</strong> {KNOWLEDGE_AIQUESTIONTAB_TEXT.beoteuneuroJeopeulSuIssgoJeophinSangtaee}<strong>&gt;</strong> {KNOWLEDGE_AIQUESTIONTAB_TEXT.beoteuneuroDasiPyeolchipnidaPaeneolOreun}</p>
           </div>
           <div>
-            <p className="text-[12px] font-semibold text-foreground-900">질문 입력</p>
-            <p className="mt-0.5">Enter는 전송, Shift+Enter는 줄바꿈입니다. 기록 패널을 열거나 닫거나 창 크기가 바뀌어도 입력 중인 내용과 현재 대화는 그대로 유지됩니다.</p>
+            <p className="text-[12px] font-semibold text-foreground-900">{KNOWLEDGE_AIQUESTIONTAB_TEXT.jilmunIpryeok}</p>
+            <p className="mt-0.5">{KNOWLEDGE_AIQUESTIONTAB_TEXT.enterneunJeonsongShiftEnterneunJulbakkum}</p>
           </div>
           <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
-            현재는 문서 키워드 매칭 기반의 <strong>데모 응답</strong>입니다. 실제 AI 모델과 문서 검색 엔진은 아직 연결되어 있지 않으며, 서버 연동 시 이 영역의 답변 생성 로직만 교체하면 됩니다.
-          </div>
+            {KNOWLEDGE_AIQUESTIONTAB_TEXT.hyeonjaeneunMunseoKiwodeuMaechingGibanui}<strong>{KNOWLEDGE_AIQUESTIONTAB_TEXT.demoEungdap}</strong>{KNOWLEDGE_AIQUESTIONTAB_TEXT.ipnidaSiljeAiModelgwaMunseoGeomsaekEnjin}</div>
         </div>
       </Modal>
 

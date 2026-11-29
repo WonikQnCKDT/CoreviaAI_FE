@@ -15,6 +15,9 @@ import InfoTip from "@/components/ui/InfoTip";
 import { EFFORT_TOOLTIP, effortDetailText } from "@/features/task/utils/effort";
 import { clearUnsavedGuard, setUnsavedGuard } from "@/utils/navGuard";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { TASK_TASKDETAILPANEL_TEXT } from "@/features/task/i18n/literal/taskDetailPanel";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 function stamp(iso: string): string {
   const d = new Date(iso);
@@ -129,7 +132,7 @@ export default function TaskDetailPanel() {
 
   // 저장하지 않은 코멘트가 있을 때만 이탈 확인을 사용합니다.
   useEffect(() => {
-    const message = "작성 중인 코멘트가 저장되지 않았습니다.";
+    const message = TASK_TASKDETAILPANEL_TEXT.jakseongJunginKomenteugaJeojangdoejiAnha;
     if (commentDraft.trim()) setUnsavedGuard(message);
     else clearUnsavedGuard(message);
     return () => clearUnsavedGuard(message);
@@ -223,12 +226,12 @@ export default function TaskDetailPanel() {
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="업무 상세 창 너비 조절"
+          aria-label={TASK_TASKDETAILPANEL_TEXT.eopmuSangseChangNeobiJojeol}
           aria-valuemin={PANEL_MIN_WIDTH}
           aria-valuemax={PANEL_MAX_WIDTH}
           aria-valuenow={panelWidth}
           tabIndex={0}
-          title="드래그하여 창 너비 조절 (더블클릭하면 기본 크기)"
+          title={TASK_TASKDETAILPANEL_TEXT.deuraegeuhayeoChangNeobiJojeolDeobeulkeu}
           onPointerDown={startPanelResize}
           onPointerMove={movePanelResize}
           onPointerUp={endPanelResize}
@@ -271,7 +274,7 @@ export default function TaskDetailPanel() {
                   {project.name}
                 </button>
               ) : (
-                <span className="font-medium text-foreground-600">개인 할 일</span>
+                <span className="font-medium text-foreground-600">{TASK_TASKDETAILPANEL_TEXT.gaeinHalIl}</span>
               )}
               {task.stage && (
                 <>
@@ -281,15 +284,14 @@ export default function TaskDetailPanel() {
               )}
               {late && (
                 <Badge className="border-rose-200 bg-rose-50 text-rose-700">
-                  <i className="ri-alarm-warning-line" /> 지연
-                </Badge>
+                  <i className="ri-alarm-warning-line" /> {TASK_TASKDETAILPANEL_TEXT.jiyeon}</Badge>
               )}
-              {task.personal && <Badge className="border-background-300 bg-background-100 text-foreground-600">개인</Badge>}
+              {task.personal && <Badge className="border-background-300 bg-background-100 text-foreground-600">{TASK_TASKDETAILPANEL_TEXT.gaein}</Badge>}
             </div>
             <h2 className="mt-1.5 text-[17px] font-semibold leading-6 text-foreground-950">{task.name}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Badge className={task.type === "defect" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-primary-200 bg-primary-50 text-primary-700"}>
-                {task.type === "defect" ? "결함" : "작업"}
+                {task.type === "defect" ? TASK_TASKDETAILPANEL_TEXT.gyeolham : TASK_TASKDETAILPANEL_TEXT.jakeop}
               </Badge>
               <StatusBadge status={task.status} />
               <PriorityBadge priority={task.priority} />
@@ -322,8 +324,7 @@ export default function TaskDetailPanel() {
           <section className="rounded-lg border border-background-200 bg-background-100/60 px-4 py-3">
             <div className="flex items-center justify-between text-[12px] text-foreground-600">
               <span className="flex items-center gap-1.5">
-                진척률
-                <span className="text-[10px] text-foreground-400">막대를 클릭하거나 드래그하세요</span>
+                {TASK_TASKDETAILPANEL_TEXT.jincheokryul}<span className="text-[10px] text-foreground-400">{TASK_TASKDETAILPANEL_TEXT.makdaereulKeulrikhageonaDeuraegeuhaseyo}</span>
               </span>
               <span className="font-semibold text-foreground-900">{sliderValue}%</span>
             </div>
@@ -331,7 +332,7 @@ export default function TaskDetailPanel() {
               ref={progressTrackRef}
               role="slider"
               tabIndex={0}
-              aria-label="진척률 조절"
+              aria-label={TASK_TASKDETAILPANEL_TEXT.jincheokryulJojeol}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={sliderValue}
@@ -386,7 +387,7 @@ export default function TaskDetailPanel() {
               />
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-foreground-500">
-              <span>계획 {value?.startDate ? `${formatDate(value.startDate)} ~ ${formatDate(value.endDate)}` : "-"}</span>
+              <span>{TASK_TASKDETAILPANEL_TEXT.gyehoek}{value?.startDate ? `${formatDate(value.startDate)} ~ ${formatDate(value.endDate)}` : "-"}</span>
               <span className={`whitespace-nowrap text-[11px] ${DEADLINE_TONE_CLASS[deadline.tone]}`}>
                 {deadline.full}
               </span>
@@ -394,12 +395,11 @@ export default function TaskDetailPanel() {
           </section>
 
           <section className="mt-5">
-            <h3 className="text-[12.5px] font-semibold text-foreground-900">기본 정보</h3>
+            <h3 className="text-[12.5px] font-semibold text-foreground-900">{TASK_TASKDETAILPANEL_TEXT.gibonJeongbo}</h3>
             <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-3">
               <div className="col-span-2 block">
                 <span className="mb-1 flex items-center gap-1 text-[11px] text-foreground-500">
-                  담당자
-                  <span className="text-[10px] text-foreground-400">공동 담당 {assigneeIds.length}명</span>
+                  {TASK_TASKDETAILPANEL_TEXT.damdangja}<span className="text-[10px] text-foreground-400">{TASK_TASKDETAILPANEL_TEXT.gongdongDamdang}{assigneeIds.length}{TASK_TASKDETAILPANEL_TEXT.myeong}</span>
                 </span>
                 <AssigneeMultiSelect
                   members={memberOptions}
@@ -408,11 +408,10 @@ export default function TaskDetailPanel() {
                   compact
                 />
                 <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">
-                  여러 명을 지정해도 업무는 하나로 유지되며, 선택한 모든 담당자의 ‘내 업무’에 함께 표시됩니다.
-                </span>
+                  {TASK_TASKDETAILPANEL_TEXT.yeoreoMyeongeulJijeonghaedoEopmuneunHana}</span>
               </div>
               <label className="block">
-                <span className="mb-1 block text-[11px] text-foreground-500">상태</span>
+                <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.sangtae}</span>
                 <select
                   className="field"
                   value={task.status}
@@ -426,7 +425,7 @@ export default function TaskDetailPanel() {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-[11px] text-foreground-500">시작일</span>
+                <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.sijakil}</span>
                 <input
                   type="date"
                   className="field"
@@ -435,7 +434,7 @@ export default function TaskDetailPanel() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[11px] text-foreground-500">종료일</span>
+                <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.jongryoil}</span>
                 <input
                   type="date"
                   className="field"
@@ -445,8 +444,7 @@ export default function TaskDetailPanel() {
               </label>
               <label className="block">
                 <span className="mb-1 flex items-center gap-1 text-[11px] text-foreground-500">
-                  예상 작업량 (인일)
-                  <InfoTip label="예상 작업량 설명" text={EFFORT_TOOLTIP} />
+                  {TASK_TASKDETAILPANEL_TEXT.yesangJakeopryangInil}<InfoTip label={TASK_TASKDETAILPANEL_TEXT.yesangJakeopryangSeolmyeong} text={EFFORT_TOOLTIP()} />
                 </span>
                 <input
                   type="number"
@@ -461,7 +459,7 @@ export default function TaskDetailPanel() {
                 </span>
               </label>
               <label className="block">
-                <span className="mb-1 block text-[11px] text-foreground-500">우선순위</span>
+                <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.useonsunwi}</span>
                 <select
                   className="field"
                   value={task.priority}
@@ -478,21 +476,21 @@ export default function TaskDetailPanel() {
           </section>
 
           <section className="mt-5">
-            <h3 className="text-[12.5px] font-semibold text-foreground-900">설명</h3>
+            <h3 className="text-[12.5px] font-semibold text-foreground-900">{TASK_TASKDETAILPANEL_TEXT.seolmyeong}</h3>
             <p className="mt-1.5 whitespace-pre-wrap rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-[12.5px] leading-6 text-foreground-700">
-              {task.description || "등록된 설명이 없습니다."}
+              {task.description || TASK_TASKDETAILPANEL_TEXT.deungrokdoenSeolmyeongiEopsseupnida}
             </p>
-            <h3 className="mt-4 text-[12.5px] font-semibold text-foreground-900">완료 조건</h3>
+            <h3 className="mt-4 text-[12.5px] font-semibold text-foreground-900">{TASK_TASKDETAILPANEL_TEXT.wanryoJogeon}</h3>
             <p className="mt-1.5 whitespace-pre-wrap rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-[12.5px] leading-6 text-foreground-700">
-              {task.doneCondition || "완료 조건이 등록되지 않았습니다."}
+              {task.doneCondition || TASK_TASKDETAILPANEL_TEXT.wanryoJogeoniDeungrokdoejiAnhassseupnida}
             </p>
           </section>
 
           <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <h3 className="text-[12.5px] font-semibold text-foreground-900">선행작업</h3>
+              <h3 className="text-[12.5px] font-semibold text-foreground-900">{TASK_TASKDETAILPANEL_TEXT.seonhaengjakeop}</h3>
               <ul className="mt-1.5 space-y-1">
-                {task.predecessors.length === 0 && <li className="text-[12px] text-foreground-500">없음</li>}
+                {task.predecessors.length === 0 && <li className="text-[12px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.eopseum}</li>}
                 {task.predecessors.map((id) => {
                   const predecessor = tasks.find((t) => t.id === id);
                   if (!predecessor) return null;
@@ -512,9 +510,9 @@ export default function TaskDetailPanel() {
               </ul>
             </div>
             <div>
-              <h3 className="text-[12.5px] font-semibold text-foreground-900">하위작업</h3>
+              <h3 className="text-[12.5px] font-semibold text-foreground-900">{TASK_TASKDETAILPANEL_TEXT.hawijakeop}</h3>
               <ul className="mt-1.5 space-y-1">
-                {childTasks.length === 0 && <li className="text-[12px] text-foreground-500">없음</li>}
+                {childTasks.length === 0 && <li className="text-[12px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.eopseum}</li>}
                 {childTasks.map((child) => (
                   <li key={child.id}>
                     <button
@@ -533,11 +531,10 @@ export default function TaskDetailPanel() {
 
           <section className="mt-5">
             <h3 className="flex items-center gap-1.5 text-[12.5px] font-semibold text-foreground-900">
-              코멘트
-              <span className="text-[11px] font-normal text-foreground-500">{taskComments.length}건</span>
+              {TASK_TASKDETAILPANEL_TEXT.komenteu}<span className="text-[11px] font-normal text-foreground-500">{taskComments.length}{TASK_TASKDETAILPANEL_TEXT.geon}</span>
             </h3>
             <ul className="mt-2 space-y-3">
-              {taskComments.length === 0 && <li className="text-[12px] text-foreground-500">첫 코멘트를 남겨 보세요.</li>}
+              {taskComments.length === 0 && <li className="text-[12px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.cheosKomenteureulNamgyeoBoseyo}</li>}
               {taskComments.map((comment) => {
                 const writer = users.find((u) => u.id === comment.userId);
                 return (
@@ -563,7 +560,7 @@ export default function TaskDetailPanel() {
                 onChange={(event) => setCommentDraft(event.target.value)}
                 rows={2}
                 maxLength={500}
-                placeholder="코멘트를 입력하세요. @이름으로 멘션할 수 있습니다."
+                placeholder={TASK_TASKDETAILPANEL_TEXT.komenteureulIpryeokhaseyoIreumeuroMensye}
                 className="w-full resize-none border-0 bg-transparent px-1 py-1 text-[12.5px] leading-6 text-foreground-900 outline-none placeholder:text-foreground-400"
               />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 px-1 pt-2">
@@ -589,8 +586,7 @@ export default function TaskDetailPanel() {
           <section className="mt-5 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-[12.5px] font-semibold text-foreground-900">
-                변경 이력
-                <span className="text-[11px] font-normal text-foreground-500">{sortedHistory.length}건</span>
+                {TASK_TASKDETAILPANEL_TEXT.byeongyeongIryeok}<span className="text-[11px] font-normal text-foreground-500">{sortedHistory.length}{TASK_TASKDETAILPANEL_TEXT.geon}</span>
               </h3>
               {sortedHistory.length > 3 && (
                 <button
@@ -601,15 +597,14 @@ export default function TaskDetailPanel() {
                     setHistoryOpen(true);
                   }}
                 >
-                  전체 이력 보기({sortedHistory.length})
+                  {TASK_TASKDETAILPANEL_TEXT.jeoncheIryeokBogi}{sortedHistory.length})
                   <i className="ri-arrow-right-s-line" aria-hidden="true" />
                 </button>
               )}
             </div>
             {recentHistory.length === 0 ? (
               <p className="mt-2 rounded-lg border border-dashed border-background-300 px-3 py-4 text-center text-[12px] text-foreground-500">
-                아직 기록된 변경 이력이 없습니다. 상태·일정·담당자를 변경하면 자동으로 기록됩니다.
-              </p>
+                {TASK_TASKDETAILPANEL_TEXT.ajikGirokdoenByeongyeongIryeokiEopsseupn}</p>
             ) : (
               <>
                 <ol className="mt-2 space-y-3 border-l border-background-300 pl-3">
@@ -623,7 +618,7 @@ export default function TaskDetailPanel() {
                           <span className="font-medium text-foreground-950">{entry.after}</span>
                         </p>
                         <p className="mt-0.5 text-[10.5px] text-foreground-500">
-                          {actor?.name || "시스템"} · {stamp(entry.createdAt)}
+                          {actor?.name || TASK_TASKDETAILPANEL_TEXT.siseutem} · {stamp(entry.createdAt)}
                         </p>
                       </li>
                     );
@@ -631,8 +626,7 @@ export default function TaskDetailPanel() {
                 </ol>
                 {sortedHistory.length > 3 && (
                   <p className="mt-2 text-[10.5px] text-foreground-500">
-                    최근 3건만 표시됩니다. 전체 이력은 위 버튼에서 날짜별로 확인할 수 있습니다.
-                  </p>
+                    {TASK_TASKDETAILPANEL_TEXT.choegeun3geonmanPyosidoepnidaJeoncheIrye}</p>
                 )}
               </>
             )}
@@ -642,7 +636,7 @@ export default function TaskDetailPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 px-5 py-3">
           {deleteConfirm ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11.5px] text-foreground-600">이 업무를 삭제할까요?</span>
+              <span className="text-[11.5px] text-foreground-600">{TASK_TASKDETAILPANEL_TEXT.iEopmureulSakjehalkkayo}</span>
               <button
                 type="button"
                 className="btn-outline"
@@ -674,8 +668,7 @@ export default function TaskDetailPanel() {
               ) : (
                 <>
                   <Avatar name={currentUser.name} seed={currentUser.id} size="xs" />
-                  미지정
-                </>
+                  {TASK_TASKDETAILPANEL_TEXT.mijijeong}</>
               )}
             </span>
             {task.status !== "done" ? (
@@ -695,8 +688,8 @@ export default function TaskDetailPanel() {
 
       <Modal
         open={historyOpen}
-        title="변경 이력 전체"
-        description={`${task.name} · 최신순 ${sortedHistory.length}건`}
+        title={TASK_TASKDETAILPANEL_TEXT.byeongyeongIryeokJeonche}
+        description={formatLabel(TASK_TASKDETAILPANEL_TEXT.p1ChoesinsunP2Geon, { p1: task.name, p2: sortedHistory.length })}
         onClose={() => setHistoryOpen(false)}
         footer={
           <button type="button" className="btn-outline whitespace-nowrap" onClick={() => setHistoryOpen(false)}>
@@ -705,7 +698,7 @@ export default function TaskDetailPanel() {
         }
       >
         {historyGroups.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-foreground-500">기록된 이력이 없습니다.</p>
+          <p className="py-6 text-center text-[12px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.girokdoenIryeokiEopsseupnida}</p>
         ) : (
           <div className="space-y-4">
             {historyGroups.map((group) => (
@@ -724,7 +717,7 @@ export default function TaskDetailPanel() {
                           <span className="font-medium text-foreground-950">{entry.after}</span>
                         </p>
                         <p className="mt-0.5 text-[10.5px] text-foreground-500">
-                          {actor?.name || "시스템"} · {stamp(entry.createdAt)}
+                          {actor?.name || TASK_TASKDETAILPANEL_TEXT.siseutem} · {stamp(entry.createdAt)}
                         </p>
                       </li>
                     );
@@ -738,7 +731,7 @@ export default function TaskDetailPanel() {
                 className="btn-outline w-full whitespace-nowrap"
                 onClick={() => setHistoryPage((prev) => prev + 1)}
               >
-                더 보기 ({pagedHistory.length}/{sortedHistory.length})
+                {TASK_TASKDETAILPANEL_TEXT.deoBogi}{pagedHistory.length}/{sortedHistory.length})
               </button>
             )}
           </div>
@@ -747,8 +740,8 @@ export default function TaskDetailPanel() {
 
       <Modal
         open={closeConfirm}
-        title="작성 중인 코멘트가 있습니다"
-        description="창을 닫으면 입력한 코멘트는 저장되지 않습니다."
+        title={TASK_TASKDETAILPANEL_TEXT.jakseongJunginKomenteugaIssseupnida}
+        description={TASK_TASKDETAILPANEL_TEXT.changeulDateumyeonIpryeokhanKomenteuneun}
         onClose={() => setCloseConfirm(false)}
         width="max-w-md"
         footer={
@@ -762,7 +755,7 @@ export default function TaskDetailPanel() {
               onClick={() => {
                 setCloseConfirm(false);
                 setCommentDraft("");
-                clearUnsavedGuard("작성 중인 코멘트가 저장되지 않았습니다.");
+                clearUnsavedGuard(TASK_TASKDETAILPANEL_TEXT.jakseongJunginKomenteugaJeojangdoejiAnha);
                 closeTask();
               }}
             >
@@ -772,8 +765,7 @@ export default function TaskDetailPanel() {
         }
       >
         <p className="text-[12.5px] leading-6 text-foreground-700">
-          코멘트를 등록하지 않고 닫으려고 합니다. 저장하지 않은 입력이 있을 때만 이 확인을 표시합니다.
-        </p>
+          {TASK_TASKDETAILPANEL_TEXT.komenteureulDeungrokhajiAnhgoDateuryeogo}</p>
       </Modal>
     </div>
   );

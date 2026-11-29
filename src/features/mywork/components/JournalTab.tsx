@@ -7,6 +7,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import InfoTip from "@/components/ui/InfoTip";
 import { TASK_STATUS_LABEL } from "@/utils/ui";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { MYWORK_JOURNALTAB_TEXT } from "@/features/mywork/i18n/literal/journalTab";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 type Scope = "day" | "week";
 
@@ -59,15 +62,15 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
 
   const handleSubmit = () => {
     if (!form.content.trim()) {
-      setError("수행 내용을 입력해 주세요.");
+      setError(MYWORK_JOURNALTAB_TEXT.suhaengNaeyongeulIpryeokhaeJuseyo);
       return;
     }
     if (form.hours <= 0) {
-      setError("소요 시간을 0.5시간 이상 입력해 주세요.");
+      setError(MYWORK_JOURNALTAB_TEXT.soyoSiganeul05siganIsangIpryeokhaeJuseyo);
       return;
     }
     if (form.progress < 0 || form.progress > 100) {
-      setError("진척률은 0~100 사이로 입력해 주세요.");
+      setError(MYWORK_JOURNALTAB_TEXT.jincheokryuleun0100SairoIpryeokhaeJuseyo);
       return;
     }
     addJournal({
@@ -98,24 +101,24 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
 
     const items: SummaryItem[] = [
       {
-        title: `기록 ${scopedJournals.length}건 · 소요 ${hours}시간`,
+        title: formatLabel(MYWORK_JOURNALTAB_TEXT.girokP1GeonSoyoP2Sigan, { p1: scopedJournals.length, p2: hours }),
         lines: scopedJournals.slice(0, 3).map((j) => `${formatDate(j.date)} · ${j.content.slice(0, 44)}${j.content.length > 44 ? "…" : ""}`),
       },
       {
-        title: `연결 업무 ${uniqueTasks.length}건 중 완료 ${doneTasks.length}건`,
+        title: formatLabel(MYWORK_JOURNALTAB_TEXT.yeongyeolEopmuP1GeonJungWanryoP2Geon, { p1: uniqueTasks.length, p2: doneTasks.length }),
         lines: uniqueTasks.slice(0, 4).map((t) => `${t.name} · ${TASK_STATUS_LABEL[t.status]} ${t.progress}%`),
       },
       {
-        title: "이번 주 확인이 필요한 업무",
+        title: MYWORK_JOURNALTAB_TEXT.ibeonJuHwakiniPilyohanEopmu,
         lines: nextActions.length
-          ? nextActions.map((t) => `${t.name} · 마감 ${formatDate(t.endDate)} (${projects.find((p) => p.id === t.projectId)?.name || "개인"})`)
-          : ["마감이 임박한 업무가 없습니다."],
+          ? nextActions.map((t) => formatLabel(MYWORK_JOURNALTAB_TEXT.p1MagamP2P3, { p1: t.name, p2: formatDate(t.endDate), p3: projects.find((p) => p.id === t.projectId)?.name || MYWORK_JOURNALTAB_TEXT.gaein }))
+          : [MYWORK_JOURNALTAB_TEXT.magamiImbakhanEopmugaEopsseupnida],
       },
       {
-        title: "일정 지연 신호",
+        title: MYWORK_JOURNALTAB_TEXT.iljeongJiyeonSinho,
         lines: riskTasks.length
-          ? riskTasks.map((t) => `${t.name} · 마감 임박/지연 (${formatDate(t.endDate)})`)
-          : ["현재 지연 신호가 감지되지 않았습니다."],
+          ? riskTasks.map((t) => formatLabel(MYWORK_JOURNALTAB_TEXT.p1MagamImbakJiyeonP2, { p1: t.name, p2: formatDate(t.endDate) }))
+          : [MYWORK_JOURNALTAB_TEXT.hyeonjaeJiyeonSinhogaGamjidoejiAnhassseu],
       },
     ];
     setSummary(items);
@@ -136,14 +139,13 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
         <div className="border-b border-background-200 px-4 py-3">
           <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground-950">
             <i className="ri-edit-2-line text-primary-500" />
-            업무일지 작성
-            <InfoTip text="진척률을 입력하면 연결된 업무의 진척률에 반영됩니다. 데모 환경이라 브라우저에만 저장됩니다." />
+            {MYWORK_JOURNALTAB_TEXT.eopmuiljiJakseong}<InfoTip text={MYWORK_JOURNALTAB_TEXT.jincheokryuleulIpryeokhamyeonYeongyeoldo} />
           </h2>
         </div>
         <div className="space-y-3 px-4 py-4">
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">날짜</span>
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_JOURNALTAB_TEXT.naljja}</span>
               <input
                 type="date"
                 className="field"
@@ -152,7 +154,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">소요 시간</span>
+              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_JOURNALTAB_TEXT.soyoSigan}</span>
               <input
                 type="number"
                 min={0.5}
@@ -164,20 +166,20 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             </label>
           </div>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">수행 내용</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_JOURNALTAB_TEXT.suhaengNaeyong}</span>
             <textarea
               ref={textareaRef}
               rows={5}
               maxLength={500}
               className="field resize-none"
-              placeholder="오늘 수행한 업무와 진행 상황을 적어 주세요."
+              placeholder={MYWORK_JOURNALTAB_TEXT.oneulSuhaenghanEopmuwaJinhaengSanghwange}
               value={form.content}
               onChange={(event) => setForm({ ...form, content: event.target.value })}
             />
             <span className="mt-1 block text-right text-[10.5px] text-foreground-400">{form.content.length}/500</span>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">연결 업무</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{MYWORK_JOURNALTAB_TEXT.yeongyeolEopmu}</span>
             <select
               className="field"
               value={form.taskId}
@@ -187,7 +189,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                 setForm({ ...form, taskId, progress: task ? task.progress : 0 });
               }}
             >
-              <option value="">연결하지 않음</option>
+              <option value="">{MYWORK_JOURNALTAB_TEXT.yeongyeolhajiAnheum}</option>
               {linkableTasks.map((task) => (
                 <option key={task.id} value={task.id}>
                   {task.name}
@@ -199,7 +201,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             <div className="rounded-lg border border-background-200 bg-background-100 px-3 py-2.5">
               <p className="flex items-center gap-1.5 text-[11px] text-foreground-600">
                 <i className="ri-link-m" />
-                {projects.find((p) => p.id === selectedTask.projectId)?.name || "개인 할 일"} · 현재 {selectedTask.progress}%
+                {projects.find((p) => p.id === selectedTask.projectId)?.name || MYWORK_JOURNALTAB_TEXT.gaeinHalIl} {MYWORK_JOURNALTAB_TEXT.hyeonjae}{selectedTask.progress}%
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input
@@ -260,7 +262,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[12px] font-medium text-foreground-800">
               {scope === "day" ? `${formatDate(anchor)} (${weekdayOf(anchor)})` : `${formatDate(range.start)} ~ ${formatDate(range.end)}`}
-              <span className="ml-2 text-[11px] font-normal text-foreground-500">일지 {scopedJournals.length}건</span>
+              <span className="ml-2 text-[11px] font-normal text-foreground-500">{MYWORK_JOURNALTAB_TEXT.ilji}{scopedJournals.length}{MYWORK_JOURNALTAB_TEXT.geon}</span>
             </p>
             <button type="button" className="btn-outline" onClick={buildSummary}>
               <i className="ri-sparkling-2-line text-primary-500" />
@@ -276,8 +278,8 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500 text-background-50">
                   <i className="ri-sparkling-2-line text-[13px]" />
                 </span>
-                <h3 className="text-[13px] font-semibold text-foreground-950">AI 요약</h3>
-                <Badge className="border-amber-200 bg-amber-50 text-amber-700">데모 결과 · AI 초안</Badge>
+                <h3 className="text-[13px] font-semibold text-foreground-950">{MYWORK_JOURNALTAB_TEXT.aiYoyak}</h3>
+                <Badge className="border-amber-200 bg-amber-50 text-amber-700">{MYWORK_JOURNALTAB_TEXT.demoGyeolgwaAiChoan}</Badge>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" className="btn-ghost" onClick={goToOrigin}>
@@ -305,8 +307,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
               ))}
             </div>
             <p className="mt-2.5 text-[10.5px] leading-4 text-foreground-500">
-              규칙 기반으로 정리한 데모 초안입니다. 실제 AI 모델을 호출하지 않습니다.
-            </p>
+              {MYWORK_JOURNALTAB_TEXT.gyuchikGibaneuroJeongrihanDemoChoanipnid}</p>
           </div>
         )}
 
@@ -315,8 +316,8 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
             <div className="card">
               <EmptyState
                 icon="ri-file-text-line"
-                title="선택한 기간에 작성된 업무일지가 없습니다"
-                description="왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요."
+                title={MYWORK_JOURNALTAB_TEXT.seontaekhanGiganeJakseongdoenEopmuiljiga}
+                description={MYWORK_JOURNALTAB_TEXT.oenjjokJakseongPomeseoSuhaengNaeyongeulI}
               />
             </div>
           ) : (
@@ -334,8 +335,8 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-[12px] font-semibold text-foreground-950">
                       {formatDate(journal.date)}
-                      <span className="text-[11px] font-normal text-foreground-500">{weekdayOf(journal.date)}요일</span>
-                      <span className="text-[11px] font-normal text-foreground-500">· {journal.hours}시간</span>
+                      <span className="text-[11px] font-normal text-foreground-500">{weekdayOf(journal.date)}{MYWORK_JOURNALTAB_TEXT.yoil}</span>
+                      <span className="text-[11px] font-normal text-foreground-500">· {journal.hours}{MYWORK_JOURNALTAB_TEXT.sigan}</span>
                     </p>
                     {task && <PriorityBadge priority={task.priority} />}
                   </div>
@@ -350,10 +351,10 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                         >
                           <i className="ri-link-m" />
                           {task.name}
-                          <span className="font-normal text-foreground-500">· {project?.name || "개인 할 일"}</span>
+                          <span className="font-normal text-foreground-500">· {project?.name || MYWORK_JOURNALTAB_TEXT.gaeinHalIl}</span>
                         </button>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-foreground-500">진척 {journal.progress}%</span>
+                          <span className="text-[11px] text-foreground-500">{MYWORK_JOURNALTAB_TEXT.jincheok}{journal.progress}%</span>
                           {task.status !== "done" ? (
                             <button
                               type="button"
@@ -363,7 +364,7 @@ export default function JournalTab({ focusRequest }: { focusRequest: number }) {
                               {BUTTON_TEXT.completeLinkedTask}
                             </button>
                           ) : (
-                            <span className="text-[11.5px] font-medium text-emerald-700">완료된 업무</span>
+                            <span className="text-[11.5px] font-medium text-emerald-700">{MYWORK_JOURNALTAB_TEXT.wanryodoenEopmu}</span>
                           )}
                         </div>
                       </div>

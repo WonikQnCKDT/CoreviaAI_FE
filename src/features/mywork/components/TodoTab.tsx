@@ -11,6 +11,8 @@ import TeamPeers from "@/features/mywork/components/TeamPeers";
 import { TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
 import type { Task } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { MYWORK_TODOTAB_TEXT } from "@/features/mywork/i18n/literal/todoTab";
+
 
 interface TodoTabProps {
   onAddTask: () => void;
@@ -19,7 +21,7 @@ interface TodoTabProps {
 }
 
 const FILTER_HELP =
-  "진행 중: 완료되지 않은 업무 · 오늘: 오늘 마감 · 마감 임박: 1~3일 내 마감 · 지연: 마감일이 지난 업무 · 완료: 완료 처리된 업무 · 전체: 완료 포함 모든 업무";
+  () => MYWORK_TODOTAB_TEXT.jinhaengJungWanryodoejiAnheunEopmuOneulO;
 
 const DEADLINE_BADGE_CLASS: Record<Exclude<DeadlineTone, "none">, string> = {
   late: "border-rose-200 bg-rose-50 text-rose-600",
@@ -99,26 +101,25 @@ export default function TodoTab({ onAddTask, filter, onFilterChange }: TodoTabPr
             </button>
           ))}
         </div>
-        <InfoTip text={FILTER_HELP} label="필터 기준 보기" />
+        <InfoTip text={FILTER_HELP()} label={MYWORK_TODOTAB_TEXT.pilteoGijunBogi} />
       </div>
 
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-3">
           <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground-950">
             <i className="ri-list-check-2 text-primary-500" aria-hidden="true" />
-            업무 목록
-            <span className="text-[11.5px] font-normal text-foreground-500">{visibleTasks.length}건</span>
+            {MYWORK_TODOTAB_TEXT.eopmuMokrok}<span className="text-[11.5px] font-normal text-foreground-500">{visibleTasks.length}{MYWORK_TODOTAB_TEXT.geon}</span>
           </h2>
         </div>
 
         {visibleTasks.length === 0 ? (
           <EmptyState
             icon="ri-checkbox-circle-line"
-            title="조건에 맞는 업무가 없습니다"
+            title={MYWORK_TODOTAB_TEXT.jogeoneMatneunEopmugaEopsseupnida}
             description={
               filter === "open"
-                ? "새로운 개인 할 일을 추가해 내 업무에서 관리할 수 있습니다."
-                : "다른 필터를 선택하거나 필터를 해제하면 전체 업무를 확인할 수 있습니다."
+                ? MYWORK_TODOTAB_TEXT.saerounGaeinHalIleulChugahaeNaeEopmueseo
+                : MYWORK_TODOTAB_TEXT.dareunPilteoreulSeontaekhageonaPilteoreu
             }
             action={
               filter === "open" ? (
@@ -137,12 +138,12 @@ export default function TodoTab({ onAddTask, filter, onFilterChange }: TodoTabPr
             <table className="w-full min-w-[880px] border-collapse">
               <thead>
                 <tr>
-                  <th className="th">업무명</th>
-                  <th className="th w-[180px]">프로젝트</th>
-                  <th className="th w-[150px]">담당자</th>
-                  <th className="th w-[150px]">마감일</th>
-                  <th className="th w-[90px]">상태</th>
-                  <th className="th w-[130px]">진척률</th>
+                  <th className="th">{MYWORK_TODOTAB_TEXT.eopmumyeong}</th>
+                  <th className="th w-[180px]">{MYWORK_TODOTAB_TEXT.peurojekteu}</th>
+                  <th className="th w-[150px]">{MYWORK_TODOTAB_TEXT.damdangja}</th>
+                  <th className="th w-[150px]">{MYWORK_TODOTAB_TEXT.magamil}</th>
+                  <th className="th w-[90px]">{MYWORK_TODOTAB_TEXT.sangtae}</th>
+                  <th className="th w-[130px]">{MYWORK_TODOTAB_TEXT.jincheokryul}</th>
                 </tr>
               </thead>
               <tbody>
@@ -185,7 +186,7 @@ export default function TodoTab({ onAddTask, filter, onFilterChange }: TodoTabPr
                             {task.priority ? <PriorityBadge priority={task.priority} /> : null}
                             {task.type === "defect" && (
                               <span className="shrink-0">
-                                <Badge className="border-rose-200 bg-rose-50 text-rose-700">결함</Badge>
+                                <Badge className="border-rose-200 bg-rose-50 text-rose-700">{MYWORK_TODOTAB_TEXT.gyeolham}</Badge>
                               </span>
                             )}
                           </div>
@@ -193,7 +194,7 @@ export default function TodoTab({ onAddTask, filter, onFilterChange }: TodoTabPr
                       </td>
                       <td className="td">
                         <span className="block truncate text-[12px] text-foreground-700">
-                          {project?.name || (task.personal ? "개인 할 일" : "-")}
+                          {project?.name || (task.personal ? MYWORK_TODOTAB_TEXT.gaeinHalIl : "-")}
                         </span>
                       </td>
                       <td className="td">
@@ -204,8 +205,7 @@ export default function TodoTab({ onAddTask, filter, onFilterChange }: TodoTabPr
                           {deadline.tone === "none" ? (
                             <span className="flex items-center gap-1 text-[11.5px] text-foreground-500">
                               <i className="ri-subtract-line text-[12px]" aria-hidden="true" />
-                              미정
-                            </span>
+                              {MYWORK_TODOTAB_TEXT.mijeong}</span>
                           ) : (
                             <>
                               <span className="w-[40px] shrink-0 whitespace-nowrap text-[11.5px] tabular-nums text-foreground-700">

@@ -1,6 +1,8 @@
+import { SHARED_DATE_TEXT } from "@/shared/i18n/literal/date";
+import { formatLabel } from "@/shared/i18n/store";
 export const TODAY = "2026-11-08";
 
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAYS = () => [SHARED_DATE_TEXT.il, SHARED_DATE_TEXT.wol, SHARED_DATE_TEXT.hwa, SHARED_DATE_TEXT.su, SHARED_DATE_TEXT.mok, SHARED_DATE_TEXT.geum, SHARED_DATE_TEXT.to];
 
 export function parseDate(value: string): Date {
   const [y, m, d] = value.split("-").map(Number);
@@ -56,7 +58,7 @@ export function formatShort(value: string | null | undefined): string {
 }
 
 export function weekdayOf(value: string): string {
-  return WEEKDAYS[parseDate(value).getDay()];
+  return WEEKDAYS()[parseDate(value).getDay()];
 }
 
 export function startOfWeek(value: string): string {
@@ -124,12 +126,12 @@ export interface DeadlineInfo {
  */
 export function deadlineInfo(endDate: string | null | undefined, status?: string, today: string = TODAY): DeadlineInfo {
   if (!endDate) {
-    return { dateText: "마감일 미정", dayText: "", full: "마감일 미정", tone: "none", late: false, days: null };
+    return { dateText: SHARED_DATE_TEXT.magamilMijeong, dayText: "", full: SHARED_DATE_TEXT.magamilMijeong, tone: "none", late: false, days: null };
   }
   const dateText = formatShort(endDate);
   const days = diffDays(today, endDate);
   if (status === "done") {
-    return { dateText, dayText: "완료", full: `${dateText} · 완료`, tone: "done", late: false, days };
+    return { dateText, dayText: SHARED_DATE_TEXT.wanryo, full: formatLabel(SHARED_DATE_TEXT.p1Wanryo, { p1: dateText }), tone: "done", late: false, days };
   }
   if (days === 0) {
     return { dateText, dayText: "D-Day", full: `${dateText} · D-Day`, tone: "today", late: false, days };
@@ -138,7 +140,7 @@ export function deadlineInfo(endDate: string | null | undefined, status?: string
     return { dateText, dayText: `D-${days}`, full: `${dateText} · D-${days}`, tone: "future", late: false, days };
   }
   const overdue = Math.abs(days);
-  return { dateText, dayText: `${overdue}일 지연`, full: `${dateText} · ${overdue}일 지연`, tone: "late", late: true, days };
+  return { dateText, dayText: formatLabel(SHARED_DATE_TEXT.p1IlJiyeon, { p1: overdue }), full: formatLabel(SHARED_DATE_TEXT.p1P2IlJiyeon, { p1: dateText, p2: overdue }), tone: "late", late: true, days };
 }
 
 export const DEADLINE_TONE_CLASS: Record<DeadlineTone, string> = {
@@ -154,7 +156,7 @@ export function inRange(date: string, start: string, end: string): boolean {
 }
 
 export function monthLabel(year: number, month: number): string {
-  return `${year}년 ${month}월`;
+  return formatLabel(SHARED_DATE_TEXT.p1NyeonP2Wol, { p1: year, p2: month });
 }
 
 export function nowStamp(): string {
@@ -170,4 +172,7 @@ export function isoNow(): string {
   return new Date().toISOString();
 }
 
-export const WEEKDAY_LABELS = WEEKDAYS;
+/** 요일 머리글. 렌더 때마다 현재 언어 묶음을 읽는다. */
+export const weekdayLabels = function (): readonly string[] {
+  return WEEKDAYS();
+};

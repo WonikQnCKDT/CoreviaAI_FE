@@ -6,6 +6,8 @@ import { formatDate } from "@/utils/date";
 import { STAGE_LABEL } from "@/utils/ui";
 import { StatusBadge } from "@/components/ui/Badge";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { TASK_PREDECESSORMODAL_TEXT } from "@/features/task/i18n/literal/predecessorModal";
+
 
 interface PredecessorModalProps {
   open: boolean;
@@ -35,8 +37,8 @@ export default function PredecessorModal({ open, taskId, onClose }: PredecessorM
   return (
     <Modal
       open={open}
-      title="선행작업 설정"
-      description="완료 → 시작 의존관계로 연결됩니다. 자기 자신과 하위작업은 선택할 수 없어 순환 의존이 차단됩니다."
+      title={TASK_PREDECESSORMODAL_TEXT.seonhaengjakeopSeoljeong}
+      description={TASK_PREDECESSORMODAL_TEXT.wanryoSijakUijongwangyeroYeongyeoldoepni}
       onClose={onClose}
       width="max-w-xl"
       footer={
@@ -58,7 +60,7 @@ export default function PredecessorModal({ open, taskId, onClose }: PredecessorM
       }
     >
       <div className="mb-3 rounded-lg border border-background-200 bg-background-100 px-3 py-2 text-[11.5px] text-foreground-600">
-        대상 업무: <span className="font-medium text-foreground-900">{task.name}</span> · {task.stage ? STAGE_LABEL[task.stage] : ""}
+        {TASK_PREDECESSORMODAL_TEXT.daesangEopmu}<span className="font-medium text-foreground-900">{task.name}</span> · {task.stage ? STAGE_LABEL[task.stage] : ""}
       </div>
       <ul className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
         {candidates.map((candidate) => {
@@ -92,8 +94,7 @@ export default function PredecessorModal({ open, taskId, onClose }: PredecessorM
         })}
         {candidates.length === 0 && (
           <li className="rounded-lg border border-dashed border-background-300 px-3 py-6 text-center text-[12px] text-foreground-500">
-            선택할 수 있는 선행작업이 없습니다.
-          </li>
+            {TASK_PREDECESSORMODAL_TEXT.seontaekhalSuIssneunSeonhaengjakeopiEops}</li>
         )}
       </ul>
     </Modal>

@@ -13,6 +13,9 @@ import { gateApproverId, gateStageInfo } from "@/features/gate/utils/gate";
 import { canReviewDeliverable } from "@/utils/permission";
 import GateApproverPanel from "@/features/gate/components/GateApproverPanel";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_PROJECTDETAILDELIVERABLES_TEXT } from "@/features/project/i18n/literal/projectDetailDeliverables";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export default function DeliverablesPage() {
   const { projectId } = useParams();
@@ -40,6 +43,11 @@ export default function DeliverablesPage() {
   const [reviewError, setReviewError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [noticeError, setNoticeError] = useState(false);
+  const showNotice = (message: string, error = false) => {
+    setNotice(message);
+    setNoticeError(error);
+  };
 
   const projectDeliverables = useMemo(
     () => deliverables.filter((d) => d.projectId === projectId),
@@ -56,7 +64,7 @@ export default function DeliverablesPage() {
   const submitVersion = () => {
     if (!versionTarget) return;
     if (!versionFile.trim()) {
-      setVersionError("로컬 데모 파일명을 입력하거나 파일을 선택해 주세요.");
+      setVersionError(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.rokeolDemoPailmyeongeulIpryeokhageonaPai);
       return;
     }
     addDeliverableVersion(versionTarget.id, { note: versionNote.trim(), fileName: versionFile.trim() });
@@ -64,29 +72,29 @@ export default function DeliverablesPage() {
     setVersionNote("");
     setVersionFile("");
     setVersionError("");
-    setNotice("새 버전을 제출했습니다. 이전 버전 이력은 그대로 유지됩니다. 로컬 데모이므로 실제 파일은 업로드되지 않았습니다.");
+    showNotice(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.saeBeojeoneulJechulhaessseupnidaIjeonBeo);
   };
 
   const submitReview = () => {
     if (!reviewTarget) return;
     if (!reviewComment.trim()) {
-      setReviewError("검수 의견은 필수입니다.");
+      setReviewError(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuUigyeoneunPilsuipnida);
       return;
     }
     reviewDeliverable(reviewTarget.id, reviewDecision, reviewComment.trim());
     setReviewTarget(null);
     setReviewComment("");
     setReviewError("");
-    setNotice(reviewDecision === "approved" ? "산출물을 승인했습니다." : "산출물을 반려했습니다. 사유가 기록됩니다.");
+    showNotice(reviewDecision === "approved" ? PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmuleulSeunginhaessseupnida : PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmuleulBanryeohaessseupnidaSayugaG);
   };
 
   const handleAdvance = () => {
     if (!isPm) {
-      setNotice("단계 전환은 프로젝트 PM만 수행할 수 있습니다.");
+      showNotice(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangyeJeonhwaneunPeurojekteuPmmanSuhaeng);
       return;
     }
     const result = advanceProjectStage(project.id);
-    setNotice(result.message);
+    showNotice(result.message, !result.ok);
     if (result.ok) {
       const nextIndex = STAGES.findIndex((s) => s.key === project.stage) + 1;
       if (nextIndex < STAGES.length) setStage(STAGES[nextIndex].key);
@@ -97,11 +105,11 @@ export default function DeliverablesPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div>
-          <h3 className="text-[14px] font-semibold text-foreground-950">산출물·검수</h3>
-          <p className="mt-0.5 text-[11.5px] text-foreground-500">단계별 필수 산출물이 모두 승인되어야 다음 단계로 전환할 수 있습니다.</p>
+          <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmulGeomsu}</h3>
+          <p className="mt-0.5 text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangyebyeolPilsuSanchulmuliModuSeungindo}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <Badge className="border-primary-200 bg-primary-50 text-primary-700">현재 단계 {STAGE_LABEL[project.stage]}</Badge>
+          <Badge className="border-primary-200 bg-primary-50 text-primary-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjaeDangye}{STAGE_LABEL[project.stage]}</Badge>
           <Badge className={stageGate.state.className}>{stageGate.state.label}</Badge>
           <button type="button" className="btn-primary py-1.5" onClick={handleAdvance} disabled={!isPm}>
             <i className="ri-arrow-right-double-line" /> {BUTTON_TEXT.advanceStage}
@@ -110,10 +118,10 @@ export default function DeliverablesPage() {
       </div>
 
       {notice && (
-        <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[12px] ${notice.includes("승인되지 않아") || notice.includes("지정되지 않아") || notice.includes("필수") ? "border-rose-200 bg-rose-50 text-rose-800" : "border-primary-200 bg-primary-50 text-primary-800"}`}>
+        <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[12px] ${noticeError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-primary-200 bg-primary-50 text-primary-800"}`}>
           <i className="ri-information-line mt-0.5" />
           <span className="flex-1">{notice}</span>
-          <button type="button" onClick={() => setNotice("")} className="cursor-pointer opacity-60"><i className="ri-close-line" /></button>
+          <button type="button" onClick={() => showNotice("")} className="cursor-pointer opacity-60"><i className="ri-close-line" /></button>
         </div>
       )}
 
@@ -146,14 +154,13 @@ export default function DeliverablesPage() {
           {blockers.length > 0 && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-rose-800">
-                <i className="ri-lock-2-line" /> 다음 단계 전환 차단 · 필수 산출물 {blockers.length}건 미승인
-              </p>
+                <i className="ri-lock-2-line" /> {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.daeumDangyeJeonhwanChadanPilsuSanchulmul}{blockers.length}{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geonMiseungin}</p>
               <p className="mt-1 text-[11px] leading-5 text-rose-700">{blockers.map((b) => `${b.name}(${DELIVERABLE_STATUS_LABEL[b.status]})`).join(", ")}</p>
             </div>
           )}
 
           {stageItems.length === 0 ? (
-            <div className="card"><EmptyState icon="ri-file-list-3-line" title={`${STAGE_LABEL[stage]} 단계 산출물이 없습니다`} description="산출물 목록이 정의되면 검수 흐름을 관리할 수 있습니다." /></div>
+            <div className="card"><EmptyState icon="ri-file-list-3-line" title={formatLabel(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.p1DangyeSanchulmuliEopsseupnida, { p1: STAGE_LABEL[stage] })} description={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmulMokrokiJeonguidoemyeonGeomsuHe} /></div>
           ) : (
             <div className="space-y-2.5">
               {stageItems.map((item) => {
@@ -169,17 +176,17 @@ export default function DeliverablesPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[13px] font-semibold text-foreground-950">{item.name}</span>
-                          {item.required ? <Badge className="border-rose-200 bg-rose-50 text-rose-700">필수</Badge> : <Badge className="border-background-300 bg-background-100 text-foreground-500">선택</Badge>}
+                          {item.required ? <Badge className="border-rose-200 bg-rose-50 text-rose-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.pilsu}</Badge> : <Badge className="border-background-300 bg-background-100 text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.seontaek}</Badge>}
                           <Badge className={DELIVERABLE_STATUS_CLASS[item.status]}>{DELIVERABLE_STATUS_LABEL[item.status]}</Badge>
-                          <Badge className="border-background-300 bg-background-50 text-foreground-600">현재 {item.currentVersion}</Badge>
+                          <Badge className="border-background-300 bg-background-50 text-foreground-600">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjae}{item.currentVersion}</Badge>
                         </div>
                         <p className="mt-1 text-[11px] text-foreground-500">
-                          검수자 {approver?.name || "-"} · 계획 {formatDate(item.plannedDate)} · 실제 {formatDate(item.actualDate)}
-                          {delayed && <span className="ml-1 font-medium text-amber-700">(계획 대비 {diffDays(item.plannedDate, item.actualDate!)}일 지연)</span>}
+                          {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuja}{approver?.name || "-"} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.gyehoek}{formatDate(item.plannedDate)} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.silje}{formatDate(item.actualDate)}
+                          {delayed && <span className="ml-1 font-medium text-amber-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.gyehoekDaebi}{diffDays(item.plannedDate, item.actualDate!)}{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.ilJiyeon}</span>}
                         </p>
                         {item.reviewComment && (
                           <p className="mt-1.5 rounded-md border border-background-200 bg-background-100 px-2.5 py-1.5 text-[11px] leading-4 text-foreground-700">
-                            <span className="font-semibold text-foreground-800">검수 의견</span> · {item.reviewComment}
+                            <span className="font-semibold text-foreground-800">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuUigyeon}</span> · {item.reviewComment}
                             {item.reviewedBy && <span className="text-foreground-500"> — {users.find((u) => u.id === item.reviewedBy)?.name}, {formatDate(item.reviewedAt)}</span>}
                           </p>
                         )}
@@ -201,9 +208,9 @@ export default function DeliverablesPage() {
 
                     {expanded === item.id && (
                       <div className="mt-2.5 rounded-lg border border-background-200 bg-background-100 px-3 py-2">
-                        <p className="mb-1.5 text-[10.5px] font-semibold text-foreground-600">버전 이력 (최신 버전 이력 유지)</p>
+                        <p className="mb-1.5 text-[10.5px] font-semibold text-foreground-600">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.beojeonIryeokChoesinBeojeonIryeokYuji}</p>
                         {item.versions.length === 0 ? (
-                          <p className="text-[11px] text-foreground-500">제출된 버전이 없습니다.</p>
+                          <p className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.jechuldoenBeojeoniEopsseupnida}</p>
                         ) : (
                           <ul className="space-y-1.5">
                             {[...item.versions].reverse().map((version) => (
@@ -216,7 +223,7 @@ export default function DeliverablesPage() {
                                 </span>
                                 <span className="text-foreground-500">{formatDate(version.submittedAt)}</span>
                                 {version.note && <span className="text-foreground-500">· {version.note}</span>}
-                                <span className="rounded bg-background-200 px-1 text-[9.5px] text-foreground-500">로컬 데모</span>
+                                <span className="rounded bg-background-200 px-1 text-[9.5px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.rokeolDemo}</span>
                               </li>
                             ))}
                           </ul>
@@ -233,8 +240,8 @@ export default function DeliverablesPage() {
         <div className="space-y-3">
           <div className="card px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <p className="text-[12px] font-semibold text-foreground-900">게이트 승인자</p>
-              <span className="text-[10px] text-foreground-500">PM이 단계별로 지정</span>
+              <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geiteuSeunginja}</p>
+              <span className="text-[10px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.pmiDangyebyeolroJijeong}</span>
             </div>
             <div className="mt-2.5">
               <GateApproverPanel project={project} editable={isPm} compact showBulk={false} />
@@ -243,17 +250,17 @@ export default function DeliverablesPage() {
 
           <div className="card overflow-hidden">
             <div className="border-b border-background-200 px-4 py-2.5">
-              <p className="text-[12px] font-semibold text-foreground-900">게이트 결과 기록</p>
+              <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geiteuGyeolgwaGirok}</p>
             </div>
             <ul className="max-h-[300px] divide-y divide-background-200 overflow-y-auto">
-              {records.length === 0 && <li className="px-4 py-6 text-center text-[11px] text-foreground-500">기록이 없습니다.</li>}
+              {records.length === 0 && <li className="px-4 py-6 text-center text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.girokiEopsseupnida}</li>}
               {records.map((record) => (
                 <li key={record.id} className="px-4 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <Badge className={record.decision === "approved" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
-                      {record.decision === "approved" ? "승인" : "차단"}
+                      {record.decision === "approved" ? PROJECT_PROJECTDETAILDELIVERABLES_TEXT.seungin : PROJECT_PROJECTDETAILDELIVERABLES_TEXT.chadan}
                     </Badge>
-                    <span className="text-[11.5px] font-medium text-foreground-900">{STAGE_LABEL[record.stage]} 단계</span>
+                    <span className="text-[11.5px] font-medium text-foreground-900">{STAGE_LABEL[record.stage]} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangye}</span>
                   </div>
                   <p className="mt-0.5 text-[10.5px] leading-4 text-foreground-600">{record.comment}</p>
                   <p className="mt-0.5 text-[10px] text-foreground-500">
@@ -265,15 +272,14 @@ export default function DeliverablesPage() {
           </div>
 
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] leading-4 text-amber-800">
-            파일 업로드는 로컬 데모입니다. 서버에 저장되지 않으며, 실제 서비스 연결 전에는 업로드 완료로 표시하지 않습니다.
-          </p>
+            {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.pailEoprodeuneunRokeolDemoipnidaSeobeoeJ}</p>
         </div>
       </div>
 
       <Modal
         open={Boolean(versionTarget)}
-        title={versionTarget ? `${versionTarget.name} · 새 버전 제출` : "새 버전 제출"}
-        description="이전 버전 이력은 유지됩니다. 로컬 데모 파일명만 기록됩니다."
+        title={versionTarget ? formatLabel(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.p1SaeBeojeonJechul, { p1: versionTarget.name }) : PROJECT_PROJECTDETAILDELIVERABLES_TEXT.saeBeojeonJechul}
+        description={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.ijeonBeojeonIryeokeunYujidoepnidaRokeolD}
         onClose={() => setVersionTarget(null)}
         footer={
           <>
@@ -284,12 +290,11 @@ export default function DeliverablesPage() {
       >
         <div className="space-y-3">
           <div className="rounded-md border border-background-200 bg-background-100 px-3 py-2 text-[11px] text-foreground-600">
-            현재 버전 <span className="font-semibold text-foreground-900">{versionTarget?.currentVersion}</span> → 제출 시 자동으로 다음 버전이 부여됩니다.
-          </div>
+            {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjaeBeojeon}<span className="font-semibold text-foreground-900">{versionTarget?.currentVersion}</span> {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.jechulSiJadongeuroDaeumBeojeoniBuyeodoep}</div>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">파일 선택 (로컬 데모)</span>
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.pailSeontaekRokeolDemo}</span>
             <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-background-300 bg-background-100 px-3 py-3 text-[11.5px] text-foreground-600">
-              <i className="ri-upload-2-line" /> {versionFile || "파일을 선택하면 파일명이 기록됩니다"}
+              <i className="ri-upload-2-line" /> {versionFile || PROJECT_PROJECTDETAILDELIVERABLES_TEXT.paileulSeontaekhamyeonPailmyeongiGirokdo}
               <input
                 type="file"
                 className="hidden"
@@ -298,8 +303,8 @@ export default function DeliverablesPage() {
             </label>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">제출 메모</span>
-            <textarea className="field min-h-[70px] text-[12px]" value={versionNote} maxLength={300} onChange={(e) => setVersionNote(e.target.value)} placeholder="변경 사항이나 검수 요청 사항" />
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.jechulMemo}</span>
+            <textarea className="field min-h-[70px] text-[12px]" value={versionNote} maxLength={300} onChange={(e) => setVersionNote(e.target.value)} placeholder={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.byeongyeongSahanginaGeomsuYocheongSahang} />
           </label>
           {versionError && <p className="text-[11px] text-rose-600">{versionError}</p>}
         </div>
@@ -307,8 +312,8 @@ export default function DeliverablesPage() {
 
       <Modal
         open={Boolean(reviewTarget)}
-        title={reviewTarget ? `${reviewTarget.name} 검수` : "검수"}
-        description="승인 또는 반려와 함께 검수 의견을 필수로 입력해 주세요."
+        title={reviewTarget ? formatLabel(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.p1Geomsu, { p1: reviewTarget.name }) : PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsu}
+        description={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.seunginTtoneunBanryeowaHamkkeGeomsuUigye}
         onClose={() => setReviewTarget(null)}
         footer={
           <>
@@ -337,11 +342,11 @@ export default function DeliverablesPage() {
             ))}
           </div>
           <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">검수 의견 <span className="text-rose-500">*</span></span>
-            <textarea className="field min-h-[90px] text-[12px]" value={reviewComment} maxLength={500} onChange={(e) => setReviewComment(e.target.value)} placeholder="검수 결과와 사유를 입력하세요" />
+            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuUigyeon}<span className="text-rose-500">*</span></span>
+            <textarea className="field min-h-[90px] text-[12px]" value={reviewComment} maxLength={500} onChange={(e) => setReviewComment(e.target.value)} placeholder={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuGyeolgwawaSayureulIpryeokhaseyo} />
           </label>
           {reviewError && <p className="text-[11px] text-rose-600">{reviewError}</p>}
-          <p className="rounded-md bg-background-100 px-2.5 py-1.5 text-[10.5px] text-foreground-500">검수자: {users.find((u) => u.id === currentUser.id)?.name} · {formatDate(TODAY)}</p>
+          <p className="rounded-md bg-background-100 px-2.5 py-1.5 text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuja2}{users.find((u) => u.id === currentUser.id)?.name} · {formatDate(TODAY)}</p>
         </div>
       </Modal>
     </div>

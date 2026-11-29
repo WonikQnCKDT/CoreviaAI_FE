@@ -13,6 +13,9 @@ import { analyzeMeetingContent, type MeetingAiDraft } from "@/features/knowledge
 import { capacityLoad } from "@/utils/business";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { NOTIFICATION_TEXT } from "@/shared/i18n/catalog/notification";
+import { PROJECT_PROJECTDETAILMEETINGS_TEXT } from "@/features/project/i18n/literal/projectDetailMeetings";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 interface DraftItem extends MeetingActionItem {
   selected: boolean;
@@ -52,19 +55,17 @@ function DemoMeetingsPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div>
-          <h3 className="text-[14px] font-semibold text-foreground-950">회의록</h3>
+          <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuirok}</h3>
           <p className="mt-0.5 text-[11.5px] text-foreground-500">
-            메모에서 AI 정리 초안을 만들고, PM이 승인한 액션아이템만 WBS 업무로 생성합니다.
-          </p>
+            {PROJECT_PROJECTDETAILMEETINGS_TEXT.memoeseoAiJeongriChoaneulMandeulgoPmiSeu}</p>
         </div>
         <Badge className="border-amber-200 bg-amber-50 text-amber-700">
-          <i className="ri-sparkling-2-line" /> AI 초안 · 데모
-        </Badge>
+          <i className="ri-sparkling-2-line" /> {PROJECT_PROJECTDETAILMEETINGS_TEXT.aiChoanDemo}</Badge>
       </div>
 
       {projectMeetings.length === 0 ? (
         <div className="card">
-          <EmptyState icon="ri-file-text-line" title="등록된 회의록이 없습니다" description="회의 메모를 작성하고 액션아이템을 업무로 연결해 보세요." />
+          <EmptyState icon="ri-file-text-line" title={PROJECT_PROJECTDETAILMEETINGS_TEXT.deungrokdoenHoeuirokiEopsseupnida} description={PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuiMemoreulJakseonghagoAeksyeonaitemeu} />
         </div>
       ) : (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
@@ -78,7 +79,7 @@ function DemoMeetingsPage() {
                 className="flex w-full cursor-pointer items-center gap-2 border-b border-background-200 px-3 py-2.5 text-left lg:cursor-default"
               >
                 <span className="whitespace-nowrap text-[12px] font-semibold text-foreground-900">
-                  {BUTTON_TEXT.meetingList} <span className="font-normal text-foreground-500">{projectMeetings.length}건</span>
+                  {BUTTON_TEXT.meetingList} <span className="font-normal text-foreground-500">{projectMeetings.length}{PROJECT_PROJECTDETAILMEETINGS_TEXT.geon}</span>
                 </span>
                 {!mobileListOpen && selected && (
                   <span className="min-w-0 flex-1 truncate text-[11px] text-foreground-600 lg:hidden">
@@ -121,8 +122,7 @@ function DemoMeetingsPage() {
                       </div>
                       <p className="mt-1 line-clamp-2 text-[12.5px] font-medium text-foreground-900">{meeting.title}</p>
                       <p className="mt-0.5 text-[10.5px] text-foreground-500">
-                        참석 {meeting.attendees.length}명 · 액션 {meeting.actionItems.length}건
-                        {pending > 0 && <span className="ml-1 text-amber-600">· 미등록 {pending}</span>}
+                        {PROJECT_PROJECTDETAILMEETINGS_TEXT.chamseok}{meeting.attendees.length}{PROJECT_PROJECTDETAILMEETINGS_TEXT.myeongAeksyeon}{meeting.actionItems.length}{PROJECT_PROJECTDETAILMEETINGS_TEXT.geon}{pending > 0 && <span className="ml-1 text-amber-600">{PROJECT_PROJECTDETAILMEETINGS_TEXT.mideungrok}{pending}</span>}
                       </p>
                     </button>
                   </li>
@@ -137,7 +137,7 @@ function DemoMeetingsPage() {
               <MeetingEditor key={selected.id} meetingId={selected.id} isPm={isPm} />
             ) : (
               <div className="card">
-                <EmptyState icon="ri-file-text-line" title="회의록을 선택해 주세요" />
+                <EmptyState icon="ri-file-text-line" title={PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuirokeulSeontaekhaeJuseyo} />
               </div>
             )}
           </div>
@@ -190,11 +190,11 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
 
   const runAi = () => {
     if (!content.trim()) {
-      setNotice("회의 내용을 먼저 입력해 주세요.");
+      setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuiNaeyongeulMeonjeoIpryeokhaeJuseyo);
       return;
     }
     setAiDraft(analyzeMeetingContent(content));
-    setNotice("AI 정리 초안을 생성했습니다. 아래 초안을 확인하고 반영해 주세요. 실제 AI 모델 호출이 아닌 규칙 기반 데모 결과입니다.");
+    setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.aiJeongriChoaneulSaengseonghaessseupnida);
   };
 
   const applyDraft = () => {
@@ -214,12 +214,12 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
     }));
     setItems((prev) => [...prev, ...newItems]);
     setAiDraft(null);
-    setNotice("초안을 편집 영역에 반영했습니다. 담당자·기한·예상 작업량을 지정한 뒤 승인해 주세요.");
+    setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.choaneulPyeonjipYeongyeokeBanyeonghaesss);
   };
 
   const save = () => {
     updateMeeting(meeting.id, { title, date, attendees, content, decisions, actionItems: items.map(({ selected, ...rest }) => rest), aiDrafted: meeting.aiDrafted || Boolean(aiDraft) });
-    setNotice("회의록을 저장했습니다.");
+    setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuirokeulJeojanghaessseupnida);
   };
 
   const addDecision = () => {
@@ -248,19 +248,19 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
   const approvedSelections = items.filter((i) => i.selected && !i.taskId);
   const approve = () => {
     if (!isPm) {
-      setNotice("액션아이템 승인과 업무 생성은 PM만 수행할 수 있습니다.");
+      setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemSeungingwaEopmuSaengseongeu);
       return;
     }
     if (approvedSelections.length === 0) {
-      setNotice("업무로 생성할 액션아이템을 선택해 주세요.");
+      setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.eopmuroSaengseonghalAeksyeonaitemeulSeon);
       return;
     }
     if (approvedSelections.some((i) => !i.text.trim())) {
-      setNotice("액션아이템 내용을 입력해 주세요.");
+      setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemNaeyongeulIpryeokhaeJuseyo);
       return;
     }
     if (approvedSelections.some((i) => !i.dueDate)) {
-      setNotice("액션아이템 기한을 지정해 주세요.");
+      setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemGihaneulJijeonghaeJuseyo);
       return;
     }
     updateMeeting(meeting.id, { title, date, attendees, content, decisions, actionItems: items.map(({ selected, ...rest }) => rest) });
@@ -275,7 +275,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
         stage: i.stage,
       })),
     );
-    setNotice(`액션아이템 ${approvedSelections.length}건을 WBS 업무로 생성했습니다. 회의록과 업무가 연결됩니다.`);
+    setNotice(formatLabel(PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemP1GeoneulWbsEopmuroSaengseo, { p1: approvedSelections.length }));
   };
 
   const undoApproval = (item: DraftItem, index: number) => {
@@ -284,7 +284,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
     setItems(next);
     // 업무 자체는 공통 데이터에 남아 있으므로 연결만 해제하지 않고, 승인 취소는 저장 후 재승인 전 상태로 표시합니다.
     updateMeeting(meeting.id, { actionItems: next.map(({ selected, ...rest }) => rest) });
-    setNotice("승인 표시를 해제했습니다. 이미 생성된 업무는 WBS에서 직접 관리해 주세요.");
+    setNotice(PROJECT_PROJECTDETAILMEETINGS_TEXT.seunginPyosireulHaejehaessseupnidaImiSae);
     void item;
   };
 
@@ -297,20 +297,19 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
               className="field border-transparent bg-transparent px-0 py-0 text-[15px] font-semibold text-foreground-950 focus:border-transparent focus:shadow-none"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="회의록 제목"
+              placeholder={PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuirokJemok}
             />
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <input type="date" className="field w-auto py-1 text-[11.5px]" value={date} onChange={(e) => setDate(e.target.value)} />
               <span className="flex items-center gap-1 text-[11px] text-foreground-500">
-                <i className="ri-team-line" /> 참석 {attendees.length}명
-              </span>
-              {meeting.status === "approved" && <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">승인됨</Badge>}
+                <i className="ri-team-line" /> {PROJECT_PROJECTDETAILMEETINGS_TEXT.chamseok}{attendees.length}{PROJECT_PROJECTDETAILMEETINGS_TEXT.myeong}</span>
+              {meeting.status === "approved" && <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{PROJECT_PROJECTDETAILMEETINGS_TEXT.seungindoem}</Badge>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" className="btn-outline py-1.5" onClick={save}><i className="ri-save-line" /> {BUTTON_TEXT.save}</button>
             {meeting.kbDocId ? (
-              <Link to={`/knowledge?doc=${meeting.kbDocId}`} className="btn-outline py-1.5"><i className="ri-book-read-line" /> KB 문서</Link>
+              <Link to={`/knowledge?doc=${meeting.kbDocId}`} className="btn-outline py-1.5"><i className="ri-book-read-line" /> {PROJECT_PROJECTDETAILMEETINGS_TEXT.kbMunseo}</Link>
             ) : (
               <button type="button" className="btn-outline py-1.5" onClick={() => { saveMeetingToKnowledge(meeting.id); setNotice(NOTIFICATION_TEXT.meetingSavedToKb); }}>
                 <i className="ri-bookmark-line" /> {BUTTON_TEXT.saveToKb}
@@ -352,7 +351,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
 
       <div className="card px-4 py-3">
         <div className="flex items-center justify-between">
-          <p className="text-[12px] font-semibold text-foreground-900">회의 내용</p>
+          <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuiNaeyong}</p>
           <button type="button" className="btn-outline py-1.5" onClick={runAi}>
             <i className="ri-sparkling-2-line" /> {BUTTON_TEXT.aiOrganize}
           </button>
@@ -362,25 +361,25 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
           value={content}
           maxLength={2000}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="회의 메모를 자유롭게 입력하세요. 결정사항과 액션아이템을 문장에서 추출합니다."
+          placeholder={PROJECT_PROJECTDETAILMEETINGS_TEXT.hoeuiMemoreulJayuropgeIpryeokhaseyoGyeol}
         />
-        <p className="mt-1 text-[10.5px] text-foreground-400">AI 정리는 규칙 기반 데모입니다. 결과는 반드시 검토 후 반영해 주세요.</p>
+        <p className="mt-1 text-[10.5px] text-foreground-400">{PROJECT_PROJECTDETAILMEETINGS_TEXT.aiJeongrineunGyuchikGibanDemoipnidaGyeol}</p>
       </div>
 
       {aiDraft && (
         <div className="card border-primary-200 px-4 py-3">
           <div className="flex items-center gap-1.5">
-            <p className="text-[12px] font-semibold text-foreground-900">AI 정리 초안</p>
-            <Badge className="border-amber-200 bg-amber-50 text-amber-700">데모 결과 · AI 초안</Badge>
+            <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILMEETINGS_TEXT.aiJeongriChoan}</p>
+            <Badge className="border-amber-200 bg-amber-50 text-amber-700">{PROJECT_PROJECTDETAILMEETINGS_TEXT.demoGyeolgwaAiChoan}</Badge>
           </div>
           <div className="mt-2 space-y-2">
             <div className="rounded-md border border-background-200 bg-background-100 px-3 py-2">
-              <p className="text-[10.5px] font-semibold text-foreground-500">요약</p>
+              <p className="text-[10.5px] font-semibold text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.yoyak}</p>
               <p className="mt-0.5 text-[11.5px] leading-5 text-foreground-800">{aiDraft.summary}</p>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-md border border-background-200 px-3 py-2">
-                <p className="text-[10.5px] font-semibold text-foreground-500">결정사항</p>
+                <p className="text-[10.5px] font-semibold text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.gyeoljeongsahang}</p>
                 <ul className="mt-1 space-y-1">
                   {aiDraft.decisions.map((d, index) => (
                     <li key={index} className="flex gap-1.5 text-[11px] leading-4 text-foreground-700"><i className="ri-checkbox-circle-line mt-0.5 text-emerald-600" />{d}</li>
@@ -388,12 +387,12 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
                 </ul>
               </div>
               <div className="rounded-md border border-background-200 px-3 py-2">
-                <p className="text-[10.5px] font-semibold text-foreground-500">액션아이템 후보</p>
+                <p className="text-[10.5px] font-semibold text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemHubo}</p>
                 <ul className="mt-1 space-y-1">
                   {aiDraft.actionItems.map((a) => (
                     <li key={a.id} className="flex gap-1.5 text-[11px] leading-4 text-foreground-700">
                       <i className="ri-arrow-right-s-line mt-0.5 text-primary-600" />
-                      <span>{a.text} <span className="text-foreground-500">· {STAGE_LABEL[a.stage]} · {a.estimate}인일</span></span>
+                      <span>{a.text} <span className="text-foreground-500">· {STAGE_LABEL[a.stage]} · {a.estimate}{PROJECT_PROJECTDETAILMEETINGS_TEXT.inil}</span></span>
                     </li>
                   ))}
                 </ul>
@@ -408,7 +407,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
       )}
 
       <div className="card px-4 py-3">
-        <p className="text-[12px] font-semibold text-foreground-900">결정사항</p>
+        <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILMEETINGS_TEXT.gyeoljeongsahang}</p>
         <ul className="mt-2 space-y-1.5">
           {decisions.map((decision, index) => (
             <li key={index} className="flex items-start gap-2 rounded-md border border-background-200 px-2.5 py-1.5">
@@ -419,31 +418,31 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
               </button>
             </li>
           ))}
-          {decisions.length === 0 && <li className="text-[11.5px] text-foreground-500">등록된 결정사항이 없습니다.</li>}
+          {decisions.length === 0 && <li className="text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.deungrokdoenGyeoljeongsahangiEopsseupnid}</li>}
         </ul>
         <div className="mt-2 flex gap-1.5">
-          <input className="field py-1.5 text-[12px]" value={decisionInput} onChange={(e) => setDecisionInput(e.target.value)} placeholder="결정사항 추가" />
+          <input className="field py-1.5 text-[12px]" value={decisionInput} onChange={(e) => setDecisionInput(e.target.value)} placeholder={PROJECT_PROJECTDETAILMEETINGS_TEXT.gyeoljeongsahangChuga} />
           <button type="button" className="btn-outline py-1.5" onClick={addDecision}><i className="ri-add-line" /> {BUTTON_TEXT.add}</button>
         </div>
       </div>
 
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-2.5">
-          <p className="text-[12px] font-semibold text-foreground-900">액션아이템</p>
-          <span className="text-[10.5px] text-foreground-500">선택한 항목만 PM 승인 시 업무로 생성됩니다.</span>
+          <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitem}</p>
+          <span className="text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.seontaekhanHangmokmanPmSeunginSiEopmuroS}</span>
           <button type="button" className="btn-ghost ml-auto py-1" onClick={addEmptyItem}><i className="ri-add-line" /> {BUTTON_TEXT.addItem}</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse">
             <thead>
               <tr>
-                <th className="th w-[38px]">선택</th>
-                <th className="th">액션아이템</th>
-                <th className="th w-[118px]">담당자</th>
-                <th className="th w-[120px]">기한</th>
-                <th className="th w-[92px]">예상 작업량</th>
-                <th className="th w-[92px]">WBS 단계</th>
-                <th className="th w-[106px]">연결 업무</th>
+                <th className="th w-[38px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.seontaek}</th>
+                <th className="th">{PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitem}</th>
+                <th className="th w-[118px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.damdangja}</th>
+                <th className="th w-[120px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.gihan}</th>
+                <th className="th w-[92px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.yesangJakeopryang}</th>
+                <th className="th w-[92px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.wbsDangye}</th>
+                <th className="th w-[106px]">{PROJECT_PROJECTDETAILMEETINGS_TEXT.yeongyeolEopmu}</th>
               </tr>
             </thead>
             <tbody>
@@ -467,12 +466,11 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
                         className="field py-1 text-[11.5px]"
                         value={item.text}
                         onChange={(e) => setItems(items.map((i, idx) => (idx === index ? { ...i, text: e.target.value } : i)))}
-                        placeholder="액션아이템 내용"
+                        placeholder={PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemNaeyong}
                       />
                       {overloaded && (
                         <p className="mt-1 flex items-center gap-1 text-[10px] text-amber-700">
-                          <i className="ri-alert-line" /> {user?.name} 가용 인일 초과 (배정 {load?.allocated} / 가용 {load?.capacity}인일)
-                        </p>
+                          <i className="ri-alert-line" /> {user?.name} {PROJECT_PROJECTDETAILMEETINGS_TEXT.gayongInilChogwaBaejeong}{load?.allocated} {PROJECT_PROJECTDETAILMEETINGS_TEXT.gayong}{load?.capacity}{PROJECT_PROJECTDETAILMEETINGS_TEXT.inil2}</p>
                       )}
                     </td>
                     <td className="td">
@@ -481,7 +479,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
                         value={item.assigneeId || ""}
                         onChange={(e) => setItems(items.map((i, idx) => (idx === index ? { ...i, assigneeId: e.target.value || null } : i)))}
                       >
-                        <option value="">미지정</option>
+                        <option value="">{PROJECT_PROJECTDETAILMEETINGS_TEXT.mijijeong}</option>
                         {members.map((m) => <option key={m?.id} value={m?.id}>{m?.name}</option>)}
                       </select>
                     </td>
@@ -515,13 +513,13 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
                     <td className="td">
                       {item.taskId ? (
                         <span className="flex flex-col gap-1">
-                          <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">업무 생성됨</Badge>
+                          <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{PROJECT_PROJECTDETAILMEETINGS_TEXT.eopmuSaengseongdoem}</Badge>
                           <button type="button" className="cursor-pointer text-left text-[10px] text-primary-600 hover:underline" onClick={() => undoApproval(item, index)}>{BUTTON_TEXT.unmarkApproval}</button>
                         </span>
                       ) : item.approved ? (
-                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">승인됨</Badge>
+                        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{PROJECT_PROJECTDETAILMEETINGS_TEXT.seungindoem}</Badge>
                       ) : (
-                        <span className="text-[10.5px] text-foreground-500">미생성</span>
+                        <span className="text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILMEETINGS_TEXT.misaengseong}</span>
                       )}
                     </td>
                   </tr>
@@ -532,7 +530,7 @@ function MeetingEditor({ meetingId, isPm }: { meetingId: string; isPm: boolean }
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5">
           <p className="text-[10.5px] text-foreground-500">
-            {isPm ? `선택 ${approvedSelections.length}건 · 승인 전에는 업무가 생성되지 않습니다.` : "액션아이템 승인은 프로젝트 PM만 가능합니다."}
+            {isPm ? formatLabel(PROJECT_PROJECTDETAILMEETINGS_TEXT.seontaekP1GeonSeunginJeoneneunEopmugaSae, { p1: approvedSelections.length }) : PROJECT_PROJECTDETAILMEETINGS_TEXT.aeksyeonaitemSeungineunPeurojekteuPmmanG}
           </p>
           <button type="button" className="btn-primary ml-auto py-1.5" onClick={approve} disabled={!isPm || approvedSelections.length === 0}>
             <i className="ri-check-double-line" /> {BUTTON_TEXT.approveSelectedCreateTasks}

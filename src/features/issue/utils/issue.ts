@@ -1,5 +1,6 @@
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, User } from "@/types";
-import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
+import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
+
 
 /** 이슈 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
 export { ISSUE_KIND_LABEL, ISSUE_SEVERITY_LABEL, ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
@@ -36,16 +37,16 @@ export function nextIssueStatus(status: IssueStatus): IssueStatus | null {
 /** 다음 상태로 넘어갈 권한이 있는지 확인합니다. */
 export function canMoveIssue(issue: Issue, user: User): { allowed: boolean; reason: string } {
   const next = nextIssueStatus(issue.status);
-  if (!next) return { allowed: false, reason: "이미 종결된 이슈입니다." };
+  if (!next) return { allowed: false, reason: ISSUE_TEXT_TEXT.imiJonggyeoldoenIsyuipnida };
   if (next === "verifying" && issue.kind === "defect" && user.role !== "qa") {
-    return { allowed: false, reason: "결함 검증은 QA만 수행할 수 있습니다." };
+    return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamGeomjeungeunQamanSuhaenghalSuIss };
   }
   if (next === "closed") {
     if (issue.kind === "defect" && user.role !== "qa") {
-      return { allowed: false, reason: "결함 종결은 QA만 수행할 수 있습니다." };
+      return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamJonggyeoleunQamanSuhaenghalSuIss };
     }
     if (issue.kind !== "defect" && user.role !== "pm") {
-      return { allowed: false, reason: "일반 이슈·요청 종결은 PM만 수행할 수 있습니다." };
+      return { allowed: false, reason: ISSUE_TEXT_TEXT.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen };
     }
   }
   return { allowed: true, reason: "" };

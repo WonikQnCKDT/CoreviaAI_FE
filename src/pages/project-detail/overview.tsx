@@ -10,6 +10,9 @@ import { addDays, ddayLabel, diffDays, formatDate, formatShort, referenceToday }
 import { STAGES, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress, isLateTask, isMissingTask, leafTasks, stageProgress } from "@/features/task/utils/taskTree";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export default function ProjectOverviewPage() {
   const { projectId } = useParams();
@@ -46,7 +49,7 @@ export default function ProjectOverviewPage() {
       const count = issues.filter(
         (i) => i.projectId === project.id && i.createdAt >= start && i.createdAt < end,
       ).length;
-      const label = offset === 0 ? "이번 주" : `${offset + 1}주 전`;
+      const label = offset === 0 ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.ibeonJu : formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1JuJeon, { p1: offset + 1 });
       return { label, count };
     });
 
@@ -61,7 +64,7 @@ export default function ProjectOverviewPage() {
     const workload = Array.from(assigneeMap.entries())
       .map(([userId, count]) => ({
         userId,
-        name: users.find((u) => u.id === userId)?.name || "미지정",
+        name: users.find((u) => u.id === userId)?.name || PROJECT_PROJECTDETAILOVERVIEW_TEXT.mijijeong,
         count,
         share: totalOpen ? Math.round((count / totalOpen) * 100) : 0,
       }))
@@ -90,11 +93,11 @@ export default function ProjectOverviewPage() {
   });
 
   const evidence = [
-    { label: "지연 작업", value: `${derived.late.length}건`, ok: derived.late.length === 0 },
-    { label: "누락 의심 업무", value: `${derived.missing.length}건`, ok: derived.missing.length === 0 },
-    { label: "미해결 이슈", value: `${derived.openIssues.length}건`, ok: derived.openIssues.length === 0 },
-    { label: "WIP 한도 초과 컬럼", value: `${wipExceeded.length}개`, ok: wipExceeded.length === 0 },
-    { label: "최대 담당자 업무 비중", value: `${derived.topShare}%`, ok: derived.topShare <= 40 },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeonJakeop, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.late.length }), ok: derived.late.length === 0 },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakUisimEopmu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.missing.length }), ok: derived.missing.length === 0 },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.mihaegyeolIsyu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.openIssues.length }), ok: derived.openIssues.length === 0 },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.wipHandoChogwaKeolreom, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Gae, { p1: wipExceeded.length }), ok: wipExceeded.length === 0 },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.choedaeDamdangjaEopmuBijung, value: `${derived.topShare}%`, ok: derived.topShare <= 40 },
   ];
 
   const copyProjectCode = async (code: string) => {
@@ -108,19 +111,19 @@ export default function ProjectOverviewPage() {
   };
 
   const metaItems = [
-    { label: "수행 방식", node: <span className="font-medium text-foreground-900">폭포수 · 5단계</span> },
-    { label: "주관 부서", node: <span className="font-medium text-foreground-900">{project.dept}</span> },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.suhaengBangsik, node: <span className="font-medium text-foreground-900">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.pokposu5dangye}</span> },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{project.dept}</span> },
     {
       label: "PM",
       node: (
         <span className="flex items-center gap-1.5 font-medium text-foreground-900">
           <Avatar name={pm?.name || "?"} size="xs" />
-          {pm?.name || "미지정"}
+          {pm?.name || PROJECT_PROJECTDETAILOVERVIEW_TEXT.mijijeong}
         </span>
       ),
     },
     {
-      label: "기간",
+      label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.gigan,
       node: (
         <span className="font-medium text-foreground-900">
           {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
@@ -128,11 +131,10 @@ export default function ProjectOverviewPage() {
       ),
     },
     {
-      label: "참여 인원",
+      label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.chamyeoInwon,
       node: (
         <span className="flex items-center gap-1.5 font-medium text-foreground-900">
-          {project.members.length}명
-          <span className="flex -space-x-1">
+          {project.members.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.myeong}<span className="flex -space-x-1">
             {project.members.slice(0, 4).map((member) => {
               const user = users.find((u) => u.id === member.userId);
               return <Avatar key={member.userId} name={user?.name || "?"} size="xs" className="ring-2 ring-background-50" />;
@@ -150,7 +152,7 @@ export default function ProjectOverviewPage() {
           <i className="ri-pushpin-2-line text-[12px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-semibold text-amber-900">고정 공지</p>
+          <p className="text-[11.5px] font-semibold text-amber-900">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.gojeongGongji}</p>
           <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800">{project.notice}</p>
         </div>
       </div>
@@ -171,12 +173,12 @@ export default function ProjectOverviewPage() {
             </button>
           </span>
           <HealthBadge health={project.status} />
-          <Badge className="border-background-300 bg-background-100 text-foreground-600">폭포수</Badge>
+          <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.pokposu}</Badge>
           {project.visibility === "members" && (
-            <Badge className="border-background-300 bg-background-100 text-foreground-600">멤버 전용</Badge>
+            <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.membeoJeonyong}</Badge>
           )}
           <span className="ml-auto text-[10.5px] text-foreground-500">
-            기준일 {formatDate(baseToday)}
+            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.gijunil}{formatDate(baseToday)}
           </span>
         </div>
 
@@ -196,10 +198,9 @@ export default function ProjectOverviewPage() {
         <div className="mt-3.5 border-t border-background-200 pt-3">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-[11.5px] text-foreground-600">
-              전체 진척률
-              <InfoTip
-                label="전체 진척률 계산 기준"
-                text="최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다."
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheJincheokryul}<InfoTip
+                label={PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheJincheokryulGyesanGijun}
+                text={PROJECT_PROJECTDETAILOVERVIEW_TEXT.choehawiEopmuuiJincheokryuleulYesangJake}
               />
             </span>
             <span className="text-[16px] font-semibold tabular-nums leading-none text-primary-700">{derived.progress === null ? "-" : `${derived.progress}%`}</span>
@@ -211,14 +212,13 @@ export default function ProjectOverviewPage() {
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground-950">
-            단계별 진척률
-            <InfoTip
-              label="단계별 진척률 계산 기준"
-              text="단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 카드를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다."
+            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyebyeolJincheokryul}<InfoTip
+              label={PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyebyeolJincheokryulGyesanGijun}
+              text={PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyeAnChoehawiEopmuuiJincheokryuleulYe}
             />
           </h3>
           <Link to={`/projects/${project.id}/wbs`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-            WBS에서 자세히 보기 <i className="ri-arrow-right-s-line" />
+            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.wbseseoJasehiBogi}<i className="ri-arrow-right-s-line" />
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -231,7 +231,7 @@ export default function ProjectOverviewPage() {
               <Link
                 key={stage.key}
                 to={`/projects/${project.id}/wbs?stage=${stage.key}`}
-                title={`${stage.label} 단계 WBS 열기`}
+                title={formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1DangyeWbsYeolgi, { p1: stage.label })}
                 className={`card px-3 py-2.5 transition hover:border-primary-300 ${
                   isCurrent ? "border-primary-300 bg-primary-50/50" : ""
                 }`}
@@ -268,11 +268,11 @@ export default function ProjectOverviewPage() {
                         {milestone.name}
                       </>
                     ) : (
-                      "마일스톤 미등록"
+                      PROJECT_PROJECTDETAILOVERVIEW_TEXT.mailseutonMideungrok
                     )}
                   </span>
                   <span className={`shrink-0 whitespace-nowrap ${isCurrent ? "font-medium text-primary-700" : ""}`}>
-                    {isCurrent ? "현재 단계" : milestone ? ddayLabel(milestone.date, baseToday) : formatShort(project.startDate)}
+                    {isCurrent ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.hyeonjaeDangye : milestone ? ddayLabel(milestone.date, baseToday) : formatShort(project.startDate)}
                   </span>
                 </div>
               </Link>
@@ -284,8 +284,8 @@ export default function ProjectOverviewPage() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <section className="card">
           <div className="border-b border-background-200 px-4 py-3">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">리스크 점수와 근거</h3>
-            <p className="mt-0.5 text-[11px] text-foreground-500">지표를 누르면 관련 화면으로 이동합니다.</p>
+            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.riseukeuJeomsuwaGeungeo}</h3>
+            <p className="mt-0.5 text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jipyoreulNureumyeonGwanryeonHwamyeoneuro}</p>
           </div>
           <div className="px-4 py-3">
             <div
@@ -299,7 +299,7 @@ export default function ProjectOverviewPage() {
             >
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-[11px] font-medium text-foreground-600">종합 리스크</p>
+                  <p className="text-[11px] font-medium text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jonghapRiseukeu}</p>
                   <p className="mt-0.5 flex items-baseline gap-1">
                     <span className="text-[26px] font-semibold leading-none text-foreground-950">{project.riskScore}</span>
                     <span className="text-[12px] text-foreground-600">/ 100</span>
@@ -335,23 +335,20 @@ export default function ProjectOverviewPage() {
               ))}
             </ul>
             <p className="mt-2.5 text-[10.5px] leading-4 text-foreground-500">
-              AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다.
-            </p>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ}</p>
           </div>
         </section>
 
         <section className="card">
           <div className="flex items-center justify-between border-b border-background-200 px-4 py-3">
             <h3 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground-950">
-              지연 작업
-              <span className="text-[11px] font-normal text-foreground-500">{derived.late.length}건</span>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeonJakeop}<span className="text-[11px] font-normal text-foreground-500">{derived.late.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon}</span>
             </h3>
             <Link to={`/projects/${project.id}/wbs`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-              전체 보기
-            </Link>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheBogi}</Link>
           </div>
           {derived.late.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">지연된 작업이 없습니다.</p>
+            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeondoenJakeopiEopsseupnida}</p>
           ) : (
             <ul className="divide-y divide-background-200">
               {derived.late.slice(0, 5).map((task) => {
@@ -370,7 +367,7 @@ export default function ProjectOverviewPage() {
                         <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
                         <span className="mt-0.5 block text-[10.5px] text-foreground-500">
                           {STAGE_LABEL[task.stage || "analysis"]} ·{" "}
-                          <span className="font-medium text-rose-600">{Math.abs(diffDays(baseToday, task.endDate))}일 경과</span>
+                          <span className="font-medium text-rose-600">{Math.abs(diffDays(baseToday, task.endDate))}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.ilGyeonggwa}</span>
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
@@ -388,15 +385,13 @@ export default function ProjectOverviewPage() {
         <section className="card">
           <div className="flex items-center justify-between border-b border-background-200 px-4 py-3">
             <h3 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground-950">
-              누락 의심 업무
-              <span className="text-[11px] font-normal text-foreground-500">{derived.missing.length}건</span>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakUisimEopmu}<span className="text-[11px] font-normal text-foreground-500">{derived.missing.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon}</span>
             </h3>
             <Link to={`/projects/${project.id}/missing`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-              원인별 보기
-            </Link>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.woninbyeolBogi}</Link>
           </div>
           {derived.missing.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">누락이 의심되는 업무가 없습니다.</p>
+            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakiUisimdoeneunEopmugaEopsseupnida}</p>
           ) : (
             <ul className="divide-y divide-background-200">
               {derived.missing.slice(0, 5).map((task) => (
@@ -412,8 +407,7 @@ export default function ProjectOverviewPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
                       <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">
-                        {task.assigneeId ? "시작일 경과 · 진척 0%" : "담당자 미지정"} · {formatShort(task.endDate)} 마감
-                      </span>
+                        {task.assigneeId ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.sijakilGyeonggwaJincheok0 : PROJECT_PROJECTDETAILOVERVIEW_TEXT.damdangjaMijijeong} · {formatShort(task.endDate)} {PROJECT_PROJECTDETAILOVERVIEW_TEXT.magam}</span>
                     </span>
                     <PriorityBadge priority={task.priority} />
                   </button>
@@ -427,8 +421,8 @@ export default function ProjectOverviewPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section className="card px-4 py-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">이슈 추이</h3>
-            <span className="text-[11px] text-foreground-500">최근 4주 등록 건수</span>
+            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.isyuChui}</h3>
+            <span className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.choegeun4juDeungrokGeonsu}</span>
           </div>
           <div className="mt-4 flex items-end justify-between gap-3 px-1">
             {derived.trend.map((bucket) => (
@@ -446,8 +440,7 @@ export default function ProjectOverviewPage() {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-background-200 pt-2.5 text-[11px] text-foreground-600">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-primary-400" /> 등록 이슈
-            </span>
+              <span className="h-2 w-2 rounded-full bg-primary-400" /> {PROJECT_PROJECTDETAILOVERVIEW_TEXT.deungrokIsyu}</span>
             <button
               type="button"
               className="ml-auto cursor-pointer font-medium text-primary-600 hover:text-primary-700"
@@ -460,11 +453,11 @@ export default function ProjectOverviewPage() {
 
         <section className="card px-4 py-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">인력 편중</h3>
-            <span className="text-[11px] text-foreground-500">미완료 최하위 업무 기준</span>
+            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.inryeokPyeonjung}</h3>
+            <span className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.miwanryoChoehawiEopmuGijun}</span>
           </div>
           <ul className="mt-3 space-y-2">
-            {derived.workload.length === 0 && <li className="text-[12px] text-foreground-500">배정된 미완료 업무가 없습니다.</li>}
+            {derived.workload.length === 0 && <li className="text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.baejeongdoenMiwanryoEopmugaEopsseupnida}</li>}
             {derived.workload.slice(0, 5).map((item) => (
               <li key={item.userId} className="flex items-center gap-2.5">
                 <Avatar name={item.name} size="xs" />
@@ -476,15 +469,14 @@ export default function ProjectOverviewPage() {
                   />
                 </div>
                 <span className="w-[68px] shrink-0 text-right text-[11px] tabular-nums text-foreground-600">
-                  {item.count}건 · {item.share}%
+                  {item.count}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon2}{item.share}%
                 </span>
               </li>
             ))}
           </ul>
           {derived.topShare > 40 && (
             <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-4 text-amber-800">
-              특정 담당자에게 업무가 집중되어 있습니다. WBS에서 담당자를 재분배해 보세요.
-            </p>
+              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.teukjeongDamdangjaegeEopmugaJipjungdoeeo}</p>
           )}
         </section>
       </div>

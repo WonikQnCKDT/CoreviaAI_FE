@@ -1,5 +1,7 @@
 import type { Deliverable, GateRecord, Project, StageKey, User } from "@/types";
-import { STAGES } from "@/utils/ui";
+import { STAGES } from "@/utils/ui";import { GATE_TEXT_TEXT } from "@/features/gate/i18n/literal/text";
+import { formatLabel } from "@/shared/i18n/store";
+
 
 export type GateStateKey = "unassigned" | "waiting" | "rejected" | "ready" | "approved" | "in_progress";
 
@@ -72,17 +74,17 @@ export function gateStageInfo(
 
   let state: GateStateMeta;
   if (decided) {
-    state = { key: "approved", label: "승인 완료", className: GATE_STATE_CLASS.approved };
+    state = { key: "approved", label: GATE_TEXT_TEXT.seunginWanryo, className: GATE_STATE_CLASS.approved };
   } else if (!approverId) {
-    state = { key: "unassigned", label: "승인자 미지정", className: GATE_STATE_CLASS.unassigned };
+    state = { key: "unassigned", label: GATE_TEXT_TEXT.seunginjaMijijeong, className: GATE_STATE_CLASS.unassigned };
   } else if (pendingCount > 0) {
-    state = { key: "waiting", label: `검수 대기 ${pendingCount}건`, className: GATE_STATE_CLASS.waiting };
+    state = { key: "waiting", label: formatLabel(GATE_TEXT_TEXT.geomsuDaegiP1Geon, { p1: pendingCount }), className: GATE_STATE_CLASS.waiting };
   } else if (rejectedCount > 0) {
-    state = { key: "rejected", label: `반려 ${rejectedCount}건`, className: GATE_STATE_CLASS.rejected };
+    state = { key: "rejected", label: formatLabel(GATE_TEXT_TEXT.banryeoP1Geon, { p1: rejectedCount }), className: GATE_STATE_CLASS.rejected };
   } else if (requiredItems.length > 0 && approvedCount === requiredItems.length) {
-    state = { key: "ready", label: "전환 가능", className: GATE_STATE_CLASS.ready };
+    state = { key: "ready", label: GATE_TEXT_TEXT.jeonhwanGaneung, className: GATE_STATE_CLASS.ready };
   } else {
-    state = { key: "in_progress", label: "진행 중", className: GATE_STATE_CLASS.in_progress };
+    state = { key: "in_progress", label: GATE_TEXT_TEXT.jinhaengJung, className: GATE_STATE_CLASS.in_progress };
   }
 
   return {
@@ -171,16 +173,16 @@ export function validateGateApprover(
   if (approverId === project.pmId) {
     return {
       ok: false,
-      message: "현재 PM은 게이트 승인자로 지정할 수 없습니다. 다른 프로젝트 멤버를 선택해 주세요.",
+      message: GATE_TEXT_TEXT.hyeonjaePmeunGeiteuSeunginjaroJijeonghal,
     };
   }
   const member = project.members.find((item) => item.userId === approverId);
   if (!member) {
-    return { ok: false, message: "프로젝트 멤버만 게이트 승인자로 지정할 수 있습니다." };
+    return { ok: false, message: GATE_TEXT_TEXT.peurojekteuMembeomanGeiteuSeunginjaroJij };
   }
   const user = users.find((item) => item.id === approverId);
   if (!user || !user.active) {
-    return { ok: false, message: "비활성화된 계정은 게이트 승인자로 지정할 수 없습니다." };
+    return { ok: false, message: GATE_TEXT_TEXT.bihwalseonghwadoenGyejeongeunGeiteuSeung };
   }
   return { ok: true, message: "" };
 }
