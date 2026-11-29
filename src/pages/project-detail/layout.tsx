@@ -8,6 +8,8 @@ import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 import { formatLabel } from "@/shared/i18n/store";
 import type { ProjectOutletContext } from "@/features/project/hooks/useProjectOutlet";
+import { PROJECT_FEATURE_LABEL, PROJECT_FEATURE_OFF_TEXT } from "@/features/project/i18n/ko";
+import { featureOfPath, firstEnabledPath, isPathEnabled } from "@/features/project/utils/projectMenu";
 
 interface TabItem {
   readonly label: string;
@@ -116,16 +118,23 @@ export default function ProjectDetailLayout() {
     canEditProject(project, currentUser) ||
     isProjectMember(project, currentUser.id) ||
     isSystemAdmin(currentUser);
-  const visibleTabs = TABS.filter((tab) => tab.basePath !== "settings" || canSeeSettings);
+  // 기능 구성(FR-PRJ-06)에서 끈 모듈은 메뉴에 보이지 않는다. 묶음 메뉴는 켜진 첫 화면으로 연다.
+  const { features } = project;
+  const visibleTabs = TABS.filter((tab) => tab.basePath !== "settings" || canSeeSettings)
+    .map((tab) => ({ tab, linkPath: firstEnabledPath(features, tab.children ? tab.children.map((child) => child.path) : [tab.basePath]) }))
+    .filter((entry): entry is { tab: TabItem; linkPath: string } => entry.linkPath !== null);
   // 업무 계획의 세부 보기는 각 화면 안의 보기 전환으로 옮겼습니다.
   // 나머지 그룹은 큰 박스 없이 얇은 선만 있는 짧은 링크 줄로 구분합니다.
   // 표시 문구는 언어마다 달라지므로 그룹은 경로로 구분한다.
-  const subItems =
+  const subItems = (
     activeGroup?.basePath === OVERVIEW_BASE
       ? activeGroup.children?.filter((child) => child.path !== "")
       : activeGroup?.basePath === COLLAB_BASE
         ? activeGroup.children
-        : undefined;
+        : undefined
+  )?.filter((child) => isPathEnabled(features, child.path));
+  // 주소로 꺼진 모듈에 들어오면 화면 대신 안내를 보인다(데이터는 서버에 그대로 있다)
+  const disabledFeature = isPathEnabled(features, suffix) ? null : featureOfPath(suffix);
 
   return (
     <div className="space-y-3">
@@ -135,13 +144,13 @@ export default function ProjectDetailLayout() {
           aria-label={PROJECT_MENU_TEXT.nav}
           className="relative flex items-center gap-0.5 overflow-x-auto px-0.5"
         >
-          {visibleTabs.map((tab) => {
+          {visibleTabs.map(({ tab, linkPath }) => {
             const active = activeGroup?.basePath === tab.basePath;
             return (
               <Link
                 key={tab.basePath || "overview"}
                 ref={active ? activeRef : undefined}
-                to={tab.basePath ? `/projects/${project.id}/${tab.basePath}` : `/projects/${project.id}`}
+                to={linkPath ? `/projects/${project.id}/${linkPath}` : `/projects/${project.id}`}
                 aria-current={active ? "page" : undefined}
                 className={`relative shrink-0 whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium transition ${
                   active ? "text-primary-700" : "text-foreground-600 hover:text-foreground-950"
@@ -188,7 +197,22 @@ export default function ProjectDetailLayout() {
         </div>
       )}
 
-      <Outlet context={{ reloadServer } satisfies ProjectOutletContext} />
+      {disabledFeature ? (
+        <div className="card">
+          <EmptyState
+            icon="ri-toggle-line"
+            title={PROJECT_FEATURE_OFF_TEXT.title}
+            description={formatLabel(PROJECT_FEATURE_OFF_TEXT.description, { feature: PROJECT_FEATURE_LABEL[disabledFeature] })}
+            action={
+              <Link to={`/projects/${project.id}`} className="btn-outline">
+                {PROJECT_FEATURE_OFF_TEXT.goOverview}
+              </Link>
+            }
+          />
+        </div>
+      ) : (
+        <Outlet context={{ reloadServer } satisfies ProjectOutletContext} />
+      )}
     </div>
   );
 }
