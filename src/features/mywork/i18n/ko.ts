@@ -148,5 +148,8 @@ export const WORKLOG_TEXT = defineLabels("mywork.worklog", {
   taskNotFound: "업무를 찾을 수 없습니다. 삭제되었거나 기능이 꺼졌을 수 있어 새로 불러왔습니다.",
   notAssignee: "본인이 담당한 업무만 기록할 수 있습니다. 담당이 바뀌었을 수 있어 새로 불러왔습니다.",
   concurrent: "업무가 그 사이 바뀌었습니다. 최신 값을 다시 불러왔으니 확인한 뒤 다시 저장해 주세요.",
+  editTab: "입력",
+  previewTab: "미리보기",
+  previewEmpty: "미리볼 내용이 없습니다.",
 });
 

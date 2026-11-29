@@ -154,7 +154,7 @@ export const PROJECT_SETTINGS_TEXT = defineLabels("project.settings", {
     "위임 대상이 게이트 승인자로 지정되어 있으면 위임이 차단됩니다. 이 경우 승인자 지정을 먼저 해제한 후 다시 시도해 주세요. 승인자 지정은 자동으로 해제되지 않습니다.",
   inviteTitle: "멤버 초대",
   pmOnlyInvite: "멤버 초대는 프로젝트 PM만 할 수 있습니다.",
-  approverNotConnected: "게이트 승인자 변경은 서버 API가 아직 없어 이 화면에서 바꿀 수 없습니다(FR-PRJ-05).",
+  approverNotConnected: "서버 프로젝트의 게이트 승인자는 아래 '프로젝트 설정'에서 모든 단계에 한 번에 지정합니다. 단계별 지정은 서버 API가 없어 이 화면에서 바꿀 수 없습니다.",
   serverMembers: "서버 멤버 목록 기준",
 });
 
