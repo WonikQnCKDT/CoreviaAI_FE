@@ -12,9 +12,13 @@ import { affectedMilestones, impactOf, riskFactors, topRippleTasks } from "@/fea
 import { PRIORITY_LABEL } from "@/utils/ui";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILRISK_TEXT } from "@/features/project/i18n/literal/projectDetailRisk";
+import { useAuth } from "@/features/auth/authContext";
+import ServerOverloadPanel from "@/features/risk/components/ServerOverloadPanel";
+import { OVERLOAD_TEXT } from "@/features/risk/i18n/ko";
+import { isProjectPm } from "@/utils/permission";
 
 
-export default function RiskPage() {
+function DemoRiskPage() {
   const { projectId } = useParams();
   const { projects, tasks, issues, users, currentUser, riskSettings, riskSuggestions, decideRiskSuggestion, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
@@ -352,4 +356,30 @@ export default function RiskPage() {
       </Modal>
     </div>
   );
+}
+/**
+ * api 모드 서버 프로젝트는 서버가 계산한 리스크만 보인다(데모 계산을 섞지 않는다).
+ * 지금은 인력 편중(FR-AIR-03)만 있고, 일정 지연·병목·대응 제안은 준비 중으로 안내한다.
+ */
+function ServerRiskPage({ projectId, viewerIsPm }: { projectId: number; viewerIsPm: boolean }) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <h2 className="text-[15px] font-semibold text-foreground-950">{OVERLOAD_TEXT.pageTitle}</h2>
+        <p className="mt-0.5 text-[12px] text-foreground-500">{OVERLOAD_TEXT.pageDescription}</p>
+      </div>
+      <ServerOverloadPanel projectId={projectId} viewerIsPm={viewerIsPm} />
+    </div>
+  );
+}
+
+export default function RiskPage() {
+  const { projectId } = useParams();
+  const { mode } = useAuth();
+  const { projects, currentUser } = useDemoStore();
+  const project = projects.find((p) => p.id === projectId);
+  if (mode === "api" && project?.serverId !== undefined) {
+    return <ServerRiskPage projectId={project.serverId} viewerIsPm={isProjectPm(project, currentUser.id)} />;
+  }
+  return <DemoRiskPage />;
 }
