@@ -5,7 +5,8 @@ import { useParams } from "react-router-dom";
 import ProjectCreatePage from "@/pages/project-create/page";
 import ProjectsPage from "@/pages/projects/page";
 import { useDemoStore } from "@/stores/DemoStore";
-import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
+import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 import { resetCodeCache } from "@/shared/codes/codeStore";
@@ -76,22 +77,27 @@ afterEach(() => {
 });
 
 describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
-  it("5단계(기본 정보→템플릿·운영 방식→액터→기능 구성→멤버)로 나뉘고, 게이트 승인자 단계는 없으며 서버 조회와 연결된다", async () => {
+  it("5단계(기본 정보→템플릿·운영 방식→참여 역할→사용 기능→멤버 초대)로 나뉘고, 게이트 승인자 단계는 없으며 서버 조회와 연결된다", async () => {
     stubFetch({ "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS), "GET /api/departments": () => jsonOk(DEPARTMENTS) });
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
-    // 1단계: 기본 정보 + 주관 부서
+    // 1단계: 기본 정보 + 주관 부서, 만든 사람이 PM(읽기 전용)
     expect(await screen.findByRole("checkbox", { name: "본부 > 개발팀" })).toBeTruthy();
-    expect(screen.queryByLabelText(PROJECT_CREATE_TEXT.template)).toBeNull();
+    expect(screen.getByText(formatLabel(PROJECT_CREATE_TEXT.pmSelf, { name: "홍길동" }))).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: PROJECT_TEMPLATE_LABEL.empty })).toBeNull();
 
     // 2단계: 템플릿·운영 방식 (서버가 준 첫 템플릿: 빈 템플릿)
     goStep("템플릿·운영 방식");
-    expect(screen.getByLabelText(PROJECT_CREATE_TEXT.template)).toHaveProperty("value", "empty");
-    expect(screen.getByLabelText(PROJECT_CREATE_TEXT.methodology)).toHaveProperty("value", "none");
+    expect(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.empty })).toHaveProperty("checked", true);
+    expect(screen.getByRole("radio", { name: METHODOLOGY_LABEL.none })).toHaveProperty("checked", true);
+    // 템플릿 설명은 ⓘ 말풍선으로 보이고, 화면 낭독기는 카드 설명으로 읽는다(Figma)
+    expect(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }).getAttribute("aria-describedby")).toBe("server-create-template-itProject-desc");
+    expect(document.getElementById("server-create-template-itProject-desc")?.textContent).toBe(PROJECT_TEMPLATE_DESC.itProject);
 
     // 5단계: 멤버
     goStep("멤버");
-    expect(screen.getByText(formatLabel(PROJECT_CREATE_TEXT.pmSelf, { name: "홍길동" }))).toBeTruthy();
+    expect(screen.getByText(PROJECT_CREATE_TEXT.creatorPm)).toBeTruthy();
+    expect(screen.getByText(formatLabel(PROJECT_CREATE_TEXT.membersInvited, { count: 0 }))).toBeTruthy();
     expect(screen.getByRole("combobox", { name: PROJECT_CREATE_TEXT.membersSearch })).toBeTruthy();
     // 데모 샘플 사용자(박지훈 등)는 api 모드 화면에 나오지 않는다.
     expect(screen.queryByText("박지훈")).toBeNull();
@@ -102,13 +108,13 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     expect(within(stepsNav).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       "1. 기본 정보",
       "2. 템플릿·운영 방식",
-      "3. 액터",
-      "4. 기능 구성",
-      "5. 멤버",
+      "3. 참여 역할",
+      "4. 사용 기능",
+      "5. 멤버 초대",
     ]);
     expect(within(stepsNav).getByText("5 / 5 단계")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "멤버" })).toBeTruthy();
-    expect(within(stepsNav).getByRole("button", { name: "5. 멤버" }).getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("heading", { name: "멤버 초대" })).toBeTruthy();
+    expect(within(stepsNav).getByRole("button", { name: "5. 멤버 초대" }).getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) })).toBeTruthy();
     // 빈 템플릿은 단계가 없어 승인자 안내도 없다
     expect(screen.queryByText(PROJECT_CREATE_TEXT.approverLater)).toBeNull();
@@ -119,7 +125,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
     await screen.findByLabelText(PROJECT_CREATE_TEXT.name);
     goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.template), { target: { value: "itProject" } });
+    fireEvent.click(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }));
     goStep("멤버");
     expect(screen.getByText(PROJECT_CREATE_TEXT.approverLater)).toBeTruthy();
   });
@@ -174,7 +180,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     fireEvent.change(await screen.findByLabelText(PROJECT_CREATE_TEXT.name), { target: { value: "기능 확인" } });
 
     // 4단계(기능 구성) — 빈 템플릿(단계 없음): 기본 기능 체크, 산출물은 단계 필요로 비활성, Git은 준비 중으로 비활성
-    goStep("기능 구성");
+    goStep("사용 기능");
     expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toHaveProperty("checked", true);
     expect(checkbox(PROJECT_FEATURE_LABEL.wbs)).toMatchObject({ checked: false, disabled: false });
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: false, disabled: true });
@@ -182,8 +188,8 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
     // 2단계에서 IT 템플릿(폭포수·5단계)으로 변경 → 4단계에서 산출물 포함 기본 기능 자동 체크
     goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.template), { target: { value: "itProject" } });
-    goStep("기능 구성");
+    fireEvent.click(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }));
+    goStep("사용 기능");
     expect(checkbox(PROJECT_FEATURE_LABEL.wbs)).toHaveProperty("checked", true);
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: true, disabled: false });
     // 생성 전에 개별로 바꿀 수 있다
@@ -192,8 +198,8 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
     // 2단계에서 단계 없음으로 바꾸면 4단계에서 산출물은 선택 해제·비활성
     goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.methodology), { target: { value: "none" } });
-    goStep("기능 구성");
+    fireEvent.click(screen.getByRole("radio", { name: METHODOLOGY_LABEL.none }));
+    goStep("사용 기능");
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: false, disabled: true });
 
     goStep("멤버");
@@ -226,7 +232,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
     // 2단계: IT 템플릿 선택
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.template), { target: { value: "itProject" } });
+    fireEvent.click(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }));
 
     // 3단계: 액터 — QA 해제
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
@@ -245,7 +251,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     fireEvent.change(role, { target: { value: "dev" } });
 
     // 3단계로 돌아가 확인: 멤버 역할로 쓰는 액터는 해제할 수 없고, PM도 해제할 수 없다
-    goStep("액터");
+    goStep("참여 역할");
     expect(screen.getByRole("checkbox", { name: "개발자" })).toMatchObject({ checked: true, disabled: true });
     expect(screen.getByRole("checkbox", { name: "PM" })).toMatchObject({ checked: true, disabled: true });
 
@@ -283,7 +289,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     expect(screen.getByText(PROJECT_CREATE_TEXT.membersNeedActor)).toBeTruthy();
 
     goStep("템플릿·운영 방식");
-    fireEvent.change(screen.getByLabelText(PROJECT_CREATE_TEXT.template), { target: { value: "itProject" } });
+    fireEvent.click(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }));
     goStep("멤버");
     const enabledSearch = screen.getByRole("combobox", { name: PROJECT_CREATE_TEXT.membersSearch });
     fireEvent.focus(enabledSearch);

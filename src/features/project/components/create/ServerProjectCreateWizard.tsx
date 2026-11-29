@@ -8,6 +8,7 @@ import {
   fetchCreationOptions,
   type CreationOptions,
   type ProjectActor,
+  type ProjectFeature,
   type ProjectTemplate,
 } from "@/features/project/api/projectApi";
 import { generateProjectCode, issueYear } from "@/features/project/utils/projectCode";
@@ -23,6 +24,7 @@ import {
   interpretCreateFailure,
   lookupFailureMessage,
   memberRoleOptions,
+  plannedPhases,
   removeMember,
   requiredBlockers,
   selectableActors,
@@ -37,7 +39,15 @@ import {
 } from "@/features/project/utils/serverCreate";
 import ServerDepartmentSelect from "@/features/project/components/create/ServerDepartmentSelect";
 import ServerMemberInvite from "@/features/project/components/create/ServerMemberInvite";
-import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
+import InfoTip from "@/components/ui/InfoTip";
+import {
+  PROJECT_ACTOR_DESC,
+  PROJECT_CREATE_TEXT,
+  PROJECT_FEATURE_DESC,
+  PROJECT_FEATURE_LABEL,
+  PROJECT_TEMPLATE_DESC,
+  PROJECT_TEMPLATE_LABEL,
+} from "@/features/project/i18n/ko";
 import { METHODOLOGY_LABEL, ROLE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -80,6 +90,21 @@ const firstErrorStep = (found: CreateErrors): WizardStepId | null => {
 };
 
 const actorLabel = (actor: ProjectActor) => (actor in ROLE_LABEL ? ROLE_LABEL[actor as keyof typeof ROLE_LABEL] : actor);
+/** 템플릿·기능 카드 아이콘(Figma 생성 2·4단계) */
+const TEMPLATE_ICON: Record<ProjectTemplate, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
+const FEATURE_ICON: Record<ProjectFeature, string> = {
+  wbs: "ri-node-tree",
+  kanban: "ri-layout-column-line",
+  board: "ri-megaphone-line",
+  meeting: "ri-group-line",
+  deliverable: "ri-file-check-line",
+  issue: "ri-bug-line",
+  file: "ri-folder-3-line",
+  git: "ri-git-branch-line",
+};
+/** 프로젝트 단계 상한(BE ProjectTemplateService·관리 템플릿과 같은 20개) */
+const MAX_PROJECT_PHASES = 20;
+const actorDescription = (actor: ProjectActor) => (Object.hasOwn(PROJECT_ACTOR_DESC, actor) ? PROJECT_ACTOR_DESC[actor as keyof typeof PROJECT_ACTOR_DESC] : "");
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-2">
@@ -461,118 +486,221 @@ const ServerProjectCreateWizard = function () {
         )}
 
         {step === 1 && (
-          <Section title={PROJECT_CREATE_TEXT.structureSection}>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
-                <label htmlFor="server-create-template" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
-                  {PROJECT_CREATE_TEXT.template}
-                </label>
-                <select
-                  id="server-create-template"
-                  className="field text-[12.5px]"
-                  value={form.template ?? ""}
-                  disabled={submitting}
-                  onChange={(event) => change((prev) => applyTemplate(prev, event.target.value as ProjectTemplate, options), ["members", "approver"])}
-                >
-                  {options.templates.map(({ value }) => (
-                    <option key={value} value={value}>
-                      {PROJECT_TEMPLATE_LABEL[value]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="server-create-methodology" className="mb-1 block text-[11.5px] font-medium text-foreground-800">
-                  {PROJECT_CREATE_TEXT.methodology}
-                </label>
-                <select
-                  id="server-create-methodology"
-                  className="field text-[12.5px]"
-                  value={form.methodology ?? ""}
-                  disabled={submitting}
-                  onChange={(event) => change((prev) => changeMethodology(prev, event.target.value as MethodKey, options), ["approver"])}
-                >
-                  {options.methodologies.map(({ value, enabled }) => (
-                    <option key={value} value={value} disabled={!enabled || !methodologies.includes(value)}>
-                      {METHODOLOGY_LABEL[value]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </Section>
-        )}
-
-        {step === 2 && (
-          <Section title={PROJECT_CREATE_TEXT.actorsSection}>
-            <fieldset aria-describedby={errors.actors ? "server-create-actors-error" : "server-create-actors-hint"}>
-              <legend className="sr-only">{PROJECT_CREATE_TEXT.actorsSection}</legend>
-              <div className="flex flex-wrap gap-2">
-                {actors.map(({ value, required }) => {
-                  const checked = form.actors.includes(value);
-                  // PM(필수)과 멤버 역할로 쓰는 액터는 해제할 수 없다
-                  const locked = checked && (required || inUse.has(value));
+          <div className="space-y-5">
+            <fieldset>
+              <legend className="mb-2 text-[12px] font-medium text-foreground-800">{PROJECT_CREATE_TEXT.template}</legend>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {options.templates.map(({ value }) => {
+                  const selected = form.template === value;
                   return (
-                    <label key={value} className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-background-300 px-2.5 text-[12px]">
+                    <label
+                      key={value}
+                      className={`relative flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-3.5 transition focus-within:ring-2 focus-within:ring-primary-200 ${
+                        selected ? "border-primary-500 bg-primary-50/60" : "border-background-300 bg-background-50 hover:border-primary-300"
+                      }`}
+                    >
                       <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-primary-600"
-                        checked={checked}
-                        disabled={locked || submitting}
-                        onChange={() => change((prev) => toggleActor(prev, value), ["actors", "members"])}
+                        type="radio"
+                        name="server-create-template"
+                        className="sr-only"
+                        checked={selected}
+                        disabled={submitting}
+                        aria-labelledby={`server-create-template-${value}`}
+                        aria-describedby={`server-create-template-${value}-desc`}
+                        onChange={() => change((prev) => applyTemplate(prev, value, options), ["members", "approver"])}
                       />
-                      {actorLabel(value)}
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-primary-100 text-primary-700" : "bg-background-100 text-foreground-500"}`}
+                        aria-hidden="true"
+                      >
+                        <i className={`${TEMPLATE_ICON[value]} text-[16px]`} />
+                      </span>
+                      <span id={`server-create-template-${value}`} className={`text-[13px] font-medium ${selected ? "text-primary-700" : "text-foreground-900"}`}>
+                        {PROJECT_TEMPLATE_LABEL[value]}
+                      </span>
+                      <span id={`server-create-template-${value}-desc`} className="sr-only">
+                        {PROJECT_TEMPLATE_DESC[value]}
+                      </span>
+                      <InfoTip text={PROJECT_TEMPLATE_DESC[value]} label={PROJECT_TEMPLATE_LABEL[value]} />
+                      {selected && <i className="ri-checkbox-circle-fill ml-auto text-[20px] text-primary-600" aria-hidden="true" />}
                     </label>
                   );
                 })}
               </div>
             </fieldset>
-            {fieldError("actors")}
-            {!errors.actors && (
-              <p id="server-create-actors-hint" className="text-[11px] text-foreground-500">
-                {PROJECT_CREATE_TEXT.actorsHint} {inUse.size > 0 && PROJECT_CREATE_TEXT.actorInUse}
+
+            <div className="rounded-xl border border-background-200 bg-background-100/70 px-4 py-3.5">
+              <p className="text-[12px] font-medium text-foreground-800">
+                {PROJECT_CREATE_TEXT.phasesTitle}
+                <span className="ml-1.5 text-[11px] font-normal tabular-nums text-foreground-500">
+                  {formatLabel(PROJECT_CREATE_TEXT.phasesCount, { count: plannedPhases(form, options).length, max: MAX_PROJECT_PHASES })}
+                </span>
               </p>
-            )}
-          </Section>
+              <p className="mt-2 text-[12px] text-foreground-600">
+                {plannedPhases(form, options).length > 0 ? plannedPhases(form, options).join(" · ") : PROJECT_CREATE_TEXT.phasesNone}
+              </p>
+            </div>
+
+            <fieldset>
+              <legend className="mb-2 text-[12px] font-medium text-foreground-800">{PROJECT_CREATE_TEXT.methodology}</legend>
+              <div className="flex flex-wrap gap-2">
+                {options.methodologies.map(({ value, enabled }) => {
+                  const selectable = enabled && methodologies.includes(value);
+                  const selected = form.methodology === value;
+                  return (
+                    <label
+                      key={value}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-medium transition focus-within:ring-2 focus-within:ring-primary-200 ${
+                        !selectable
+                          ? "cursor-not-allowed border-background-200 bg-background-100 text-foreground-400"
+                          : selected
+                            ? "cursor-pointer border-primary-500 bg-primary-50 text-primary-700"
+                            : "cursor-pointer border-background-300 bg-background-50 text-foreground-700 hover:border-background-400"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="server-create-methodology"
+                        className="sr-only"
+                        checked={selected}
+                        disabled={submitting || !selectable}
+                        onChange={() => change((prev) => changeMethodology(prev, value, options), ["approver"])}
+                      />
+                      {METHODOLOGY_LABEL[value]}
+                      {selected && <i className="ri-check-line" aria-hidden="true" />}
+                      {!selectable && <span className="text-[10.5px] font-normal text-foreground-400">{PROJECT_CREATE_TEXT.featureUnavailable}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </div>
         )}
 
-        {step === 3 && (
-          <Section title={PROJECT_CREATE_TEXT.featuresSection}>
-            <div className="flex flex-wrap gap-2">
-              {features.map(({ value: feature, block }) => {
-                const checked = block === null && form.features.includes(feature);
-                const blockHint = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : null;
+        {step === 2 && (
+          <fieldset aria-describedby={errors.actors ? "server-create-actors-error" : undefined}>
+            <legend className="mb-2 flex items-center gap-1 text-[12px] font-medium text-foreground-800">
+              {PROJECT_CREATE_TEXT.actorsSection}
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {actors.map(({ value, required }) => {
+                const checked = form.actors.includes(value);
+                // PM(필수)과 멤버 역할로 쓰는 액터는 해제할 수 없다
+                const locked = checked && (required || inUse.has(value));
                 return (
                   <label
-                    key={feature}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-lg border border-background-300 px-2.5 text-[12px] ${block ? "cursor-not-allowed bg-background-100 text-foreground-400" : "cursor-pointer"}`}
+                    key={value}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition focus-within:ring-2 focus-within:ring-primary-200 ${
+                      checked ? "border-primary-400 bg-primary-50/60" : "border-background-300 bg-background-50 hover:border-primary-300"
+                    } ${locked ? "cursor-default" : "cursor-pointer"}`}
                   >
                     <input
                       type="checkbox"
                       className="h-4 w-4 accent-primary-600"
                       checked={checked}
-                      disabled={submitting || block !== null}
-                      onChange={() => update({ features: checked ? form.features.filter((item) => item !== feature) : [...form.features, feature] })}
+                      disabled={locked || submitting}
+                      aria-labelledby={`server-create-actor-${value}`}
+                      aria-describedby={`server-create-actor-${value}-desc`}
+                      onChange={() => change((prev) => toggleActor(prev, value), ["actors", "members"])}
                     />
-                    {PROJECT_FEATURE_LABEL[feature]}
-                    {blockHint && <span className="text-[10.5px]">({blockHint})</span>}
+                    <span id={`server-create-actor-${value}`} className="text-[13px] font-medium text-foreground-900">
+                      {actorLabel(value)}
+                    </span>
+                    <span id={`server-create-actor-${value}-desc`} className="sr-only">
+                      {actorDescription(value)}
+                    </span>
+                    <InfoTip text={actorDescription(value)} label={actorLabel(value)} />
+                    {required && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10.5px] text-foreground-600">
+                        <i className="ri-lock-line" aria-hidden="true" />
+                        {PROJECT_CREATE_TEXT.actorAuto}
+                      </span>
+                    )}
                   </label>
                 );
               })}
             </div>
-            <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.featuresHint}</p>
-          </Section>
+            <p className="mt-3 flex items-center gap-1.5 text-[12px] text-foreground-600">
+              <i className="ri-user-star-line text-primary-500" aria-hidden="true" />
+              {formatLabel(PROJECT_CREATE_TEXT.pmAutoNote, { name: account?.name ?? "-" })}
+            </p>
+            {fieldError("actors")}
+            {!errors.actors && inUse.size > 0 && <p className="mt-1 text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.actorInUse}</p>}
+          </fieldset>
+        )}
+
+        {step === 3 && (
+          <fieldset>
+            <legend className="flex w-full items-center justify-between text-[12px] font-medium text-foreground-800">
+              {PROJECT_CREATE_TEXT.featuresSection}
+              <span className="text-[11px] font-normal text-foreground-500">
+                {formatLabel(PROJECT_CREATE_TEXT.featuresSelected, { count: features.filter(({ value, block }) => block === null && form.features.includes(value)).length })}
+              </span>
+            </legend>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {features.map(({ value: feature, block }) => {
+                const checked = block === null && form.features.includes(feature);
+                const badge = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : null;
+                return (
+                  <label
+                    key={feature}
+                    className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 transition focus-within:ring-2 focus-within:ring-primary-200 ${
+                      block
+                        ? "cursor-not-allowed border-background-200 bg-background-100"
+                        : checked
+                          ? "cursor-pointer border-primary-400 bg-primary-50/60"
+                          : "cursor-pointer border-background-300 bg-background-50 hover:border-primary-300"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-primary-600"
+                      checked={checked}
+                      disabled={submitting || block !== null}
+                      aria-labelledby={`server-create-feature-${feature}`}
+                      aria-describedby={`server-create-feature-${feature}-desc`}
+                      onChange={() => update({ features: checked ? form.features.filter((item) => item !== feature) : [...form.features, feature] })}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <i className={`${FEATURE_ICON[feature]} text-[13px] ${block ? "text-foreground-400" : "text-foreground-600"}`} aria-hidden="true" />
+                        <span id={`server-create-feature-${feature}`} className={`text-[13px] font-medium ${block ? "text-foreground-500" : "text-foreground-900"}`}>
+                          {PROJECT_FEATURE_LABEL[feature]}
+                        </span>
+                        <span id={`server-create-feature-${feature}-desc`} className="sr-only">
+                          {PROJECT_FEATURE_DESC[feature]}
+                        </span>
+                        <InfoTip text={PROJECT_FEATURE_DESC[feature]} label={PROJECT_FEATURE_LABEL[feature]} />
+                        {badge && (
+                          <span className="ml-auto rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10px] text-foreground-500">{badge}</span>
+                        )}
+                      </span>
+                      {block === "needsPhases" && <span className="mt-1 block text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.featureNeedsPhasesHint}</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         )}
 
         {step === 4 && (
           <>
-            <Section title={PROJECT_CREATE_TEXT.pmSection}>
-              <p className="rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-[12px] text-foreground-900">
-                {formatLabel(PROJECT_CREATE_TEXT.pmSelf, { name: account?.name ?? "-" })}
-              </p>
-            </Section>
-
-            <Section title={PROJECT_CREATE_TEXT.membersSection}>
+            <section className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[12.5px] font-semibold text-foreground-900">{PROJECT_CREATE_TEXT.membersSection}</h3>
+                <span className="text-[11px] text-foreground-500">{formatLabel(PROJECT_CREATE_TEXT.membersInvited, { count: form.members.length })}</span>
+              </div>
+              {/* 만든 사람은 첫 PM으로 자동 등록된다(초대 대상 아님) */}
+              <div className="flex items-center gap-2.5 rounded-lg border border-background-200 bg-background-100/70 px-3 py-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[12px] font-semibold text-amber-700" aria-hidden="true">
+                  {(account?.name ?? "-").slice(0, 1)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground-900">{account?.name ?? "-"}</span>
+                <span className="shrink-0 rounded border border-primary-300 bg-background-50 px-1.5 py-px text-[10.5px] font-medium text-primary-700">
+                  {PROJECT_CREATE_TEXT.creatorPm}
+                </span>
+              </div>
               <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.membersHint}</p>
               <ServerMemberInvite
                 members={form.members}
@@ -588,7 +716,7 @@ const ServerProjectCreateWizard = function () {
                 onChangeRole={(userId, actor) => change((prev) => changeMemberRole(prev, userId, actor, options), ["members"])}
               />
               {fieldError("members")}
-            </Section>
+            </section>
             {withPhases && <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.approverLater}</p>}
           </>
         )}
