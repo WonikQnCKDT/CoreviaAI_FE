@@ -952,10 +952,12 @@
 | `mywork.schedule.allDayBadge` | 종일 | mywork.schedule |
 | `mywork.schedule.cancel` | 취소 | mywork.schedule |
 | `mywork.schedule.concurrent` | 다른 요청과 겹쳐 처리하지 못했습니다. 새로 불러왔으니 다시 시도해 주세요. | mywork.schedule |
+| `mywork.schedule.confirmDelete` | '{name}' 일정을 삭제할까요? | mywork.schedule |
 | `mywork.schedule.created` | '{name}' 일정을 추가했습니다. | mywork.schedule |
 | `mywork.schedule.dateRequired` | 시작일과 종료일을 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.dayEmpty` | 이 날짜에 일정이나 담당 업무가 없습니다. | mywork.schedule |
 | `mywork.schedule.dayTitle` | {date} 일정 | mywork.schedule |
+| `mywork.schedule.delete` | 일정 삭제 | mywork.schedule |
 | `mywork.schedule.edit` | 수정 | mywork.schedule |
 | `mywork.schedule.editTitle` | 개인 일정 수정 | mywork.schedule |
 | `mywork.schedule.endDate` | 종료일 | mywork.schedule |
@@ -1018,6 +1020,8 @@
 | `mywork.todo.editTitle` | 할 일 수정 | mywork.todo |
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
+| `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
@@ -1029,8 +1033,8 @@
 | `mywork.todo.kpiTodayHint` | 오늘 마감인 할 일과 배정 업무입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.loadFailed` | 할 일을 불러오지 못했습니다. | mywork.todo |
 | `mywork.todo.loading` | 할 일을 불러오는 중입니다 | mywork.todo |
-| `mywork.todo.markDone` | 완료로 표시 | mywork.todo |
-| `mywork.todo.markOpen` | 완료 해제 | mywork.todo |
+| `mywork.todo.markDone` | 완료 처리 | mywork.todo |
+| `mywork.todo.markOpen` | 완료 취소 | mywork.todo |
 | `mywork.todo.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | mywork.todo |
 | `mywork.todo.noDue` | 마감 없음 | mywork.todo |
 | `mywork.todo.notFound` | 할 일을 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 새로 불러왔습니다. | mywork.todo |
@@ -1254,8 +1258,10 @@
 | `notification.server.fallbackRiskUp` | 프로젝트 위험 등급이 올라갔습니다. | notification.server |
 | `notification.server.fallbackStatusChanged` | 업무 상태가 바뀌었습니다. | notification.server |
 | `notification.server.live` | 실시간 연결됨 | notification.server |
+| `notification.server.markAllFailed` | {count}건을 읽음 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | notification.server |
+| `notification.server.markAllRemaining` | 한 번에 {limit}건까지 처리합니다. 남은 {count}건은 다시 눌러 주세요. | notification.server |
+| `notification.server.markingAll` | 읽음 처리 중 | notification.server |
 | `notification.server.more` | 더 보기 | notification.server |
-| `notification.server.noMarkAll` | 모두 읽음은 서버 API가 없어 항목을 눌러 하나씩 읽음 처리합니다. | notification.server |
 | `notification.server.polling` | 1분마다 새로 확인합니다 | notification.server |
 | `notification.server.readFailed` | 읽음 처리를 하지 못했습니다. 잠시 후 다시 시도해 주세요. | notification.server |
 | `notification.server.unavailable` | 알림 서버가 아직 준비되지 않았습니다. 서버에 알림 기능이 반영된 뒤 화면을 새로 고치면 표시됩니다. | notification.server |

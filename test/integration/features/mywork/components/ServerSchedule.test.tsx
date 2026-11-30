@@ -93,7 +93,11 @@ describe("api 모드 내 일정", () => {
     renderTab(<ServerCalendarTab today={TODAY} />);
     fireEvent.click(await screen.findByRole("button", { name: `${SCHEDULE_TEXT.edit}: 주간 회의` }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(SCHEDULE_TEXT.noDelete)).toBeTruthy();
+    expect(within(dialog).getAllByText(SCHEDULE_TEXT.noDelete).length).toBeGreaterThan(0);
+    // 삭제 버튼은 보이되 서버 API가 없어 꺼져 있고, 이유와 연결돼 있다
+    const remove = within(dialog).getByRole("button", { name: SCHEDULE_TEXT.delete }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    expect(document.getElementById(remove.getAttribute("aria-describedby") ?? "")?.textContent).toBe(SCHEDULE_TEXT.noDelete);
     fireEvent.click(within(dialog).getByRole("button", { name: SCHEDULE_TEXT.save }));
     expect(await screen.findByText(SCHEDULE_TEXT.notFound)).toBeTruthy();
     await waitFor(() => expect(eventCalls).toBe(2));

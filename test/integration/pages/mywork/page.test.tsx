@@ -58,7 +58,10 @@ describe("api 모드 내 TODO", () => {
     expect(screen.getByText("API 설계")).toBeTruthy();
     expect(screen.getByRole("link", { name: `${TODO_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban");
     // 배정 업무에는 완료 체크·수정·삭제가 없다(상태는 업무 API 책임)
-    expect(screen.queryByRole("checkbox", { name: new RegExp("API 설계") })).toBeNull();
+    expect(screen.queryByRole("button", { name: `${TODO_TEXT.markDone}: API 설계` })).toBeNull();
+    // 개인 할 일은 데모와 같은 완료 처리 버튼, 필터 기준 안내가 있다
+    expect(screen.getByRole("button", { name: `${TODO_TEXT.markDone}: 주간 보고서` }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
     expect(screen.queryByRole("button", { name: `${TODO_TEXT.delete}: API 설계` })).toBeNull();
     // KPI 카드는 안내 문구(title)로 찾는다(필터 버튼과 이름이 겹친다)
     const kpi = (hint: string) => screen.getByTitle(hint);
@@ -153,7 +156,7 @@ describe("api 모드 내 TODO", () => {
   it("완료 체크는 제목·마감을 그대로 두고 done만 바꿔 보낸다", async () => {
     const { calls } = stubFetch({ ...todos([item()]), "PATCH /api/me/todos/1": () => jsonOk(personal({ id: 1, title: "주간 보고서", done: true })) });
     renderServer();
-    fireEvent.click(await screen.findByRole("checkbox", { name: `${TODO_TEXT.markDone}: 주간 보고서` }));
+    fireEvent.click(await screen.findByRole("button", { name: `${TODO_TEXT.markDone}: 주간 보고서` }));
     expect(await screen.findByText("'주간 보고서'을(를) 완료했습니다.")).toBeTruthy();
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ title: "주간 보고서", dueDate: "2026-11-27", done: true });
   });

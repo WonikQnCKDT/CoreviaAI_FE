@@ -95,7 +95,7 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 
 | 항목 | 상태 | 이유·관련 |
 | --- | --- | --- |
-| 개인 일정 삭제 | 화면에 없음, 수정 폼에 "삭제 보류" 안내 | 삭제 API 보류 결정(2026-11-23) |
+| 개인 일정 삭제 | 수정 창에 [일정 삭제] 버튼을 두되 api 모드는 꺼 두고 "삭제 보류" 안내(2026-11-30 결정) | 삭제 API 보류 결정(2026-11-23). 14-1 요청 |
 | 캘린더 주·일 보기 | api 모드는 월 보기 + 선택한 날 목록만 | FR-PSN-02 월·주·일 표시는 후속 |
 | 마일스톤·회의 일정 통합 | 없음 | 06-2 명세 "별도 범위" |
 | 프로젝트 PM의 연결 업무일지 조회(`GET /api/projects/{id}/worklogs`) | 화면 없음 | PM용 화면 위치(프로젝트 메뉴)를 정한 뒤 연결 |
@@ -115,7 +115,61 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 
 | 항목 | 내용 |
 | --- | --- |
-| 상황 | 12. 알림 (API) v1은 로컬 브랜치 `feature/SCRUM-124-in-app-notification` 기준이고, BE develop(50f96d2)과 원격 저장소에 알림 코드가 없다(2026-11-27 확인). FE는 명세 계약으로 만들었다(사용자 결정) |
+| 상황 | 12. 알림 (API)는 '로컬 브랜치 구현(develop 미반영)'으로 적혀 있지만, 2026-11-30 확인 결과 BE develop에 `NotificationController`(목록·미확인 수·읽음·SSE)가 들어가 있다. 명세 상태 표시 갱신을 요청한다 |
 | 지금 FE 동작 | 서버가 404면 "알림 서버 준비 중"을 보이고 SSE·주기 조회를 하지 않는다. BE가 합쳐진 뒤 새로 고치면 동작한다 |
 | BE 합친 뒤 FE가 다시 볼 것 | 항목 필드 이름(`notificationType`·`messageKey`·`messageParams`·`readAt` 등), `unread-count` 응답 형식(`{unreadCount}`), SSE 이벤트 이름(`ready`·`notification`)과 data 형식, 읽음 응답 형식 |
-| 요청 | ① 모두 읽음 API(지금은 항목별 읽음만 있어 FE에 "모두 읽음"이 없다) ② `messageKey`(notification.assigned 등)를 다국어 라벨로 등록할지 결정 — FE는 같은 키로 한국어 기본 문구를 두었다 ③ 리스크 알림의 기여 요인 근거 필드(인수 기준) |
+| 요청 | ① 모두 읽음 API — FE는 2026-11-30부터 미확인 목록(`unreadOnly=true`)을 받아 한 건씩 읽음 처리한다(한 번에 100건까지). 일괄 API가 생기면 바꾼다 ② `messageKey`(notification.assigned 등)를 다국어 라벨로 등록할지 결정 — FE는 같은 키로 한국어 기본 문구를 두었다 ③ 리스크 알림의 기여 요인 근거 필드(인수 기준) |
+
+## 14. (요청) api·데모 맞추기로 필요한 API (2026-11-30 사용자 결정)
+
+데모 화면에 있는 기능을 api 모드에도 두기로 했지만 지금 명세·BE develop에 API가 없는 것들이다. FE는 데모 모드에서는 동작하게 하고, api 모드에서는 버튼·화면을 보이되 꺼 두고 "서버 지원 전" 이유를 안내한다(가짜 성공 없음). API가 생기면 연결한다.
+
+### 14-1. 개인 일정 삭제
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 내 업무 › 캘린더 › 개인 일정 수정 창 [일정 삭제] (FR-PSN-02) |
+| 지금 | 06-2 "삭제 API는 이번 구현에 없다(2026-11-23 보류)". BE develop `PersonalScheduleController`에 DELETE 없음 |
+| 제안 | `DELETE /api/me/events/{eventId}` — 본인 것만, 없거나 남의 것은 404 `SCHEDULE_NOT_FOUND`, 성공 204. 소프트·물리 삭제는 보류된 정책 결정을 따름 |
+
+### 14-2. 승인 요청 목록·처리
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 내 업무 › 승인 요청 (게이트·산출물 검수 승인) |
+| 지금 | 승인 원천(산출물 제출·게이트 승인)이 BE에 없다. 03의 게이트는 승인자 지정(`gateApprover`)까지만 있고 승인·반려 API가 없다 |
+| 제안 | ① 내게 온 승인 요청 목록 `GET /api/me/approval-requests`(커서) ② 게이트 승인·반려 `POST /api/projects/{projectId}/phases/{phaseId}/gate/approve`·`.../reject`(반려 사유) — 산출물(FR-DOC) 명세와 함께 정해 주세요 |
+
+### 14-3. 회의록 액션아이템 → 업무 생성, 지식 허브 저장
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 프로젝트 › 협업 › 회의록 상세 (FR-DOC-02·03) |
+| 지금 | AI 정리(`POST .../meetings/ai-draft`)는 있다. 액션아이템의 업무 전환은 08 명세 "이번 범위가 아님", 응답 필드 `status`·`taskId`만 있다. 지식 허브(09)는 ERD 계획만 있고 API가 없다 |
+| 제안 | ① PM 승인으로 액션아이템을 업무로 만들고 연결 `POST /api/projects/{projectId}/meetings/{meetingId}/action-items/{actionItemId}/task`(담당자·기한·예상 공수, 응답에 `taskId`) ② 회의록을 지식 문서로 저장 `POST /api/kb/documents`(원본 링크 유지) — 09 API 명세가 필요 |
+
+### 14-4. 단계별 게이트 승인자
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 프로젝트 › 멤버·설정 › 게이트 승인자 (FR-PRJ-05) |
+| 지금 | 03 `PATCH /settings`의 `gateApprover`는 "모든 단계 공통" 한 명만. 데모는 단계마다 다른 승인자를 지정한다 |
+| 제안 | `PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver` `{ userId | null, version }` 또는 settings의 `gateApprover`를 단계별 배열로 확장. 생성 API(`gateApproverUserId`)도 같이 정해 주세요 |
+
+### 14-5. (ERD 변경) WBS 업무 담당자 여러 명
+
+| 항목 | 내용 |
+| --- | --- |
+| 결정 | 업무 담당자는 여러 명이 맞다(2026-11-30 사용자 결정). 지금 04·05 명세와 ERD 04는 `wbs_tasks.assignee_user_id` 한 명 |
+| 영향 | WBS 등록·수정(`assigneeUserId`), 트리·상세·카드 응답(`assignee`), 담당자 TODO(06), 칸반 담당자 필터, 카드 이동 권한(본인 담당), 멤버 제외 409(담당 업무), 인력 편중 계산, 알림 수신자 |
+| 제안 | 연결 테이블 `wbs_task_assignees(task_id, user_id, PK(task_id,user_id))` + 응답 `assignees: [{id,name}]`. 호환 기간에는 `assignee`(대표 1명)를 함께 준다 |
+| 지금 FE | api 화면도 여러 명을 고르게 하되 "서버에는 첫 담당자만 저장됩니다"를 안내하고 대표 1명만 보낸다 |
+
+### 14-6. 리스크 — 지연 감지 조회, 프로젝트 리스크 점수
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 프로젝트 › 리스크, 프로젝트 목록·포트폴리오의 상태(정상·주의·위험) |
+| 지금 | ERD 10: `risk_detections`에 DELAY(OVERDUE·PROGRESS_BEHIND·PREDECESSOR_DELAY·MILESTONE_AT_RISK)·OVERLOAD를 매일 저장하지만 조회 API는 인력 편중(`/risk-overloads`)뿐. `project_risk_scores`·`risk_responses`는 계획 |
+| 제안 | ① 지연 감지 조회 `GET /api/projects/{projectId}/risk-detections?type=DELAY`(최근 성공 배치, 대상·사유·수치) ② 프로젝트 리스크 점수 `score`·`grade`(NORMAL·CAUTION·DANGER)·`factors`를 프로젝트 목록·상세 응답에 포함하거나 별도 조회 ③ 대응 제안 목록·승인·수정·거절(FR-AIR-08·09) |
+| 지금 FE | api 모드는 인력 편중만 보이고, 상태 표시는 점수가 생길 때까지 "리스크 계산 전" |

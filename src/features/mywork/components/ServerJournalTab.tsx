@@ -46,10 +46,16 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
 export default function ServerJournalTab({
   today = kstToday(),
   initialDate,
+  focusRequest = 0,
   onOpenCalendar,
 }: {
   today?: string;
   initialDate?: string;
+  /**
+   * 값이 바뀔 때마다(내 업무 상단 [업무일지 작성]) 노트 입력칸에 커서를 둔다.
+   * 탭을 다시 그리지 않으므로 저장하지 않은 노트는 그대로 남는다.
+   */
+  focusRequest?: number;
   onOpenCalendar?: (date: string) => void;
 }) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
@@ -65,6 +71,7 @@ export default function ServerJournalTab({
   const [notice, setNotice] = useState<Notice>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
+  const noteRef = useRef<HTMLTextAreaElement | null>(null);
   // 저장 응답이 늦게 와도 그 사이 다른 날짜로 옮겼으면 화면에 반영하지 않는다
   const dateRef = useRef(date);
   dateRef.current = date;
@@ -98,6 +105,14 @@ export default function ServerJournalTab({
     loadDay();
     return () => controllerRef.current?.abort();
   }, [loadDay]);
+
+  // 커서 요청이 있으면 노트가 준비됐을 때 입력칸으로 옮긴다(편집 보기로 돌려 둔다)
+  const dayReady = day.phase === "ready";
+  useEffect(() => {
+    if (focusRequest <= 0 || !dayReady) return;
+    setNoteView("edit");
+    window.requestAnimationFrame(() => noteRef.current?.focus());
+  }, [focusRequest, dayReady]);
 
   const begin = () => {
     if (busyRef.current) return false;
@@ -261,6 +276,7 @@ export default function ServerJournalTab({
                     maxLength={WORKLOG_MAX}
                     aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}
                     placeholder={WORKLOG_TEXT.notePlaceholder}
+                    ref={noteRef}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                   />
