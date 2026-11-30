@@ -14,7 +14,8 @@ import { useAuth } from "@/features/auth/authContext";
 import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import type { Project, User } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { formatLabel } from "@/shared/i18n/store";import { AUTH_LOGINPAGE_TEXT } from "@/features/auth/i18n/literal/loginPage";
+import { formatLabel } from "@/shared/i18n/store";
+import { AUTH_LOGINPAGE_TEXT } from "@/features/auth/i18n/literal/loginPage";
 import { AccountApplyForm, AccountStatusForm } from "@/features/account/components/AccountRequestForms";
 import { ACCOUNT_TEXT } from "@/features/account/i18n/ko";
 
@@ -41,7 +42,7 @@ function resolveAccessPath(path: string | null, user: User, projects: Project[])
     if (!project || !canViewProject(project, user)) return "/projects";
     return path;
   }
-  if (path === "/" || path === "/projects" || path === "/knowledge") return path;
+  if (path === "/" || path === "/projects" || path === "/knowledge" || path === "/notes") return path;
   if (path.startsWith("/knowledge/")) return path;
   return "/";
 }
