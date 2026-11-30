@@ -80,27 +80,6 @@ export function topRippleTasks(allTasks: Task[], limit = 5): RippleTask[] {
     .slice(0, limit);
 }
 
-export interface MilestoneImpact {
-  milestone: Milestone;
-  expectedDate: string;
-  delayDays: number;
-}
-
-export function affectedMilestones(project: Project, impacts: ImpactInfo[]): MilestoneImpact[] {
-  return project.milestones
-    .map((milestone) => {
-      const sameStage = impacts.filter((i) => i.task.stage === milestone.stage);
-      const maxDelay = sameStage.reduce((max, i) => Math.max(max, i.delayDays), 0);
-      return {
-        milestone,
-        expectedDate: addDays(milestone.date, maxDelay),
-        delayDays: maxDelay,
-      };
-    })
-    .filter((m) => m.delayDays > 0)
-    .sort((a, b) => b.delayDays - a.delayDays);
-}
-
 export interface FactorCard {
   key: "schedule" | "bottleneck" | "workload" | "impact";
   label: string;

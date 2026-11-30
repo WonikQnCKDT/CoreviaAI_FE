@@ -1,6 +1,6 @@
 import type { AuthMode } from "@/features/auth/authContext";
 import { toDemoNumber } from "@/shared/demo/demoIds";
-import type { Project } from "@/types";
+import type { Project, User } from "@/types";
 
 /**
  * 화면 프로젝트의 API 번호. api 모드는 서버 ID(서버 프로젝트만), 데모 모드는 데모 API 번호(p1 → 1).
@@ -19,4 +19,10 @@ export const findProjectByNumber = function (projects: Project[], id: number, mo
   const server = projects.find((p) => p.serverId === id);
   if (server || mode === "api") return server;
   return projects.find((p) => p.serverId === undefined && toDemoNumber("project", p.id) === id);
+};
+
+/** 화면 사용자의 API 번호. api 모드는 서버 사용자 ID(서버로 로그인한 적이 있는 사용자만), 데모 모드는 데모 API 번호(u1 → 1) */
+export const userNumberOf = function (user: Pick<User, "id" | "serverUserId">, mode: AuthMode): number | undefined {
+  if (mode === "api") return user.serverUserId;
+  return toDemoNumber("user", user.id);
 };

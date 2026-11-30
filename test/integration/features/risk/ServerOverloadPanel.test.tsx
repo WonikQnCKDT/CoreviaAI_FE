@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import ServerOverloadPanel from "@/features/risk/components/ServerOverloadPanel";
-import { OVERLOAD_TEXT } from "@/features/risk/i18n/ko";
+import { OVERLOAD_TEXT, RISK_VIEW_TEXT } from "@/features/risk/i18n/ko";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import RiskPage from "@/pages/project-detail/risk";
 import { formatLabel } from "@/shared/i18n/store";
@@ -137,15 +137,34 @@ describe("프로젝트 > AI 리스크 화면", () => {
     });
     expect(await screen.findByRole("heading", { name: OVERLOAD_TEXT.pageTitle })).toBeTruthy();
     expect(await screen.findByText(OVERLOAD_TEXT.emptySelf)).toBeTruthy();
+    // 점수·지연 감지·대응 제안은 서버 조회 API가 없어 부르지 않고 '리스크 계산 전'으로 안내한다
+    expect(screen.getByText(RISK_VIEW_TEXT.serverPending)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: RISK_VIEW_TEXT.scoreTitle })).getByText(RISK_VIEW_TEXT.notCalculated)).toBeTruthy();
+    expect(screen.getByText(RISK_VIEW_TEXT.responsesPmOnly)).toBeTruthy();
     expect(calls.map((c) => c.path)).toEqual(["/api/projects/77/risk-overloads"]);
   });
 
-  it("데모 모드는 기존 데모 리스크 화면 그대로이며 서버를 부르지 않는다", () => {
+  it("데모 모드도 같은 화면으로 점수·기여 요인·지연 감지·인력 편중·대응 제안을 데모 API로 보이고 서버를 부르지 않는다", async () => {
     const { calls } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/risk", routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }] });
-    // 데모 화면에도 'AI 리스크' 제목은 있으므로 서버 화면에만 있는 안내·영역이 없는지로 확인한다
-    expect(screen.queryByText(OVERLOAD_TEXT.pageDescription)).toBeNull();
-    expect(screen.queryByRole("region", { name: OVERLOAD_TEXT.title })).toBeNull();
+    const score = await screen.findByRole("region", { name: RISK_VIEW_TEXT.scoreTitle });
+    expect(await within(score).findByText(RISK_VIEW_TEXT.factorsTitle)).toBeTruthy();
+    const delays = screen.getByRole("region", { name: RISK_VIEW_TEXT.delayTitle });
+    expect(await within(delays).findAllByText(RISK_VIEW_TEXT.reasonOverdue)).not.toHaveLength(0);
+    expect(await screen.findByRole("region", { name: OVERLOAD_TEXT.title })).toBeTruthy();
+    expect(screen.queryByText(RISK_VIEW_TEXT.serverPending)).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("데모 PM은 대응 제안을 승인해 업무에 반영하고, 처리한 제안은 다시 승인할 수 없다", async () => {
+    const { calls } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/risk", routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }] });
+    const title = "검색 API 구현 일정 5일 연장";
+    fireEvent.click(await screen.findByRole("button", { name: `${RISK_VIEW_TEXT.approve}: ${title}` }));
+    expect(await screen.findByText(formatLabel(RISK_VIEW_TEXT.approved, { title }))).toBeTruthy();
+    const item = screen.getByRole("listitem", { name: title });
+    expect(within(item).getByText(RISK_VIEW_TEXT.statusApproved)).toBeTruthy();
+    expect(within(item).queryByRole("button", { name: new RegExp(RISK_VIEW_TEXT.approve) })).toBeNull();
     expect(calls).toHaveLength(0);
   });
 });

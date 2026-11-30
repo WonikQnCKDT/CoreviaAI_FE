@@ -198,6 +198,44 @@ export const DEMO_TEXT = {
   overloadWarning: "{name}의 {start} ~ {end} 할당 공수가 {allocated}인일로 가용 {capacity}인일을 넘습니다",
   /** 403 지식 문서 작성 권한 없음(KB-01: 멤버만 작성) */
   kbWriteForbidden: "지식 문서는 프로젝트 멤버만 저장할 수 있습니다",
+  /* ----- 03 프로젝트 멤버·설정 ----- */
+  /** 400 프로젝트에 지정하지 않은 액터 */
+  actorNotInProject: "프로젝트에 지정한 역할(액터)만 고를 수 있습니다",
+  /** 409 ALREADY_PROJECT_MEMBER */
+  alreadyMember: "이미 프로젝트 멤버입니다",
+  /** 404 PROJECT_MEMBER_NOT_FOUND */
+  memberNotFound: "프로젝트 멤버를 찾을 수 없습니다",
+  /** 409 LAST_PM_REQUIRED */
+  lastPmRequired: "프로젝트에는 PM이 한 명 이상 있어야 합니다",
+  /** 409 게이트 승인자는 제외할 수 없음 */
+  approverInUse: "게이트 승인자로 지정된 멤버는 제외할 수 없습니다. 승인자를 먼저 바꿔 주세요",
+  /** 409 PROJECT_MEMBER_HAS_TASKS */
+  memberHasTasks: "미완료 담당 업무가 있어 제외할 수 없습니다. 업무를 다른 멤버에게 재배정해 주세요",
+  /** 409 운영 방식 변경 불가(업무 있음) */
+  methodologyLocked: "업무가 있는 프로젝트는 운영 방식을 바꿀 수 없습니다",
+  /** 409 멤버가 있는 액터 해제 */
+  actorInUse: "그 역할의 멤버가 있어 해제할 수 없습니다. 멤버 역할을 먼저 바꿔 주세요",
+  /** 400 고를 수 없는 기능 */
+  invalidFeature: "고를 수 없는 기능입니다. 산출물·게이트는 단계가 있는 프로젝트에서만 쓸 수 있습니다",
+  /** 400 게이트 승인자 */
+  approverMustBeMember: "게이트 승인자는 프로젝트 멤버만 지정할 수 있습니다",
+  approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
+  /** 404 PROJECT_PHASE_NOT_FOUND */
+  phaseNotFound: "프로젝트 단계를 찾을 수 없습니다",
+  /** 403 OVERLOAD_VIEW_FORBIDDEN */
+  overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
+  /** 인력 편중 부서 이름이 없을 때 */
+  unaffiliated: "소속 없음",
+
+  /* ----- AI 리스크 (서버 API 없음, docs/backend-requests.md 14-6 제안 형식) ----- */
+  /** 점수 근거 템플릿 문장(FR-AIR-07, LLM 실패 때와 같은 방식) */
+  riskExplanation: "기여 요인 상위 항목: {factors}. 규칙 계산 결과이며 데모 모드에서는 문장도 템플릿으로 만듭니다.",
+  /** 404 대응 제안 없음 */
+  riskResponseNotFound: "대응 제안을 찾을 수 없습니다",
+  /** 409 이미 처리한 대응 제안 */
+  riskResponseDecided: "이미 승인하거나 거절한 대응 제안입니다",
+  /** 대응 제안 반영 이력 */
+  riskResponseHistory: "리스크 제안 반영 · {label}",
   /** 액션아이템으로 만든 업무의 설명·이력 */
   meetingTaskDescription: "{title} ({date}) 회의 액션아이템",
   meetingTaskHistory: "{name} (회의록 액션아이템)",

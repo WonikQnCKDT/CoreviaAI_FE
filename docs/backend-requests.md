@@ -157,7 +157,9 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | --- | --- |
 | 화면 | 프로젝트 › 멤버·설정 › 게이트 승인자 (FR-PRJ-05) |
 | 지금 | 03 `PATCH /settings`의 `gateApprover`는 "모든 단계 공통" 한 명만. 데모는 단계마다 다른 승인자를 지정한다 |
-| 제안 | `PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver` `{ userId | null, version }` 또는 settings의 `gateApprover`를 단계별 배열로 확장. 생성 API(`gateApproverUserId`)도 같이 정해 주세요 |
+| 제안 | `PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver` `{ userId | null }` — PM만(403). `userId`는 PM이 아닌 멤버(PM·멤버 아님 400), 없는 단계 404, `null`은 해제. 같은 값 재전송은 이력 없이 200(멱등). 응답 `{ phaseId, gateApproverUserId, gateApproverName }`. 설정 이력에 `GATE_APPROVER`(`before`·`after`에 `phaseId`·`userId`)를 남긴다. 조회는 지금 `GET .../phases`의 단계별 `gateApproverUserId`로 충분하다. 생성 API(`gateApproverUserId`)를 단계별로 받을지도 같이 정해 주세요 |
+| 지금 FE | 단계별 승인자는 두 모드 모두 단계 조회로 보인다. 단계별 변경은 데모 모드만 되고 api 모드는 "서버 지원 전" 안내. 모든 단계에 한 명은 기존 설정 변경 API로 두 모드 모두 된다. 데모 API는 위 형식으로 답한다(`src/mocks/demoApi/projectSettings.ts`) |
+| 참고 | PM 위임은 새 API를 요청하지 않는다. 03 역할 변경 API로 ① 상대를 PM으로 추가 ② 내 PM을 고른 역할로 해제 순서로 보낸다(②가 실패하면 상대가 PM으로 남고 화면이 그 사실을 알린다) |
 
 ### 14-5. (ERD 변경) WBS 업무 담당자 여러 명
 
@@ -175,5 +177,7 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | --- | --- |
 | 화면 | 프로젝트 › 리스크, 프로젝트 목록·포트폴리오의 상태(정상·주의·위험) |
 | 지금 | ERD 10: `risk_detections`에 DELAY(OVERDUE·PROGRESS_BEHIND·PREDECESSOR_DELAY·MILESTONE_AT_RISK)·OVERLOAD를 매일 저장하지만 조회 API는 인력 편중(`/risk-overloads`)뿐. `project_risk_scores`·`risk_responses`는 계획 |
-| 제안 | ① 지연 감지 조회 `GET /api/projects/{projectId}/risk-detections?type=DELAY`(최근 성공 배치, 대상·사유·수치) ② 프로젝트 리스크 점수 `score`·`grade`(NORMAL·CAUTION·DANGER)·`factors`를 프로젝트 목록·상세 응답에 포함하거나 별도 조회 ③ 대응 제안 목록·승인·수정·거절(FR-AIR-08·09) |
-| 지금 FE | api 모드는 인력 편중만 보이고, 상태 표시는 점수가 생길 때까지 "리스크 계산 전" |
+| 제안 ① 지연 감지 | `GET /api/projects/{projectId}/risk-detections?type=DELAY` — 프로젝트를 볼 수 있는 사람(AIR-01 R). 응답 `{ runDate, items: [{ id, reasonCode(OVERDUE·PROGRESS_BEHIND·PREDECESSOR_DELAY·MILESTONE_AT_RISK), targetType(TASK·MILESTONE), targetId, targetName, metricValue, impactDays(null, 파급효과 후속) }] }` — 최근 성공 배치 기준 |
+| 제안 ② 점수 | `GET /api/projects/{projectId}/risk-score` — 프로젝트를 볼 수 있는 사람(AIR-06·07 R). 응답 `{ runDate, score(0~100), grade(NORMAL·CAUTION·DANGER), factors: [{ code, label, value, detail, level }](상위 3개), explanation }`. 목록·포트폴리오 상태 표시용으로 프로젝트 목록·상세 응답에도 `riskScore`·`riskGrade`를 넣어 주세요 |
+| 제안 ③ 대응 제안 | `GET /api/projects/{projectId}/risk-responses` — PM만(AIR-08, 403). 응답 `{ items: [{ id, responseType(RESCHEDULE·REASSIGN·RESCOPE), priority, taskId, taskName, title, explanation, changes: [{ field, label, before, after }], status(PROPOSED·APPROVED·REJECTED), decidedByName, decidedAt }] }`. `POST .../risk-responses/{id}/decision` `{ decision: APPROVE·REJECT }` — PM만, 승인 시에만 업무 반영·이력, 이미 처리 409(AIR-09). 수정 후 승인(MODIFIED)은 후속 |
+| 지금 FE | api 모드는 인력 편중만 서버 값으로 보이고 점수·지연 감지·대응 제안은 "리스크 계산 전(서버 지원 전)". 데모 API는 위 형식으로 규칙 계산해 답한다(`src/mocks/demoApi/risk.ts`). 파급효과(FR-AIR-04)는 ERD상 후속이라 화면에서 뺐다 |
