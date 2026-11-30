@@ -40,6 +40,7 @@ jobs:
           script: |
             set -euo pipefail
             cd /home/corevia/dockers/CoreviaAI_FE/service
-            docker compose -p corevia-be config --quiet
-            docker compose -p corevia-be up -d --build --remove-orphans
-            docker compose -p corevia-be ps
+            docker build --tag corevia-fe:latest .
+            docker rm -f corevia-fe >/dev/null 2>&1 || true
+            docker run -d --name corevia-fe --restart unless-stopped -p 80:80 corevia-fe:latest
+            docker ps --filter "name=^corevia-fe$"
