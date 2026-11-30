@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import TodoTab from "@/features/mywork/components/TodoTab";
 import ApprovalTab from "@/features/mywork/components/ApprovalTab";
 import CalendarTab from "@/features/mywork/components/CalendarTab";
@@ -30,10 +31,12 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
 
 const TAB_STORAGE_KEY = "corevia-mywork-tab";
 
+const isTabKey = (value: string | null): value is TabKey => value === "todo" || value === "approval" || value === "calendar" || value === "journal";
+
 function loadTab(): TabKey {
   try {
     const raw = sessionStorage.getItem(TAB_STORAGE_KEY);
-    if (raw === "todo" || raw === "approval" || raw === "calendar" || raw === "journal") return raw;
+    if (isTabKey(raw)) return raw;
   } catch {
     // 저장된 탭을 읽지 못하면 TODO로 시작합니다.
   }
@@ -50,7 +53,12 @@ function saveTab(tab: TabKey) {
 
 function DemoMyWorkPage() {
   const { tasks, projects, deliverables, currentUser } = useDemoStore();
-  const [tab, setTab] = useState<TabKey>(loadTab);
+  const [searchParams] = useSearchParams();
+  // 노트의 일정 연결처럼 주소로 탭을 지정하면(?tab=calendar) 그 탭으로 연다
+  const [tab, setTab] = useState<TabKey>(() => {
+    const requested = searchParams.get("tab");
+    return isTabKey(requested) ? requested : loadTab();
+  });
   const [addOpen, setAddOpen] = useState(false);
   const [journalRequest, setJournalRequest] = useState(0);
   const [filter, setFilter] = useState<TaskFilter>(loadTaskFilter);

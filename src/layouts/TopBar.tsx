@@ -27,6 +27,7 @@ const STATIC_TITLE: Record<string, () => string> = {
   "/projects": () => NAV_TEXT.projects,
   "/projects/new": () => MENU_TEXT.projectCreate,
   "/knowledge": () => NAV_TEXT.knowledge,
+  "/notes": () => NAV_TEXT.notes,
   "/portfolio": () => NAV_TEXT.portfolio,
   "/admin": () => NAV_TEXT.admin,
   "/demo-settings": () => MENU_TEXT.demoSettings,
