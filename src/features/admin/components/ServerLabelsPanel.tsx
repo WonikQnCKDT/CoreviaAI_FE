@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import { fetchAdminLabels, type AdminLabel, type MissingLanguage } from "@/features/admin/api/adminLabelApi";
+import { fetchAdminLabels, updateAdminLabel, type AdminLabel, type MissingLanguage } from "@/features/admin/api/adminLabelApi";
+import InlineTextCell, { type InlineSaveResult } from "@/features/admin/components/InlineTextCell";
 import LabelFormDialog, { type LabelFormMode } from "@/features/admin/components/LabelFormDialog";
 import LabelHistoryDialog from "@/features/admin/components/LabelHistoryDialog";
 import { useCursorList } from "@/features/admin/hooks/useCursorList";
 import { ADMIN_LABEL_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { formatDateTime } from "@/features/admin/utils/adminFormat";
+import { interpretLabelFailure, validateLabel } from "@/features/admin/utils/adminLabelRules";
+import { TEXT_COLUMNS, textsOf, type TextField } from "@/features/admin/utils/labelTextColumns";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatLabel } from "@/shared/i18n/store";
@@ -14,24 +17,10 @@ const SEARCH_DELAY_MS = 300;
 
 type Notice = { text: string; canApply: boolean } | null;
 
-/** 번역 누락은 색만으로 구분하지 않고 글자로 표시한다. 문구는 텍스트로만 출력한다(HTML로 해석하지 않음). */
-const TranslationCell = function ({ text, lang }: { text: string | null; lang: string }) {
-  if (text === null) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 text-xs text-amber-800">
-        <i className="ri-error-warning-line" aria-hidden="true" />
-        {ADMIN_LABEL_TEXT.missing}
-      </span>
-    );
-  }
-  return (
-    <span lang={lang} className="break-words text-xs text-foreground-800">
-      {text}
-    </span>
-  );
-};
-
-/** api 모드 다국어 라벨 관리(02-4). 검색·번역 누락 필터·등록·문구 수정 */
+/**
+ * 다국어 라벨 관리(02-4). 검색·번역 누락 필터·등록·문구 수정.
+ * 문구는 칸을 눌러 그 자리에서 고치고 Enter로 저장한다(PATCH에 다른 언어 문구와 version을 함께 보낸다).
+ */
 const ServerLabelsPanel = function () {
   const { reloadLabels } = useI18n();
   const [keywordInput, setKeywordInput] = useState("");
@@ -41,6 +30,11 @@ const ServerLabelsPanel = function () {
   const [historyLabel, setHistoryLabel] = useState<AdminLabel | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [applying, setApplying] = useState(false);
+  const [editingCell, setEditingCell] = useState<{ id: number; field: TextField } | null>(null);
+  const [savingCell, setSavingCell] = useState(false);
+  // 칸 저장 요청. 화면을 떠나면 취소한다
+  const saveControllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => saveControllerRef.current?.abort(), []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setKeyword(keywordInput.trim()), SEARCH_DELAY_MS);
@@ -58,6 +52,33 @@ const ServerLabelsPanel = function () {
   });
 
   const filtered = Boolean(keyword || missing);
+
+  /** 칸 하나 저장. 목록이 낡았으면(409·404) 안내하고 다시 받는다 */
+  const saveCell = async (label: AdminLabel, field: TextField, draft: string): Promise<InlineSaveResult> => {
+    const texts = { ...textsOf(label), [field]: draft };
+    const problem = validateLabel({ labelKey: label.labelKey, texts, creating: false })[field];
+    if (problem) return { ok: false, message: problem };
+    saveControllerRef.current?.abort();
+    const controller = new AbortController();
+    saveControllerRef.current = controller;
+    setSavingCell(true);
+    const result = await updateAdminLabel({ labelId: label.id, texts, version: label.version, signal: controller.signal });
+    if (controller.signal.aborted) return { ok: false, message: "" };
+    setSavingCell(false);
+    if (result.ok === true) {
+      setEditingCell(null);
+      replaceItem((item) => item.id === label.id, result.data);
+      setNotice({ text: formatLabel(ADMIN_LABEL_TEXT.saved, { key: label.labelKey }), canApply: true });
+      return { ok: true };
+    }
+    const { message, stale } = interpretLabelFailure(result.failure, { creating: false });
+    if (stale) {
+      setEditingCell(null);
+      setNotice({ text: message, canApply: false });
+      reload();
+    }
+    return { ok: false, message };
+  };
 
   const handleSaved = ({ label, created }: { label: AdminLabel; created: boolean }) => {
     setFormMode(null);
@@ -131,7 +152,7 @@ const ServerLabelsPanel = function () {
                 <th className="th">{ADMIN_LABEL_TEXT.textEn}</th>
                 <th className="th">{ADMIN_LABEL_TEXT.textZhTw}</th>
                 <th className="th w-32">{ADMIN_LABEL_TEXT.updatedAt}</th>
-                <th className="th w-36">
+                <th className="th w-24">
                   <span className="sr-only">{ADMIN_TEXT.colManage}</span>
                 </th>
               </tr>
@@ -140,30 +161,29 @@ const ServerLabelsPanel = function () {
               {items.map((label) => (
                 <tr key={label.id} className="border-b border-background-200 align-top last:border-0">
                   <td className="td break-all font-mono text-xs text-foreground-950">{label.labelKey}</td>
-                  <td className="td">
-                    <span lang="ko" className="break-words text-xs text-foreground-800">
-                      {label.textKo}
-                    </span>
-                  </td>
-                  <td className="td">
-                    <TranslationCell text={label.textEn} lang="en" />
-                  </td>
-                  <td className="td">
-                    <TranslationCell text={label.textZhTw} lang="zh-TW" />
-                  </td>
+                  {TEXT_COLUMNS.map(({ field, lang, name }) => {
+                    const names = { key: label.labelKey, language: name() };
+                    return (
+                      <td key={field} className="td">
+                        <InlineTextCell
+                          value={label[field]}
+                          lang={lang}
+                          cellName={formatLabel(ADMIN_LABEL_TEXT.cellAria, names)}
+                          inputName={formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names)}
+                          editing={editingCell?.id === label.id && editingCell.field === field}
+                          disabled={savingCell}
+                          onStart={() => setEditingCell({ id: label.id, field })}
+                          onCancel={() => setEditingCell(null)}
+                          onSave={(draft) => saveCell(label, field, draft)}
+                        />
+                      </td>
+                    );
+                  })}
                   <td className="td text-xs tabular-nums text-foreground-600">
                     <time dateTime={label.updatedAt}>{formatDateTime({ iso: label.updatedAt })}</time>
                   </td>
                   <td className="td">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="btn-ghost min-h-8 px-2 py-1 text-xs"
-                        aria-label={`${label.labelKey} ${ADMIN_LABEL_TEXT.edit}`}
-                        onClick={() => setFormMode({ kind: "edit", label })}
-                      >
-                        {BUTTON_TEXT.edit}
-                      </button>
                       <button
                         type="button"
                         className="btn-ghost min-h-8 px-2 py-1 text-xs"

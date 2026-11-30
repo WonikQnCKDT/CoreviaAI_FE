@@ -23,20 +23,16 @@ interface TabItem {
   key: TabKey;
   readonly label: string;
   icon: string;
-  readonly hint: string;
 }
 
 type AdminTabName = keyof typeof ADMIN_TAB_TEXT;
 
 /** 탭 항목. 문구는 읽을 때마다 현재 언어로 바꾼다(모듈을 불러올 때 고정하지 않는다). */
-const tabItem = (key: TabKey, label: AdminTabName, icon: string, hint: AdminTabName): TabItem => ({
+const tabItem = (key: TabKey, label: AdminTabName, icon: string): TabItem => ({
   key,
   icon,
   get label() {
     return ADMIN_TAB_TEXT[label];
-  },
-  get hint() {
-    return ADMIN_TAB_TEXT[hint];
   },
 });
 
@@ -46,17 +42,17 @@ const tabItem = (key: TabKey, label: AdminTabName, icon: string, hint: AdminTabN
  * AI·리스크 설정과 보안·접속 로그는 아직 API가 없어 두 모드 모두 데모 데이터 화면이다.
  */
 const TABS: TabItem[] = [
-  tabItem("users", "users", "ri-team-line", "hintUsers"),
-  tabItem("departments", "departments", "ri-organization-chart", "hintDepartments"),
-  tabItem("codes", "codes", "ri-list-settings-line", "hintCodes"),
-  tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
-  tabItem("menus", "menus", "ri-menu-line", "hintMenus"),
-  tabItem("templates", "templates", "ri-layout-2-line", "hintTemplates"),
-  tabItem("errorLogs", "errorLogs", "ri-bug-line", "hintErrorLogs"),
-  tabItem("pmReassign", "pmReassign", "ri-user-star-line", "hintPmReassign"),
-  tabItem("accountRequests", "accountRequests", "ri-user-add-line", "hintAccountRequests"),
-  tabItem("risk", "risk", "ri-equalizer-line", "hintDemoData"),
-  tabItem("audit", "audit", "ri-file-shield-2-line", "hintDemoData"),
+  tabItem("users", "users", "ri-team-line"),
+  tabItem("departments", "departments", "ri-organization-chart"),
+  tabItem("codes", "codes", "ri-list-settings-line"),
+  tabItem("labels", "labels", "ri-translate-2"),
+  tabItem("menus", "menus", "ri-menu-line"),
+  tabItem("templates", "templates", "ri-layout-2-line"),
+  tabItem("errorLogs", "errorLogs", "ri-bug-line"),
+  tabItem("pmReassign", "pmReassign", "ri-user-star-line"),
+  tabItem("accountRequests", "accountRequests", "ri-user-add-line"),
+  tabItem("risk", "risk", "ri-equalizer-line"),
+  tabItem("audit", "audit", "ri-file-shield-2-line"),
 ];
 
 export default function AdminPage() {
@@ -103,7 +99,6 @@ export default function AdminPage() {
           >
             <i className={`${item.icon} text-[15px]`} aria-hidden="true" />
             {item.label}
-            <span className="hidden text-[11px] font-normal text-foreground-400 sm:inline">{item.hint}</span>
             {tab === item.key && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary-500" />}
           </button>
         ))}

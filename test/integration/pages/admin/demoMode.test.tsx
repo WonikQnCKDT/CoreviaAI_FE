@@ -88,7 +88,8 @@ describe("데모 모드 시스템 관리", () => {
       ADMIN_TAB_TEXT.audit,
     ];
     expect(tabs).toHaveLength(11);
-    expected.forEach((label, index) => expect(tabs[index].startsWith(label), label).toBe(true));
+    // 탭에는 이름만 보인다(옆의 작은 회색 설명 글씨 없음)
+    expect(tabs.map((text) => text.trim())).toEqual(expected);
   });
 
   it("사용자·부서·계정 신청 탭은 데모 API의 시드(ERD 02 users·departments·account_requests)를 보이고 서버로 보내지 않는다", async () => {

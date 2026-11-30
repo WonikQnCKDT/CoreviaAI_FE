@@ -280,6 +280,8 @@
 | `admin.jobTitleTooLong` | 직무는 50자 이하로 입력해 주세요. | admin |
 | `admin.label.add` | 라벨 등록 | admin.label |
 | `admin.label.applyNow` | 지금 화면에 적용 | admin.label |
+| `admin.label.cellAria` | {key} {language} 문구 수정 | admin.label |
+| `admin.label.cellInputAria` | {key} {language} 문구 (Enter 저장, Esc 취소) | admin.label |
 | `admin.label.concurrentModification` | 다른 관리자가 먼저 수정했습니다. 최신 문구를 불러왔으니 확인 후 다시 저장해 주세요. | admin.label |
 | `admin.label.created` | {key} 라벨을 등록했습니다. | admin.label |
 | `admin.label.description` | 화면 문구를 언어별로 관리합니다. 라벨 키는 바꾸거나 지울 수 없고, 문구만 고칩니다. | admin.label |
@@ -856,18 +858,6 @@
 | `menu.admin.codes` | 공통 코드 | menu.admin |
 | `menu.admin.departments` | 부서 | menu.admin |
 | `menu.admin.errorLogs` | 에러 로그 | menu.admin |
-| `menu.admin.hintAccountRequests` | 승인·반려 | menu.admin |
-| `menu.admin.hintAudit` | 읽기 전용 감사 로그 | menu.admin |
-| `menu.admin.hintCodes` | 정렬 순서 | menu.admin |
-| `menu.admin.hintDemoData` | 데모 데이터 | menu.admin |
-| `menu.admin.hintDepartments` | 조직 트리 | menu.admin |
-| `menu.admin.hintErrorLogs` | 미처리 예외 조회 | menu.admin |
-| `menu.admin.hintLabels` | 문구·번역 | menu.admin |
-| `menu.admin.hintMenus` | 메뉴 문구 | menu.admin |
-| `menu.admin.hintPmReassign` | 활성 PM 없는 프로젝트 | menu.admin |
-| `menu.admin.hintRisk` | 임계값·가중치·이력 | menu.admin |
-| `menu.admin.hintTemplates` | 생성 기본값 | menu.admin |
-| `menu.admin.hintUsers` | 계정·부서·역할 | menu.admin |
 | `menu.admin.labels` | 다국어 라벨 | menu.admin |
 | `menu.admin.menus` | 메뉴 | menu.admin |
 | `menu.admin.nav` | 시스템 관리 | menu.admin |
