@@ -91,6 +91,7 @@ export const SCHEDULE_TEXT = defineLabels("mywork.schedule", {
   noDelete: "개인 일정 삭제는 아직 지원하지 않습니다(정책 보류).",
   delete: "일정 삭제",
   confirmDelete: "'{name}' 일정을 삭제할까요?",
+  deleted: "'{name}' 일정을 삭제했습니다.",
   truncated: "항목이 많아 일부만 표시합니다.",
   titleLabel: "제목",
   allDay: "종일",

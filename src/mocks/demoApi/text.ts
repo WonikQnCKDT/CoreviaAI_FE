@@ -66,4 +66,34 @@ export const DEMO_TEXT = {
   duplicateAccountRequest: "같은 아이디로 대기 중인 신청이 있습니다.",
   /** 400 반려 사유 누락 */
   rejectReasonRequired: "반려 사유를 입력해 주세요.",
+  /** 데모 저장소 연결 없음(데모 화면을 다시 열어야 함) */
+  demoStoreUnavailable: "데모 데이터를 불러오지 못했습니다. 화면을 새로 고쳐 주세요.",
+  /** 400 INVALID_QUERY_RANGE */
+  invalidQueryRange: "조회 기간을 확인해 주세요. 시작은 끝보다 앞서야 하고 366일 이내여야 합니다.",
+  /** 400 INVALID_SCHEDULE_PERIOD */
+  invalidSchedulePeriod: "일정 시작 시각은 종료 시각보다 앞서야 합니다.",
+  /** 404 SCHEDULE_NOT_FOUND */
+  scheduleNotFound: "일정을 찾을 수 없습니다.",
+  /** 404 TODO_NOT_FOUND */
+  todoNotFound: "할 일을 찾을 수 없습니다",
+  /** 400 INVALID_TODO_DATE */
+  invalidTodoDate: "할 일 마감일은 0001-01-01부터 9999-12-31까지 입력해 주세요",
+  /** 409 TODO_REQUEST_CONFLICT */
+  todoRequestConflict: "같은 요청 ID로 다른 할 일을 등록할 수 없습니다",
+  /** 409 TODO_DELETED */
+  todoDeleted: "삭제한 할 일의 등록 요청입니다. 새 할 일은 새 요청 ID로 등록해 주세요",
+  /** 404 WORKLOG_NOT_FOUND */
+  worklogNotFound: "업무일지를 찾을 수 없습니다.",
+  /** 400 업무일지 본문 10,000자 초과 */
+  worklogTooLong: "업무일지는 10,000자 이하로 입력해 주세요.",
+  /** 404 WBS_TASK_NOT_FOUND */
+  taskNotFound: "WBS 작업을 찾을 수 없습니다",
+  /** 403 WBS_TASK_ASSIGNEE_ONLY */
+  assigneeOnly: "본인이 담당한 작업만 수정하거나 하위작업을 추가할 수 있습니다",
+  /** 404 PROJECT_NOT_FOUND */
+  projectNotFound: "프로젝트를 찾을 수 없습니다",
+  /** 404 NOTIFICATION_NOT_FOUND */
+  notificationNotFound: "알림을 찾을 수 없습니다",
+  /** AI 요약 경고: 데모는 규칙 기반 결과 */
+  ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
 } as const;

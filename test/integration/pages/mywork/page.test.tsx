@@ -5,6 +5,8 @@ import MyWorkPage from "@/pages/mywork/page";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { TODO_REFRESH_MS } from "@/features/mywork/hooks/useServerTodos";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
+import { formatLabel } from "@/shared/i18n/store";
+import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 const item = (overrides: Record<string, unknown> = {}) => ({
@@ -256,13 +258,26 @@ describe("api 모드 내 TODO", () => {
   });
 });
 
-describe("데모 모드 내 업무 (기존 시연 유지)", () => {
-  it("데모 업무 목록과 승인 요청 탭을 그대로 보여 주고 서버를 부르지 않는다", async () => {
+describe("데모 모드 내 업무 (api 화면 + 데모 API, 2026-11-30 결정)", () => {
+  it("api 모드와 같은 화면으로 데모 할 일을 보이고, 승인 요청은 데모 화면, 서버로는 보내지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/", routes: ROUTES });
-    expect(await screen.findByText("업무 목록")).toBeTruthy();
+    // 데모 저장소의 개인 할 일(김서연)이 데모 API(06 TODO 형식)로 온다
+    expect(await screen.findByText("PM 정기 회의 안건 준비")).toBeTruthy();
+    expect(screen.getByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.approval) }));
     expect(screen.queryByText(TODO_TEXT.approvalPendingTitle)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("데모 할 일 완료 처리는 데모 저장소에 반영되어 완료 목록으로 옮겨진다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/", routes: ROUTES });
+    fireEvent.click(await screen.findByRole("button", { name: `${TODO_TEXT.markDone}: PM 정기 회의 안건 준비` }));
+    expect(await screen.findByText(formatLabel(TODO_TEXT.completed, { name: "PM 정기 회의 안건 준비" }))).toBeTruthy();
+    // 진행 중 목록에서 빠지고, 완료 필터에서 완료 상태로 보인다
+    await waitFor(() => expect(screen.queryByText("PM 정기 회의 안건 준비")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${TASK_FILTER_LABEL.done}\\s*\\d+$`) }));
+    expect((await screen.findByRole("button", { name: `${TODO_TEXT.markOpen}: PM 정기 회의 안건 준비` })).getAttribute("aria-pressed")).toBe("true");
   });
 });
