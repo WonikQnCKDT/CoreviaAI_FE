@@ -1,6 +1,7 @@
 import { analyzeMeetingContent, inferStage } from "@/features/knowledge/utils/aiDraft";
 import { kstDateOf } from "@/features/mywork/utils/scheduleRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -92,9 +93,10 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
     const project = state.projects.find((p) => p.id === fromDemoNumber("project", number));
     const me = state.currentUserId;
     const user = state.users.find((u) => u.id === me);
-    if (!project || !user || user.systemRole === "admin") return fail(404, DEMO_TEXT.projectNotFound);
+    if (!project || !user) return fail(404, DEMO_TEXT.projectNotFound);
     const role = roleOf(project, me);
-    if (project.visibility === "members" && role === null) return fail(404, DEMO_TEXT.projectNotFound);
+    // 공개 범위(03): 시스템 관리자 불가, 경영진은 소속 범위(하위 부서 포함) 전부, 부서 공개는 주관 부서 소속자
+    if (!canSeeDemoProject(context, state, project, me)) return fail(404, DEMO_TEXT.projectNotFound);
     if (!effectiveFeatures(project).includes("meeting")) return fail(404, DEMO_TEXT.featureDisabled);
     return { bridge, state, project, me, role };
   };

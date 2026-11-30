@@ -11,7 +11,7 @@ import Avatar from "@/components/ui/Avatar";
 import { formatDate, TODAY, diffDays } from "@/utils/date";
 import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canViewPortfolio, canViewProject, isExecutive, projectRole } from "@/utils/permission";
+import { canViewPortfolio, isExecutive, isPortfolioProject } from "@/utils/permission";
 import type { Health, Project, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
@@ -66,12 +66,8 @@ export default function PortfolioPage() {
 
   const scoped = useMemo(() => {
     if (!allowed) return [];
-    return projects.filter((project) => {
-      if (!canViewProject(project, currentUser)) return false;
-      if (exec) return true;
-      return projectRole(project, currentUser.id) === "pm";
-    });
-  }, [allowed, projects, currentUser, exec]);
+    return projects.filter((project) => isPortfolioProject(project, currentUser));
+  }, [allowed, projects, currentUser]);
 
   const metrics = useMemo(() => {
     const done = scoped.filter((project) => project.status === "done").length;

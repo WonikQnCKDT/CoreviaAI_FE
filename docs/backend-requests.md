@@ -181,3 +181,13 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | 제안 ② 점수 | `GET /api/projects/{projectId}/risk-score` — 프로젝트를 볼 수 있는 사람(AIR-06·07 R). 응답 `{ runDate, score(0~100), grade(NORMAL·CAUTION·DANGER), factors: [{ code, label, value, detail, level }](상위 3개), explanation }`. 목록·포트폴리오 상태 표시용으로 프로젝트 목록·상세 응답에도 `riskScore`·`riskGrade`를 넣어 주세요 |
 | 제안 ③ 대응 제안 | `GET /api/projects/{projectId}/risk-responses` — PM만(AIR-08, 403). 응답 `{ items: [{ id, responseType(RESCHEDULE·REASSIGN·RESCOPE), priority, taskId, taskName, title, explanation, changes: [{ field, label, before, after }], status(PROPOSED·APPROVED·REJECTED), decidedByName, decidedAt }] }`. `POST .../risk-responses/{id}/decision` `{ decision: APPROVE·REJECT }` — PM만, 승인 시에만 업무 반영·이력, 이미 처리 409(AIR-09). 수정 후 승인(MODIFIED)은 후속 |
 | 지금 FE | api 모드는 인력 편중만 서버 값으로 보이고 점수·지연 감지·대응 제안은 "리스크 계산 전(서버 지원 전)". 데모 API는 위 형식으로 규칙 계산해 답한다(`src/mocks/demoApi/risk.ts`). 파급효과(FR-AIR-04)는 ERD상 후속이라 화면에서 뺐다 |
+
+### 14-7. 포트폴리오 — 경영진 소속 범위 표시
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면 | 포트폴리오 대시보드 (FR-DSH-02, 2026-12-01 사용자 결정: 경영진 = 소속 범위 전체(멤버 전용 포함), PM = 본인이 PM인 프로젝트, 일반 사용자·시스템 관리자 = 접근 불가) |
+| 지금 | `GET /api/projects`는 경영진에게 소속 범위 프로젝트 + 범위 밖 전사 공개 프로젝트를 함께 준다(03 공통 사항). FE는 경영진의 소속 부서·하위 부서를 알 수 없어(`/auth/me`에 부서 없음) 둘을 구분하지 못한다 |
+| 제안 | ① 목록 응답 항목에 `inExecutiveScope`(boolean, 경영진에게만 의미) 추가, 또는 ② `GET /api/projects?scope=EXECUTIVE`처럼 소속 범위만 주는 필터, 또는 ③ `/auth/me`에 `departmentId`와 하위 부서 ID 목록 추가 |
+| 지금 FE | api 모드 경영진 포트폴리오는 서버가 준 목록을 그대로 쓴다(범위 밖 전사 공개 프로젝트가 섞일 수 있음). 데모 모드는 소속 범위만 보인다 |
+
