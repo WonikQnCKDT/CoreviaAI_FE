@@ -106,7 +106,8 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | 항목 | 상태 | 이유·관련 |
 | --- | --- | --- |
 | 회의록 목록·검색·상세·작성·수정·삭제 | api 모드 연결 | FR-DOC-01(SCRUM-122) |
-| 회의록 AI 정리·액션아이템 업무 전환 | 데모 화면에만 있음 | 08 명세 "이번 범위가 아님"(FR-DOC-02·03) |
+| 회의록 AI 정리 | api 모드 연결(작성·수정 창의 'AI 정리') | 08 명세 `POST .../meetings/ai-draft`(SCRUM-125). 초안은 확인 후 폼에 넣을 때만 반영하고 저장은 기존 작성·수정 API |
+| 액션아이템 → 업무, 지식 허브 저장 | api 모드는 버튼을 보이되 비활성 + 안내, 데모 모드는 동작 | 서버 API 없음 → 14-3 |
 | AI·업무 전환 항목이 있는 회의록 수정·삭제 | 화면에서 막고 이유 표시 | 서버 409 `MEETING_ITEMS_PROTECTED`. 전체 교체 PATCH라 항목을 보존한 채 고칠 방법이 없다 |
 | 산출물·게시판·파일 | 연결하지 않음 | 08 API 명세 페이지와 BE develop에 API가 없다. 명세가 나오면 연결 |
 | 페이지 제목 | 명세 제목은 "회의록·산출물·게시판·파일"이지만 내용은 회의록 API 5개뿐 | 나머지 API가 별도 페이지로 나뉠 예정인지 확인 요청 |
@@ -146,7 +147,9 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | --- | --- |
 | 화면 | 프로젝트 › 협업 › 회의록 상세 (FR-DOC-02·03) |
 | 지금 | AI 정리(`POST .../meetings/ai-draft`)는 있다. 액션아이템의 업무 전환은 08 명세 "이번 범위가 아님", 응답 필드 `status`·`taskId`만 있다. 지식 허브(09)는 ERD 계획만 있고 API가 없다 |
-| 제안 | ① PM 승인으로 액션아이템을 업무로 만들고 연결 `POST /api/projects/{projectId}/meetings/{meetingId}/action-items/{actionItemId}/task`(담당자·기한·예상 공수, 응답에 `taskId`) ② 회의록을 지식 문서로 저장 `POST /api/kb/documents`(원본 링크 유지) — 09 API 명세가 필요 |
+| 제안 ① 업무 전환 | `POST /api/projects/{projectId}/meetings/{meetingId}/action-items/{actionItemId}/task` — PM만(3.3 DOC-03 A). 요청 `{ version, assigneeUserId(null 가능, 멤버), dueDate(필수, 액션아이템 값이 기본), estimatedEffort(null 가능, 0.1 이상), phaseId(null 가능, 같은 프로젝트 단계) }`. 응답 200 `{ actionItemId, taskId, meeting(상세), warnings[] }` — 담당자 가용 인일(기간 영업일)을 넘으면 업무는 만들고 `warnings`로 알린다(FR-DOC-03). 오류: 403 PM 아님, 404 회의록·액션아이템 없음, 409 이미 전환·낡은 `version`, 400 기한 없음·멤버 아닌 담당자·다른 프로젝트 단계. 전환하면 액션아이템 `status=CONVERTED`·`taskId`, 회의록 `version`+1 |
+| 제안 ② 지식 허브 저장 | `POST /api/projects/{projectId}/meetings/{meetingId}/knowledge-document` — 멤버만(3.3 KB-01 C, 경영진은 R). 서버가 회의록 내용으로 문서를 만들고 원본(`sourceType=MEETING`, `sourceId`)을 연결한다. 이미 저장했으면 같은 문서를 돌려준다(멱등). 응답 200 `{ documentId, meeting(상세) }`. 회의록 상세에 `knowledgeDocumentId`(null 가능)를 더해 주세요. 지식 허브 화면과 연결하려면 09 API 명세가 필요 |
+| 지금 FE | api 모드는 두 버튼을 보이되 비활성으로 두고 "서버 지원 전"을 안내한다. 데모 API는 위 형식으로 답한다(`src/mocks/demoApi/meetings.ts`) |
 
 ### 14-4. 단계별 게이트 승인자
 

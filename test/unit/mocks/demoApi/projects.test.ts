@@ -1,5 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createWbsTask, deleteWbsTask, fetchWbsTree, moveWbsTask, updateTaskProgress, updateWbsTask, type WbsItem, type WbsTaskFields } from "@/features/wbs/api/wbsApi";
+import {
+  applyWbsDraft,
+  createWbsTask,
+  deleteWbsTask,
+  fetchWbsTree,
+  generateWbsDraft,
+  moveWbsTask,
+  updateTaskProgress,
+  updateWbsTask,
+  type ApplyDraftBody,
+  type DraftTask,
+  type WbsDraft,
+  type WbsItem,
+  type WbsTaskFields,
+} from "@/features/wbs/api/wbsApi";
 import { fetchTaskPredecessors, replaceTaskPredecessors } from "@/features/wbs/api/dependencyApi";
 import { createMilestone, deleteMilestone, fetchMilestones, replaceMilestoneTasks } from "@/features/wbs/api/milestoneApi";
 import { createBoardColumn, deleteBoardColumn, fetchBoard, fetchTaskDetail, fetchTaskHistories, moveBoardCard } from "@/features/board/api/boardApi";
@@ -22,6 +36,7 @@ const memoryStorage = () => {
 
 let state: DemoState;
 let disconnect: () => void;
+let now: Date;
 
 const P1 = 1;
 const P3 = 3;
@@ -54,6 +69,7 @@ const fields = (overrides: Partial<WbsTaskFields> = {}): WbsTaskFields => ({
 beforeEach(() => {
   resetDemoIds();
   state = createInitialState();
+  now = new Date("2026-11-08T03:00:00Z");
   disconnect = connectDemoStore({
     read: () => state,
     update: (change) => {
@@ -61,7 +77,7 @@ beforeEach(() => {
       return state;
     },
   });
-  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-08T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => now, actor: () => ({ userId: 1, name: "김서연" }) }));
 });
 afterEach(() => {
   installDemoTransport(null);
@@ -250,5 +266,107 @@ describe("05 칸반 보드", () => {
     expect(statusOf(await deleteBoardColumn({ projectId: P1, columnId: originalReview.id }))).toBe(409);
     const after = must(await deleteBoardColumn({ projectId: P1, columnId: added.id }));
     expect(after.some((c) => c.id === added.id)).toBe(false);
+  });
+});
+
+describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
+  const generate = () => generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "" } });
+
+  /** 초안에서 분석 단계 작업 두 개와 첫 마일스톤만 고른 반영 본문 */
+  const bodyFrom = (draft: WbsDraft, overrides: Partial<ApplyDraftBody> = {}): ApplyDraftBody => {
+    const [first, second] = draft.tasks;
+    const task = (t: DraftTask) => ({
+      tempId: t.tempId, phaseId: t.phaseId, name: t.name, description: null, startDate: t.startDate, endDate: t.endDate,
+      estimatedPersonDays: t.estimatedPersonDays, assigneeUserId: null, dependencies: [] as string[], subtasks: [],
+    });
+    return {
+      draftToken: draft.draftToken,
+      tasks: [task(first), { ...task(second), dependencies: [first.tempId] }],
+      milestones: [{ tempId: "M-001", name: "분석 완료", targetDate: second.endDate, relatedTaskIds: [first.tempId, second.tempId] }],
+      rejectedCount: draft.tasks.length - 2,
+      ...overrides,
+    };
+  };
+
+  it("PM은 단계별 초안(AI 초안 표시·1시간 토큰)을 받고, WBS는 바뀌지 않는다", async () => {
+    const before = flatten(must(await fetchWbsTree({ projectId: P1 }))).length;
+    const draft = must(await generate());
+    expect(draft.tasks.length).toBeGreaterThan(5);
+    expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set([11, 12, 13, 14, 15]));
+    expect(draft.draftToken).toMatch(/^[0-9a-f]{32}$/);
+    expect(draft.expiresAt).toBe("2026-11-08T04:00:00.000Z");
+    expect(draft.warnings.join(" ")).toContain("데모 모드 결과");
+    // 단계의 첫 작업은 앞 단계 마지막 작업에 이어진다
+    expect(draft.tasks.find((t) => t.phaseId === 12)?.dependencies).toHaveLength(1);
+    expect(flatten(must(await fetchWbsTree({ projectId: P1 }))).length).toBe(before);
+  });
+
+  it("PM이 아니면 403, 목적·요구사항이 모두 비면 400, 폭포수가 아니면 404", async () => {
+    as("u2");
+    expect(statusOf(await generate())).toBe(403);
+    as("u1");
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: " ", requirementsText: "", constraints: [], userInstruction: "" } }))).toBe(400);
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, method: "none" } : p)) };
+    expect(statusOf(await generate())).toBe(404);
+  });
+
+  it("고른 항목만 AI 초안 출처로 반영하고(선후행·마일스톤 포함), 같은 토큰은 다시 쓸 수 없다", async () => {
+    const draft = must(await generate());
+    const body = bodyFrom(draft);
+    const result = must(await applyWbsDraft({ projectId: P1, body }));
+    expect(result).toEqual({ taskCount: 2, milestoneCount: 1 });
+    const tree = must(await fetchWbsTree({ projectId: P1 }));
+    const added = flatten(tree).filter((t) => t.source === "aiDraft");
+    expect(added.map((t) => t.name)).toEqual([draft.tasks[0].name, draft.tasks[1].name]);
+    expect(added.every((t) => t.status === "todo" && t.phaseId === PHASE_ANALYSIS)).toBe(true);
+    const deps = must(await fetchTaskPredecessors({ projectId: P1, taskId: added[1].id }));
+    expect(deps.predecessors.map((d) => d.id)).toEqual([added[0].id]);
+    const milestone = must(await fetchMilestones({ projectId: P1 })).find((m) => m.name === "분석 완료");
+    expect(milestone).toMatchObject({ source: "aiDraft", linkedTaskCount: 2 });
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body }))).toBe(409);
+  });
+
+  it("없는 토큰·다른 PM의 토큰·만료된 토큰은 404", async () => {
+    const draft = must(await generate());
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body: bodyFrom(draft, { draftToken: "nope" }) }))).toBe(404);
+    // p3도 u1이 PM이지만 토큰은 p1에서 받은 것
+    expect(statusOf(await applyWbsDraft({ projectId: P3, body: bodyFrom(draft) }))).toBe(404);
+    now = new Date("2026-11-08T04:00:01Z");
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body: bodyFrom(draft) }))).toBe(404);
+  });
+
+  it("검증 실패(중복 ID·없는 선행·순환·기간 밖·멤버 아닌 담당자)와 PM 아님(403)은 토큰을 쓰지 않는다", async () => {
+    const draft = must(await generate());
+    const base = bodyFrom(draft);
+    const [a, b] = base.tasks;
+    as("u2");
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body: base }))).toBe(403);
+    as("u1");
+    const failures: [ApplyDraftBody, number][] = [
+      [{ ...base, tasks: [a, { ...b, tempId: a.tempId }] }, 400],
+      [{ ...base, tasks: [{ ...a, dependencies: ["T-999"] }, b] }, 400],
+      [{ ...base, tasks: [{ ...a, dependencies: [b.tempId] }, b] }, 400],
+      [{ ...base, tasks: [{ ...a, endDate: "2026-12-31" }, b] }, 400],
+      [{ ...base, tasks: [{ ...a, assigneeUserId: user("u9") }, b] }, 400],
+      [{ ...base, tasks: [], milestones: [] }, 400],
+    ];
+    for (const [body, status] of failures) expect(statusOf(await applyWbsDraft({ projectId: P1, body }))).toBe(status);
+    expect(must(await applyWbsDraft({ projectId: P1, body: base })).taskCount).toBe(2);
+  });
+
+  it("하위작업은 기간을 비우면 상위 작업 기간을 쓰고, 상위 작업 기간은 하위작업으로 맞춘다", async () => {
+    const draft = must(await generate());
+    const base = bodyFrom(draft);
+    const [a] = base.tasks;
+    const body = {
+      ...base,
+      tasks: [{ ...a, subtasks: [{ tempId: "ST-001", name: "인터뷰 정리", description: null, startDate: null, endDate: null, estimatedPersonDays: 1, assigneeUserId: null }] }],
+      milestones: [],
+    };
+    const result = must(await applyWbsDraft({ projectId: P1, body }));
+    expect(result.taskCount).toBe(2);
+    const parent = flatten(must(await fetchWbsTree({ projectId: P1 }))).find((t) => t.name === a.name && t.source === "aiDraft");
+    expect(parent?.subtasks.map((s) => s.name)).toEqual(["인터뷰 정리"]);
+    expect(parent).toMatchObject({ startDate: a.startDate, endDate: a.endDate, scheduleDerived: true });
   });
 });

@@ -6,7 +6,7 @@
  * 데모 전용 값이라 api 모드에서는 쓰지 않는다.
  */
 
-export type DemoIdKind = "project" | "task" | "user" | "schedule" | "notification" | "meeting" | "milestone";
+export type DemoIdKind = "project" | "task" | "user" | "schedule" | "notification" | "meeting" | "milestone" | "actionItem" | "knowledgeDoc";
 
 const PREFIX: Record<DemoIdKind, string> = {
   project: "p",
@@ -16,6 +16,8 @@ const PREFIX: Record<DemoIdKind, string> = {
   notification: "n",
   meeting: "mt",
   milestone: "m",
+  actionItem: "ma",
+  knowledgeDoc: "kd",
 };
 
 /** 시드 ID(접두어 + 숫자)로 쓰는 범위의 끝. 그 위는 대응표 번호 */

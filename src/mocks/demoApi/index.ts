@@ -4,6 +4,7 @@ import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/direc
 import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
 import { fail, isRecord, type DemoContext, type DemoHandler } from "@/mocks/demoApi/http";
 import { createLabelHandler } from "@/mocks/demoApi/labels";
+import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
@@ -25,6 +26,8 @@ export const createDemoApi = function (context: DemoContext): DemoTransport {
     createDirectoryHandler(context),
     createMyworkHandler(context),
     createProjectWorkHandler(context),
+    createMeetingHandler(context),
+    createAiGovernanceHandler(),
   ];
   return async function <T>({ method = "GET", path, body, signal }: RequestOptions): Promise<ApiResult<T>> {
     await Promise.resolve();
