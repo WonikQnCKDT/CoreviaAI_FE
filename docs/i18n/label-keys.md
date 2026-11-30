@@ -1481,7 +1481,9 @@
 | `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
 | `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
 | `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.saved` | 사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다. | project.demoFeatures |
 | `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
+| `project.demoFeatures.unavailable` | 지금은 켤 수 없는 기능입니다. | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |

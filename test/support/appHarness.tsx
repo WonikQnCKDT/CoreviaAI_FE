@@ -33,15 +33,18 @@ export const renderApp = function ({
 }: {
   mode: AuthMode;
   route: string;
-  routes: { path: string; element: ReactNode }[];
+  /** children은 부모 element의 Outlet에 그려진다(예: 프로젝트 상단 메뉴 layout 안의 설정 화면) */
+  routes: { path: string; element: ReactNode; children?: { path: string; element: ReactNode }[] }[];
   /** 저장소 안에서 화면을 감쌀 때(예: 서버 프로젝트를 미리 넣기) */
   wrap?: (children: ReactNode) => ReactNode;
 }) {
   const tree = (
     <MemoryRouter initialEntries={[route]}>
       <Routes>
-        {routes.map(({ path, element }) => (
-          <Route key={path} path={path} element={element} />
+        {routes.map(({ path, element, children }) => (
+          <Route key={path} path={path} element={element}>
+            {children?.map((child) => <Route key={child.path} path={child.path} element={child.element} />)}
+          </Route>
         ))}
       </Routes>
     </MemoryRouter>

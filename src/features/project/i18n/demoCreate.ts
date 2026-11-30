@@ -96,4 +96,6 @@ export const DEMO_FEATURES_TEXT = defineLabels("project.demoFeatures", {
   title: "사용 기능",
   hint: "켜고 끈 기능은 상단 메뉴에 바로 반영됩니다",
   keepData: "기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다.",
+  unavailable: "지금은 켤 수 없는 기능입니다.",
+  saved: "사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다.",
 });
