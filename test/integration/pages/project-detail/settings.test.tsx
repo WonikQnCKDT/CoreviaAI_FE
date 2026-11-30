@@ -285,9 +285,10 @@ describe("api 모드 멤버 목록·권한 (FR-PRJ-04)", () => {
       handlers: { "GET /api/projects/77/members": () => (fail ? jsonFail(500, "서버 오류") : jsonOk(page([PM_ME, DEV]))) },
     });
 
-    expect(await screen.findByText(PROJECT_MEMBER_TEXT.loadFailed)).toBeTruthy();
+    const failed = await screen.findByText(PROJECT_MEMBER_TEXT.loadFailed);
     fail = false;
-    fireEvent.click(screen.getAllByRole("button", { name: PROJECT_MEMBER_TEXT.retry })[0]);
+    // 멤버 목록 칸의 다시 시도를 누른다(사용 기능 카드 등 다른 칸에도 같은 이름의 버튼이 있을 수 있다)
+    fireEvent.click(within(failed.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: PROJECT_MEMBER_TEXT.retry }));
     expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.title, { count: 2 }))).toBeTruthy();
   });
 });

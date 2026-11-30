@@ -20,7 +20,9 @@ import ServerMemberPanel from "@/features/project/components/members/ServerMembe
 import MemberHistoryList from "@/features/project/components/members/MemberHistoryList";
 import ServerSettingsEditor from "@/features/project/components/settings/ServerSettingsEditor";
 import ServerSettingHistoryList from "@/features/project/components/settings/ServerSettingHistoryList";
-import DemoFeaturesCard from "@/features/project/components/settings/DemoFeaturesCard";
+import ProjectFeaturesCard from "@/features/project/components/settings/ProjectFeaturesCard";
+import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import ServerFeaturesCard from "@/features/project/components/settings/ServerFeaturesCard";
 import ServerMemberInvitePanel from "@/features/project/components/members/ServerMemberInvitePanel";
 
 export default function ProjectSettingsPage() {
@@ -125,7 +127,12 @@ export default function ProjectSettingsPage() {
       </div>
 
       {/* 데모 프로젝트: 사용 기능 켜기·끄기(서버 프로젝트는 아래 '프로젝트 설정'에서 바꾼다) */}
-      {!serverManaged && <DemoFeaturesCard project={project} editable={isPm} onChange={(features) => setProjectFeatures(project.id, features)} />}
+      {/* Figma '멤버 설정화면' 맨 위 '사용 기능' 카드. 켜고 끈 기능은 상단 메뉴에 바로 반영된다 */}
+      {serverManaged && project.serverId !== undefined ? (
+        <ServerFeaturesCard key={`features-${project.serverId}`} projectId={project.serverId} editable={isPm} refreshKey={historyKey} onSaved={refreshHistory} />
+      ) : (
+        <ProjectFeaturesCard selected={effectiveFeatures(project)} editable={isPm} onChange={(features) => setProjectFeatures(project.id, features)} />
+      )}
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_300px]">
         <section className="card px-4 py-4">
@@ -268,6 +275,7 @@ export default function ProjectSettingsPage() {
             projectId={project.serverId}
             editable={isPm}
             gateCandidates={serverGateCandidates}
+            refreshKey={historyKey}
             onSaved={refreshHistory}
           />
           <ServerSettingHistoryList key={`setting-history-${project.serverId}`} projectId={project.serverId} refreshKey={historyKey} />
