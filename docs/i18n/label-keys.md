@@ -1977,16 +1977,6 @@
 | `screen.admin.demoSettingsPage.wbsPyeonjipIljeongByeongyeong` | WBS 편집·일정 변경 | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.yeyakSilhaengSilsiganAlrimBalsong` | 예약 실행·실시간 알림 발송 | screen.admin.demoSettingsPage |
 | `screen.auth.authContext.useauthneunAuthproviderAneseomanSayongha` | useAuth는 AuthProvider 안에서만 사용할 수 있습니다. | screen.auth.authContext |
-| `screen.auth.authProvider.deungrokdoenGyejeongeulChateulSuEopsseup` | 등록된 계정을 찾을 수 없습니다. 아이디를 확인해 주세요. | screen.auth.authProvider |
-| `screen.auth.loginPage.bimilbeonho5hoeYeonsokOryuroJamginGyejeo` | 비밀번호 5회 연속 오류로 잠긴 계정입니다. | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGojeongBimilbeonho` | 데모 고정 비밀번호 | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeong` | 데모 계정 | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeongiIpryeokdoeeossseupnidaRogeu` | 데모 계정이 입력되었습니다. 로그인 버튼을 눌러 주세요. | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeongJamgeumeulHaejehaessseupnida` | 데모 계정 잠금을 해제했습니다. 관리자 초기화를 시뮬레이션한 것입니다. | screen.auth.loginPage |
-| `screen.auth.loginPage.gyejeongeulSeontaekhamyeonJadongIpryeokd` | 계정을 선택하면 자동 입력됩니다 | screen.auth.loginPage |
-| `screen.auth.loginPage.gyeongyeongjin` | 경영진 | screen.auth.loginPage |
-| `screen.auth.loginPage.siljeInjeungSeobeoMiyeongyeol` | · 실제 인증 서버 미연결 | screen.auth.loginPage |
-| `screen.auth.loginPage.siseutemGwanrija` | 시스템 관리자 | screen.auth.loginPage |
 | `screen.auth.password.yeongmunSusjaTeuksumunjareulGak1jaIsangP` | 영문·숫자·특수문자를 각 1자 이상 포함한 8~64자 (공백·한글 불가) | screen.auth.password |
 | `screen.demo.message.aidiTtoneunBimilbeonhogaOlbareujiAnhseup` | 아이디 또는 비밀번호가 올바르지 않습니다. 남은 시도 {p1}회 | screen.demo.message |
 | `screen.demo.message.alrimeulBulreoojiMoshaessseupnidaJamsiHu` | 알림을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요. | screen.demo.message |

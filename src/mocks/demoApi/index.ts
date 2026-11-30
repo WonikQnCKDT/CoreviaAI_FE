@@ -1,4 +1,5 @@
 import type { ApiResult, DemoTransport, RequestOptions } from "@/shared/api/client";
+import { createAuthHandler, demoAuthStore, demoSessionUser } from "@/mocks/demoApi/auth";
 import { createCodeHandler } from "@/mocks/demoApi/codes";
 import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/directory";
 import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
@@ -18,8 +19,26 @@ import { DEMO_TEXT } from "@/mocks/demoApi/text";
  * 그래서 시스템 관리·내 업무·알림 화면은 api 모드와 같은 화면(Server*)을 백엔드 없이 그대로 쓴다.
  * 맡지 않은 경로는 서버로 보내지 않고 404로 답한다(데모 모드에서 외부 요청이 나가지 않게).
  */
-export const createDemoApi = function (context: DemoContext): DemoTransport {
+export const createDemoApi = function (base: DemoContext): DemoTransport {
+  // 데모 로그인 세션이 있으면 그 사용자가 요청자다(이력의 작업자 등). 세션이 없으면(테스트 등) 받은 actor를 쓴다
+  const context: DemoContext = {
+    ...base,
+    actor: () => {
+      const user = demoSessionUser(base);
+      return user ? { userId: user.id, name: user.name } : base.actor();
+    },
+  };
+  /** 관리자 API(/admin/**)는 시스템 관리자만(로그인 세션이 있을 때 판정) */
+  const adminGate: DemoHandler = ({ url }) => {
+    if (!url.pathname.startsWith("/admin/")) return null;
+    if (demoAuthStore(base).read().sessionUserId === null) return null;
+    const user = demoSessionUser(base);
+    if (!user) return fail(401, DEMO_TEXT.unauthorized);
+    return user.systemRole === "SYSTEM_ADMIN" ? null : fail(403, DEMO_TEXT.adminOnly);
+  };
   const handlers: DemoHandler[] = [
+    createAuthHandler(context),
+    adminGate,
     createLabelHandler(context),
     createMenuHandler(context),
     createCodeHandler(context),

@@ -9,9 +9,10 @@ import { DemoStoreProvider, useDemoStore } from "@/stores/DemoStore";
 import { fakeAuth, jsonFail, stubFetch } from "@test/support/appHarness";
 
 const SeedDemoSession = ({ children }: { children: ReactNode }) => {
-  const { switchDemoUser } = useDemoStore();
+  const { signInWithAccount } = useDemoStore();
   useEffect(() => {
-    switchDemoUser("u1");
+    // 로그인 응답(01 계정)을 화면 사용자에 연결한다. 실제 로그인과 같은 경로
+    signInWithAccount({ userId: 1, loginId: "seoyeon.kim", name: "김서연", systemRole: "user", mustChangePassword: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <>{children}</>;
