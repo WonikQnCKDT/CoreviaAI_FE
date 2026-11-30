@@ -11,13 +11,16 @@ const SECTION_META: Record<SummaryCategoryKey, { readonly title: string; icon: s
 interface JournalSummaryCardsProps {
   data: JournalSummaryData;
   onClose: () => void;
+  /** 근거 일지(원본) 열기. 주면 항목 아래에 근거 날짜 링크를 보인다 */
+  onOpenSource?: (date: string) => void;
 }
 
 /**
  * 업무일지 요약 결과를 완료·진행·이슈 세 카드로 보여 준다(표시만 한다).
  * 내용은 데모 규칙이나 AI 요약 응답(SCRUM-126)이 채운다. 본문은 텍스트로만 그린다.
+ * AI 요약은 항목마다 근거 일지 날짜를 원본 링크로 보인다(SCRUM-126 인수 기준).
  */
-export default function JournalSummaryCards({ data, onClose }: JournalSummaryCardsProps) {
+export default function JournalSummaryCards({ data, onClose, onOpenSource }: JournalSummaryCardsProps) {
   return (
     <div className="space-y-3">
       {data.sections.map((section) => {
@@ -35,6 +38,23 @@ export default function JournalSummaryCards({ data, onClose }: JournalSummaryCar
                 {section.items.map((item) => (
                   <li key={item.id} className="py-3.5 first:pt-0 last:pb-0">
                     <p className="whitespace-pre-wrap text-[13.5px] leading-7 text-foreground-800">{item.text}</p>
+                    {onOpenSource && item.sourceDates && item.sourceDates.length > 0 && (
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground-500">
+                        <i className="ri-links-line" aria-hidden="true" />
+                        <span>{JOURNAL_SUMMARY_TEXT.sources}</span>
+                        {item.sourceDates.map((date) => (
+                          <button
+                            key={date}
+                            type="button"
+                            className="cursor-pointer rounded px-1 font-medium tabular-nums text-primary-700 underline-offset-2 hover:underline"
+                            aria-label={formatLabel(JOURNAL_SUMMARY_TEXT.openSource, { date })}
+                            onClick={() => onOpenSource(date)}
+                          >
+                            {date}
+                          </button>
+                        ))}
+                      </p>
+                    )}
                   </li>
                 ))}
                 {section.moreCount > 0 && (

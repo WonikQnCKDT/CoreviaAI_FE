@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import ServerCalendarTab from "@/features/mywork/components/ServerCalendarTab";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
-import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
+import { JOURNAL_SUMMARY_TEXT, SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
 import { MILESTONE_TEXT } from "@/features/wbs/i18n/ko";
 import { kstDayStart } from "@/features/mywork/utils/scheduleRules";
 import { resetCodeCache } from "@/shared/codes/codeStore";
@@ -196,7 +196,7 @@ describe("api 모드 업무일지", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
-  it("기록이 없는 날(404)은 빈 노트, 최근 기록한 날을 누르면 그날로 간다", async () => {
+  it("기록이 없는 날(404)은 빈 노트, 오른쪽 기간 목록의 일지를 누르면 그날로 간다", async () => {
     const { calls } = stubFetch({
       ...dayHandlers({ "GET /api/me/worklogs/2026-12-01": () => jsonFail(404, "업무일지를 찾을 수 없습니다") }),
       "GET /api/me/worklogs/2026-11-28": () => jsonOk({ logDate: "2026-11-28", content: "지난 기록", createdAt: "", updatedAt: "" }),
@@ -204,9 +204,10 @@ describe("api 모드 업무일지", () => {
     });
     renderTab(<ServerJournalTab today={TODAY} />);
     expect(((await screen.findByRole("textbox", { name: "2026-12-01 업무 노트" })) as HTMLTextAreaElement).value).toBe("");
-    fireEvent.click(await screen.findByRole("button", { name: "2026-11-28" }));
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) }));
     expect(((await screen.findByRole("textbox", { name: "2026-11-28 업무 노트" })) as HTMLTextAreaElement).value).toBe("지난 기록");
-    expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-11-01&to=2026-12-01")).toBe(true);
+    // 처음 조회 기간은 오늘을 포함한 최근 7일(양끝 포함)
+    expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-11-25&to=2026-12-01")).toBe(true);
   });
 });
 
