@@ -1,5 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { bumpTaskVersion, taskVersionOf, workMetaStore, type ColumnRow, type StatusCategory, type WorkMeta } from "@/mocks/demoApi/workMeta";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -112,7 +113,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       priority: PRIORITY_TO_DTO[task.priority] ?? "MEDIUM",
       progress: values.progress,
       status: STATUS_TO_DTO[task.status],
-      source: "MANUAL",
+      source: meta.aiTasks?.includes(task.id) ? "AI_DRAFT" : "MANUAL",
       version: taskVersionOf(meta, task.id),
       subtasks: children.map((child) => taskDto(state, meta, project, child, false)),
     };
@@ -439,7 +440,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       id: toDemoNumber("milestone", milestone.id),
       name: milestone.name,
       targetDate: milestone.date,
-      source: "MANUAL",
+      source: meta.aiMilestones?.includes(milestone.id) ? "AI_DRAFT" : "MANUAL",
       dDay,
       delayed: dDay <= 0 && incomplete > 0,
       linkedTaskCount: linked.length,
@@ -530,6 +531,163 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     return fail(404, DEMO_TEXT.notFound);
   };
 
+  /* ----- AI WBS 초안 (04 명세, PM만, 폭포수만) ----- */
+  const DRAFT_TOKEN_MS = 60 * 60 * 1000;
+  /**
+   * 반영 토큰(04 명세: 1회 사용, 1시간). 서버의 Redis처럼 메모리에만 둔다.
+   * 브라우저 저장소에 남기지 않으므로 새로 고치면 사라진다(만료와 같게 404로 답한다).
+   */
+  const draftTokens = new Map<string, { projectId: string; userId: string; expiresAt: string; used: boolean }>();
+
+  const newToken = () => {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  };
+
+  const generateDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    if (scope.project.method !== "waterfall") return fail(404, DEMO_TEXT.phasesNotAvailable);
+    const input = readDraftInput(body);
+    if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
+    const members = [
+      { userNo: toDemoNumber("user", scope.project.pmId), role: "pm" as RoleKey },
+      ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), role: m.role })),
+    ];
+    const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input);
+    const meta = metaStore.read();
+    const aiDraftId = (meta.aiDraftSeq ?? 0) + 1;
+    const draftToken = newToken();
+    const expiresAt = new Date(context.now().getTime() + DRAFT_TOKEN_MS).toISOString();
+    meta.aiDraftSeq = aiDraftId;
+    if (!metaStore.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    draftTokens.set(draftToken, { projectId: scope.project.id, userId: scope.me, expiresAt, used: false });
+    return ok({ status: "AI_DRAFT", draftToken, expiresAt, ...proposal });
+  };
+
+  /**
+   * 승인 항목 반영. 판정 순서: PM 403(토큰 미소비) → 토큰 404·409 → 요청 400 → 담당자·단계 400 → 2,000개 409.
+   * 검증에 실패하면 토큰을 쓰지 않은 상태로 두어 고친 뒤 같은 토큰으로 다시 반영할 수 있다.
+   */
+  const applyDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    if (scope.project.method !== "waterfall") return fail(404, DEMO_TEXT.phasesNotAvailable);
+    const meta = metaStore.read();
+    const token = typeof body?.draftToken === "string" ? body.draftToken : "";
+    const row = token ? draftTokens.get(token) : undefined;
+    if (!row || row.projectId !== scope.project.id || row.userId !== scope.me || Date.parse(row.expiresAt) <= context.now().getTime()) {
+      return fail(404, DEMO_TEXT.draftExpired);
+    }
+    if (row.used) return fail(409, DEMO_TEXT.draftAlreadyApplied);
+    const plan = validateApplyBody(body, scope.project);
+    if (isApplyError(plan)) return fail(plan.status, plan.message);
+
+    const userOf = (no: number | null): string | null | undefined => {
+      if (no === null) return null;
+      const id = fromDemoNumber("user", no);
+      return id && isMemberOf(scope.project, id) ? id : undefined;
+    };
+    const stageOf = new Map<string, StageKey>();
+    for (const t of plan.tasks) {
+      const stage = stageOfPhase(scope.project, t.phaseId ?? null);
+      if (stage === undefined) return fail(400, DEMO_TEXT.invalidPhase);
+      stageOf.set(t.tempId, stage ?? scope.project.stage);
+      if (userOf(t.assigneeNo) === undefined || t.subtasks.some((st) => userOf(st.assigneeNo) === undefined)) return fail(400, DEMO_TEXT.invalidAssignee);
+    }
+    const adding = plan.tasks.reduce((sum, t) => sum + 1 + t.subtasks.length, 0);
+    if (projectTasks(scope.state, scope.project).length + adding > TASK_LIMIT) return fail(409, DEMO_TEXT.taskLimit);
+
+    const at = nowIso();
+    const ids = new Map<string, string>();
+    plan.tasks.forEach((t) => {
+      ids.set(t.tempId, uid("t"));
+      t.subtasks.forEach((st) => ids.set(st.tempId, uid("t")));
+    });
+    const nextOrder = new Map<StageKey, number>();
+    const orderIn = (stage: StageKey) => {
+      const current =
+        nextOrder.get(stage) ??
+        projectTasks(scope.state, scope.project)
+          .filter((t) => !t.parentId && t.stage === stage)
+          .reduce((max, t) => Math.max(max, t.order), 0);
+      nextOrder.set(stage, current + 1);
+      return current + 1;
+    };
+    const created: Task[] = plan.tasks.flatMap((t) => {
+      const stage = stageOf.get(t.tempId) as StageKey;
+      const assignee = userOf(t.assigneeNo) ?? null;
+      // 하위작업이 있으면 작업 기간은 하위작업 기간(최소 시작~최대 종료)으로 맞춘다
+      const startDate = t.subtasks.length ? t.subtasks.map((st) => st.startDate).sort()[0] : t.startDate;
+      const endDate = t.subtasks.length ? t.subtasks.map((st) => st.endDate).sort().reverse()[0] : t.endDate;
+      const parent: Task = {
+        id: ids.get(t.tempId) as string,
+        projectId: scope.project.id,
+        parentId: null,
+        level: 2,
+        stage,
+        name: t.name,
+        type: "task",
+        assigneeId: assignee,
+        assigneeIds: assignee ? [assignee] : [],
+        startDate,
+        endDate,
+        estimate: t.estimate ?? 0,
+        progress: 0,
+        status: "todo",
+        priority: "normal",
+        description: t.description,
+        doneCondition: "",
+        predecessors: t.dependencies.map((d) => ids.get(d) as string),
+        order: orderIn(stage),
+        lastUpdated: at,
+      };
+      const subtasks: Task[] = t.subtasks.map((st, index) => {
+        const subAssignee = userOf(st.assigneeNo) ?? null;
+        return {
+          ...parent,
+          id: ids.get(st.tempId) as string,
+          parentId: parent.id,
+          level: 3,
+          name: st.name,
+          assigneeId: subAssignee,
+          assigneeIds: subAssignee ? [subAssignee] : [],
+          startDate: st.startDate,
+          endDate: st.endDate,
+          estimate: st.estimate ?? 0,
+          description: st.description,
+          predecessors: [],
+          order: index + 1,
+        };
+      });
+      return [parent, ...subtasks];
+    });
+    const milestones: Milestone[] = plan.milestones.map((m) => ({
+      id: uid("m"),
+      name: m.name,
+      date: m.targetDate,
+      stage: m.relatedTaskIds.length ? (stageOf.get(m.relatedTaskIds[0]) as StageKey) : scope.project.stage,
+    }));
+
+    scope.bridge.update((state) => ({
+      ...state,
+      tasks: [...state.tasks, ...created],
+      projects: state.projects.map((p) => (p.id === scope.project.id ? { ...p, milestones: [...p.milestones, ...milestones] } : p)),
+      history: [...created.map((t) => ({ id: uid("h"), taskId: t.id, userId: scope.me, field: "등록", before: "-", after: `${t.name} (AI 초안)`, createdAt: at })), ...state.history],
+    }));
+    plan.milestones.forEach((m, index) => {
+      meta.milestoneTasks[milestones[index].id] = m.relatedTaskIds.map((r) => ids.get(r) as string);
+      meta.milestoneVersions[milestones[index].id] = 0;
+    });
+    meta.aiTasks = [...(meta.aiTasks ?? []), ...created.map((t) => t.id)];
+    meta.aiMilestones = [...(meta.aiMilestones ?? []), ...milestones.map((m) => m.id)];
+    if (!metaStore.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    draftTokens.set(token, { ...row, used: true });
+    return ok({
+      taskIds: Object.fromEntries([...ids.entries()].map(([tempId, id]) => [tempId, toDemoNumber("task", id)])),
+      milestoneIds: Object.fromEntries(plan.milestones.map((m, index) => [m.tempId, toDemoNumber("milestone", milestones[index].id)])),
+    });
+  };
+
   /* ===== 05 업무 상세·속성·이력 ===== */
 
   const detail = (scope: Scope, task: Task, meta = metaStore.read()): DemoResult => {
@@ -558,7 +716,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       estimatedEffort: task.estimate > 0 ? task.estimate : null,
       progress: values.progress,
       status: STATUS_TO_DTO[task.status],
-      source: "MANUAL",
+      source: meta.aiTasks?.includes(task.id) ? "AI_DRAFT" : "MANUAL",
       completedAt: task.status === "done" ? task.lastUpdated ?? null : null,
       boardColumnId: meta.cardColumns[task.id] ?? null,
       statusChangedAt: null,
@@ -850,7 +1008,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!match) return null;
     const [, rawProjectId, rest] = match;
     const handled =
-      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress))?$/.test(rest);
+      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || /^wbs\/ai-draft(\/apply)?$/.test(rest) || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress))?$/.test(rest);
     if (!handled) return null;
     const scope = scopeOf(rawProjectId);
     if (!isScope(scope)) return scope;
@@ -875,6 +1033,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
         if (method === "DELETE") return deleteTask(scope, task);
         return fail(404, DEMO_TEXT.notFound);
       }
+      if (rest === "wbs/ai-draft") return method === "POST" ? generateDraft(scope, body) : fail(404, DEMO_TEXT.notFound);
+      if (rest === "wbs/ai-draft/apply") return method === "POST" ? applyDraft(scope, body) : fail(404, DEMO_TEXT.notFound);
       if (rest === "wbs/milestones") return milestonesRoute(scope, method, body);
       const milestoneMatch = /^wbs\/milestones\/([^/]+)(\/tasks)?$/.exec(rest);
       if (milestoneMatch) return milestoneRoute(scope, method, milestoneMatch[1], Boolean(milestoneMatch[2]), body);

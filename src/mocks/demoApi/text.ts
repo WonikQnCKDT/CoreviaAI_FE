@@ -139,4 +139,83 @@ export const DEMO_TEXT = {
   invalidColumnOrder: "컬럼 순서에는 보드의 모든 컬럼을 한 번씩 넣어야 합니다. 새로고침한 뒤 다시 시도해 주세요",
   /** AI 요약 경고: 데모는 규칙 기반 결과 */
   ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
+
+  /* ----- 04 AI WBS 초안 ----- */
+  /** 400 목적·요구사항 모두 없음 */
+  draftInputRequired: "프로젝트 목적이나 요구사항 중 하나는 입력해야 합니다",
+  /** 404 PHASES_NOT_AVAILABLE */
+  phasesNotAvailable: "단계가 있는 폭포수 프로젝트에서만 AI WBS 초안을 쓸 수 있습니다",
+  /** 404 AI_DRAFT_EXPIRED */
+  draftExpired: "AI 초안이 만료되었거나 찾을 수 없습니다. 초안을 다시 생성해 주세요",
+  /** 409 AI_DRAFT_ALREADY_APPLIED */
+  draftAlreadyApplied: "이미 반영한 AI 초안입니다",
+  /** 400 DUPLICATE_WBS_DRAFT_ITEM */
+  duplicateDraftItem: "초안 항목 ID가 중복되었습니다",
+  /** 400 INVALID_WBS_DRAFT_REFERENCE */
+  invalidDraftReference: "선행 작업과 마일스톤 연결은 같은 요청의 작업만 지정할 수 있습니다",
+  /** 400 INVALID_WBS_DRAFT_SCHEDULE */
+  invalidDraftSchedule: "작업 기간을 확인해 주세요. 시작일은 종료일보다 늦을 수 없고, 프로젝트(하위작업은 상위 작업) 기간 안이어야 합니다",
+  /** 400 INVALID_WBS_PHASE */
+  invalidPhase: "같은 프로젝트의 단계만 지정할 수 있습니다",
+  /** AI 초안 경고·근거(데모 규칙 기반 결과) */
+  ruleBasedDraft: "데모 모드 결과입니다. 실제 AI 모델이 아니라 단계별 기본 작업 틀로 초안을 만들었습니다.",
+  draftFeasible: "예상 공수 합계가 프로젝트 기간과 인원으로 소화할 수 있는 범위입니다.",
+  draftAtRisk: "예상 공수 합계가 프로젝트 기간과 인원에 비해 많습니다. 범위나 기간을 조정해 주세요.",
+  draftConstraintsNote: "입력한 제약 조건은 데모 초안에 반영하지 않았습니다. 검토하면서 기간과 범위를 직접 조정해 주세요.",
+  draftNeedsRequirements: "요구사항 문서가 없어 일반적인 단계별 작업으로 제안했습니다. 주요 기능 목록을 알려 주시겠어요?",
+  draftStageReason: "{stage} 단계 기본 작업 틀",
+  draftMilestoneReason: "{stage} 단계 종료 확인",
+  draftPeriodAssumption: "{start} ~ {end} 기간을 다섯 단계로 나눴습니다.",
+
+  /* ----- 08 회의록 ----- */
+  /** 404 MEETING_NOT_FOUND */
+  meetingNotFound: "회의록을 찾을 수 없습니다",
+  /** 403 MEETING_WRITE_FORBIDDEN */
+  meetingWriteForbidden: "회의록 작성·수정 권한이 없습니다",
+  /** 409 MEETING_REQUEST_CONFLICT */
+  meetingRequestConflict: "같은 요청 ID로 다른 내용의 회의록이 이미 등록되었습니다",
+  /** 409 MEETING_REQUEST_DELETED */
+  meetingRequestDeleted: "삭제된 회의록의 요청 ID입니다",
+  /** 409 MEETING_ITEMS_PROTECTED */
+  meetingItemsProtected: "AI 정리 항목이나 업무로 전환된 액션아이템이 있는 회의록은 수정·삭제할 수 없습니다",
+  /** 400 INVALID_MEETING_CONTENT */
+  invalidMeetingContent: "회의록 내용을 확인해 주세요",
+  /** 400 INVALID_MEETING_ATTENDEE */
+  invalidMeetingAttendee: "참석자를 확인해 주세요. 사내 참석자는 활성 사용자여야 하고 같은 참석자를 두 번 넣을 수 없습니다",
+  /** 400 INVALID_CURSOR */
+  invalidCursor: "목록 위치 정보가 올바르지 않습니다. 처음부터 다시 조회해 주세요",
+  /** AI 회의록 정리 경고(데모 규칙 기반 결과) */
+  ruleBasedMeeting: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 요약·결정사항·액션아이템을 골랐습니다.",
+
+  /* ----- 회의록 → 업무·지식 허브 (서버 API 없음, docs/backend-requests.md 14-3 제안 형식) ----- */
+  /** 404 액션아이템 없음 */
+  actionItemNotFound: "액션아이템을 찾을 수 없습니다",
+  /** 409 이미 업무로 만든 액션아이템 */
+  actionItemConverted: "이미 업무로 만든 액션아이템입니다",
+  /** 400 기한 없음 */
+  actionItemNeedsDue: "업무로 만들려면 기한을 지정해 주세요",
+  /** 담당자 가용 인일 초과 경고(FR-DOC-03) */
+  overloadWarning: "{name}의 {start} ~ {end} 할당 공수가 {allocated}인일로 가용 {capacity}인일을 넘습니다",
+  /** 403 지식 문서 작성 권한 없음(KB-01: 멤버만 작성) */
+  kbWriteForbidden: "지식 문서는 프로젝트 멤버만 저장할 수 있습니다",
+  /** 액션아이템으로 만든 업무의 설명·이력 */
+  meetingTaskDescription: "{title} ({date}) 회의 액션아이템",
+  meetingTaskHistory: "{name} (회의록 액션아이템)",
+  /** 회의록에서 만든 지식 문서 제목·본문 머리말 */
+  kbMeetingTitle: "[회의록] {title}",
+  kbMeetingLabels: {
+    heldAt: "회의 일시",
+    attendees: "참석자",
+    content: "회의 내용",
+    decisions: "결정사항",
+    actionItems: "액션아이템",
+    unassigned: "미지정",
+    none: "없음",
+    tag: "회의록",
+    versionNote: "회의록에서 지식 허브로 저장",
+  },
 } as const;
+
+/** "{name}" 같은 자리에 값을 넣는다(데모 서버 메시지용) */
+export const demoText = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : whole));

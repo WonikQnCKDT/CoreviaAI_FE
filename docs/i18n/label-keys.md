@@ -784,6 +784,19 @@
 | `meeting.form.actionRequired` | 액션아이템의 할 일을 입력하거나 그 줄을 삭제해 주세요. | meeting.form |
 | `meeting.form.actionTooLong` | 액션아이템은 하나에 1,000자 이하로 입력해 주세요. | meeting.form |
 | `meeting.form.addAction` | 액션아이템 추가 | meeting.form |
+| `meeting.form.aiApplied` | AI 초안을 결정사항·액션아이템에 넣었습니다. 확인·수정한 뒤 저장하세요. | meeting.form |
+| `meeting.form.aiApply` | 초안 반영 | meeting.form |
+| `meeting.form.aiDiscard` | 닫기 | meeting.form |
+| `meeting.form.aiDraftBadge` | AI 초안 | meeting.form |
+| `meeting.form.aiDraftTitle` | AI 정리 초안 | meeting.form |
+| `meeting.form.aiEmpty` | 추출된 결정사항이나 액션아이템이 없습니다. | meeting.form |
+| `meeting.form.aiFailed` | AI 정리에 실패했습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
+| `meeting.form.aiNeedsText` | AI 정리를 하려면 제목과 내용을 먼저 입력해 주세요. | meeting.form |
+| `meeting.form.aiOrganize` | AI 정리 | meeting.form |
+| `meeting.form.aiOrganizing` | AI가 정리하는 중입니다 | meeting.form |
+| `meeting.form.aiSummary` | 요약 | meeting.form |
+| `meeting.form.aiTimeout` | AI 응답이 늦어 멈췄습니다. 다시 시도해 주세요. | meeting.form |
+| `meeting.form.aiUnavailable` | 지금은 AI 정리를 쓸 수 없습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
 | `meeting.form.cancel` | 취소 | meeting.form |
 | `meeting.form.content` | 내용 (선택) | meeting.form |
 | `meeting.form.contentTooLong` | 내용은 50,000자 이하로 입력해 주세요. | meeting.form |
@@ -815,6 +828,9 @@
 | `meeting.server.confirmDelete` | '{name}' 회의록을 삭제할까요? 참석자·결정사항·액션아이템도 함께 삭제됩니다. | meeting.server |
 | `meeting.server.content` | 내용 | meeting.server |
 | `meeting.server.converted` | 업무 전환 | meeting.server |
+| `meeting.server.convertedNotice` | '{name}'을(를) WBS 업무로 등록했습니다. | meeting.server |
+| `meeting.server.convertPmOnly` | 액션아이템을 업무로 만드는 승인은 PM만 할 수 있습니다. | meeting.server |
+| `meeting.server.convertTask` | 업무로 만들기 | meeting.server |
 | `meeting.server.createConflict` | 같은 등록 요청이 이미 처리되었거나 충돌했습니다. 목록을 새로 불러왔으니 확인한 뒤 다시 작성해 주세요. | meeting.server |
 | `meeting.server.created` | '{name}' 회의록을 저장했습니다. | meeting.server |
 | `meeting.server.decisions` | 결정사항 | meeting.server |
@@ -832,6 +848,8 @@
 | `meeting.server.forbidden` | 이 회의록을 작성·수정할 권한이 없습니다. 새로 불러왔습니다. | meeting.server |
 | `meeting.server.heldAt` | 회의 일시 | meeting.server |
 | `meeting.server.invalid` | 입력값을 확인해 주세요. | meeting.server |
+| `meeting.server.kbForbidden` | 지식 허브 저장은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
+| `meeting.server.kbSaved` | '{name}' 회의록을 지식 허브에 저장했습니다. | meeting.server |
 | `meeting.server.loadFailed` | 회의록을 불러오지 못했습니다. | meeting.server |
 | `meeting.server.loading` | 회의록을 불러오는 중입니다 | meeting.server |
 | `meeting.server.memberOnly` | 회의록 작성은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
@@ -839,19 +857,38 @@
 | `meeting.server.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | meeting.server |
 | `meeting.server.none` | 없음 | meeting.server |
 | `meeting.server.notFound` | 회의록을 찾을 수 없습니다. 삭제되었을 수 있어 목록을 새로 불러왔습니다. | meeting.server |
+| `meeting.server.openKb` | KB 문서 보기 | meeting.server |
 | `meeting.server.protected` | AI 정리 항목이나 업무로 전환된 액션아이템이 있어 이 화면에서 수정·삭제할 수 없습니다. | meeting.server |
 | `meeting.server.retry` | 다시 시도 | meeting.server |
+| `meeting.server.saveKb` | KB로 저장 | meeting.server |
+| `meeting.server.savingKb` | 저장 중 | meeting.server |
 | `meeting.server.scopeNote` | 산출물·게시판·파일은 아직 서버 API가 없어 연결하지 않았습니다. | meeting.server |
 | `meeting.server.search` | 검색 | meeting.server |
 | `meeting.server.searchPlaceholder` | 제목·내용·결정사항·액션아이템 검색 | meeting.server |
 | `meeting.server.select` | 회의록을 선택하세요. | meeting.server |
 | `meeting.server.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
+| `meeting.server.serverPending` | 업무로 만들기와 KB 저장은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. | meeting.server |
 | `meeting.server.timeout` | 응답이 늦어 요청을 멈췄습니다. 같은 내용으로 다시 저장하면 중복 없이 처리됩니다. | meeting.server |
 | `meeting.server.title` | 회의록 | meeting.server |
 | `meeting.server.unassigned` | 미배정 | meeting.server |
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
+| `meeting.task.alreadyConverted` | 이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다. | meeting.task |
+| `meeting.task.assignee` | 담당자 | meeting.task |
+| `meeting.task.cancel` | 취소 | meeting.task |
+| `meeting.task.content` | 할 일 | meeting.task |
+| `meeting.task.description` | PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 인일을 넘으면 경고합니다. | meeting.task |
+| `meeting.task.dueDate` | 기한 | meeting.task |
+| `meeting.task.dueRequired` | 기한을 입력해 주세요. | meeting.task |
+| `meeting.task.effort` | 예상 공수 (인일, 선택) | meeting.task |
+| `meeting.task.effortInvalid` | 예상 공수는 0.1 이상의 숫자로 입력해 주세요. | meeting.task |
+| `meeting.task.noPhase` | 단계 없음 | meeting.task |
+| `meeting.task.phase` | WBS 단계 | meeting.task |
+| `meeting.task.submit` | 업무로 등록 | meeting.task |
+| `meeting.task.submitting` | 등록 중 | meeting.task |
+| `meeting.task.title` | 액션아이템을 업무로 만들기 | meeting.task |
+| `meeting.task.unassigned` | 미배정 | meeting.task |
 | `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
@@ -2402,58 +2439,6 @@
 | `screen.project.projectDetailKanban.wipHandoneun1IsangieoyaHapnida` | WIP 한도는 1 이상이어야 합니다. | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeong` | WIP 한도 설정 | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeongeunPeurojekteuPm` | WIP 한도 설정은 프로젝트 PM( | screen.project.projectDetailKanban |
-| `screen.project.projectDetailMeetings.aeksyeonaitem` | 액션아이템 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemGihaneulJijeonghaeJuseyo` | 액션아이템 기한을 지정해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemHubo` | 액션아이템 후보 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemNaeyong` | 액션아이템 내용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemNaeyongeulIpryeokhaeJuseyo` | 액션아이템 내용을 입력해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemP1GeoneulWbsEopmuroSaengseo` | 액션아이템 {p1}건을 WBS 업무로 생성했습니다. 회의록과 업무가 연결됩니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemSeungineunPeurojekteuPmmanG` | 액션아이템 승인은 프로젝트 PM만 가능합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemSeungingwaEopmuSaengseongeu` | 액션아이템 승인과 업무 생성은 PM만 수행할 수 있습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongriChoan` | AI 정리 초안 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongriChoaneulSaengseonghaessseupnida` | AI 정리 초안을 생성했습니다. 아래 초안을 확인하고 반영해 주세요. 실제 AI 모델 호출이 아닌 규칙 기반 데모 결과입니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongrineunGyuchikGibanDemoipnidaGyeol` | AI 정리는 규칙 기반 데모입니다. 결과는 반드시 검토 후 반영해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.chamseok` | 참석 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.choaneulPyeonjipYeongyeokeBanyeonghaesss` | 초안을 편집 영역에 반영했습니다. 담당자·기한·예상 작업량을 지정한 뒤 승인해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.damdangja` | 담당자 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.deungrokdoenGyeoljeongsahangiEopsseupnid` | 등록된 결정사항이 없습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.deungrokdoenHoeuirokiEopsseupnida` | 등록된 회의록이 없습니다 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.eopmuroSaengseonghalAeksyeonaitemeulSeon` | 업무로 생성할 액션아이템을 선택해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.eopmuSaengseongdoem` | 업무 생성됨 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gayong` | / 가용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gayongInilChogwaBaejeong` | 가용 인일 초과 (배정 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.geon` | 건 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gihan` | 기한 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gyeoljeongsahang` | 결정사항 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gyeoljeongsahangChuga` | 결정사항 추가 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiMemoreulJakseonghagoAeksyeonaitemeu` | 회의 메모를 작성하고 액션아이템을 업무로 연결해 보세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiMemoreulJayuropgeIpryeokhaseyoGyeol` | 회의 메모를 자유롭게 입력하세요. 결정사항과 액션아이템을 문장에서 추출합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiNaeyong` | 회의 내용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiNaeyongeulMeonjeoIpryeokhaeJuseyo` | 회의 내용을 먼저 입력해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirok` | 회의록 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokeulJeojanghaessseupnida` | 회의록을 저장했습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokeulSeontaekhaeJuseyo` | 회의록을 선택해 주세요 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokJemok` | 회의록 제목 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.inil` | 인일 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.inil2` | 인일) | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.kbMunseo` | KB 문서 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.memoeseoAiJeongriChoaneulMandeulgoPmiSeu` | 메모에서 AI 정리 초안을 만들고, PM이 승인한 액션아이템만 WBS 업무로 생성합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.mideungrok` | · 미등록 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.mijijeong` | 미지정 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.misaengseong` | 미생성 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.myeong` | 명 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.myeongAeksyeon` | 명 · 액션 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaek` | 선택 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaekhanHangmokmanPmSeunginSiEopmuroS` | 선택한 항목만 PM 승인 시 업무로 생성됩니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaekP1GeonSeunginJeoneneunEopmugaSae` | 선택 {p1}건 · 승인 전에는 업무가 생성되지 않습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seungindoem` | 승인됨 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seunginPyosireulHaejehaessseupnidaImiSae` | 승인 표시를 해제했습니다. 이미 생성된 업무는 WBS에서 직접 관리해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.wbsDangye` | WBS 단계 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yeongyeolEopmu` | 연결 업무 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yesangJakeopryang` | 예상 작업량 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yoyak` | 요약 | screen.project.projectDetailMeetings |
 | `screen.project.projectDetailMissing.boninHangmokman` | 본인 항목만 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.gihan` | 기한 | screen.project.projectDetailMissing |
@@ -2647,33 +2632,6 @@
 | `screen.project.projectDetailWbs.yeongyeol` | 연결 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.yesangJakeopryang` | 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.project.projectDetailWbs |
-| `screen.project.projectDetailWbsDraft.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.aiWbsChoaneulSaengseonghaessseupnidaGyuc` | AI WBS 초안을 생성했습니다. 규칙 기반 데모 결과이므로 반드시 검토 후 선택해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.ajikSaengseongdoenChoaniEopsseupnida` | 아직 생성된 초안이 없습니다 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.araeHangmokeunSaempeulAiChoanipnidaPmiSu` | 아래 항목은 샘플 AI 초안입니다. PM이 수정·선택한 항목만 WBS에 등록되며, 같은 이름의 작업은 중복 등록되지 않습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.deungrokYejeongEopmu` | 등록 예정 업무 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.dongilIreumJakeopiImiIsseoDeungrokSiJeoe` | 동일 이름 작업이 이미 있어 등록 시 제외됩니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.eopmuP1GeoneulWbseDeungrokhaessseupnidaP` | 업무 {p1}건을 WBS에 등록했습니다.{p2} 승인한 항목만 반영됩니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geon` | 건 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geonMailseuton` | 건 · 마일스톤 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geonYesangJakeopryang` | 건 · 예상 작업량 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.inil` | 인일 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.ipryeokNaeyongeunDemoChoanSaengseongeman` | 입력 내용은 데모 초안 생성에만 사용되며 서버로 전송되지 않습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.jakeop` | 작업 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.jungbokHangmokP1GeoneunJeoehaessseupnida` |  중복 항목 {p1}건은 제외했습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1인일은 1명이 하루 동안 수행하는 작업량입니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.mailseutonChoan` | 마일스톤 초안 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokeulIpryeokhagoChoaneul` | 프로젝트 목적을 입력하고 초안을 생성하면 단계별 작업과 마일스톤을 검토할 수 있습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokinaYogusahangeul10jaIs` | 프로젝트 목적이나 요구사항을 10자 이상 입력해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokTtoneunYogusahang` | 프로젝트 목적 또는 요구사항 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokYogusahangeulIpryeokha` | 프로젝트 목적·요구사항을 입력하면 5단계 작업과 마일스톤 초안을 만듭니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.pmmanDeungrokSeunginGaneung` | PM만 등록 승인 가능 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.seontaek` | 선택 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbsDeungrokeunPeurojekteuPmmanSeunginhal` | WBS 등록은 프로젝트 PM만 승인할 수 있습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbseDeungrokhalHangmokeulSeontaekhaeJuse` | WBS에 등록할 항목을 선택해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbsroDolagagi` | WBS로 돌아가기 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.yeSanaeEopmupoteoleTonghapgeomsaekgwaGwo` | 예: 사내 업무포털에 통합검색과 권한 기반 문서 열람을 추가해 업무 누락을 줄이고, 관리자 콘솔에서 조직·권한을 관리할 수 있게 한다. | screen.project.projectDetailWbsDraft |
 | `screen.project.serverProject.guseongwon` | 구성원 | screen.project.serverProject |
 | `screen.risk.text.byeongmokGugan` | 병목 구간 | screen.risk.text |
 | `screen.risk.text.daepyoP1P2IlGyeonggwa` | 대표: {p1} ({p2}일 경과) | screen.risk.text |

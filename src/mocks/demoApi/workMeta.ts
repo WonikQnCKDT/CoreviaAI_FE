@@ -27,6 +27,11 @@ export interface WorkMeta {
   columns: Record<string, ColumnRow[]>;
   /** 데모 업무 ID → 놓인 컬럼 ID(같은 상태의 다른 컬럼으로 옮긴 경우) */
   cardColumns: Record<string, number>;
+  /** AI 초안으로 반영한 업무·마일스톤(응답 source = AI_DRAFT). 예전 저장값에는 없을 수 있다 */
+  aiTasks?: string[];
+  aiMilestones?: string[];
+  /** ai_drafts 행 번호 흉내(응답·감사용) */
+  aiDraftSeq?: number;
 }
 
 const empty = (): WorkMeta => ({ taskVersions: {}, milestoneVersions: {}, milestoneTasks: {}, columns: {}, cardColumns: {} });

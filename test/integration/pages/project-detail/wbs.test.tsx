@@ -1177,6 +1177,19 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("데모 PM은 AI WBS 초안을 만들어(데모 결과 안내) 고른 항목만 WBS에 반영한다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
+    fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
+    expect(await screen.findByText(/데모 모드 결과입니다/)).toBeTruthy();
+    // 기본은 아무것도 고르지 않은 상태다. 첫 작업 하나만 골라 반영한다
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: WBS_DRAFT_TEXT.apply }));
+    expect(await screen.findByText(/작업 1건·마일스톤 0건을 WBS에 반영했습니다/)).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("데모 PM은 WBS에서 상태를 바꾸고(데모 칸반 이동), 담당자 여러 명은 안내 없이 저장된다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/wbs", routes: ROUTES });

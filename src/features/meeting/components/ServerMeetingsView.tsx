@@ -1,37 +1,48 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
+import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import {
+  convertActionItem,
   createMeeting,
   deleteMeeting,
   fetchMeeting,
   fetchMeetings,
+  generateMeetingDraft,
+  saveMeetingKnowledge,
   updateMeeting,
+  type MeetingActionItem,
   type MeetingDetail,
   type MeetingInput,
   type MeetingSummary,
 } from "@/features/meeting/api/meetingApi";
+import ActionItemTaskDialog from "@/features/meeting/components/ActionItemTaskDialog";
 import MeetingFormDialog from "@/features/meeting/components/MeetingFormDialog";
 import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import {
+  canConvertActionItem,
   canCreateMeeting,
   canEditMeeting,
+  canSaveKnowledge,
   emptyMeetingForm,
   formFromMeeting,
+  interpretMeetingExtraFailure,
   interpretMeetingFailure,
+  knowledgeDocLink,
   isProtectedMeeting,
   sameMeetingInput,
   type MeetingAction,
 } from "@/features/meeting/utils/meetingRules";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { kstDateOf, kstTimeOf, kstToday } from "@/features/mywork/utils/scheduleRules";
-import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
+import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import type { Project } from "@/types";
+import { TODAY } from "@/utils/date";
 import { parseRouteId } from "@/utils/routeId";
 
 type ListState =
@@ -41,7 +52,7 @@ type ListState =
   | { phase: "ready"; items: MeetingSummary[]; nextCursor: string | null; members: ServerProjectMember[] };
 
 type DetailState = { phase: "idle" } | { phase: "loading" } | { phase: "error"; message: string } | { phase: "ready"; meeting: MeetingDetail };
-type Notice = { tone: "success" | "error"; text: string } | null;
+type Notice = { tone: "success" | "warning" | "error"; text: string } | null;
 
 const heldText = (iso: string) => (iso ? `${kstDateOf(iso)} ${kstTimeOf(iso)}` : "");
 
@@ -51,7 +62,10 @@ const heldText = (iso: string) => (iso ? `${kstDateOf(iso)} ${kstTimeOf(iso)}` :
  */
 export default function ServerMeetingsView({ project }: { project: Project & { serverId: number } }) {
   const projectId = project.serverId;
-  const { account } = useAuth();
+  const { mode } = useAuth();
+  const userId = useViewerUserId();
+  // 업무로 만들기·KB 저장은 서버 API가 없어(docs/backend-requests.md 14-3) api 모드에서는 비활성으로 둔다
+  const serverPending = mode === "api";
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [keyword, setKeyword] = useState("");
   const [appliedKeyword, setAppliedKeyword] = useState("");
@@ -65,6 +79,9 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   const [notice, setNotice] = useState<Notice>(null);
   const busyRef = useRef(false);
   const pendingRef = useRef<{ requestId: string; input: MeetingInput } | null>(null);
+  const [convertTarget, setConvertTarget] = useState<MeetingActionItem | null>(null);
+  const [convertError, setConvertError] = useState("");
+  const [phases, setPhases] = useState<ServerProjectPhase[] | null>(null);
   const listController = useRef<AbortController | null>(null);
   const detailController = useRef<AbortController | null>(null);
   // '더 보기' 응답이 늦게 와도 그 사이 검색어가 바뀌었으면 붙이지 않는다
@@ -136,7 +153,6 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   };
 
   const members = list.phase === "ready" ? list.members : [];
-  const userId = account?.userId ?? null;
   const viewer: WbsViewer = { userId, actor: members.find((m) => m.userId === userId)?.actor ?? null };
 
   const run = async function <T>(action: MeetingAction, request: () => Promise<ApiResult<T>>, onSuccess: (data: T) => void, inDialog: boolean): Promise<boolean> {
@@ -200,6 +216,61 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
     }, false);
   };
 
+  /* ----- 액션아이템 → 업무, 지식 허브 저장 (서버 API 없음: 데모만 동작, api 모드는 비활성) ----- */
+  const openConvert = async (item: MeetingActionItem) => {
+    setConvertError("");
+    if (phases === null) {
+      const result = await fetchProjectPhases({ projectId });
+      setPhases(result.ok === true ? result.data : []);
+    }
+    setConvertTarget(item);
+  };
+
+  const submitConvert = async (value: { assigneeUserId: number | null; dueDate: string; estimatedEffort: number | null; phaseId: number | null }) => {
+    if (detail.phase !== "ready" || !convertTarget) return;
+    const { meeting } = detail;
+    const item = convertTarget;
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setConvertError("");
+    const result = await convertActionItem({ projectId, meetingId: meeting.id, actionItemId: item.id, version: meeting.version, ...value });
+    busyRef.current = false;
+    setBusy(false);
+    if (result.ok === true) {
+      setConvertTarget(null);
+      setDetail({ phase: "ready", meeting: result.data.meeting });
+      const done = formatLabel(MEETING_TEXT.convertedNotice, { name: item.content });
+      setNotice(result.data.warnings.length > 0 ? { tone: "warning", text: [done, ...result.data.warnings].join(" ") } : { tone: "success", text: done });
+      return;
+    }
+    const view = interpretMeetingExtraFailure(result.failure);
+    if (!view.reload) {
+      setConvertError(view.message);
+      return;
+    }
+    setConvertTarget(null);
+    setNotice({ tone: "error", text: view.message });
+    loadDetail(meeting.id);
+  };
+
+  const saveKnowledge = async (meeting: MeetingDetail) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    const result = await saveMeetingKnowledge({ projectId, meetingId: meeting.id });
+    busyRef.current = false;
+    setBusy(false);
+    if (result.ok === true) {
+      setDetail({ phase: "ready", meeting: result.data.meeting });
+      setNotice({ tone: "success", text: formatLabel(MEETING_TEXT.kbSaved, { name: meeting.title }) });
+      return;
+    }
+    const view = interpretMeetingExtraFailure(result.failure);
+    setNotice({ tone: "error", text: view.message });
+    if (view.reload) loadDetail(meeting.id);
+  };
+
   const closeDialog = () => {
     // 결과를 모르는 등록이 있었으면 목록을 다시 받아 실제로 만들어졌는지 보이게 하고, 키는 버린다
     if (pendingRef.current) loadList();
@@ -233,6 +304,8 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
     const { meeting } = detail;
     const editable = canEditMeeting(viewer, meeting);
     const locked = isProtectedMeeting(meeting);
+    const canConvert = canConvertActionItem(viewer);
+    const kbLink = knowledgeDocLink(meeting.knowledgeDocumentId, mode);
     return (
       <article className="space-y-3" aria-label={meeting.title}>
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -240,14 +313,26 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
             <h4 className="text-[15px] font-semibold text-foreground-950">{meeting.title}</h4>
             <p className="text-[11.5px] text-foreground-500">{MEETING_TEXT.heldAt} {heldText(meeting.heldAt)} · {MEETING_TEXT.author} {meeting.authorName || `#${meeting.authorUserId}`}</p>
           </div>
-          {editable && !locked && (
-            <div className="flex gap-1">
-              <button type="button" className="btn-outline px-2 py-1 text-[12px]" disabled={busy} onClick={() => { setDialogError(""); setDialog("edit"); }}>{MEETING_TEXT.edit}</button>
-              <button type="button" className="btn-ghost px-2 py-1 text-[12px] text-rose-600" disabled={busy} onClick={() => remove(meeting)}>{MEETING_TEXT.delete}</button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1">
+            {kbLink ? (
+              <Link to={kbLink} className="btn-outline px-2 py-1 text-[12px]"><i className="ri-book-read-line" aria-hidden="true" /> {MEETING_TEXT.openKb}</Link>
+            ) : (
+              canSaveKnowledge(viewer) && (
+                <button type="button" className="btn-outline px-2 py-1 text-[12px]" disabled={busy || serverPending} title={serverPending ? MEETING_TEXT.serverPending : undefined} onClick={() => void saveKnowledge(meeting)}>
+                  <i className="ri-bookmark-line" aria-hidden="true" /> {MEETING_TEXT.saveKb}
+                </button>
+              )
+            )}
+            {editable && !locked && (
+              <>
+                <button type="button" className="btn-outline px-2 py-1 text-[12px]" disabled={busy} onClick={() => { setDialogError(""); setDialog("edit"); }}>{MEETING_TEXT.edit}</button>
+                <button type="button" className="btn-ghost px-2 py-1 text-[12px] text-rose-600" disabled={busy} onClick={() => remove(meeting)}>{MEETING_TEXT.delete}</button>
+              </>
+            )}
+          </div>
         </div>
         {!editable && <p className="text-[11.5px] text-foreground-500">{MEETING_TEXT.editorOnly}</p>}
+        {serverPending && (canConvert || canSaveKnowledge(viewer)) && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{MEETING_TEXT.serverPending}</p>}
         {editable && locked && <p className="rounded-md bg-amber-50 px-3 py-2 text-[12px] text-amber-800">{MEETING_TEXT.protected}</p>}
 
         <section>
@@ -282,6 +367,12 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
                   {a.source === "ai" && <Badge className="border-violet-200 bg-violet-50 text-violet-700">{MEETING_TEXT.aiSource}</Badge>}
                   {a.status === "converted" && <Badge className="border-primary-200 bg-primary-50 text-primary-700">{MEETING_TEXT.converted}</Badge>}
                   {a.status === "dismissed" && <Badge className="border-background-300 text-foreground-500">{MEETING_TEXT.dismissed}</Badge>}
+                  {canConvert && a.status === "open" && a.id > 0 && (
+                    <button type="button" className="btn-ghost px-1.5 py-0.5 text-[11.5px] text-primary-700" disabled={busy || serverPending}
+                      title={serverPending ? MEETING_TEXT.serverPending : undefined} aria-label={`${MEETING_TEXT.convertTask}: ${a.content}`} onClick={() => void openConvert(a)}>
+                      <i className="ri-task-line" aria-hidden="true" /> {MEETING_TEXT.convertTask}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -308,7 +399,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
       </div>
 
       {notice && (
-        <p role={notice.tone === "error" ? "alert" : "status"} className={`rounded-md px-3 py-2 text-[12px] ${notice.tone === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+        <p role={notice.tone === "error" ? "alert" : "status"} className={`rounded-md px-3 py-2 text-[12px] ${notice.tone === "error" ? "bg-rose-50 text-rose-700" : notice.tone === "warning" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>
           {notice.text}
         </p>
       )}
@@ -345,7 +436,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
       {dialog && (
         <MeetingFormDialog
           mode={dialog}
-          initial={dialog === "edit" && detail.phase === "ready" ? formFromMeeting(detail.meeting) : emptyMeetingForm(kstToday())}
+          initial={dialog === "edit" && detail.phase === "ready" ? formFromMeeting(detail.meeting) : emptyMeetingForm(mode === "api" ? kstToday() : TODAY)}
           members={members}
           existingPeople={
             dialog === "edit" && detail.phase === "ready"
@@ -359,6 +450,18 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
           error={dialogError}
           onClose={closeDialog}
           onSubmit={submit}
+          onAiDraft={({ title, heldAt, meetingText, signal }) => generateMeetingDraft({ projectId, title, heldAt, meetingText, signal })}
+        />
+      )}
+      {convertTarget && (
+        <ActionItemTaskDialog
+          item={convertTarget}
+          members={members}
+          phases={phases ?? []}
+          submitting={busy}
+          error={convertError}
+          onClose={() => setConvertTarget(null)}
+          onSubmit={(value) => void submitConvert(value)}
         />
       )}
     </div>

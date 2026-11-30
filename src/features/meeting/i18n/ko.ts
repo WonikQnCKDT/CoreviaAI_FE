@@ -49,6 +49,34 @@ export const MEETING_TEXT = defineLabels("meeting.server", {
   serverError: "서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   unknown: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   scopeNote: "산출물·게시판·파일은 아직 서버 API가 없어 연결하지 않았습니다.",
+  convertTask: "업무로 만들기",
+  convertPmOnly: "액션아이템을 업무로 만드는 승인은 PM만 할 수 있습니다.",
+  convertedNotice: "'{name}'을(를) WBS 업무로 등록했습니다.",
+  saveKb: "KB로 저장",
+  savingKb: "저장 중",
+  kbSaved: "'{name}' 회의록을 지식 허브에 저장했습니다.",
+  openKb: "KB 문서 보기",
+  serverPending: "업무로 만들기와 KB 저장은 서버 지원 전이라 지금은 데모 모드에서만 됩니다.",
+  kbForbidden: "지식 허브 저장은 프로젝트 멤버만 할 수 있습니다.",
+});
+
+/** 액션아이템 → 업무 (FR-DOC-03, PM 승인) */
+export const MEETING_TASK_TEXT = defineLabels("meeting.task", {
+  title: "액션아이템을 업무로 만들기",
+  description: "PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 인일을 넘으면 경고합니다.",
+  content: "할 일",
+  assignee: "담당자",
+  unassigned: "미배정",
+  dueDate: "기한",
+  effort: "예상 공수 (인일, 선택)",
+  phase: "WBS 단계",
+  noPhase: "단계 없음",
+  submit: "업무로 등록",
+  submitting: "등록 중",
+  cancel: "취소",
+  dueRequired: "기한을 입력해 주세요.",
+  effortInvalid: "예상 공수는 0.1 이상의 숫자로 입력해 주세요.",
+  alreadyConverted: "이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다.",
 });
 
 /** 회의록 작성·수정 폼 */
@@ -81,4 +109,17 @@ export const MEETING_FORM_TEXT = defineLabels("meeting.form", {
   actionTooLong: "액션아이템은 하나에 1,000자 이하로 입력해 주세요.",
   actionRequired: "액션아이템의 할 일을 입력하거나 그 줄을 삭제해 주세요.",
   tooMany: "참석자·결정사항·액션아이템은 각각 100개까지 넣을 수 있습니다.",
+  aiOrganize: "AI 정리",
+  aiOrganizing: "AI가 정리하는 중입니다",
+  aiDraftTitle: "AI 정리 초안",
+  aiDraftBadge: "AI 초안",
+  aiSummary: "요약",
+  aiApply: "초안 반영",
+  aiDiscard: "닫기",
+  aiApplied: "AI 초안을 결정사항·액션아이템에 넣었습니다. 확인·수정한 뒤 저장하세요.",
+  aiNeedsText: "AI 정리를 하려면 제목과 내용을 먼저 입력해 주세요.",
+  aiEmpty: "추출된 결정사항이나 액션아이템이 없습니다.",
+  aiFailed: "AI 정리에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+  aiUnavailable: "지금은 AI 정리를 쓸 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  aiTimeout: "AI 응답이 늦어 멈췄습니다. 다시 시도해 주세요.",
 });

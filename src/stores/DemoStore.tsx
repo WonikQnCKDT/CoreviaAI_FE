@@ -241,25 +241,6 @@ export interface NewIssueInput {
   environment: string;
 }
 
-export interface NewMeetingInput {
-  projectId: string;
-  title: string;
-  date: string;
-  attendees: string[];
-  content: string;
-  decisions: string[];
-  actionItems: { text: string; assigneeId: string | null; dueDate: string; estimate: number; stage: StageKey }[];
-}
-
-export interface MeetingSelection {
-  id: string;
-  text?: string;
-  assigneeId: string | null;
-  dueDate: string;
-  estimate: number;
-  stage: StageKey;
-}
-
 export interface NewBoardPostInput {
   projectId: string;
   type: "notice" | "share";
@@ -275,19 +256,6 @@ export interface KnowledgeDocInput {
   dept: string;
   projectId: string | null;
   visibility: Visibility;
-}
-
-export interface WbsDraftApplyItem {
-  stage: StageKey;
-  name: string;
-  estimate: number;
-  description: string;
-}
-
-export interface WbsDraftApplyMilestone {
-  stage: StageKey;
-  name: string;
-  date: string;
 }
 
 export type LoginCode = "ok" | "invalid" | "inactive" | "locked" | "network" | "unavailable";
@@ -350,10 +318,6 @@ interface DemoStoreValue extends DemoState {
   moveIssueStatus: (issueId: string) => void;
   reopenIssue: (issueId: string) => void;
   saveIssueToKnowledge: (issueId: string) => void;
-  addMeeting: (input: NewMeetingInput) => string;
-  updateMeeting: (meetingId: string, patch: Partial<Meeting>) => void;
-  approveMeetingActionItems: (meetingId: string, selections: MeetingSelection[]) => void;
-  saveMeetingToKnowledge: (meetingId: string) => void;
   addBoardPost: (input: NewBoardPostInput) => void;
   updateBoardPost: (postId: string, patch: Partial<BoardPost>) => void;
   deleteBoardPost: (postId: string) => void;
@@ -368,7 +332,6 @@ interface DemoStoreValue extends DemoState {
     decision: "approved" | "rejected",
     override?: { assigneeId?: string | null; endDate?: string; startDate?: string; priority?: Priority },
   ) => void;
-  applyWbsDraft: (projectId: string, tasks: WbsDraftApplyItem[], milestones: WbsDraftApplyMilestone[]) => number;
   addKnowledgeDoc: (input: KnowledgeDocInput) => string;
   updateKnowledgeDoc: (docId: string, input: KnowledgeDocInput, note: string) => void;
   addGlossaryTerm: (input: { term: string; definition: string; synonyms: string[]; relatedDocIds: string[] }) => string;
@@ -1052,119 +1015,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ===== 회의록 ===== */
-  const addMeeting = useCallback((input: NewMeetingInput) => {
-    const id = uid("mt");
-    setState((prev) => {
-      const meeting: Meeting = {
-        id,
-        projectId: input.projectId,
-        title: input.title,
-        date: input.date,
-        attendees: input.attendees,
-        content: input.content,
-        decisions: input.decisions,
-        actionItems: input.actionItems.map((item) => ({
-          id: uid("ma"),
-          text: item.text,
-          assigneeId: item.assigneeId,
-          dueDate: item.dueDate,
-          estimate: item.estimate,
-          stage: item.stage,
-          approved: false,
-          taskId: null,
-        })),
-        status: "draft",
-        createdAt: isoNow(),
-        updatedAt: isoNow(),
-      };
-      return { ...prev, meetings: [meeting, ...prev.meetings] };
-    });
-    return id;
-  }, []);
-
-  const updateMeeting = useCallback((meetingId: string, patch: Partial<Meeting>) => {
-    setState((prev) => ({
-      ...prev,
-      meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, ...patch, updatedAt: isoNow() } : m)),
-    }));
-  }, []);
-
-  const approveMeetingActionItems = useCallback((meetingId: string, selections: MeetingSelection[]) => {
-    setState((prev) => {
-      const meeting = prev.meetings.find((m) => m.id === meetingId);
-      if (!meeting) return prev;
-      const selected = new Map(selections.map((s) => [s.id, s]));
-      const newTasks: Task[] = [];
-      const actionItems: MeetingActionItem[] = meeting.actionItems.map((item) => {
-        const selection = selected.get(item.id);
-        if (!selection) return item;
-        if (item.taskId) {
-          return { ...item, ...selection, approved: true };
-        }
-        const taskId = uid("t");
-        const startDate = selection.dueDate >= TODAY ? TODAY : selection.dueDate;
-        newTasks.push({
-          id: taskId,
-          projectId: meeting.projectId,
-          parentId: null,
-          level: 2,
-          stage: selection.stage,
-          name: selection.text || item.text,
-          type: "task",
-          assigneeId: selection.assigneeId,
-          startDate,
-          endDate: selection.dueDate,
-          estimate: selection.estimate,
-          progress: 0,
-          status: "todo",
-          priority: "normal",
-          description: formatLabel(DEMO_MESSAGE_TEXT.p1HoeuiAeksyeonaitemeseoSaengseongdoeeos, { p1: meeting.title }),
-          doneCondition: "",
-          predecessors: [],
-          order: nextOrder(prev.tasks, meeting.projectId, selection.stage, null, 2),
-        });
-        return { ...item, ...selection, approved: true, taskId };
-      });
-      return {
-        ...prev,
-        tasks: normalizeOrders([...prev.tasks, ...newTasks]),
-        meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, actionItems, updatedAt: isoNow() } : m)),
-      };
-    });
-  }, []);
-
-  const saveMeetingToKnowledge = useCallback((meetingId: string) => {
-    setState((prev) => {
-      const meeting = prev.meetings.find((m) => m.id === meetingId);
-      if (!meeting || meeting.kbDocId) return prev;
-      const project = prev.projects.find((p) => p.id === meeting.projectId);
-      const now = new Date().toISOString();
-      const docId = uid("kd");
-      const body = `회의일: ${meeting.date}\n참석자: ${meeting.attendees.map((id) => prev.users.find((u) => u.id === id)?.name || id).join(", ")}\n\n[회의 내용]\n${meeting.content}\n\n[결정사항]\n${meeting.decisions.map((d) => `- ${d}`).join("\n")}\n\n[액션아이템]\n${meeting.actionItems.map((a) => `- ${a.text} (${prev.users.find((u) => u.id === a.assigneeId)?.name || "미지정"}, ${a.dueDate})`).join("\n")}`;
-      const doc: KnowledgeDoc = {
-        id: docId,
-        title: `[회의록] ${meeting.title}`,
-        body,
-        tags: ["회의록", ...meeting.decisions.slice(0, 2).map((d) => d.slice(0, 8))],
-        dept: project?.dept || prev.users.find((u) => u.id === prev.currentUserId)?.dept,
-        projectId: meeting.projectId,
-        visibility: project?.visibility || "department",
-        authorId: prev.currentUserId,
-        createdAt: now,
-        updatedAt: now,
-        currentVersion: 1,
-        versions: [{ id: uid("kv"), version: 1, title: `[회의록] ${meeting.title}`, body, editedBy: prev.currentUserId, editedAt: now, note: "회의록에서 지식 허브로 저장" }],
-        sourceType: "meeting",
-        sourceId: meeting.id,
-      };
-      return {
-        ...prev,
-        knowledgeDocs: [doc, ...prev.knowledgeDocs],
-        meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, kbDocId: docId } : m)),
-      };
-    });
-  }, []);
-
   /* ===== 게시판 ===== */
   const addBoardPost = useCallback((input: NewBoardPostInput) => {
     setState((prev) => {
@@ -1612,58 +1462,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   );
 
   /* ===== AI WBS 초안 반영 ===== */
-  const applyWbsDraft = useCallback(
-    (projectId: string, draftTasks: WbsDraftApplyItem[], draftMilestones: WbsDraftApplyMilestone[]) => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return 0;
-      const existing = new Set(
-        state.tasks.filter((t) => t.projectId === projectId).map((t) => `${t.stage}|${t.name}`),
-      );
-      const toCreate = draftTasks.filter((t) => !existing.has(`${t.stage}|${t.name}`));
-      const existingMilestones = new Set(project.milestones.map((m) => `${m.stage}|${m.name}`));
-      const newMilestones = draftMilestones.filter((m) => !existingMilestones.has(`${m.stage}|${m.name}`));
-      if (toCreate.length === 0 && newMilestones.length === 0) return 0;
-
-      setState((prev) => {
-        const stageIndex = (stage: StageKey) => STAGES.findIndex((s) => s.key === stage);
-        const created: Task[] = toCreate.map((item, index) => {
-          const idx = Math.max(stageIndex(item.stage), 0);
-          const stageTaskCount = toCreate.filter((t) => t.stage === item.stage).length || 1;
-          const offset = toCreate.filter((t) => t.stage === item.stage).indexOf(item);
-          const start = addDays(project.startDate, Math.round(Math.max(0, diffDays(project.startDate, project.endDate) / 5) * idx));
-          return {
-            id: uid("t"),
-            projectId,
-            parentId: null,
-            level: 2,
-            stage: item.stage,
-            name: item.name,
-            type: "task",
-            assigneeId: null,
-            startDate: start,
-            endDate: addDays(start, Math.max(Math.round(item.estimate * 1.5), 2)),
-            estimate: item.estimate,
-            progress: 0,
-            status: "todo",
-            priority: "normal",
-            description: item.description,
-            doneCondition: "",
-            predecessors: [],
-            order: index + 1 + offset / stageTaskCount,
-          };
-        });
-        const milestones = newMilestones.map((m) => ({ id: uid("m"), name: m.name, date: m.date, stage: m.stage }));
-        return {
-          ...prev,
-          tasks: normalizeOrders([...prev.tasks, ...created]),
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, milestones: [...p.milestones, ...milestones] } : p)),
-        };
-      });
-      return toCreate.length;
-    },
-    [state.tasks, state.projects],
-  );
-
   /* ===== 지식사전 ===== */
   const addKnowledgeDoc = useCallback((input: KnowledgeDocInput) => {
     const id = uid("kd");
@@ -2219,10 +2017,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     moveIssueStatus,
     reopenIssue,
     saveIssueToKnowledge,
-    addMeeting,
-    updateMeeting,
-    approveMeetingActionItems,
-    saveMeetingToKnowledge,
     addBoardPost,
     updateBoardPost,
     deleteBoardPost,
@@ -2236,7 +2030,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     setTaskAssignees,
     advanceProjectStage,
     decideRiskSuggestion,
-    applyWbsDraft,
     addKnowledgeDoc,
     updateKnowledgeDoc,
     addGlossaryTerm,
