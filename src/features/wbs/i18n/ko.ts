@@ -66,6 +66,15 @@ export const WBS_TEXT = defineLabels("wbs.server", {
   timeout: "응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요.",
   serverError: "서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   unknown: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  changeStatus: "상태 변경",
+  statusChanged: "'{name}'의 상태를 '{status}'(으)로 바꿨습니다.",
+  statusNoColumn: "칸반에 그 상태의 컬럼이 없어 상태를 바꿀 수 없습니다.",
+  statusKanbanOff: "칸반 기능이 꺼진 프로젝트라 WBS에서 상태를 바꿀 수 없습니다.",
+  assigneeMore: "외 {count}명",
+  collapsePhase: "{name} 접기",
+  expandPhase: "{name} 펼치기",
+  collapseAll: "모두 접기",
+  expandAll: "모두 펼치기",
 });
 
 /** 선후행 관계 (FR-WBS-03). 지연 일수·후행 영향은 서버가 계산한 값을 그대로 보여 준다 */
@@ -113,6 +122,7 @@ export const WBS_FORM_TEXT = defineLabels("wbs.form", {
   assigneeNone: "미배정",
   assigneePmOnly: "담당자 배정은 PM만 할 수 있습니다.",
   assigneeSelfOnly: "담당자는 비우거나 본인만 지정할 수 있습니다.",
+  multiAssigneeFirstOnly: "담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다.",
   startDate: "시작일",
   endDate: "종료일",
   derivedNote: "하위작업이 있는 작업의 기간은 하위작업 기간으로 정해져 직접 바꿀 수 없습니다.",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth } from "@/features/auth/authContext";
+import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import { fetchBoard, type BoardColumn } from "@/features/board/api/boardApi";
 import { BOARD_TEXT } from "@/features/board/i18n/ko";
 import { interpretBoardFailure } from "@/features/board/utils/boardRules";
@@ -28,7 +28,7 @@ const isNotFound = (failure: ApiFailure): failure is Extract<ApiFailure, { kind:
  * - 다시 받는 동안에는 이전 보드를 그대로 보인다(깜빡임 방지). 실패하면 오류로 바꾼다
  */
 export const useServerBoard = function (projectId: number, assigneeUserId: number | null, phaseId: number | null) {
-  const { account } = useAuth();
+  const userId = useViewerUserId();
   const [state, setState] = useState<ServerBoardState>({ phase: "loading" });
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -77,7 +77,6 @@ export const useServerBoard = function (projectId: number, assigneeUserId: numbe
     return () => controllerRef.current?.abort();
   }, [reload]);
 
-  const userId = account?.userId ?? null;
   const viewer: WbsViewer = {
     userId,
     actor: state.phase === "ready" ? (state.members.find((m) => m.userId === userId)?.actor ?? null) : null,

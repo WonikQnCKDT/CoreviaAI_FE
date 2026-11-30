@@ -5,6 +5,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { parseRouteId } from "@/utils/routeId";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
+import { useAuth } from "@/features/auth/authContext";
+import { fetchBoard, moveBoardCard } from "@/features/board/api/boardApi";
+import { assigneeNamesOf } from "@/features/board/utils/boardRules";
 import {
   createWbsTask,
   deleteWbsTask,
@@ -12,6 +15,7 @@ import {
   updateTaskProgress,
   updateWbsTask,
   type WbsItem,
+  type WbsStatus,
   type WbsTaskCreateAttributes,
   type WbsTaskFields,
 } from "@/features/wbs/api/wbsApi";
@@ -26,6 +30,7 @@ import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { DEPENDENCY_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import {
   canAddSubtask,
+  canChangeStatus,
   canEditItem,
   canEditProgress,
   canManageWbs,
@@ -33,6 +38,7 @@ import {
   deriveDisplayStatus,
   derivePhaseSummary,
   findWbsItem,
+  firstColumnOfStatus,
   interpretWbsFailure,
   moveTarget,
   reparentCandidates,
@@ -53,6 +59,9 @@ type Notice = { tone: "success" | "error"; text: string } | null;
 type DropTarget = { taskId: number; position: WbsDropPosition };
 
 const period = (item: WbsItem) => (item.startDate && item.endDate ? `${item.startDate} ~ ${item.endDate}` : "-");
+const STATUS_OPTIONS: WbsStatus[] = ["todo", "progress", "review", "done"];
+/** 담당자 표시: 두 명까지 이름, 더 있으면 "외 n명" */
+const VISIBLE_ASSIGNEES = 2;
 const effortText = (item: WbsItem) =>
   item.estimatedEffort === null ? WBS_TEXT.noEffort : formatLabel(WBS_TEXT.personDays, { value: item.estimatedEffort });
 
@@ -74,6 +83,10 @@ export default function ServerWbsView({ project }: { project: Project & { server
   const focusMilestoneId = parseRouteId(searchParams.get("milestone"));
   const projectId = project.serverId;
   const { state, reload, replaceTree, viewer } = useServerWbs(projectId);
+  const { mode } = useAuth();
+  // 기능 구성을 모르면(상세를 받기 전) 켜진 것으로 보고 서버 판정을 따른다
+  const kanbanOff = project.features !== undefined && !project.features.includes("kanban");
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [formTarget, setFormTarget] = useState<WbsFormTarget | null>(null);
   const [progressTarget, setProgressTarget] = useState<WbsItem | null>(null);
@@ -258,6 +271,45 @@ export default function ServerWbsView({ project }: { project: Project & { server
     if (ok) closeDialogs();
   };
 
+  /** 상태 바꾸기: 칸반에서 그 상태의 첫 컬럼으로 카드를 옮긴다(서버가 상태·이력을 바꾼다) */
+  const changeStatus = async (item: WbsItem, status: WbsStatus) => {
+    if (busyRef.current || status === item.status) return;
+    busyRef.current = true;
+    setBusy(true);
+    const board = await fetchBoard({ projectId });
+    const columnId = board.ok === true ? firstColumnOfStatus(board.data, status) : null;
+    const result =
+      board.ok !== true ? board : columnId === null ? null : await moveBoardCard({ projectId, taskId: item.id, columnId, version: item.version });
+    busyRef.current = false;
+    setBusy(false);
+    // 화면을 연 뒤 칸반 기능이 꺼졌다(404 FEATURE_DISABLED). 작업이 사라진 것이 아니다
+    if (board.ok !== true && board.failure.kind === "http" && board.failure.status === 404) {
+      setNotice({ tone: "error", text: WBS_TEXT.statusKanbanOff });
+      return;
+    }
+    if (result === null) {
+      setNotice({ tone: "error", text: WBS_TEXT.statusNoColumn });
+      return;
+    }
+    if (result.ok === true) {
+      setNotice({ tone: "success", text: formatLabel(WBS_TEXT.statusChanged, { name: item.name, status: taskStatusLabelOf(TASK_STATUS_TO_CODE[status]) }) });
+      // 상위 작업 상태·진척률이 함께 바뀌므로 트리를 다시 받는다
+      reload();
+      return;
+    }
+    const view = interpretWbsFailure("update", result.failure);
+    if (view.reload) reload();
+    setNotice({ tone: "error", text: view.message });
+  };
+
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
   const resetDrag = () => {
     draggingIdRef.current = null;
     dropTargetRef.current = null;
@@ -415,7 +467,19 @@ export default function ServerWbsView({ project }: { project: Project & { server
           {item.source === "aiDraft" && <Badge className="border-violet-200 bg-violet-50 text-violet-700">{WBS_TEXT.aiSource}</Badge>}
         </div>
       </td>
-      <td className="td text-[12px]">{item.assignee ? item.assignee.name || String(item.assignee.id) : WBS_TEXT.unassigned}</td>
+      <td className="td text-[12px]">
+        {(() => {
+          const names = assigneeNamesOf(item);
+          if (names.length === 0) return WBS_TEXT.unassigned;
+          const rest = names.length - VISIBLE_ASSIGNEES;
+          return (
+            <span title={names.join(", ")}>
+              {names.slice(0, VISIBLE_ASSIGNEES).join(", ")}
+              {rest > 0 && ` ${formatLabel(WBS_TEXT.assigneeMore, { count: rest })}`}
+            </span>
+          );
+        })()}
+      </td>
       <td className="td whitespace-nowrap text-[12px] tabular-nums" title={item.scheduleDerived ? WBS_TEXT.derivedSchedule : undefined}>
         {period(item)}
         {item.scheduleDerived && <span className="ml-1 text-[10.5px] text-foreground-500">({WBS_TEXT.derivedSchedule})</span>}
@@ -427,7 +491,25 @@ export default function ServerWbsView({ project }: { project: Project & { server
       <td className="td" title={item.subtasks.length > 0 ? WBS_TEXT.derivedStatus : undefined}>
         {(() => {
           const displayStatus = deriveDisplayStatus(item);
-          return <StatusBadge status={displayStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[displayStatus])} />;
+          if (!canChangeStatus(viewer, item)) {
+            return <StatusBadge status={displayStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[displayStatus])} />;
+          }
+          return (
+            <select
+              className="rounded-md border border-background-300 bg-background-50 px-1.5 py-1 text-[12px] text-foreground-800 disabled:opacity-60"
+              aria-label={`${WBS_TEXT.changeStatus}: ${item.name}`}
+              title={kanbanOff ? WBS_TEXT.statusKanbanOff : undefined}
+              value={item.status}
+              disabled={busy || kanbanOff}
+              onChange={(e) => void changeStatus(item, e.target.value as WbsStatus)}
+            >
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {taskStatusLabelOf(TASK_STATUS_TO_CODE[status])}
+                </option>
+              ))}
+            </select>
+          );
         })()}
       </td>
       <td className="td">{actions(item)}</td>
@@ -448,6 +530,9 @@ export default function ServerWbsView({ project }: { project: Project & { server
       {note && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{note}</p>}
       {pm && <p className="text-[11.5px] text-foreground-500">{WBS_TEXT.dragHint}</p>}
       <p className="text-[11.5px] text-foreground-500">{DEPENDENCY_TEXT.note}</p>
+      {kanbanOff && tree.some((t) => canChangeStatus(viewer, t) || t.subtasks.some((s) => canChangeStatus(viewer, s))) && (
+        <p className="text-[11.5px] text-foreground-500">{WBS_TEXT.statusKanbanOff}</p>
+      )}
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
@@ -461,7 +546,20 @@ export default function ServerWbsView({ project }: { project: Project & { server
 
       {tree.length === 0 && <p className="text-[12px] text-foreground-600">{pm ? WBS_TEXT.emptyHintPm : WBS_TEXT.emptyHintViewer}</p>}
 
+      {groups.length > 1 && (
+        <div className="flex justify-end gap-1.5">
+          <button type="button" className="btn-ghost py-1 text-[12px]" onClick={() => setCollapsed(new Set(groups.map((g) => g.key)))}>
+            <i className="ri-contract-up-down-line" aria-hidden="true" /> {WBS_TEXT.collapseAll}
+          </button>
+          <button type="button" className="btn-ghost py-1 text-[12px]" onClick={() => setCollapsed(new Set())}>
+            <i className="ri-expand-up-down-line" aria-hidden="true" /> {WBS_TEXT.expandAll}
+          </button>
+        </div>
+      )}
+
       {(groups.length > 0 ? groups : [{ key: "none", phaseId: null, name: WBS_TEXT.noPhase }]).map((group) => {
+        const isCollapsed = collapsed.has(group.key);
+        const bodyId = `wbs-phase-${group.key}`;
         const tasks = tasksOf(group.phaseId);
         const summary = derivePhaseSummary(tasks);
         const phasePeriodText = summary.startDate && summary.endDate ? `${summary.startDate} ~ ${summary.endDate}` : "-";
@@ -471,7 +569,19 @@ export default function ServerWbsView({ project }: { project: Project & { server
           <section key={group.key} className="card overflow-x-auto" aria-label={group.name}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h3 className="text-[13px] font-semibold text-foreground-950">{group.name}</h3>
+                <h3 className="text-[13px] font-semibold text-foreground-950">
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 rounded hover:underline"
+                    aria-expanded={!isCollapsed}
+                    aria-controls={bodyId}
+                    aria-label={formatLabel(isCollapsed ? WBS_TEXT.expandPhase : WBS_TEXT.collapsePhase, { name: group.name })}
+                    onClick={() => toggleGroup(group.key)}
+                  >
+                    <i className={isCollapsed ? "ri-arrow-right-s-line" : "ri-arrow-down-s-line"} aria-hidden="true" />
+                    {group.name}
+                  </button>
+                </h3>
                 <span className="text-[11.5px] text-foreground-500">
                   {formatLabel(WBS_TEXT.phaseTaskCount, { count: summary.taskCount })}
                 </span>
@@ -500,10 +610,10 @@ export default function ServerWbsView({ project }: { project: Project & { server
                 </button>
               )}
             </div>
-            {tasks.length === 0 ? (
-              <p className="px-4 py-4 text-[12px] text-foreground-500">{WBS_TEXT.empty}</p>
+            {isCollapsed ? null : tasks.length === 0 ? (
+              <p id={bodyId} className="px-4 py-4 text-[12px] text-foreground-500">{WBS_TEXT.empty}</p>
             ) : (
-              <table className="w-full text-left text-[13px]">
+              <table id={bodyId} className="w-full text-left text-[13px]">
                 <thead>
                   <tr>
                     <th className="th">{WBS_TEXT.columnName}</th>
@@ -539,6 +649,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
           error={dialogError}
           onClose={closeDialogs}
           onSubmit={submitForm}
+          multiAssigneeSaved={mode !== "api"}
         />
       )}
       {detailTaskId !== null && (

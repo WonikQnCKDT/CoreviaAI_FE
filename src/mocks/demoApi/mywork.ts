@@ -2,13 +2,14 @@ import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { classifyJournal, condense } from "@/features/mywork/utils/journalSummary";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { everyOrNull, fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
+import { bumpTaskVersion, taskVersionOf, workMetaStore } from "@/mocks/demoApi/workMeta";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, Journal, Project, Schedule, Task, TaskStatus } from "@/types";
 import { TODAY } from "@/utils/date";
 
 /**
- * 데모 내 업무 API — 06 개인 TODO, 06-2 개인 일정·통합 일정·업무일지·업무별 기록·AI 요약, 05 업무 상세(버전), 12 알림.
+ * 데모 내 업무 API — 06 개인 TODO, 06-2 개인 일정·통합 일정·업무일지·업무별 기록·AI 요약, 12 알림(업무 상세는 projects.ts).
  * 데모 모드의 api 화면(ServerMyWorkPage·ServerNotificationBell)이 보내는 요청을 받아 명세와 같은 형식으로 답한다.
  * 데이터는 데모 저장소(DemoStore: 사용자·프로젝트·업무·일정·알림)를 연결 고리로 읽고 바꾸며, 업무일지는 명세 구조
  * (날짜당 노트 1건 + 업무별 기록)로 이 저장소에 따로 둔다(처음에는 데모 일지에서 옮겨 시작).
@@ -54,8 +55,6 @@ interface StoredEntry {
 interface MyworkData {
   notes: StoredNote[];
   entries: StoredEntry[];
-  /** 데모 업무 ID → 업무 version(업무 API와 업무별 기록이 공유) */
-  taskVersions: Record<string, number>;
   /** `${사용자}:${requestId}` → 만든 개인 할 일(멱등 키) */
   todoRequests: Record<string, { taskId: string; hash: string }>;
   /** 삭제한 개인 할 일(재삭제 204, 재등록 409 TODO_DELETED) */
@@ -133,18 +132,17 @@ const seedFromJournals = (journals: Journal[]): MyworkData => {
       });
     });
   });
-  return { notes, entries, taskVersions: {}, todoRequests: {}, deletedTodos: [], aiDraftSeq: 0 };
+  return { notes, entries, todoRequests: {}, deletedTodos: [], aiDraftSeq: 0 };
 };
 
 const parseData = (raw: unknown): MyworkData | null => {
   if (!isRecord(raw)) return null;
   const notes = everyOrNull<StoredNote>(raw.notes, (n) => isRecord(n) && Number.isInteger(n.id) && typeof n.userId === "string" && isDate(n.logDate) && typeof n.content === "string");
   const entries = everyOrNull<StoredEntry>(raw.entries, (e) => isRecord(e) && Number.isInteger(e.id) && typeof e.taskId === "string" && isDate(e.logDate));
-  if (!notes || !entries || !isRecord(raw.taskVersions) || !isRecord(raw.todoRequests) || !Array.isArray(raw.deletedTodos)) return null;
+  if (!notes || !entries || !isRecord(raw.todoRequests) || !Array.isArray(raw.deletedTodos)) return null;
   return {
     notes,
     entries,
-    taskVersions: raw.taskVersions as Record<string, number>,
     todoRequests: raw.todoRequests as MyworkData["todoRequests"],
     deletedTodos: raw.deletedTodos.filter((id): id is string => typeof id === "string"),
     aiDraftSeq: Number.isInteger(raw.aiDraftSeq) ? (raw.aiDraftSeq as number) : 0,
@@ -250,7 +248,8 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     return run(bridge, bridge.read().currentUserId);
   };
   const save = (data: MyworkData, success: DemoResult) => (store.write(data) ? success : fail(500, DEMO_TEXT.storageFailed));
-  const taskVersion = (data: MyworkData, taskId: string) => data.taskVersions[taskId] ?? 0;
+  // 업무 version은 업무 API(projects.ts)와 함께 쓴다
+  const meta = workMetaStore(context);
 
   /* ----- 06 개인 TODO ----- */
   const listTodos = (bridge: DemoStoreBridge, me: string, query: URLSearchParams): DemoResult => {
@@ -570,12 +569,14 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     const trimmed = typeof content === "string" && content.trim() ? content.trim() : null;
     // 같은 값 재전송은 시간을 중복 가산하지 않는다(06-2)
     if (entry && entry.content === trimmed && entry.progress === progress && entry.spentMinutes === spentMinutes && entry.completed === completed) return ok(entryDto(entry));
-    if (sentTaskVersion !== taskVersion(data, task.id) || version !== (entry?.version ?? 0)) return fail(409, DEMO_TEXT.concurrentModification);
+    const work = meta.read();
+    if (sentTaskVersion !== taskVersionOf(work, task.id) || version !== (entry?.version ?? 0)) return fail(409, DEMO_TEXT.concurrentModification);
     const next: StoredEntry = entry
       ? { ...entry, content: trimmed, progress: progress as number, spentMinutes: spentMinutes as number, completed, version: entry.version + 1 }
       : { id: data.entries.reduce((max, e) => Math.max(max, e.id), 0) + 1, userId: me, logDate, taskId: task.id, content: trimmed, progress: progress as number, spentMinutes: spentMinutes as number, completed, version: 1 };
     data.entries = entry ? data.entries.map((e) => (e.id === entry.id ? next : e)) : [...data.entries, next];
-    data.taskVersions[task.id] = taskVersion(data, task.id) + 1;
+    bumpTaskVersion(work, task.id);
+    if (!meta.write(work)) return fail(500, DEMO_TEXT.storageFailed);
     // 업무 진척률·완료를 데모 업무에도 반영한다(데모 WBS·칸반이 같은 값을 보인다)
     const status: TaskStatus = completed ? "done" : task.status === "done" ? "progress" : task.status;
     bridge.update((state) => ({ ...state, tasks: state.tasks.map((t) => (t.id === task.id ? { ...t, progress: progress as number, status, lastUpdated: nowIso() } : t)) }));
@@ -620,48 +621,6 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
         insufficientDates,
       }),
     );
-  };
-
-  /* ----- 05 업무 상세(업무별 기록 저장 전에 version을 받는 데 쓴다) ----- */
-  const taskDetail = (bridge: DemoStoreBridge, rawProjectId: string, rawTaskId: string): DemoResult => {
-    const projectNo = parsePositiveInt(rawProjectId);
-    const taskNo = parsePositiveInt(rawTaskId);
-    if (projectNo === null || taskNo === null) return fail(400, DEMO_TEXT.invalidRequest);
-    const state = bridge.read();
-    const projectId = fromDemoNumber("project", projectNo);
-    if (!state.projects.some((p) => p.id === projectId)) return fail(404, DEMO_TEXT.projectNotFound);
-    const taskId = fromDemoNumber("task", taskNo);
-    const task = state.tasks.find((t) => t.id === taskId && t.projectId === projectId);
-    if (!task) return fail(404, DEMO_TEXT.taskNotFound);
-    const userRef = (id: string | null) => {
-      const user = id ? state.users.find((u) => u.id === id) : undefined;
-      return user ? { id: toDemoNumber("user", user.id), name: user.name } : null;
-    };
-    return ok({
-      id: taskNo,
-      projectId: projectNo,
-      parentTaskId: task.parentId ? toDemoNumber("task", task.parentId) : null,
-      name: task.name,
-      description: task.description || null,
-      taskType: task.type === "defect" ? "DEFECT" : "TASK",
-      priority: task.priority === "high" ? "HIGH" : task.priority === "low" ? "LOW" : "MEDIUM",
-      completionCriteria: task.doneCondition || null,
-      assignee: userRef(task.assigneeId),
-      startDate: isDate(task.startDate) ? task.startDate : null,
-      endDate: isDate(task.endDate) ? task.endDate : null,
-      scheduleDerived: false,
-      estimatedEffort: task.estimate || null,
-      progress: task.progress,
-      status: STATUS_TO_DTO[task.status],
-      source: "MANUAL",
-      completedAt: null,
-      boardColumnId: null,
-      statusChangedAt: null,
-      createdBy: null,
-      createdAt: null,
-      updatedAt: task.lastUpdated ?? null,
-      version: taskVersion(store.read(), task.id),
-    });
   };
 
   /* ----- 12 알림 ----- */
@@ -736,8 +695,6 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     if (taskEntry) return withBridge((bridge, me) => (method === "PUT" ? saveWorklogTask(bridge, me, taskEntry[1], taskEntry[2], body) : fail(404, DEMO_TEXT.notFound)));
     const day = /^\/me\/worklogs\/([^/]+)$/.exec(path);
     if (day) return withBridge((_, me) => worklog(me, method, day[1], body));
-    const detail = /^\/projects\/([^/]+)\/tasks\/([^/]+)$/.exec(path);
-    if (detail) return withBridge((bridge) => (method === "GET" ? taskDetail(bridge, detail[1], detail[2]) : fail(404, DEMO_TEXT.notFound)));
     if (path === "/notifications" || path.startsWith("/notifications/")) {
       const bridge = demoStoreBridge();
       if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);

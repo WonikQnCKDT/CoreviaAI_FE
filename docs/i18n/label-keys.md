@@ -3037,6 +3037,7 @@
 | `wbs.form.effort` | 예상 공수 (인일, 선택) | wbs.form |
 | `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9인일, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
+| `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
 | `wbs.form.nameTooLong` | 작업명은 200자 이하로 입력해 주세요. | wbs.form |
@@ -3108,6 +3109,10 @@
 | `wbs.server.addTask` | 작업 추가 | wbs.server |
 | `wbs.server.aiDraftLink` | AI WBS 초안 | wbs.server |
 | `wbs.server.aiSource` | AI 초안 | wbs.server |
+| `wbs.server.assigneeMore` | 외 {count}명 | wbs.server |
+| `wbs.server.changeStatus` | 상태 변경 | wbs.server |
+| `wbs.server.collapseAll` | 모두 접기 | wbs.server |
+| `wbs.server.collapsePhase` | {name} 접기 | wbs.server |
 | `wbs.server.columnActions` | 관리 | wbs.server |
 | `wbs.server.columnAssignee` | 담당자 | wbs.server |
 | `wbs.server.columnEffort` | 예상 공수 | wbs.server |
@@ -3134,6 +3139,8 @@
 | `wbs.server.empty` | 등록된 작업이 없습니다. | wbs.server |
 | `wbs.server.emptyHintPm` | 단계별로 작업을 추가하거나 AI 초안으로 시작하세요. | wbs.server |
 | `wbs.server.emptyHintViewer` | PM이 작업을 등록하면 여기에 표시됩니다. | wbs.server |
+| `wbs.server.expandAll` | 모두 펼치기 | wbs.server |
+| `wbs.server.expandPhase` | {name} 펼치기 | wbs.server |
 | `wbs.server.forbidden` | 이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.server |
 | `wbs.server.inUse` | 하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요. | wbs.server |
 | `wbs.server.invalid` | 입력값을 확인해 주세요. | wbs.server |
@@ -3162,6 +3169,9 @@
 | `wbs.server.reparentTarget` | 이동할 상위 작업 | wbs.server |
 | `wbs.server.retry` | 다시 시도 | wbs.server |
 | `wbs.server.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
+| `wbs.server.statusChanged` | '{name}'의 상태를 '{status}'(으)로 바꿨습니다. | wbs.server |
+| `wbs.server.statusKanbanOff` | 칸반 기능이 꺼진 프로젝트라 WBS에서 상태를 바꿀 수 없습니다. | wbs.server |
+| `wbs.server.statusNoColumn` | 칸반에 그 상태의 컬럼이 없어 상태를 바꿀 수 없습니다. | wbs.server |
 | `wbs.server.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
 | `wbs.server.unassigned` | 미배정 | wbs.server |
 | `wbs.server.unavailable` | 이 프로젝트에서는 WBS를 사용할 수 없습니다. 기능 구성에서 WBS를 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | wbs.server |

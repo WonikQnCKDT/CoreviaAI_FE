@@ -94,6 +94,49 @@ export const DEMO_TEXT = {
   projectNotFound: "프로젝트를 찾을 수 없습니다",
   /** 404 NOTIFICATION_NOT_FOUND */
   notificationNotFound: "알림을 찾을 수 없습니다",
+  /** 404 FEATURE_DISABLED */
+  featureDisabled: "이 프로젝트에서 사용하지 않는 기능입니다",
+  /** 403 PROJECT_PM_ONLY */
+  pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
+  /** 400 INVALID_WBS_HIERARCHY */
+  invalidHierarchy: "WBS는 작업과 하위작업 2단계까지만 만들 수 있습니다. 하위작업 아래나 하위작업이 있는 작업을 다른 작업 아래로 둘 수 없습니다",
+  /** 400 WBS_SCHEDULE_DERIVED */
+  scheduleDerived: "하위작업이 있는 작업의 기간은 하위작업 기간으로 정해져 직접 바꿀 수 없습니다",
+  /** 400 INVALID_WBS_SCHEDULE */
+  invalidSchedule: "작업 기간을 확인해 주세요. 시작일은 종료일보다 늦을 수 없고 프로젝트 기간이 있으면 그 안이어야 합니다",
+  /** 400 INVALID_TASK_ASSIGNEE */
+  invalidAssignee: "담당자는 프로젝트 멤버 중에서만 지정할 수 있습니다",
+  /** 400 INVALID_WBS_POSITION */
+  invalidPosition: "옮길 위치가 올바르지 않습니다. 새로고침한 뒤 다시 시도해 주세요",
+  /** 409 WBS_TASK_IN_USE */
+  taskInUse: "하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요",
+  /** 409 WBS_TASK_LIMIT_EXCEEDED */
+  taskLimit: "프로젝트 WBS 항목은 최대 2,000개까지 등록할 수 있습니다",
+  /** 400 진척률 직접 수정 불가(하위작업 있음)·완료 상태 진척률 */
+  progressNotEditable: "하위작업이 있는 작업의 진척률은 하위작업으로 계산되어 직접 바꿀 수 없습니다",
+  progressDoneMustBeFull: "완료 상태의 작업은 진척률이 100이어야 합니다",
+  /** 400 INVALID_WBS_DEPENDENCY */
+  invalidDependency: "선행 작업은 같은 프로젝트의 다른 WBS 작업만 지정할 수 있습니다",
+  /** 400 WBS_DEPENDENCY_CYCLE */
+  dependencyCycle: "선후행 관계에 순환이 있습니다",
+  /** 404 MILESTONE_NOT_FOUND */
+  milestoneNotFound: "마일스톤을 찾을 수 없습니다",
+  /** 400 INVALID_MILESTONE_TASK */
+  invalidMilestoneTask: "마일스톤에는 같은 프로젝트의 WBS 작업만 연결할 수 있습니다",
+  /** 400 INVALID_MILESTONE_TARGET_DATE */
+  invalidMilestoneDate: "마일스톤 목표일을 확인해 주세요. 프로젝트 기간이 있으면 그 안이어야 합니다",
+  /** 409 MILESTONE_LIMIT_EXCEEDED */
+  milestoneLimit: "프로젝트 마일스톤은 최대 200개까지 등록할 수 있습니다",
+  /** 404 BOARD_COLUMN_NOT_FOUND */
+  columnNotFound: "보드 컬럼을 찾을 수 없습니다",
+  /** 409 BOARD_COLUMN_LIMIT_EXCEEDED */
+  columnLimit: "보드 컬럼은 최대 20개까지 만들 수 있습니다",
+  /** 409 BOARD_COLUMN_NOT_EMPTY */
+  columnNotEmpty: "카드가 있는 컬럼은 삭제할 수 없습니다. 카드를 다른 컬럼으로 옮긴 뒤 다시 시도해 주세요",
+  /** 409 BOARD_COLUMN_LAST_OF_STATUS */
+  columnLastOfStatus: "상태마다 컬럼이 하나 이상 있어야 합니다. 같은 상태의 컬럼을 먼저 추가해 주세요",
+  /** 400 INVALID_BOARD_COLUMN_ORDER */
+  invalidColumnOrder: "컬럼 순서에는 보드의 모든 컬럼을 한 번씩 넣어야 합니다. 새로고침한 뒤 다시 시도해 주세요",
   /** AI 요약 경고: 데모는 규칙 기반 결과 */
   ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
 } as const;

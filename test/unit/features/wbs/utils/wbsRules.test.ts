@@ -5,12 +5,14 @@ import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko"
 import {
   buildApplyBody,
   canAddSubtask,
+  canChangeStatus,
   canEditItem,
   canEditProgress,
   canManageWbs,
   canReparent,
   deriveDisplayStatus,
   derivePhaseSummary,
+  firstColumnOfStatus,
   interpretDraftFailure,
   interpretWbsFailure,
   moveTarget,
@@ -28,6 +30,7 @@ import {
 } from "@/features/wbs/utils/wbsRules";
 
 const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
+  assignees: [],
   id: 1,
   phaseId: 10,
   parentTaskId: null,
@@ -54,6 +57,36 @@ const BIZ: WbsViewer = { userId: 13, actor: "biz" };
 const OUTSIDER: WbsViewer = { userId: 99, actor: null };
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
+
+describe("WBS에서 상태 바꾸기 (2026-11-30 결정, 칸반 카드 이동 API 사용)", () => {
+  const mine = item({ assignee: { id: 12, name: "박QA" }, assignees: [{ id: 12, name: "박QA" }, { id: 11, name: "이개발" }] });
+
+  it("PM과 담당자 여러 명 중 누구든(개발자·QA) 바꿀 수 있고, 현업 담당자·외부인은 못 바꾼다", () => {
+    expect(canChangeStatus(PM, item())).toBe(true);
+    expect(canChangeStatus(DEV, mine)).toBe(true);
+    expect(canChangeStatus(QA, mine)).toBe(true);
+    expect(canChangeStatus(DEV, item({ assignee: { id: 12, name: "" }, assignees: [{ id: 12, name: "" }] }))).toBe(false);
+    expect(canChangeStatus(BIZ, item({ assignee: { id: 13, name: "" }, assignees: [{ id: 13, name: "" }] }))).toBe(false);
+    expect(canChangeStatus(OUTSIDER, mine)).toBe(false);
+  });
+
+  it("하위작업이 있는 항목은 상태가 자동 계산이라 PM도 못 바꾼다", () => {
+    expect(canChangeStatus(PM, item({ subtasks: [item({ id: 2, parentTaskId: 1 })] }))).toBe(false);
+  });
+
+  it("그 상태의 첫 컬럼(정렬 순서, 같으면 ID)을 고르고, 없으면 null", () => {
+    const columns = [
+      { id: 7, statusCategory: "progress" as const, sortOrder: 3 },
+      { id: 5, statusCategory: "progress" as const, sortOrder: 2 },
+      { id: 4, statusCategory: "progress" as const, sortOrder: 2 },
+      { id: 1, statusCategory: "todo" as const, sortOrder: 1 },
+    ];
+    expect(firstColumnOfStatus(columns, "progress")).toBe(4);
+    expect(firstColumnOfStatus(columns, "todo")).toBe(1);
+    expect(firstColumnOfStatus(columns, "done")).toBeNull();
+    expect(firstColumnOfStatus([], "todo")).toBeNull();
+  });
+});
 
 describe("권한 표시 (3.3 WBS-01)", () => {
   const mine = item({ assignee: { id: 11, name: "이개발" } });
@@ -138,7 +171,7 @@ describe("입력 검증", () => {
     name: "작업",
     description: "",
     phaseId: 10,
-    assigneeUserId: null,
+    assigneeUserIds: [],
     startDate: "2026-12-01",
     endDate: "2026-12-01",
     effort: "",
