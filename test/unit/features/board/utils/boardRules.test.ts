@@ -3,6 +3,7 @@ import type { ApiFailure } from "@/shared/api/client";
 import type { BoardColumn } from "@/features/board/api/boardApi";
 import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
 import {
+  assigneeNamesOf,
   boardViewerNote,
   canDeleteColumn,
   canManageColumns,
@@ -40,6 +41,19 @@ describe("권한 표시 (3.3 TSK-02)", () => {
     expect(canMoveCard({ userId: 12, actor: "dev" }, mine)).toBe(false);
     expect(canMoveCard({ userId: 11, actor: "biz" }, mine)).toBe(false);
     expect(canMoveCard({ userId: 11, actor: null }, mine)).toBe(false);
+  });
+
+  it("담당자가 여러 명이면 그중 한 명인 개발자·QA도 옮길 수 있다", () => {
+    const shared = { assignee: { id: 12, name: "" }, assignees: [{ id: 12, name: "" }, { id: 11, name: "" }] };
+    expect(canMoveCard({ userId: 11, actor: "dev" }, shared)).toBe(true);
+    expect(canMoveCard({ userId: 13, actor: "dev" }, shared)).toBe(false);
+    expect(canMoveCard({ userId: 11, actor: "dev" }, { assignee: null, assignees: [] })).toBe(false);
+  });
+
+  it("담당자 이름은 여러 명 모두, 없으면 assignee 한 명, 이름이 비면 #ID", () => {
+    expect(assigneeNamesOf({ assignee: { id: 1, name: "가" }, assignees: [{ id: 1, name: "가" }, { id: 2, name: "" }] })).toEqual(["가", "#2"]);
+    expect(assigneeNamesOf({ assignee: { id: 3, name: "다" } })).toEqual(["다"]);
+    expect(assigneeNamesOf({ assignee: null, assignees: [] })).toEqual([]);
   });
 
   it("컬럼 관리는 PM만, 안내 문구는 역할별", () => {

@@ -1,0 +1,914 @@
+import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
+import { bumpTaskVersion, taskVersionOf, workMetaStore, type ColumnRow, type StatusCategory, type WorkMeta } from "@/mocks/demoApi/workMeta";
+import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
+import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
+import type { DemoState, HistoryEntry, Milestone, Priority, Project, RoleKey, StageKey, Task, TaskStatus } from "@/types";
+import { TODAY } from "@/utils/date";
+
+/**
+ * 데모 프로젝트 업무 API — 03 단계·멤버, 04 WBS(트리·등록·수정·이동·삭제·진척률·선후행·마일스톤), 05 업무 상세·속성·이력·칸반 보드.
+ * 데모 모드의 api 화면(ServerWbsView·ServerKanbanView·ServerTaskDetailDialog·ServerMilestonePanel)이 보내는 요청을 받는다.
+ * 업무 데이터는 데모 저장소(DemoStore)를 그대로 읽고 바꾸므로 데모 간트·개요·내 업무와 같은 값을 보인다.
+ * 명세와 다른 점: 업무 담당자는 여러 명(2026-11-30 결정, docs/backend-requests.md 14-5)이라 응답에 assignees를 함께 주고,
+ * 요청은 assigneeUserIds(없으면 assigneeUserId)를 받는다.
+ * ID: 단계 = 프로젝트 번호×10 + 순서, 칸반 컬럼 = 프로젝트 번호×100 + 번호, 그 밖은 demoIds 대응표.
+ */
+
+const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
+const STAGE_NAME: Record<StageKey, string> = { analysis: "분석", design: "설계", dev: "개발", test: "테스트", deploy: "이행" };
+const STATUS_TO_DTO: Record<TaskStatus, StatusCategory> = { todo: "TODO", progress: "IN_PROGRESS", review: "REVIEW", done: "DONE" };
+const STATUS_FROM_DTO: Record<StatusCategory, TaskStatus> = { TODO: "todo", IN_PROGRESS: "progress", REVIEW: "review", DONE: "done" };
+const CATEGORIES: StatusCategory[] = ["TODO", "IN_PROGRESS", "REVIEW", "DONE"];
+const ACTOR: Record<RoleKey, string> = { pm: "PM", biz: "BUSINESS_OWNER", dev: "DEVELOPER", qa: "QA" };
+const PRIORITY_TO_DTO: Record<Priority, string> = { high: "HIGH", normal: "MEDIUM", low: "LOW" };
+const PRIORITY_FROM_DTO: Record<string, Priority> = { HIGH: "high", MEDIUM: "normal", LOW: "low" };
+const NAME_MAX = 200;
+const TEXT_MAX = 2000;
+const TASK_LIMIT = 2000;
+const MILESTONE_LIMIT = 200;
+const COLUMN_LIMIT = 20;
+const LINK_LIMIT = 200;
+// eslint-disable-next-line no-control-regex -- 제어 문자를 찾으려는 정규식이다
+const CONTROL = /[\u0000-\u001f\u007f]/;
+
+/* ===== 값 도구 ===== */
+
+const isDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+};
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+const nameOk = (value: unknown): value is string => typeof value === "string" && value.trim() !== "" && value.trim().length <= NAME_MAX && !CONTROL.test(value.trim());
+const optionalText = (value: unknown, max = TEXT_MAX) => value === null || value === undefined || (typeof value === "string" && value.length <= max);
+const textOrEmpty = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const nowIso = () => new Date().toISOString();
+const uid = (prefix: string) => `${prefix}${Date.now()}${Math.floor(Math.random() * 1000)}`;
+
+const assigneesOf = (task: Task) => (task.assigneeIds && task.assigneeIds.length > 0 ? task.assigneeIds : task.assigneeId ? [task.assigneeId] : []);
+const roleOf = (project: Project, userId: string): RoleKey | null =>
+  project.pmId === userId ? "pm" : project.members.find((m) => m.userId === userId)?.role ?? null;
+const isMemberOf = (project: Project, userId: string) => roleOf(project, userId) !== null;
+const projectNumber = (project: Project) => toDemoNumber("project", project.id);
+const userRef = (state: DemoState, userId: string | null | undefined) => {
+  const user = userId ? state.users.find((u) => u.id === userId) : undefined;
+  return user ? { id: toDemoNumber("user", user.id), name: user.name } : null;
+};
+
+/** 단계 번호 = 프로젝트 번호×10 + 순서(1~5). 폭포수 프로젝트만 단계가 있다 */
+const phaseIdOf = (project: Project, stage: StageKey | null) =>
+  project.method === "waterfall" && stage ? projectNumber(project) * 10 + STAGES.indexOf(stage) + 1 : null;
+const stageOfPhase = (project: Project, phaseId: unknown): StageKey | null | undefined => {
+  if (phaseId === null || phaseId === undefined) return null;
+  if (!Number.isInteger(phaseId) || Math.floor((phaseId as number) / 10) !== projectNumber(project)) return undefined;
+  return STAGES[((phaseId as number) % 10) - 1];
+};
+
+/* ===== 업무 트리 ===== */
+
+const projectTasks = (state: DemoState, project: Project) => state.tasks.filter((t) => t.projectId === project.id && !t.personal);
+const bySortOrder = (a: Task, b: Task) => a.order - b.order || a.id.localeCompare(b.id);
+const childrenOf = (state: DemoState, parent: Task) => state.tasks.filter((t) => t.parentId === parent.id && !t.personal).sort(bySortOrder);
+
+/** 상위 작업 기간·진척률: 하위작업 최소 시작~최대 종료, 예상 공수 가중 평균(공수 미입력은 1인일) */
+const rollup = (task: Task, children: Task[]) => {
+  if (children.length === 0) return { startDate: task.startDate, endDate: task.endDate, progress: task.progress, derived: false };
+  const dated = children.filter((c) => isDate(c.startDate) && isDate(c.endDate));
+  const weight = (c: Task) => (c.estimate > 0 ? c.estimate : 1);
+  const total = children.reduce((sum, c) => sum + weight(c), 0);
+  return {
+    startDate: dated.length ? dated.map((c) => c.startDate).sort()[0] : task.startDate,
+    endDate: dated.length ? dated.map((c) => c.endDate).sort().reverse()[0] : task.endDate,
+    progress: Math.round(children.reduce((sum, c) => sum + c.progress * weight(c), 0) / total),
+    derived: true,
+  };
+};
+
+export const createProjectWorkHandler = function (context: DemoContext): DemoHandler {
+  const metaStore = workMetaStore(context);
+
+  const taskDto = (state: DemoState, meta: WorkMeta, project: Project, task: Task, withChildren: boolean): Record<string, unknown> => {
+    const children = withChildren ? childrenOf(state, task) : [];
+    const values = rollup(task, children);
+    const assignees = assigneesOf(task)
+      .map((id) => userRef(state, id))
+      .filter((ref): ref is { id: number; name: string } => ref !== null);
+    return {
+      id: toDemoNumber("task", task.id),
+      phaseId: phaseIdOf(project, task.stage),
+      parentTaskId: task.parentId ? toDemoNumber("task", task.parentId) : null,
+      sortOrder: task.order,
+      name: task.name,
+      description: task.description || null,
+      assignee: assignees[0] ?? null,
+      assignees,
+      startDate: isDate(values.startDate) ? values.startDate : null,
+      endDate: isDate(values.endDate) ? values.endDate : null,
+      scheduleDerived: values.derived,
+      estimatedEffort: task.estimate > 0 ? task.estimate : null,
+      taskType: task.type === "defect" ? "DEFECT" : "TASK",
+      priority: PRIORITY_TO_DTO[task.priority] ?? "MEDIUM",
+      progress: values.progress,
+      status: STATUS_TO_DTO[task.status],
+      source: "MANUAL",
+      version: taskVersionOf(meta, task.id),
+      subtasks: children.map((child) => taskDto(state, meta, project, child, false)),
+    };
+  };
+
+  const tree = (state: DemoState, meta: WorkMeta, project: Project) =>
+    projectTasks(state, project)
+      .filter((t) => !t.parentId)
+      .sort((a, b) => STAGES.indexOf(a.stage ?? "analysis") - STAGES.indexOf(b.stage ?? "analysis") || bySortOrder(a, b))
+      .map((t) => taskDto(state, meta, project, t, true));
+
+  /* ===== 요청 공통 ===== */
+
+  interface Scope {
+    bridge: DemoStoreBridge;
+    state: DemoState;
+    project: Project;
+    me: string;
+    role: RoleKey | null;
+  }
+
+  /** 프로젝트를 찾고 볼 수 있는지 확인한다(시스템 관리자·비공개 멤버 전용은 404) */
+  const scopeOf = (rawProjectId: string): Scope | DemoResult => {
+    const bridge = demoStoreBridge();
+    if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);
+    const number = parsePositiveInt(rawProjectId);
+    if (number === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const state = bridge.read();
+    const projectId = fromDemoNumber("project", number);
+    const project = state.projects.find((p) => p.id === projectId);
+    const me = state.currentUserId;
+    const user = state.users.find((u) => u.id === me);
+    if (!project || !user || user.systemRole === "admin") return fail(404, DEMO_TEXT.projectNotFound);
+    if (project.visibility === "members" && !isMemberOf(project, me)) return fail(404, DEMO_TEXT.projectNotFound);
+    return { bridge, state, project, me, role: roleOf(project, me) };
+  };
+  const isScope = (value: Scope | DemoResult): value is Scope => "project" in value;
+
+  const featureOn = (project: Project, feature: "wbs" | "kanban") => effectiveFeatures(project).includes(feature);
+
+  /** 업무를 바꾸고(데모 저장소) 업무 이력을 남긴다 */
+  const changeTask = (scope: Scope, taskId: string, patch: Partial<Task>, histories: Omit<HistoryEntry, "id" | "taskId" | "userId" | "createdAt">[]) => {
+    const at = nowIso();
+    return scope.bridge.update((state) => ({
+      ...state,
+      tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, ...patch, lastUpdated: at } : t)),
+      history: [...histories.map((h) => ({ ...h, id: uid("h"), taskId, userId: scope.me, createdAt: at })), ...state.history],
+    }));
+  };
+
+  const findTask = (scope: Scope, rawTaskId: string): Task | DemoResult => {
+    const number = parsePositiveInt(rawTaskId);
+    if (number === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const taskId = fromDemoNumber("task", number);
+    const task = scope.state.tasks.find((t) => t.id === taskId && t.projectId === scope.project.id && !t.personal);
+    return task ?? fail(404, DEMO_TEXT.taskNotFound);
+  };
+  const isTask = (value: Task | DemoResult): value is Task => "projectId" in value;
+
+  /** 담당자 목록(assigneeUserIds 우선, 없으면 assigneeUserId). 프로젝트 멤버만 */
+  const readAssignees = (scope: Scope, body: Record<string, unknown>): string[] | null => {
+    const raw = Array.isArray(body.assigneeUserIds) ? body.assigneeUserIds : body.assigneeUserId === null || body.assigneeUserId === undefined ? [] : [body.assigneeUserId];
+    const ids: string[] = [];
+    for (const value of raw) {
+      if (!Number.isInteger(value) || (value as number) < 1) return null;
+      const userId = fromDemoNumber("user", value as number);
+      if (!userId || !isMemberOf(scope.project, userId)) return null;
+      if (!ids.includes(userId)) ids.push(userId);
+    }
+    return ids;
+  };
+
+  const withinProject = (project: Project, start: string, end: string) =>
+    start <= end && (!isDate(project.startDate) || start >= project.startDate) && (!isDate(project.endDate) || end <= project.endDate);
+
+  const change = (scope: Scope, taskId: string) => {
+    const state = scope.bridge.read();
+    const meta = metaStore.read();
+    const project = state.projects.find((p) => p.id === scope.project.id) as Project;
+    return ok({ taskId: toDemoNumber("task", taskId), tasks: tree(state, meta, project) });
+  };
+
+  /* ===== 04 WBS ===== */
+
+  const createTask = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate)) return fail(400, DEMO_TEXT.invalidRequest);
+    const effort = body.estimatedEffort ?? null;
+    if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
+    const parentNo = body.parentTaskId ?? null;
+    const parentId = parentNo === null ? null : Number.isInteger(parentNo) ? fromDemoNumber("task", parentNo as number) : undefined;
+    const parent = parentId ? scope.state.tasks.find((t) => t.id === parentId && t.projectId === scope.project.id) : null;
+    if (parentId === undefined || (parentNo !== null && !parent)) return fail(404, DEMO_TEXT.taskNotFound);
+    if (parent && parent.parentId) return fail(400, DEMO_TEXT.invalidHierarchy);
+    const assignees = readAssignees(scope, body);
+    if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
+    // 최상위 작업은 PM만, 하위작업은 PM 또는 상위 작업 담당 개발자·QA(담당자는 비우거나 본인)
+    if (scope.role !== "pm") {
+      if (!parent) return fail(403, DEMO_TEXT.pmOnly);
+      if (!(scope.role === "dev" || scope.role === "qa") || !assigneesOf(parent).includes(scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
+      if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
+    }
+    if (!withinProject(scope.project, body.startDate as string, body.endDate as string)) return fail(400, DEMO_TEXT.invalidSchedule);
+    if (projectTasks(scope.state, scope.project).length >= TASK_LIMIT) return fail(409, DEMO_TEXT.taskLimit);
+    const stage = parent ? parent.stage : stageOfPhase(scope.project, body.phaseId);
+    if (stage === undefined) return fail(400, DEMO_TEXT.invalidRequest);
+    const siblings = scope.state.tasks.filter((t) => t.projectId === scope.project.id && (parent ? t.parentId === parent.id : !t.parentId));
+    const task: Task = {
+      id: uid("t"),
+      projectId: scope.project.id,
+      parentId: parent ? parent.id : null,
+      level: parent ? 3 : 2,
+      stage: stage ?? (scope.project.method === "waterfall" ? scope.project.stage : null),
+      name: (body.name as string).trim(),
+      type: body.taskType === "DEFECT" ? "defect" : "task",
+      assigneeId: assignees[0] ?? null,
+      assigneeIds: assignees,
+      startDate: body.startDate as string,
+      endDate: body.endDate as string,
+      estimate: typeof effort === "number" ? Math.round(effort * 10) / 10 : 0,
+      progress: 0,
+      status: "todo",
+      priority: PRIORITY_FROM_DTO[String(body.priority)] ?? "normal",
+      description: textOrEmpty(body.description),
+      doneCondition: textOrEmpty(body.completionCriteria),
+      predecessors: [],
+      order: siblings.reduce((max, t) => Math.max(max, t.order), 0) + 1,
+      lastUpdated: nowIso(),
+    };
+    scope.bridge.update((state) => ({
+      ...state,
+      tasks: [...state.tasks, task],
+      history: [{ id: uid("h"), taskId: task.id, userId: scope.me, field: "등록", before: "-", after: task.name, createdAt: nowIso() }, ...state.history],
+    }));
+    return change(scope, task.id);
+  };
+
+  const updateTask = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate) || !Number.isInteger(body.version)) {
+      return fail(400, DEMO_TEXT.invalidRequest);
+    }
+    const effort = body.estimatedEffort ?? null;
+    if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
+    const assignees = readAssignees(scope, body);
+    if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
+    const isPm = scope.role === "pm";
+    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    if (!isPm && !own) return fail(403, DEMO_TEXT.assigneeOnly);
+    const sameAssignees = JSON.stringify([...assignees].sort()) === JSON.stringify([...assigneesOf(task)].sort());
+    if (!isPm && !sameAssignees) return fail(403, DEMO_TEXT.pmOnly);
+    const meta = metaStore.read();
+    const children = childrenOf(scope.state, task);
+    const current = rollup(task, children);
+    if (children.length > 0 && (body.startDate !== current.startDate || body.endDate !== current.endDate)) return fail(400, DEMO_TEXT.scheduleDerived);
+    if (!withinProject(scope.project, body.startDate as string, body.endDate as string)) return fail(400, DEMO_TEXT.invalidSchedule);
+    const stage = task.parentId ? task.stage : stageOfPhase(scope.project, body.phaseId);
+    if (stage === undefined) return fail(400, DEMO_TEXT.invalidRequest);
+    const next = {
+      name: (body.name as string).trim(),
+      description: textOrEmpty(body.description),
+      startDate: children.length ? task.startDate : (body.startDate as string),
+      endDate: children.length ? task.endDate : (body.endDate as string),
+      estimate: typeof effort === "number" ? Math.round(effort * 10) / 10 : 0,
+      assigneeId: assignees[0] ?? null,
+      assigneeIds: assignees,
+      stage: stage ?? task.stage,
+    };
+    const unchanged =
+      next.name === task.name && next.description === task.description && next.startDate === task.startDate && next.endDate === task.endDate &&
+      next.estimate === task.estimate && sameAssignees && next.stage === task.stage;
+    if (unchanged) return change(scope, task.id);
+    if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
+    const names = (ids: string[]) => ids.map((id) => scope.state.users.find((u) => u.id === id)?.name ?? id).join(", ") || "-";
+    const histories = [
+      ...(next.name !== task.name ? [{ field: "업무명", before: task.name, after: next.name }] : []),
+      ...(!sameAssignees ? [{ field: "담당자", before: names(assigneesOf(task)), after: names(assignees) }] : []),
+      ...(next.startDate !== task.startDate ? [{ field: "시작일", before: task.startDate, after: next.startDate }] : []),
+      ...(next.endDate !== task.endDate ? [{ field: "종료일", before: task.endDate, after: next.endDate }] : []),
+      ...(next.estimate !== task.estimate ? [{ field: "예상 작업량", before: String(task.estimate), after: String(next.estimate) }] : []),
+    ];
+    // 하위작업은 상위 작업의 단계를 따른다
+    if (next.stage !== task.stage && !task.parentId) {
+      scope.bridge.update((state) => ({ ...state, tasks: state.tasks.map((t) => (t.parentId === task.id ? { ...t, stage: next.stage } : t)) }));
+    }
+    changeTask(scope, task.id, next, histories);
+    bumpTaskVersion(meta, task.id);
+    return metaStore.write(meta) ? change(scope, task.id) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
+  const moveTask = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    if (!body || !Number.isInteger(body.index) || (body.index as number) < 0 || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const meta = metaStore.read();
+    if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
+    const parentNo = body.parentTaskId ?? null;
+    const parentId = parentNo === null ? null : Number.isInteger(parentNo) ? fromDemoNumber("task", parentNo as number) : undefined;
+    const parent = parentId ? scope.state.tasks.find((t) => t.id === parentId && t.projectId === scope.project.id) : null;
+    if (parentId === undefined || (parentNo !== null && !parent)) return fail(400, DEMO_TEXT.invalidPosition);
+    // 2단계까지: 하위작업 아래로, 자기 아래로, 하위작업이 있는 작업을 다른 작업 아래로 옮길 수 없다
+    if (parent && (parent.parentId || parent.id === task.id || childrenOf(scope.state, task).length > 0)) return fail(400, DEMO_TEXT.invalidHierarchy);
+    const siblings = scope.state.tasks
+      .filter((t) => t.projectId === scope.project.id && !t.personal && t.id !== task.id && (parent ? t.parentId === parent.id : !t.parentId && t.stage === task.stage))
+      .sort(bySortOrder);
+    if ((body.index as number) > siblings.length) return fail(400, DEMO_TEXT.invalidPosition);
+    const ordered = [...siblings.slice(0, body.index as number), task, ...siblings.slice(body.index as number)];
+    const orders = new Map(ordered.map((t, index) => [t.id, index + 1]));
+    const stage = parent ? parent.stage : task.stage;
+    scope.bridge.update((state) => ({
+      ...state,
+      tasks: state.tasks.map((t) =>
+        t.id === task.id
+          ? { ...t, parentId: parent ? parent.id : null, level: parent ? 3 : 2, stage, order: orders.get(t.id) as number, lastUpdated: nowIso() }
+          : orders.has(t.id)
+            ? { ...t, order: orders.get(t.id) as number }
+            : t,
+      ),
+    }));
+    if ((task.parentId ?? null) !== (parent?.id ?? null)) {
+      changeTask(scope, task.id, {}, [{ field: "상위 작업", before: task.parentId ?? "-", after: parent?.name ?? "-" }]);
+      bumpTaskVersion(meta, task.id);
+    }
+    return metaStore.write(meta) ? change(scope, task.id) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
+  const deleteTask = (scope: Scope, task: Task): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const meta = metaStore.read();
+    const linked =
+      childrenOf(scope.state, task).length > 0 ||
+      task.predecessors.length > 0 ||
+      scope.state.tasks.some((t) => t.predecessors.includes(task.id)) ||
+      Object.values(meta.milestoneTasks).some((ids) => ids.includes(task.id));
+    if (linked) return fail(409, DEMO_TEXT.taskInUse);
+    scope.bridge.update((state) => ({
+      ...state,
+      tasks: state.tasks.filter((t) => t.id !== task.id),
+      history: [{ id: uid("h"), taskId: task.id, userId: scope.me, field: "삭제", before: task.name, after: "-", createdAt: nowIso() }, ...state.history],
+    }));
+    return change(scope, task.id);
+  };
+
+  const updateProgress = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const progress = body?.progress;
+    if (!Number.isInteger(progress) || (progress as number) < 0 || (progress as number) > 100 || !Number.isInteger(body?.version)) return fail(400, DEMO_TEXT.invalidRequest);
+    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
+    if (childrenOf(scope.state, task).length > 0) return fail(400, DEMO_TEXT.progressNotEditable);
+    if (task.status === "done" && progress !== 100) return fail(400, DEMO_TEXT.progressDoneMustBeFull);
+    const meta = metaStore.read();
+    if (progress === task.progress) return detail(scope, task, meta);
+    if (body?.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
+    changeTask(scope, task.id, { progress: progress as number }, [{ field: "진척률", before: `${task.progress}%`, after: `${progress}%` }]);
+    bumpTaskVersion(meta, task.id);
+    if (!metaStore.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    return detail(scope, scope.bridge.read().tasks.find((t) => t.id === task.id) as Task, meta);
+  };
+
+  /* ----- 선후행 ----- */
+  const predecessorsDto = (scope: Scope, task: Task) => {
+    const state = scope.bridge.read();
+    const current = state.tasks.find((t) => t.id === task.id) as Task;
+    return {
+      taskId: toDemoNumber("task", task.id),
+      predecessors: current.predecessors
+        .map((id) => state.tasks.find((t) => t.id === id))
+        .filter((t): t is Task => Boolean(t))
+        .map((p) => {
+          const delayed = p.status !== "done" && isDate(p.endDate) && p.endDate < TODAY;
+          return {
+            id: toDemoNumber("task", p.id),
+            parentTaskId: p.parentId ? toDemoNumber("task", p.parentId) : null,
+            name: p.name,
+            status: STATUS_TO_DTO[p.status],
+            endDate: isDate(p.endDate) ? p.endDate : null,
+            delayed,
+            delayDays: delayed ? daysBetween(p.endDate, TODAY) : 0,
+            impactsSuccessor: delayed && current.status !== "done",
+          };
+        }),
+    };
+  };
+
+  const replacePredecessors = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const raw = body?.predecessorTaskIds;
+    if (!Array.isArray(raw) || raw.length > LINK_LIMIT || !raw.every((v) => Number.isInteger(v) && v > 0)) return fail(400, DEMO_TEXT.invalidRequest);
+    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
+    const ids = [...new Set(raw.map((n) => fromDemoNumber("task", n as number)))];
+    const tasks = projectTasks(scope.state, scope.project);
+    const family = new Set([task.id, task.parentId, ...childrenOf(scope.state, task).map((c) => c.id)].filter(Boolean));
+    if (ids.some((id) => !id || family.has(id) || !tasks.some((t) => t.id === id))) return fail(400, DEMO_TEXT.invalidDependency);
+    // 순환: 새 선행 작업에서 거꾸로 따라가다 이 작업에 닿으면 순환
+    const graph = new Map(tasks.map((t) => [t.id, t.id === task.id ? (ids as string[]) : t.predecessors]));
+    const reaches = (from: string, seen = new Set<string>()): boolean => {
+      if (from === task.id) return true;
+      if (seen.has(from)) return false;
+      seen.add(from);
+      return (graph.get(from) ?? []).some((next) => reaches(next, seen));
+    };
+    if ((ids as string[]).some((id) => reaches(id))) return fail(400, DEMO_TEXT.dependencyCycle);
+    const same = JSON.stringify([...task.predecessors].sort()) === JSON.stringify([...(ids as string[])].sort());
+    if (!same) {
+      const names = (list: string[]) => list.map((id) => tasks.find((t) => t.id === id)?.name ?? id).join(", ") || "없음";
+      changeTask(scope, task.id, { predecessors: ids as string[] }, [{ field: "선행작업", before: names(task.predecessors), after: names(ids as string[]) }]);
+    }
+    return ok(predecessorsDto(scope, task));
+  };
+
+  /* ----- 마일스톤 ----- */
+  const milestoneDto = (scope: Scope, meta: WorkMeta, milestone: Milestone) => {
+    const state = scope.bridge.read();
+    const linked = (meta.milestoneTasks[milestone.id] ?? []).map((id) => state.tasks.find((t) => t.id === id)).filter((t): t is Task => Boolean(t));
+    // 하위작업이 있는 작업은 직속 하위작업으로 상태를 정한다(04 명세)
+    const effective = (task: Task): TaskStatus => {
+      const children = childrenOf(state, task);
+      if (children.length === 0) return task.status;
+      if (children.every((c) => c.status === "done")) return "done";
+      if (children.every((c) => c.status === "todo")) return "todo";
+      if (children.every((c) => c.status === "review" || c.status === "done")) return "review";
+      return "progress";
+    };
+    const dDay = daysBetween(TODAY, milestone.date);
+    const incomplete = linked.filter((t) => effective(t) !== "done").length;
+    return {
+      id: toDemoNumber("milestone", milestone.id),
+      name: milestone.name,
+      targetDate: milestone.date,
+      source: "MANUAL",
+      dDay,
+      delayed: dDay <= 0 && incomplete > 0,
+      linkedTaskCount: linked.length,
+      incompleteTaskCount: incomplete,
+      tasks: linked
+        .map((t) => ({ id: toDemoNumber("task", t.id), parentTaskId: t.parentId ? toDemoNumber("task", t.parentId) : null, name: t.name, status: STATUS_TO_DTO[effective(t)], endDate: isDate(t.endDate) ? t.endDate : null }))
+        .sort((a, b) => a.id - b.id),
+      version: meta.milestoneVersions[milestone.id] ?? 0,
+    };
+  };
+
+  const readTaskIds = (scope: Scope, raw: unknown): string[] | null => {
+    if (raw === undefined || raw === null) return [];
+    if (!Array.isArray(raw) || raw.length > LINK_LIMIT || !raw.every((v) => Number.isInteger(v) && v > 0)) return null;
+    const tasks = projectTasks(scope.state, scope.project);
+    const ids = [...new Set(raw.map((n) => fromDemoNumber("task", n as number)))];
+    return ids.every((id) => id && tasks.some((t) => t.id === id)) ? (ids as string[]) : null;
+  };
+
+  const milestoneDateOk = (project: Project, date: string) => (!isDate(project.startDate) || date >= project.startDate) && (!isDate(project.endDate) || date <= project.endDate);
+
+  const milestonesRoute = (scope: Scope, method: string, body: Record<string, unknown> | null): DemoResult => {
+    const meta = metaStore.read();
+    if (method === "GET") {
+      const list = [...scope.project.milestones].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(0, MILESTONE_LIMIT);
+      return ok({ milestones: list.map((m) => milestoneDto(scope, meta, m)) });
+    }
+    if (method !== "POST") return fail(404, DEMO_TEXT.notFound);
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    if (!body || !nameOk(body.name) || !isDate(body.targetDate)) return fail(400, DEMO_TEXT.invalidRequest);
+    if (!milestoneDateOk(scope.project, body.targetDate)) return fail(400, DEMO_TEXT.invalidMilestoneDate);
+    const taskIds = readTaskIds(scope, body.taskIds);
+    if (taskIds === null) return fail(400, DEMO_TEXT.invalidMilestoneTask);
+    if (scope.project.milestones.length >= MILESTONE_LIMIT) return fail(409, DEMO_TEXT.milestoneLimit);
+    const milestone: Milestone = { id: uid("m"), name: (body.name as string).trim(), date: body.targetDate as string, stage: scope.project.stage };
+    scope.bridge.update((state) => ({ ...state, projects: state.projects.map((p) => (p.id === scope.project.id ? { ...p, milestones: [...p.milestones, milestone] } : p)) }));
+    meta.milestoneTasks[milestone.id] = taskIds;
+    meta.milestoneVersions[milestone.id] = 0;
+    return metaStore.write(meta) ? ok(milestoneDto(scope, meta, milestone)) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
+  const milestoneRoute = (scope: Scope, method: string, rawId: string, tasksPath: boolean, body: Record<string, unknown> | null): DemoResult => {
+    const number = parsePositiveInt(rawId);
+    if (number === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const milestoneId = fromDemoNumber("milestone", number);
+    const milestone = scope.project.milestones.find((m) => m.id === milestoneId);
+    if (!milestone) return fail(404, DEMO_TEXT.milestoneNotFound);
+    const meta = metaStore.read();
+    if (method === "GET" && !tasksPath) return ok(milestoneDto(scope, meta, milestone));
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const version = meta.milestoneVersions[milestone.id] ?? 0;
+    const save = (next: Milestone) => {
+      scope.bridge.update((state) => ({
+        ...state,
+        projects: state.projects.map((p) => (p.id === scope.project.id ? { ...p, milestones: p.milestones.map((m) => (m.id === next.id ? next : m)) } : p)),
+      }));
+      return metaStore.write(meta) ? ok(milestoneDto(scope, meta, next)) : fail(500, DEMO_TEXT.storageFailed);
+    };
+    if (method === "DELETE" && !tasksPath) {
+      scope.bridge.update((state) => ({
+        ...state,
+        projects: state.projects.map((p) => (p.id === scope.project.id ? { ...p, milestones: p.milestones.filter((m) => m.id !== milestone.id) } : p)),
+      }));
+      delete meta.milestoneTasks[milestone.id];
+      delete meta.milestoneVersions[milestone.id];
+      return metaStore.write(meta) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
+    }
+    if (method === "PATCH" && !tasksPath) {
+      if (!body || !nameOk(body.name) || !isDate(body.targetDate) || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+      const name = (body.name as string).trim();
+      if (name === milestone.name && body.targetDate === milestone.date) return ok(milestoneDto(scope, meta, milestone));
+      if (body.version !== version) return fail(409, DEMO_TEXT.concurrentModification);
+      if (!milestoneDateOk(scope.project, body.targetDate as string)) return fail(400, DEMO_TEXT.invalidMilestoneDate);
+      meta.milestoneVersions[milestone.id] = version + 1;
+      return save({ ...milestone, name, date: body.targetDate as string });
+    }
+    if (method === "PUT" && tasksPath) {
+      if (!body || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+      const taskIds = readTaskIds(scope, body.taskIds);
+      if (taskIds === null) return fail(400, DEMO_TEXT.invalidMilestoneTask);
+      const current = meta.milestoneTasks[milestone.id] ?? [];
+      if (JSON.stringify([...current].sort()) === JSON.stringify([...taskIds].sort())) return ok(milestoneDto(scope, meta, milestone));
+      if (body.version !== version) return fail(409, DEMO_TEXT.concurrentModification);
+      meta.milestoneTasks[milestone.id] = taskIds;
+      meta.milestoneVersions[milestone.id] = version + 1;
+      return save(milestone);
+    }
+    return fail(404, DEMO_TEXT.notFound);
+  };
+
+  /* ===== 05 업무 상세·속성·이력 ===== */
+
+  const detail = (scope: Scope, task: Task, meta = metaStore.read()): DemoResult => {
+    const state = scope.bridge.read();
+    const children = childrenOf(state, task);
+    const values = rollup(task, children);
+    const assignees = assigneesOf(task)
+      .map((id) => userRef(state, id))
+      .filter((ref): ref is { id: number; name: string } => ref !== null);
+    const created = [...state.history].reverse().find((h) => h.taskId === task.id && h.field === "등록");
+    return ok({
+      id: toDemoNumber("task", task.id),
+      projectId: projectNumber(scope.project),
+      phaseId: phaseIdOf(scope.project, task.stage),
+      parentTaskId: task.parentId ? toDemoNumber("task", task.parentId) : null,
+      name: task.name,
+      description: task.description || null,
+      taskType: task.type === "defect" ? "DEFECT" : "TASK",
+      priority: PRIORITY_TO_DTO[task.priority] ?? "MEDIUM",
+      completionCriteria: task.doneCondition || null,
+      assignee: assignees[0] ?? null,
+      assignees,
+      startDate: isDate(values.startDate) ? values.startDate : null,
+      endDate: isDate(values.endDate) ? values.endDate : null,
+      scheduleDerived: values.derived,
+      estimatedEffort: task.estimate > 0 ? task.estimate : null,
+      progress: values.progress,
+      status: STATUS_TO_DTO[task.status],
+      source: "MANUAL",
+      completedAt: task.status === "done" ? task.lastUpdated ?? null : null,
+      boardColumnId: meta.cardColumns[task.id] ?? null,
+      statusChangedAt: null,
+      createdBy: created ? userRef(state, created.userId) : null,
+      createdAt: created?.createdAt ?? null,
+      updatedAt: task.lastUpdated ?? null,
+      version: taskVersionOf(meta, task.id),
+    });
+  };
+
+  const updateAttributes = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    if (!body || (body.taskType !== "TASK" && body.taskType !== "DEFECT") || !Object.hasOwn(PRIORITY_FROM_DTO, String(body.priority)) || !optionalText(body.completionCriteria) || !Number.isInteger(body.version)) {
+      return fail(400, DEMO_TEXT.invalidRequest);
+    }
+    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
+    const next = { type: body.taskType === "DEFECT" ? ("defect" as const) : ("task" as const), priority: PRIORITY_FROM_DTO[String(body.priority)], doneCondition: textOrEmpty(body.completionCriteria) };
+    const meta = metaStore.read();
+    if (next.type === task.type && next.priority === task.priority && next.doneCondition === task.doneCondition) return detail(scope, task, meta);
+    if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
+    const histories = [
+      ...(next.type !== task.type ? [{ field: "유형", before: task.type, after: next.type }] : []),
+      ...(next.priority !== task.priority ? [{ field: "우선순위", before: task.priority, after: next.priority }] : []),
+      ...(next.doneCondition !== task.doneCondition ? [{ field: "완료 조건", before: task.doneCondition || "-", after: next.doneCondition || "-" }] : []),
+    ];
+    changeTask(scope, task.id, next, histories);
+    bumpTaskVersion(meta, task.id);
+    if (!metaStore.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    return detail(scope, scope.bridge.read().tasks.find((t) => t.id === task.id) as Task, meta);
+  };
+
+  /** 데모 저장소의 변경 이력(필드 이름·전·후 문구)을 05 업무 이력 형식으로 바꾼다 */
+  const ACTIVITY: Record<string, { type: string; key: string }> = {
+    등록: { type: "CREATED", key: "name" },
+    삭제: { type: "DELETED", key: "name" },
+    상태: { type: "STATUS_CHANGED", key: "status" },
+    담당자: { type: "ASSIGNED", key: "assignee" },
+    진척률: { type: "PROGRESS_CHANGED", key: "progress" },
+    시작일: { type: "DATE_CHANGED", key: "startDate" },
+    종료일: { type: "DATE_CHANGED", key: "endDate" },
+    "상위 작업": { type: "MOVED", key: "parentTask" },
+  };
+
+  const histories = (scope: Scope, task: Task, query: URLSearchParams): DemoResult => {
+    const size = parsePageSize(query.get("size"));
+    const cursorText = query.get("cursor");
+    const cursor = cursorText === null ? 0 : parsePositiveInt(cursorText);
+    if (size === null || cursor === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const state = scope.bridge.read();
+    const entries = state.history
+      .filter((h) => h.taskId === task.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((h, index) => {
+        const kind = ACTIVITY[h.field] ?? { type: "DETAILS_CHANGED", key: h.field };
+        return {
+          id: index + 1,
+          activityType: kind.type,
+          before: kind.type === "CREATED" ? null : { [kind.key]: h.before },
+          after: kind.type === "DELETED" ? null : { [kind.key]: h.after },
+          actor: userRef(state, h.userId),
+          occurredAt: h.createdAt,
+        };
+      })
+      .filter((h) => h.id > cursor);
+    const items = entries.slice(0, size);
+    const hasNext = entries.length > size;
+    return ok({ items, nextCursor: hasNext ? String(items[items.length - 1].id) : null, hasNext });
+  };
+
+  /* ===== 05 칸반 보드 ===== */
+
+  const columnsOf = (meta: WorkMeta, project: Project): ColumnRow[] => {
+    const saved = meta.columns[project.id];
+    if (saved && saved.length > 0) return [...saved].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+    const base = projectNumber(project) * 100;
+    const wip = (status: TaskStatus) => (project.kanbanWip?.[status] > 0 && status !== "done" ? project.kanbanWip[status] : null);
+    return CATEGORIES.map((category, index) => ({ id: base + index + 1, name: null, statusCategory: category, sortOrder: index + 1, wipLimit: wip(STATUS_FROM_DTO[category]) }));
+  };
+
+  const columnOfTask = (columns: ColumnRow[], meta: WorkMeta, task: Task) => {
+    const category = STATUS_TO_DTO[task.status];
+    const placed = columns.find((c) => c.id === meta.cardColumns[task.id] && c.statusCategory === category);
+    return placed ?? columns.find((c) => c.statusCategory === category);
+  };
+
+  const columnDto = (column: ColumnRow, count: number) => ({
+    id: column.id,
+    name: column.name,
+    labelKey: column.name === null ? `code.TASK_STATUS.${column.statusCategory}` : null,
+    statusCategory: column.statusCategory,
+    sortOrder: column.sortOrder,
+    wipLimit: column.wipLimit,
+    cardCount: count,
+    wipExceeded: column.wipLimit !== null && count > column.wipLimit,
+  });
+
+  const cardDto = (state: DemoState, meta: WorkMeta, project: Project, task: Task) => {
+    const parent = task.parentId ? state.tasks.find((t) => t.id === task.parentId) : undefined;
+    const assignees = assigneesOf(task)
+      .map((id) => userRef(state, id))
+      .filter((ref): ref is { id: number; name: string } => ref !== null);
+    return {
+      id: toDemoNumber("task", task.id),
+      phaseId: phaseIdOf(project, task.stage),
+      parentTaskId: parent ? toDemoNumber("task", parent.id) : null,
+      parentTaskName: parent?.name ?? null,
+      name: task.name,
+      taskType: task.type === "defect" ? "DEFECT" : "TASK",
+      priority: PRIORITY_TO_DTO[task.priority] ?? "MEDIUM",
+      status: STATUS_TO_DTO[task.status],
+      assignee: assignees[0] ?? null,
+      assignees,
+      startDate: isDate(task.startDate) ? task.startDate : null,
+      endDate: isDate(task.endDate) ? task.endDate : null,
+      progress: task.progress,
+      statusChangedAt: null,
+      completedAt: task.status === "done" ? task.lastUpdated ?? null : null,
+      version: taskVersionOf(meta, task.id),
+    };
+  };
+
+  const board = (scope: Scope, query: URLSearchParams): DemoResult => {
+    const assigneeText = query.get("assigneeUserId");
+    const assigneeNo = assigneeText === null ? null : parsePositiveInt(assigneeText);
+    if (assigneeText !== null && assigneeNo === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const assignee = assigneeNo === null ? null : fromDemoNumber("user", assigneeNo);
+    const meta = metaStore.read();
+    const columns = columnsOf(meta, scope.project);
+    const tasks = projectTasks(scope.state, scope.project);
+    const byColumn = new Map<number, Task[]>();
+    tasks.forEach((task) => {
+      const column = columnOfTask(columns, meta, task);
+      if (column) byColumn.set(column.id, [...(byColumn.get(column.id) ?? []), task]);
+    });
+    return ok({
+      columns: columns.map((column) => {
+        const all = byColumn.get(column.id) ?? [];
+        const cards = all
+          .filter((t) => assignee === null || assigneesOf(t).includes(assignee))
+          .sort((a, b) => (a.endDate || "9999").localeCompare(b.endDate || "9999") || toDemoNumber("task", a.id) - toDemoNumber("task", b.id))
+          .map((t) => cardDto(scope.state, meta, scope.project, t));
+        return { ...columnDto(column, all.length), cards };
+      }),
+    });
+  };
+
+  const moveCard = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    if (!body || !Number.isInteger(body.columnId) || (body.columnId as number) < 1 || !Number.isInteger(body.version) || (body.version as number) < 0) return fail(400, DEMO_TEXT.invalidRequest);
+    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
+    const meta = metaStore.read();
+    const columns = columnsOf(meta, scope.project);
+    const column = columns.find((c) => c.id === body.columnId);
+    if (!column) return fail(404, DEMO_TEXT.columnNotFound);
+    const current = columnOfTask(columns, meta, task);
+    const countAfter = (state: DemoState) => projectTasks(state, scope.project).filter((t) => columnOfTask(columns, meta, t)?.id === column.id).length;
+    if (current?.id === column.id) {
+      return ok({ card: cardDto(scope.state, meta, scope.project, task), column: columnDto(column, countAfter(scope.state)), wipWarning: false });
+    }
+    if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
+    const status = STATUS_FROM_DTO[column.statusCategory];
+    const histories: { field: string; before: string; after: string }[] = status !== task.status ? [{ field: "상태", before: task.status, after: status }] : [];
+    const progress = status === "done" ? 100 : task.progress;
+    if (progress !== task.progress) histories.push({ field: "진척률", before: `${task.progress}%`, after: `${progress}%` });
+    meta.cardColumns[task.id] = column.id;
+    bumpTaskVersion(meta, task.id);
+    if (!metaStore.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    const state = changeTask(scope, task.id, { status, progress }, histories);
+    const moved = state.tasks.find((t) => t.id === task.id) as Task;
+    const count = countAfter(state);
+    return ok({ card: cardDto(state, meta, scope.project, moved), column: columnDto(column, count), wipWarning: column.wipLimit !== null && count > column.wipLimit });
+  };
+
+  const columnsResult = (scope: Scope, meta: WorkMeta) => {
+    const columns = columnsOf(meta, scope.project);
+    const tasks = projectTasks(scope.bridge.read(), scope.project);
+    return ok({ columns: columns.map((c) => columnDto(c, tasks.filter((t) => columnOfTask(columns, meta, t)?.id === c.id).length)) });
+  };
+
+  const readWip = (value: unknown): number | null | undefined => (value === null || value === undefined ? null : Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 999 ? (value as number) : undefined);
+  const readColumnName = (value: unknown): string | null | undefined =>
+    value === null || value === undefined || (typeof value === "string" && value.trim() === "") ? null : typeof value === "string" && value.trim().length <= 50 && !CONTROL.test(value) ? value.trim() : undefined;
+
+  const columnsRoute = (scope: Scope, method: string, rawColumnId: string | null, body: Record<string, unknown> | null): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const meta = metaStore.read();
+    const columns = columnsOf(meta, scope.project);
+    const save = (next: ColumnRow[]) => {
+      meta.columns[scope.project.id] = next;
+      return metaStore.write(meta) ? columnsResult(scope, meta) : fail(500, DEMO_TEXT.storageFailed);
+    };
+    if (rawColumnId === null && method === "POST") {
+      const name = readColumnName(body?.name);
+      const wipLimit = readWip(body?.wipLimit);
+      const category = body?.statusCategory;
+      if (name === undefined || wipLimit === undefined || !CATEGORIES.includes(category as StatusCategory)) return fail(400, DEMO_TEXT.invalidRequest);
+      if (columns.length >= COLUMN_LIMIT) return fail(409, DEMO_TEXT.columnLimit);
+      const base = projectNumber(scope.project) * 100;
+      const id = Math.max(base, ...columns.map((c) => c.id)) + 1;
+      return save([...columns, { id, name, statusCategory: category as StatusCategory, sortOrder: Math.max(0, ...columns.map((c) => c.sortOrder)) + 1, wipLimit }]);
+    }
+    if (rawColumnId === "order" && method === "PUT") {
+      const ids = body?.columnIds;
+      if (!Array.isArray(ids) || ids.length === 0 || ids.some((v) => !Number.isInteger(v))) return fail(400, DEMO_TEXT.invalidRequest);
+      if (ids.length !== columns.length || new Set(ids).size !== ids.length || ids.some((id) => !columns.some((c) => c.id === id))) return fail(400, DEMO_TEXT.invalidColumnOrder);
+      return save(columns.map((c) => ({ ...c, sortOrder: ids.indexOf(c.id) + 1 })));
+    }
+    const columnNo = rawColumnId === null ? null : parsePositiveInt(rawColumnId);
+    if (columnNo === null) return fail(404, DEMO_TEXT.notFound);
+    const column = columns.find((c) => c.id === columnNo);
+    if (!column) return fail(404, DEMO_TEXT.columnNotFound);
+    if (method === "PATCH") {
+      const name = readColumnName(body?.name);
+      const wipLimit = readWip(body?.wipLimit);
+      if (name === undefined || wipLimit === undefined) return fail(400, DEMO_TEXT.invalidRequest);
+      return save(columns.map((c) => (c.id === column.id ? { ...c, name, wipLimit } : c)));
+    }
+    if (method === "DELETE") {
+      if (columns.filter((c) => c.statusCategory === column.statusCategory).length <= 1) return fail(409, DEMO_TEXT.columnLastOfStatus);
+      const hasCards = projectTasks(scope.state, scope.project).some((t) => columnOfTask(columns, meta, t)?.id === column.id);
+      if (hasCards) return fail(409, DEMO_TEXT.columnNotEmpty);
+      return save(columns.filter((c) => c.id !== column.id));
+    }
+    return fail(404, DEMO_TEXT.notFound);
+  };
+
+  /* ===== 03 단계·멤버 ===== */
+
+  const phases = (scope: Scope): DemoResult => {
+    const { project, state } = scope;
+    if (project.method !== "waterfall") return ok([]);
+    const current = STAGES.indexOf(project.stage);
+    const tasks = projectTasks(state, project).filter((t) => !t.parentId);
+    return ok(
+      STAGES.map((stage, index) => {
+        const stageTasks = tasks.filter((t) => t.stage === stage);
+        const weight = (t: Task) => (t.estimate > 0 ? t.estimate : 1);
+        const total = stageTasks.reduce((sum, t) => sum + weight(t), 0);
+        const progress = total > 0 ? Math.round(stageTasks.reduce((sum, t) => sum + rollup(t, childrenOf(state, t)).progress * weight(t), 0) / total) : 0;
+        const approver = project.gateApprovers?.[stage];
+        return {
+          id: phaseIdOf(project, stage),
+          name: STAGE_NAME[stage],
+          phaseOrder: index + 1,
+          progress,
+          status: index < current ? "COMPLETED" : index === current ? "IN_PROGRESS" : "NOT_STARTED",
+          gateStatus: index < current ? "PASSED" : "PENDING",
+          gateApproverUserId: approver ? toDemoNumber("user", approver) : null,
+          gateApproverName: approver ? state.users.find((u) => u.id === approver)?.name ?? null : null,
+        };
+      }),
+    );
+  };
+
+  const members = (scope: Scope, query: URLSearchParams): DemoResult => {
+    const size = parsePageSize(query.get("size"));
+    const cursorText = query.get("cursor");
+    const cursor = cursorText === null ? 0 : parsePositiveInt(cursorText);
+    if (size === null || cursor === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const { project, state } = scope;
+    const rows = [
+      ...(project.members.some((m) => m.userId === project.pmId) ? [] : [{ userId: project.pmId, role: "pm" as RoleKey }]),
+      ...project.members,
+    ];
+    const items = rows
+      .map((m) => {
+        const user = state.users.find((u) => u.id === m.userId);
+        return user
+          ? {
+              userId: toDemoNumber("user", user.id),
+              name: user.name,
+              actor: ACTOR[m.userId === project.pmId ? "pm" : m.role],
+              assignedTaskCount: projectTasks(state, project).filter((t) => t.status !== "done" && assigneesOf(t).includes(user.id)).length,
+            }
+          : null;
+      })
+      .filter((m): m is NonNullable<typeof m> => m !== null)
+      .sort((a, b) => a.userId - b.userId)
+      .filter((m) => m.userId > cursor);
+    const shown = items.slice(0, size);
+    const hasNext = items.length > size;
+    return ok({ items: shown, nextCursor: hasNext ? String(shown[shown.length - 1].userId) : null, hasNext });
+  };
+
+  /* ===== 경로 ===== */
+
+  return ({ method, url, body }) => {
+    const match = /^\/projects\/([^/]+)\/(.+)$/.exec(url.pathname);
+    if (!match) return null;
+    const [, rawProjectId, rest] = match;
+    const handled =
+      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress))?$/.test(rest);
+    if (!handled) return null;
+    const scope = scopeOf(rawProjectId);
+    if (!isScope(scope)) return scope;
+    const query = url.searchParams;
+
+    if (rest === "phases") return method === "GET" ? phases(scope) : fail(404, DEMO_TEXT.notFound);
+    if (rest === "members") return method === "GET" ? members(scope, query) : null;
+
+    if (rest.startsWith("wbs/")) {
+      if (!featureOn(scope.project, "wbs")) return fail(404, DEMO_TEXT.featureDisabled);
+      if (rest === "wbs/tasks") {
+        if (method === "GET") return ok({ tasks: tree(scope.state, metaStore.read(), scope.project) });
+        return method === "POST" ? createTask(scope, body) : fail(404, DEMO_TEXT.notFound);
+      }
+      const taskMatch = /^wbs\/tasks\/([^/]+)(?:\/(position|predecessors))?$/.exec(rest);
+      if (taskMatch) {
+        const task = findTask(scope, taskMatch[1]);
+        if (!isTask(task)) return task;
+        if (taskMatch[2] === "position") return method === "PUT" ? moveTask(scope, task, body) : fail(404, DEMO_TEXT.notFound);
+        if (taskMatch[2] === "predecessors") return method === "GET" ? ok(predecessorsDto(scope, task)) : method === "PUT" ? replacePredecessors(scope, task, body) : fail(404, DEMO_TEXT.notFound);
+        if (method === "PATCH") return updateTask(scope, task, body);
+        if (method === "DELETE") return deleteTask(scope, task);
+        return fail(404, DEMO_TEXT.notFound);
+      }
+      if (rest === "wbs/milestones") return milestonesRoute(scope, method, body);
+      const milestoneMatch = /^wbs\/milestones\/([^/]+)(\/tasks)?$/.exec(rest);
+      if (milestoneMatch) return milestoneRoute(scope, method, milestoneMatch[1], Boolean(milestoneMatch[2]), body);
+      return null;
+    }
+
+    if (rest.startsWith("board")) {
+      if (!featureOn(scope.project, "kanban")) return fail(404, DEMO_TEXT.featureDisabled);
+      if (rest === "board") return method === "GET" ? board(scope, query) : fail(404, DEMO_TEXT.notFound);
+      const card = /^board\/cards\/([^/]+)\/column$/.exec(rest);
+      if (card) {
+        const task = findTask(scope, card[1]);
+        if (!isTask(task)) return task;
+        return method === "PUT" ? moveCard(scope, task, body) : fail(404, DEMO_TEXT.notFound);
+      }
+      if (rest === "board/columns") return columnsRoute(scope, method, null, body);
+      const column = /^board\/columns\/([^/]+)$/.exec(rest);
+      if (column) return columnsRoute(scope, method, column[1], body);
+      return null;
+    }
+
+    // 05 업무 API는 WBS·칸반이 둘 다 꺼진 경우에만 막는다
+    if (!featureOn(scope.project, "wbs") && !featureOn(scope.project, "kanban")) return fail(404, DEMO_TEXT.featureDisabled);
+    const taskMatch = /^tasks\/([^/]+)(?:\/(histories|progress))?$/.exec(rest);
+    if (!taskMatch) return null;
+    const task = findTask(scope, taskMatch[1]);
+    if (!isTask(task)) return task;
+    if (taskMatch[2] === "histories") return method === "GET" ? histories(scope, task, query) : fail(404, DEMO_TEXT.notFound);
+    if (taskMatch[2] === "progress") return method === "PATCH" ? updateProgress(scope, task, body) : fail(404, DEMO_TEXT.notFound);
+    if (method === "GET") return detail(scope, task);
+    if (method === "PATCH") return updateAttributes(scope, task, body);
+    return fail(404, DEMO_TEXT.notFound);
+  };
+};
+
+/** 단계 번호 계산(프로젝트 번호×10 + 순서). 테스트에서 기대값을 만들 때 쓴다 */
+export const demoPhaseId = (projectNumberValue: number, stage: StageKey) => projectNumberValue * 10 + STAGES.indexOf(stage) + 1;

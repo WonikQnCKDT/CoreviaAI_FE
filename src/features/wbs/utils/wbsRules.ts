@@ -8,6 +8,7 @@ import type {
   TaskPriority,
   TaskType,
   WbsItem,
+  WbsStatus,
   WbsTaskCreateAttributes,
   WbsTaskFields,
 } from "@/features/wbs/api/wbsApi";
@@ -35,7 +36,7 @@ const isOwnTaskEditor = (viewer: WbsViewer, item: WbsItem) =>
   viewer.actor !== null &&
   OWN_TASK_EDITORS.includes(viewer.actor) &&
   viewer.userId !== null &&
-  item.assignee?.id === viewer.userId;
+  (item.assignees.some((a) => a.id === viewer.userId) || item.assignee?.id === viewer.userId);
 
 /** 최상위 작업 등록·이동·삭제·담당자 변경: PM만 */
 export const canManageWbs = isWbsPm;
@@ -49,6 +50,21 @@ export const canEditItem = (viewer: WbsViewer, item: WbsItem) => isWbsPm(viewer)
 
 /** 진척률: 하위작업이 없는 항목만, PM이거나 담당 개발자·QA */
 export const canEditProgress = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canEditItem(viewer, item);
+
+/**
+ * WBS에서 상태 바꾸기(2026-11-30 결정). 서버에 WBS 상태 변경 API가 없어 칸반 카드 이동 API(05. 칸반)로 옮긴다.
+ * 하위작업이 있는 항목은 상태가 하위작업 기준으로 계산되므로 바꿀 수 없다. 권한은 칸반 카드 이동과 같다(PM이거나 담당 개발자·QA).
+ */
+export const canChangeStatus = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canEditItem(viewer, item);
+
+/** 바꿀 상태의 첫 컬럼(정렬 순서, 같으면 ID 순). 그 상태의 컬럼이 없으면 null */
+export const firstColumnOfStatus = function (
+  columns: readonly { id: number; statusCategory: WbsStatus; sortOrder: number }[],
+  status: WbsStatus,
+): number | null {
+  const candidates = columns.filter((c) => c.statusCategory === status).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+  return candidates[0]?.id ?? null;
+};
 
 /** 개발자·QA가 볼 안내. 현업 담당자·경영진·멤버 아닌 열람자는 조회만 */
 export const viewerNote = function (viewer: WbsViewer): string | null {
@@ -325,7 +341,8 @@ export interface WbsFormValues {
   name: string;
   description: string;
   phaseId: number | null;
-  assigneeUserId: number | null;
+  /** 담당자 여러 명(고른 순서). 첫 사람이 대표 담당자 */
+  assigneeUserIds: number[];
   startDate: string;
   endDate: string;
   /** 입력칸 그대로(빈 문자열 = 미입력) */
@@ -363,7 +380,8 @@ export const validateWbsForm = function (
     fields: {
       name,
       description: values.description,
-      assigneeUserId: values.assigneeUserId,
+      assigneeUserId: values.assigneeUserIds[0] ?? null,
+      assigneeUserIds: [...new Set(values.assigneeUserIds)],
       startDate: values.startDate,
       endDate: values.endDate,
       estimatedEffort: effort.value,
