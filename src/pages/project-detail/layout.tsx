@@ -1,6 +1,8 @@
-import { Link, Outlet, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
+import { useAuth } from "@/features/auth/authContext";
+import { fromDemoNumber } from "@/shared/demo/demoIds";
 import EmptyState from "@/components/ui/EmptyState";
 import { canEditProject, isProjectMember, isSystemAdmin } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectDetail } from "@/features/project/hooks/useServerProjects";
@@ -54,6 +56,7 @@ export default function ProjectDetailLayout() {
   const { projectId } = useParams();
   const location = useLocation();
   const { projects, currentUser } = useDemoStore();
+  const { mode } = useAuth();
   const navRef = useRef<HTMLElement | null>(null);
   const activeRef = useRef<HTMLAnchorElement | null>(null);
 
@@ -75,6 +78,12 @@ export default function ProjectDetailLayout() {
     const left = active.offsetLeft - nav.clientWidth / 2 + active.clientWidth / 2;
     nav.scrollTo({ left: Math.max(left, 0), behavior: "smooth" });
   }, [suffix]);
+
+  // 데모 모드의 api 화면은 숫자 ID로 링크한다(/projects/1). 데모 프로젝트 ID(p1)로 바꿔 같은 화면을 연다.
+  const demoAlias = !found && mode !== "api" && projectId && /^\d+$/.test(projectId) ? fromDemoNumber("project", Number(projectId)) : null;
+  if (demoAlias && projects.some((p) => p.id === demoAlias)) {
+    return <Navigate replace to={`${location.pathname.replace(`/projects/${projectId}`, `/projects/${demoAlias}`)}${location.search}`} />;
+  }
 
   if (!project && serverState.phase === "loading") {
     return (

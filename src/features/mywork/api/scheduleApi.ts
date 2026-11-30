@@ -258,6 +258,15 @@ export const updateEvent = async function ({ eventId, input, signal }: { eventId
   return mapResult(result, (dto) => toEvent(dto));
 };
 
+/**
+ * DELETE /api/me/events/{eventId} — 06-2 명세에 없다(삭제 정책 보류, docs/backend-requests.md 14-1).
+ * 데모 API만 받는다. 화면은 데모 모드에서만 이 함수를 쓴다(api 모드는 삭제 버튼을 꺼 둔다).
+ */
+export const deleteEvent = async function ({ eventId, signal }: { eventId: number; signal?: AbortSignal }) {
+  const result = await apiRequest<null>({ method: "DELETE", path: `/me/events/${enc(eventId)}`, signal });
+  return mapResult(result, () => null);
+};
+
 /* ===== 업무일지 ===== */
 
 /** GET /api/me/worklogs?from&to — 저장한 날짜만, 날짜 오름차순 */

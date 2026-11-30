@@ -166,6 +166,9 @@ export const installDemoTransport = (transport: DemoTransport | null) => {
   demoTransport = transport;
 };
 
+/** 데모 API가 설치돼 있는지(데모 모드). apiRequest를 거치지 않는 연결(알림 SSE 등)을 서버로 열지 않을 때 쓴다 */
+export const isDemoTransportInstalled = () => demoTransport !== null;
+
 /**
  * 세션 API 요청.
  * 서버 오류 본문에는 code가 없다(공통 규약 6절: error는 message·status뿐). 그래서 EXPIRED_TOKEN·UNAUTHORIZED·

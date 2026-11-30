@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiRequest, type ApiResult } from "@/shared/api/client";
+import { API_BASE_URL, apiRequest, isDemoTransportInstalled, type ApiResult } from "@/shared/api/client";
 
 /**
  * 12. 알림 (API) — 인앱 알림(FR-NTF-01, SCRUM-124).
@@ -157,7 +157,8 @@ export const openNotificationStream = function ({
   onReady?: () => void;
   onError?: () => void;
 }): (() => void) | null {
-  if (typeof EventSource === "undefined") return null;
+  // 데모 모드는 서버 연결이 없다(데모 API는 목록·미확인 수 조회로만 답한다)
+  if (typeof EventSource === "undefined" || isDemoTransportInstalled()) return null;
   const source = new EventSource(`${API_BASE_URL}/notifications/stream`, { withCredentials: true });
   source.addEventListener("ready", () => onReady?.());
   source.addEventListener("notification", (event) => {

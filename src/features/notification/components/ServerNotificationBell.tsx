@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
+import { useDemoStore } from "@/stores/DemoStore";
 import type { ServerNotification } from "@/features/notification/api/notificationApi";
 import { MARK_ALL_LIMIT, useServerNotifications } from "@/features/notification/hooks/useServerNotifications";
 import { hasShownLoginNotice, markLoginNoticeShown } from "@/features/notification/utils/notificationNotice";
@@ -33,7 +34,10 @@ const timeText = (iso: string) => {
  */
 export default function ServerNotificationBell() {
   const navigate = useNavigate();
-  const { account } = useAuth();
+  const { account, mode } = useAuth();
+  const { currentUser } = useDemoStore();
+  /** 로그인 안내를 세션에서 한 번만 보이기 위한 사용자 표시(데모 모드는 데모 계정) */
+  const noticeToken = account ? `api-${account.userId}` : mode !== "api" ? `demo-${currentUser.id}` : null;
   const { state, live, loadMore, markRead, markAllRead, retry } = useServerNotifications();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -46,13 +50,12 @@ export default function ServerNotificationBell() {
 
   // 첫 목록을 받으면 미확인 알림이 있을 때 한 번만 안내한다(페이지 이동·새로고침으로 반복하지 않음)
   useEffect(() => {
-    if (noticeCheckedRef.current || state.phase !== "ready" || !account) return;
+    if (noticeCheckedRef.current || state.phase !== "ready" || !noticeToken) return;
     noticeCheckedRef.current = true;
-    const token = "api-" + String(account.userId);
-    if (state.unread <= 0 || hasShownLoginNotice(token)) return;
-    markLoginNoticeShown(token);
+    if (state.unread <= 0 || hasShownLoginNotice(noticeToken)) return;
+    markLoginNoticeShown(noticeToken);
     setNoticeCount(state.unread);
-  }, [state, account]);
+  }, [state, noticeToken]);
 
   // 안내는 잠시 뒤 저절로 닫힌다(데모와 같은 8초)
   useEffect(() => {

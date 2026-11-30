@@ -4,9 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { connectDemoStore } from "@/stores/demoStoreBridge";
+import { resetDemoIds } from "@/shared/demo/demoIds";
 import type { AuditLog, AuditType, BoardAttachment, BoardPost, Comment, Deliverable, DemoState, GateRecord, GlossaryEntry, HistoryEntry, Issue, IssueKind, IssueSeverity, Journal, KanbanWip, KnowledgeDoc, KnowledgeQuestion, Meeting, MeetingActionItem, NotificationItem, Priority, Project, ProjectFeatureKey, ProjectMember, RiskSettingHistoryEntry, RiskSettings, RiskSuggestion, RoleKey, Schedule, StageKey, Task, TaskStatus, User, Visibility } from "@/types";
 import { users as mockUsers } from "@/mocks/users";
 import { projects as mockProjects } from "@/mocks/projects";
@@ -421,6 +424,22 @@ const FIELD_LABELS: Record<string, string> = {
 
 export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DemoState>(loadState);
+  // 데모 API가 지금 상태를 읽고 바꾸게 한다(데모 모드의 api 화면이 같은 데모 데이터를 쓰도록)
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  useEffect(
+    () =>
+      connectDemoStore({
+        read: () => stateRef.current,
+        update: (change) => {
+          const next = change(stateRef.current);
+          stateRef.current = next;
+          setState(next);
+          return next;
+        },
+      }),
+    [],
+  );
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<NotificationLoadStatus>("idle");
   const [notificationError, setNotificationError] = useState<string | null>(null);
@@ -442,6 +461,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const closeTask = useCallback(() => setActiveTaskId(null), []);
 
   const resetDemo = useCallback(() => {
+    // 데모 API 데이터(업무일지·관리 데이터)와 ID 대응표도 처음 상태로
+    resetDemoIds();
     const next = createInitialState();
     setState(next);
     setActiveTaskId(null);
@@ -521,6 +542,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         projectId: target.projectId,
         type: "assign" as const,
         targetPath: target.projectId ? `/projects/${target.projectId}/wbs` : "/",
+        taskId: target.id,
+        taskName: target.name,
         evidence: `배정자 ${actor?.name || "시스템"}`,
       }));
 

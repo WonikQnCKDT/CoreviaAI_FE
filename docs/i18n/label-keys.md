@@ -958,6 +958,7 @@
 | `mywork.schedule.dayEmpty` | 이 날짜에 일정이나 담당 업무가 없습니다. | mywork.schedule |
 | `mywork.schedule.dayTitle` | {date} 일정 | mywork.schedule |
 | `mywork.schedule.delete` | 일정 삭제 | mywork.schedule |
+| `mywork.schedule.deleted` | '{name}' 일정을 삭제했습니다. | mywork.schedule |
 | `mywork.schedule.edit` | 수정 | mywork.schedule |
 | `mywork.schedule.editTitle` | 개인 일정 수정 | mywork.schedule |
 | `mywork.schedule.endDate` | 종료일 | mywork.schedule |

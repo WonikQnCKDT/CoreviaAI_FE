@@ -5,8 +5,10 @@ import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import EmptyState from "@/components/ui/EmptyState";
 import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
+import { useAuth } from "@/features/auth/authContext";
 import {
   createEvent,
+  deleteEvent,
   fetchCalendarItems,
   fetchEvents,
   fetchWorklogDates,
@@ -67,12 +69,16 @@ const itemChipClass = (item: DayItem) =>
 export default function ServerCalendarTab({
   today = kstToday(),
   initialDate,
+  initialEventId,
   onOpenNote,
 }: {
   today?: string;
   initialDate?: string;
+  /** 주소로 들어온 일정(노트의 일정 연결). 처음 받은 목록에 있으면 수정 창을 한 번 연다 */
+  initialEventId?: number;
   onOpenNote?: (date: string) => void;
 }) {
+  const { mode } = useAuth();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [view, setView] = useState<CalendarView>("month");
   const [selected, setSelected] = useState(initialDate ?? today);
@@ -87,6 +93,7 @@ export default function ServerCalendarTab({
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
+  const openedEventRef = useRef(false);
 
   const range = calendarPeriod(view, selected, cursor);
   const { from, to, firstDate, nextDate } = range;
@@ -141,6 +148,14 @@ export default function ServerCalendarTab({
     return () => controllerRef.current?.abort();
   }, [load]);
 
+  // 주소로 지정한 일정은 처음 받은 목록에서 한 번만 연다(없거나 남의 일정이면 열지 않는다)
+  useEffect(() => {
+    if (openedEventRef.current || initialEventId === undefined || state.phase !== "ready") return;
+    openedEventRef.current = true;
+    const event = state.events.find((item) => item.id === initialEventId);
+    if (event) setDialog({ mode: "edit", event });
+  }, [state, initialEventId]);
+
   const moveMonth = (delta: number) => {
     setCursor((prev) => {
       const index = prev.year * 12 + prev.month + delta;
@@ -167,6 +182,32 @@ export default function ServerCalendarTab({
   const goToday = () => {
     setCursor({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
     setSelected(today);
+  };
+
+  /** 개인 일정 삭제. 서버 API가 없어(06-2 보류) 데모 모드에서만 쓰고, api 모드는 버튼을 꺼 둔다 */
+  const canDelete = mode !== "api";
+  const remove = async () => {
+    if (!dialog || dialog.mode !== "edit" || busyRef.current) return;
+    const { event } = dialog;
+    if (!window.confirm(formatLabel(SCHEDULE_TEXT.confirmDelete, { name: event.title }))) return;
+    busyRef.current = true;
+    setBusy(true);
+    setDialogError("");
+    const result = await deleteEvent({ eventId: event.id });
+    busyRef.current = false;
+    setBusy(false);
+    if (result.ok === true) {
+      setNotice({ tone: "success", text: formatLabel(SCHEDULE_TEXT.deleted, { name: event.title }) });
+      setDialog(null);
+      load();
+      return;
+    }
+    const failure = interpretScheduleFailure("saveEvent", result.failure);
+    if (failure.reload) {
+      setDialog(null);
+      setNotice({ tone: "error", text: failure.message });
+      load();
+    } else setDialogError(failure.message);
   };
 
   const submit = async (input: EventInput) => {
@@ -358,6 +399,7 @@ export default function ServerCalendarTab({
           error={dialogError}
           onClose={() => setDialog(null)}
           onSubmit={submit}
+          onDelete={canDelete ? () => void remove() : undefined}
         />
       )}
     </div>

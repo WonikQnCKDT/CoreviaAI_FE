@@ -5,12 +5,13 @@ import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
 import { fail, isRecord, type DemoContext, type DemoHandler } from "@/mocks/demoApi/http";
 import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
+import { createMyworkHandler } from "@/mocks/demoApi/mywork";
 import { createTemplateHandler } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 
 /**
  * 데모 API. 데모 모드에서 apiRequest 대신 요청을 받아, 실제 API와 같은 경로·본문·응답 모양으로 답한다.
- * 그래서 시스템 관리 화면은 api 모드와 같은 화면(Server*Panel)을 백엔드 없이 그대로 쓴다.
+ * 그래서 시스템 관리·내 업무·알림 화면은 api 모드와 같은 화면(Server*)을 백엔드 없이 그대로 쓴다.
  * 맡지 않은 경로는 서버로 보내지 않고 404로 답한다(데모 모드에서 외부 요청이 나가지 않게).
  */
 export const createDemoApi = function (context: DemoContext): DemoTransport {
@@ -21,6 +22,7 @@ export const createDemoApi = function (context: DemoContext): DemoTransport {
     createTemplateHandler(context),
     createErrorLogHandler(),
     createDirectoryHandler(context),
+    createMyworkHandler(context),
   ];
   return async function <T>({ method = "GET", path, body, signal }: RequestOptions): Promise<ApiResult<T>> {
     await Promise.resolve();
