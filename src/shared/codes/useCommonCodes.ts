@@ -25,12 +25,13 @@ export interface UseCommonCodesResult {
 /**
  * 화면용 공통 코드 조회 훅 (FR-ADM-07).
  * - api 모드 + 로그인 완료(비밀번호 변경 강제 아님)일 때 GET /api/codes/{groupCode}를 호출하고 캐시한다.
- * - 호출 중이거나 실패하거나 데모 모드일 때는 정적 폴백(기존 라벨)을 반환해 화면이 깨지지 않는다.
+ * - 데모 모드는 같은 API를 데모 API(main.tsx에서 설치)가 받아 데모 공통 코드로 답한다(관리 화면의 정렬 순서 변경이 반영된다).
+ * - 호출 중이거나 실패하면 정적 폴백(기존 라벨)을 반환해 화면이 깨지지 않는다.
  * - 언어 전환 시 I18nProvider가 트리를 다시 마운트하므로, 캐시된 코드의 label도 새 언어로 자동 갱신된다.
  */
 export const useCommonCodes = function (groupCode: CommonCodeGroup): UseCommonCodesResult {
   const { mode, status, mustChangePassword } = useAuth();
-  const canFetch = mode === "api" && status === "signedIn" && !mustChangePassword;
+  const canFetch = mode !== "api" || (status === "signedIn" && !mustChangePassword);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<CommonCodeGroupData | null>(() => (canFetch ? getCachedCommonCodes(groupCode) : null));
   const [loading, setLoading] = useState<boolean>(() => canFetch && !getCachedCommonCodes(groupCode));

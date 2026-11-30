@@ -155,7 +155,7 @@
 | `admin.demoCodes.sortOrderSaved` | '{code}' 정렬 순서를 {sortOrder}(으)로 바꿨습니다. | admin.demoCodes |
 | `admin.demoCodes.title` | 공통 코드 | admin.demoCodes |
 | `admin.demoCodes.total` | 총 {count}개 코드 | admin.demoCodes |
-| `admin.demoHeaderNote` | 시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다 | admin |
+| `admin.demoHeaderNote` | 시스템 관리자 전용 · 데모 모드: api 모드와 같은 화면이며, 변경 사항은 이 브라우저의 데모 API 저장소에만 반영됩니다 | admin |
 | `admin.demoLabels.actorDemo` | 데모 관리자 | admin.demoLabels |
 | `admin.demoLabels.cancel` | 취소 | admin.demoLabels |
 | `admin.demoLabels.close` | 닫기 | admin.demoLabels |

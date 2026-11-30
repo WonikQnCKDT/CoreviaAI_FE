@@ -72,7 +72,7 @@ export const ADMIN_TEXT = defineLabels("admin", {
   noAccessDescription:
     "시스템 관리는 시스템 관리자 역할에게만 표시되는 메뉴입니다. 권한이 필요하면 관리자에게 요청해 주세요. 시스템 관리자 역할은 프로젝트 데이터 접근 권한을 자동으로 부여하지 않습니다.",
   apiHeaderNote: "시스템 관리자 전용 · 사용자·부서·공통 코드·다국어 라벨 변경은 서버에 바로 반영되고 감사 로그에 기록됩니다",
-  demoHeaderNote: "시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다",
+  demoHeaderNote: "시스템 관리자 전용 · 데모 모드: api 모드와 같은 화면이며, 변경 사항은 이 브라우저의 데모 API 저장소에만 반영됩니다",
 
   // 사용자 테이블·필터·확인
   usersListAria: "사용자 목록",
