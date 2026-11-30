@@ -273,8 +273,8 @@ describe("api 모드 프로젝트 설정 저장", () => {
   it("설정을 받지 못하면 다시 시도 버튼과 함께 실패를 보여 준다", async () => {
     render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
 
-    // 사용 기능 카드와 설정 칸이 같은 설정을 받으므로 둘 다 실패와 다시 시도를 보인다
-    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(2);
+    // 사용 기능 카드와 설정 칸이 같은 설정을 받으므로 둘 다 실패와 다시 시도를 보인다(게이트 승인자 칸도 단계를 받지 못해 다시 시도를 보인다)
+    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(3);
     expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(2);
   });
 

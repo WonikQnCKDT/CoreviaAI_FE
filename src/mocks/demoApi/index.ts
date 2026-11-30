@@ -7,7 +7,9 @@ import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
+import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
+import { createRiskHandler } from "@/mocks/demoApi/risk";
 import { createTemplateHandler } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 
@@ -25,8 +27,10 @@ export const createDemoApi = function (context: DemoContext): DemoTransport {
     createErrorLogHandler(),
     createDirectoryHandler(context),
     createMyworkHandler(context),
+    createProjectSettingsHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),
+    createRiskHandler(context),
     createAiGovernanceHandler(),
   ];
   return async function <T>({ method = "GET", path, body, signal }: RequestOptions): Promise<ApiResult<T>> {

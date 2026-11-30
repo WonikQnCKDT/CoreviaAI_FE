@@ -281,14 +281,6 @@ export interface NewUserInput {
 }
 
 /** PM 위임 결과. 화면에서는 message를 그대로 안내문으로 사용합니다. */
-export type PmChangeCode = "ok" | "forbidden" | "same" | "gate_approver" | "inactive" | "not_found";
-
-export interface PmChangeResult {
-  ok: boolean;
-  code: PmChangeCode;
-  message: string;
-}
-
 interface DemoStoreValue extends DemoState {
   currentUser: DemoState["users"][number];
   activeTaskId: string | null;
@@ -297,7 +289,6 @@ interface DemoStoreValue extends DemoState {
   resetDemo: () => void;
   updateTask: (taskId: string, patch: Partial<Task>) => void;
   setTaskAssignees: (taskId: string, userIds: string[]) => void;
-  changeProjectPm: (projectId: string, nextPmId: string) => PmChangeResult;
   clearGateApprover: (projectId: string, stage: StageKey) => void;
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   addTask: (input: NewTaskInput) => string;
@@ -310,8 +301,6 @@ interface DemoStoreValue extends DemoState {
   deleteSchedule: (scheduleId: string) => void;
   addComment: (taskId: string, content: string) => void;
   createProject: (input: NewProjectInput) => string;
-  /** 데모 프로젝트의 사용 기능을 바꾼다(FR-PRJ-14). 끈 기능의 데이터는 그대로 둔다 */
-  setProjectFeatures: (projectId: string, features: ProjectFeatureKey[]) => void;
   setKanbanWip: (projectId: string, wip: KanbanWip) => void;
   markNotificationsRead: () => void;
   addIssue: (input: NewIssueInput) => string;
@@ -327,11 +316,6 @@ interface DemoStoreValue extends DemoState {
   setGateApprover: (projectId: string, stage: StageKey, approverId: string | null) => GateAssignResult;
   setAllGateApprovers: (projectId: string, approverId: string | null) => GateAssignResult;
   advanceProjectStage: (projectId: string) => { ok: boolean; message: string };
-  decideRiskSuggestion: (
-    suggestionId: string,
-    decision: "approved" | "rejected",
-    override?: { assigneeId?: string | null; endDate?: string; startDate?: string; priority?: Priority },
-  ) => void;
   addKnowledgeDoc: (input: KnowledgeDocInput) => string;
   updateKnowledgeDoc: (docId: string, input: KnowledgeDocInput, note: string) => void;
   addGlossaryTerm: (input: { term: string; definition: string; synonyms: string[]; relatedDocIds: string[] }) => string;
@@ -872,13 +856,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
 
-  const setProjectFeatures = useCallback((projectId: string, features: ProjectFeatureKey[]) => {
-    setState((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) => (p.id === projectId ? { ...p, features: [...new Set(features)] } : p)),
-    }));
-  }, []);
-
   const setKanbanWip = useCallback((projectId: string, wip: KanbanWip) => {
     setState((prev) => ({
       ...prev,
@@ -1253,115 +1230,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  /**
-   * PM 변경·위임.
-   * - 현재 PM 또는 시스템 관리자만 실행할 수 있습니다.
-   * - 위임 대상이 게이트 승인자이면 차단하고, 승인자 지정을 자동으로 해제하지 않습니다.
-   * - 완료 후 프로젝트 PM 표시와 PM 역할 권한이 함께 바뀝니다.
-   */
-  const changeProjectPm = useCallback(
-    (projectId: string, nextPmId: string): PmChangeResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      const actor = state.users.find((u) => u.id === state.currentUserId);
-      if (!project) {
-        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      }
-      if (project.pmId !== state.currentUserId && !isSystemAdmin(actor)) {
-        return {
-          ok: false,
-          code: "forbidden",
-          get message() { return DEMO_MESSAGE_TEXT.pmeulByeongyeonghalGwonhaniEopsseupnidaH; },
-        };
-      }
-      if (project.pmId === nextPmId) {
-        return { ok: false, code: "same", get message() { return DEMO_MESSAGE_TEXT.imiIPeurojekteuuiPmipnidaDareunMembeoreu; } };
-      }
-      const nextUser = state.users.find((u) => u.id === nextPmId);
-      if (!nextUser) {
-        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.wiimDaesangSayongjareulChateulSuEopsseup; } };
-      }
-      if (!nextUser.active) {
-        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaHwalseon; } };
-      }
-      const blockedStages = STAGES.filter((s) => project.gateApprovers?.[s.key] === nextPmId);
-      if (blockedStages.length > 0) {
-        return {
-          ok: false,
-          code: "gate_approver",
-          get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoenMembeoipnida; },
-        };
-      }
-
-      const previousPm = state.users.find((u) => u.id === project.pmId);
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const members: ProjectMember[] = current.members.some((m) => m.userId === nextPmId)
-          ? current.members.map((m) => {
-              if (m.userId === nextPmId) return { ...m, role: "pm" as RoleKey };
-              if (m.userId === current.pmId && m.role === "pm") return { ...m, role: "biz" as RoleKey };
-              return m;
-            })
-          : [
-              ...current.members.map((m) =>
-                m.userId === current.pmId && m.role === "pm" ? { ...m, role: "biz" as RoleKey } : m,
-              ),
-              { userId: nextPmId, role: "pm" as RoleKey },
-            ];
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, pmId: nextPmId, members } : p)),
-          notifications: [
-            {
-              id: uid("n"),
-              get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmeuroWiimdoeeossseupnida; },
-              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmeuroJijeongdoeeossseupn, { p1: current.name }),
-              createdAt: isoNow(),
-              read: false,
-              projectId: current.id,
-              type: "assign" as const,
-              targetPath: `/projects/${current.id}/settings`,
-              evidence: `이전 PM ${previousPm?.name || "-"}`,
-            },
-            ...(previousPm
-              ? [
-                  {
-                    id: uid("n"),
-                    get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmYeokhaliIgwandoeeossseupnid; },
-                    body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo, { p1: current.name, p2: nextUser.name }),
-                    createdAt: isoNow(),
-                    read: false,
-                    projectId: current.id,
-                    type: "assign" as const,
-                    targetPath: `/projects/${current.id}`,
-                    evidence: `위임자 ${nextUser.name}`,
-                  },
-                ]
-              : []),
-          ],
-          auditLogs: [
-            {
-              id: uid("log"),
-              type: "permission",
-              userId: nextUser.id,
-              userName: nextUser.name,
-              ip: "10.20.5.12",
-              at: isoNow(),
-              detail: `프로젝트 PM 위임 · ${current.name} (${previousPm?.name || "-"} → ${nextUser.name})`,
-            },
-            ...prev.auditLogs,
-          ],
-        };
-      });
-
-      return {
-        ok: true,
-        code: "ok",
-        message: formatLabel(DEMO_MESSAGE_TEXT.pmiP1NimeseoP2NimeuroByeongyeongdoeeosss, { p1: previousPm?.name || "-", p2: nextUser.name }),
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
 
   const advanceProjectStage = useCallback(
     (projectId: string) => {
@@ -1416,50 +1284,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   );
 
   /* ===== AI 리스크 ===== */
-  const decideRiskSuggestion = useCallback(
-    (
-      suggestionId: string,
-      decision: "approved" | "rejected",
-      override?: { assigneeId?: string | null; endDate?: string; startDate?: string; priority?: Priority },
-    ) => {
-      setState((prev) => {
-        const suggestion = prev.riskSuggestions.find((r) => r.id === suggestionId);
-        if (!suggestion || suggestion.status !== "pending") return prev;
-        let tasks = prev.tasks;
-        let history = prev.history;
-        if (decision === "approved") {
-          const patch = { ...suggestion.proposed, ...(override || {}) };
-          const target = prev.tasks.find((t) => t.id === suggestion.taskId);
-          if (target) {
-            const entries: HistoryEntry[] = [];
-            const format = (key: string, value: unknown) => {
-              if (key === "assigneeId") return prev.users.find((u) => u.id === value)?.name || "미지정";
-              if (key === "priority") return PRIORITY_LABEL[value as Priority] || String(value);
-              return String(value);
-            };
-            (Object.keys(patch) as (keyof typeof patch)[]).forEach((key) => {
-              const value = patch[key];
-              if (value === undefined) return;
-              if (target[key as keyof Task] === value) return;
-              const label = key === "assigneeId" ? "담당자" : key === "endDate" ? "종료일" : key === "startDate" ? "시작일" : "우선순위";
-              entries.push(makeHistory(target.id, prev.currentUserId, `리스크 제안 반영 · ${label}`, format(key, target[key as keyof Task]), format(key, value)));
-            });
-            tasks = prev.tasks.map((t) => (t.id === target.id ? { ...t, ...patch, lastUpdated: isoNow() } : t));
-            history = [...entries, ...prev.history];
-          }
-        }
-        return {
-          ...prev,
-          tasks,
-          history,
-          riskSuggestions: prev.riskSuggestions.map((r) =>
-            r.id === suggestionId ? { ...r, status: decision, decidedBy: prev.currentUserId, decidedAt: isoNow() } : r,
-          ),
-        };
-      });
-    },
-    [],
-  );
 
   /* ===== AI WBS 초안 반영 ===== */
   /* ===== 지식사전 ===== */
@@ -2010,7 +1834,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     deleteSchedule,
     addComment,
     createProject,
-    setProjectFeatures,
     setKanbanWip,
     markNotificationsRead,
     addIssue,
@@ -2025,11 +1848,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     reviewDeliverable,
     setGateApprover,
     setAllGateApprovers,
-    changeProjectPm,
     clearGateApprover,
     setTaskAssignees,
     advanceProjectStage,
-    decideRiskSuggestion,
     addKnowledgeDoc,
     updateKnowledgeDoc,
     addGlossaryTerm,

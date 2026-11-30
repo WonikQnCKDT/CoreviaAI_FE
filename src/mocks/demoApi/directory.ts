@@ -224,6 +224,9 @@ const trimmedOrNull = (value: unknown) => {
 };
 const isOptionalId = (value: unknown) => value === null || value === undefined || (Number.isInteger(value) && (value as number) > 0);
 
+/** 다른 데모 API(프로젝트 설정의 주관 부서, 일반 사용자용 부서 목록)가 같은 부서 데이터를 읽는다 */
+export const readDemoDirectory = (context: DemoContext): DemoDirectoryData => storedData(context.storage, DEMO_DIRECTORY_STORAGE_KEY, parse, demoDirectorySeed).read();
+
 export const createDirectoryHandler = function (context: DemoContext): DemoHandler {
   const store = storedData(context.storage, DEMO_DIRECTORY_STORAGE_KEY, parse, demoDirectorySeed);
   const save = (data: DemoDirectoryData, success: DemoResult) => (store.write(data) ? success : fail(500, DEMO_TEXT.storageFailed));

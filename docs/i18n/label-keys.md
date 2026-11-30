@@ -1443,6 +1443,14 @@
 | `project.create.title` | 새 프로젝트 | project.create |
 | `project.create.unsavedMessage` | 저장하지 않은 프로젝트 정보가 있습니다. | project.create |
 | `project.create.visibility` | 공개 범위 | project.create |
+| `project.delegate.addPmHint` | PM은 여러 명일 수 있습니다. 위임하지 않고 PM만 추가하려면 아래 멤버 목록에서 역할을 PM으로 바꾸세요. | project.delegate |
+| `project.delegate.currentPms` | 현재 PM | project.delegate |
+| `project.delegate.done` | {name}님에게 PM을 위임했습니다. 내 역할은 {role}(으)로 바뀌었습니다. | project.delegate |
+| `project.delegate.loading` | 멤버를 불러오는 중입니다 | project.delegate |
+| `project.delegate.myNextRole` | 위임 후 내 역할 | project.delegate |
+| `project.delegate.noOtherRole` | PM 말고 고를 역할이 없어 위임할 수 없습니다. 프로젝트 설정에서 역할(액터)을 추가해 주세요. | project.delegate |
+| `project.delegate.partial` | {name}님을 PM으로 추가했지만 내 PM 해제는 하지 못했습니다({reason}). 아래 멤버 목록에서 내 역할을 바꿔 주세요. | project.delegate |
+| `project.delegate.targetIsApprover` | 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. 승인자를 먼저 바꿔 주세요. | project.delegate |
 | `project.demoCreate.actors` | 참여 역할 | project.demoCreate |
 | `project.demoCreate.actorsInfo` | 5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요. | project.demoCreate |
 | `project.demoCreate.apply` | 적용 | project.demoCreate |
@@ -1551,6 +1559,22 @@
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |
 | `project.featureOff.title` | 이 프로젝트에서 사용하지 않는 기능입니다 | project.featureOff |
+| `project.gate.approver` | 게이트 승인자 | project.gate |
+| `project.gate.gateStatus` | 게이트 | project.gate |
+| `project.gate.loadFailed` | 단계를 불러오지 못했습니다. | project.gate |
+| `project.gate.loading` | 단계를 불러오는 중입니다 | project.gate |
+| `project.gate.none` | 미지정 | project.gate |
+| `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인자를 쓰지 않습니다. | project.gate |
+| `project.gate.passed` | 통과 | project.gate |
+| `project.gate.pending` | 검수 전 | project.gate |
+| `project.gate.phase` | 단계 | project.gate |
+| `project.gate.pmOnly` | 승인자 변경은 PM만 할 수 있습니다. | project.gate |
+| `project.gate.rejected` | 반려 | project.gate |
+| `project.gate.retry` | 다시 시도 | project.gate |
+| `project.gate.saved` | {phase} 단계 승인자를 바꿨습니다. | project.gate |
+| `project.gate.saveFailed` | 승인자를 바꾸지 못했습니다. 최신 상태를 다시 불러왔습니다. | project.gate |
+| `project.gate.selectLabel` | {phase} 단계 승인자 | project.gate |
+| `project.gate.serverPending` | 단계마다 다른 승인자 지정은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. 모든 단계에 같은 승인자는 아래 '프로젝트 설정'에서 지정하세요. | project.gate |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
 | `project.list.allRisks` | 리스크 전체 | project.list |
@@ -1761,7 +1785,7 @@
 | `risk.overload.notFound` | 프로젝트를 찾을 수 없습니다. | risk.overload |
 | `risk.overload.notRunYet` | 아직 계산된 결과가 없습니다. 하루 한 번 자동으로 계산됩니다. | risk.overload |
 | `risk.overload.overBy` | 임계값보다 {over}%p 많음 | risk.overload |
-| `risk.overload.pageDescription` | 서버가 매일 계산한 리스크를 봅니다. 일정 지연·병목 감지와 대응 제안은 준비 중입니다. | risk.overload |
+| `risk.overload.pageDescription` | 매일 규칙으로 계산한 리스크 점수·지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
 | `risk.overload.pageTitle` | AI 리스크 | risk.overload |
 | `risk.overload.rateValue` | {rate}% | risk.overload |
 | `risk.overload.retry` | 다시 시도 | risk.overload |
@@ -1771,6 +1795,46 @@
 | `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `risk.overload.title` | 인력 편중 | risk.overload |
 | `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
+| `risk.view.aiDraft` | AI 초안 | risk.view |
+| `risk.view.approve` | 승인 | risk.view |
+| `risk.view.approved` | '{title}' 제안을 승인해 업무에 반영했습니다. | risk.view |
+| `risk.view.decidedBy` | {name} 처리 | risk.view |
+| `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
+| `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
+| `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
+| `risk.view.factorsTitle` | 기여 요인 상위 3개 | risk.view |
+| `risk.view.gradeCaution` | 주의 | risk.view |
+| `risk.view.gradeDanger` | 위험 | risk.view |
+| `risk.view.gradeNormal` | 정상 | risk.view |
+| `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
+| `risk.view.loading` | 불러오는 중입니다 | risk.view |
+| `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
+| `risk.view.metricLateDays` | {value}일 지연 | risk.view |
+| `risk.view.metricMilestone` | 목표일까지 {value}일 | risk.view |
+| `risk.view.metricMilestonePast` | 목표일 {value}일 경과 | risk.view |
+| `risk.view.notCalculated` | 리스크 계산 전 | risk.view |
+| `risk.view.reasonMilestoneAtRisk` | 마일스톤 지연 예상 | risk.view |
+| `risk.view.reasonOverdue` | 마감 경과 | risk.view |
+| `risk.view.reasonPredecessorDelay` | 선행 작업 지연 | risk.view |
+| `risk.view.reasonProgressBehind` | 진척 부족 | risk.view |
+| `risk.view.reject` | 거절 | risk.view |
+| `risk.view.rejected` | '{title}' 제안을 거절했습니다. 업무는 바뀌지 않았습니다. | risk.view |
+| `risk.view.responsesEmpty` | 대응 제안이 없습니다. | risk.view |
+| `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
+| `risk.view.responsesTitle` | 대응 제안 | risk.view |
+| `risk.view.retry` | 다시 시도 | risk.view |
+| `risk.view.runDate` | {date} 계산 | risk.view |
+| `risk.view.scoreTitle` | 프로젝트 리스크 점수 | risk.view |
+| `risk.view.scoreValue` | {score}점 | risk.view |
+| `risk.view.serverPending` | 점수·지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
+| `risk.view.statusApproved` | 승인됨 | risk.view |
+| `risk.view.statusProposed` | 검토 대기 | risk.view |
+| `risk.view.statusRejected` | 거절됨 | risk.view |
+| `risk.view.targetMilestone` | 마일스톤 | risk.view |
+| `risk.view.targetTask` | 작업 | risk.view |
+| `risk.view.typeReassign` | 담당 재배정 | risk.view |
+| `risk.view.typeReschedule` | 일정 조정 | risk.view |
+| `risk.view.typeRescope` | 범위 조정 | risk.view |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |
@@ -2533,69 +2597,6 @@
 | `screen.project.projectDetailReport.sijakil` | 시작일 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yocheongsahang` | 요청사항 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yoyak` | 요약 | screen.project.projectDetailReport |
-| `screen.project.projectDetailRisk.aiRiseukeu` | AI 리스크 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongmok` | · 병목 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongDamdangja` | 변경 담당자 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongGapseulJojeonghaeSeunginhapni` | 변경 값을 조정해 승인합니다. 승인 시 관련 공통 데이터에 반영됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongJongryoil` | 변경 종료일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.cheoriIryeokiTaimraineGirokdoepnida` | · 처리 이력이 타임라인에 기록됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daeeungJeaniEopsseupnida` | 대응 제안이 없습니다 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daeeungJeanSeunginGeojeoleunPmmanSuhaeng` | 대응 제안 승인·거절은 PM만 수행할 수 있습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daesangEopmu` | 대상 업무: | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.demoGyesanSeoljeongHwakjeongAnim` | 데모 계산 설정 (확정 아님) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gaeNujeokYesangJakeopryang` | 개 · 누적 예상 작업량 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gajungchiIljeong` | 가중치 — 일정 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geojeol` | 거절 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geojeoldoem` | 거절됨 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geomtoDaegi` | 검토 대기 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geon` | 건 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geungeoBogi` | 근거 보기 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gijonJongryoil` | 기존 종료일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gyuchikGiban` | 규칙 기반 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gyuchikGibanSaempeul` | 규칙 기반 샘플 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaeng` | · 후행 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopiEopsseupnida` | 후행 작업이 없습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopSuwaYesangJakeopryangGijun` | 후행 작업 수와 예상 작업량 기준 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopYeonghyangiHamkkeBanyeongdo` | · 후행 작업 영향이 함께 반영됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.iJeaneneunUseonsunwiByeongyeongiPohamdoe` | 이 제안에는 우선순위 변경이 포함되지 않았습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.il` | 일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.il2` | 일) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.iljeongJiyeonByeongmokInryeokPyeonjungPa` | 일정 지연·병목·인력 편중·파급 효과를 규칙 기반으로 감지합니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.inil` | 인일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.inryeok` | · 인력 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jakeopeulSeontaekhaeJuseyo` | 작업을 선택해 주세요 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeaneulGeojeolhaessseupnidaGijonDeiteone` | 제안을 거절했습니다. 기존 데이터는 변경되지 않았습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeaneulSeunginhaessseupnidaGwanryeonIlje` | 제안을 승인했습니다. 관련 일정·담당자가 공통 데이터에 반영되고 처리 이력이 남습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeangaps` | 제안값 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeanSujeongHuSeungin` | 제안 수정 후 승인 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeom` | 점 / | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeomeunHwakjeongYogusahangiAninDemoSeolj` | 점은 확정 요구사항이 아닌 데모 설정입니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeomsuGamjiJipgyeneunGyuchikGibanDemoimy` | 점수·감지·집계는 규칙 기반 데모이며, 제안 문구와 설명은 LLM 영역으로 구분됩니다. 실제 분석 엔진 연결 전에는 이 화면의 모든 수치가 샘플 결과입니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeongsang` | 정상 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jiyeoniYesangdoeneunMailseutoniEopsseupn` | 지연이 예상되는 마일스톤이 없습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.juui` | 주의 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.juyoGiyeoYoin3gae` | 주요 기여 요인 3개 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.llmYeongyeokDemoChoan` | LLM 영역 · 데모 초안 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.majimakGyesan` | 마지막 계산 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pageup` | · 파급 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pageupryeokiKeunJakeopSangwi5gae` | 파급력이 큰 작업 상위 5개 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.peurojekteuRiseukeuJeomsu` | 프로젝트 리스크 점수 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pmDaeeungJean` | PM 대응 제안 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pmmanCheoriGaneung` | PM만 처리 가능 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.saempeulGyeolgwaDemo` | 샘플 결과 · 데모 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seontaekJakeopYeonghyangBunseok` | 선택 작업 영향 분석 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seungin` | 승인 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seungindoem` | 승인됨 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seunginJeoneneunDeiteogaByeongyeongdoeji` | 승인 전에는 데이터가 변경되지 않습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.siljeGyesanGyeolgwagaAninDemoSaempeulJeo` | 실제 계산 결과가 아닌 데모 샘플 점수입니다. 등급 기준 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.sujeongHuSeunginhaessseupnidaByeongyeong` | 수정 후 승인했습니다. 변경된 값이 공통 데이터에 반영되었습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.uijonGwangyegaEopsseupnida` | 의존 관계가 없습니다 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.useonsunwiSeontaek` | 우선순위 (선택) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.wiheom` | 위험 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yeonghyangbatneunHuhaengJakeop` | 영향받는 후행 작업 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yeonghyangbatneunMailseuton` | 영향받는 마일스톤 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yesangBanyeongil` | 예상 반영일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yesangJongryoil` | → 예상 종료일 | screen.project.projectDetailRisk |
 | `screen.project.projectDetailWbs.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.chongYesangJakeopryang` | 총 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.daegi` | 대기 | screen.project.projectDetailWbs |
