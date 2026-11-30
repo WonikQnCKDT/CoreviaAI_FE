@@ -29,23 +29,27 @@ export function isProjectPm(project: Project | undefined | null, userId: string 
   return projectRole(project, userId) === "pm";
 }
 
+/** 경영진의 소속 범위: 본인 부서와 모든 하위 부서(scopeDepts). 주관 부서가 이 안에 있으면 범위 안 프로젝트다 */
+export function isInExecutiveScope(project: Project, user: User): boolean {
+  if (!isExecutive(user)) return false;
+  return [user.dept, ...(user.scopeDepts ?? [])].includes(project.dept);
+}
+
 /**
- * 프로젝트 조회 범위.
- * - 멤버는 항상 조회할 수 있습니다.
- * - 시스템 관리자라도 프로젝트 역할이 없으면 기본 조회 규칙만 적용됩니다.
- * - 경영진은 소속(scopeDepts) 범위의 프로젝트를 읽기 전용으로 조회합니다.
+ * 프로젝트 조회 범위(03. 프로젝트 API 공통 사항, 요구사항 3.1·3.2).
+ * - 시스템 관리자는 프로젝트 데이터를 볼 수 없다(서버 404).
+ * - 서버 프로젝트는 서버가 볼 수 있는 것만 내려 주므로 그대로 본다.
+ * - 멤버는 항상, 경영진은 소속 범위(본인 부서·하위 부서) 프로젝트를 멤버 전용까지 읽기 전용으로, 그 밖은 전사 공개만.
+ * - 일반 사용자: 전사 공개는 전원, 부서 공개는 주관 부서 소속자(하위 부서 제외), 멤버 전용은 멤버만.
  */
 export function canViewProject(project: Project | undefined | null, user: User | undefined | null): boolean {
-  if (!project || !user || !user.active) return false;
+  if (!project || !user || !user.active || isSystemAdmin(user)) return false;
+  if (project.serverId !== undefined) return true;
   if (isProjectMember(project, user.id)) return true;
-  if (project.visibility === "members") return false;
-
-  if (isExecutive(user)) {
-    const scope = user.scopeDepts && user.scopeDepts.length > 0 ? user.scopeDepts : [user.dept];
-    return scope.includes(project.dept);
-  }
+  if (isInExecutiveScope(project, user)) return true;
   if (project.visibility === "company") return true;
-  return project.dept === user.dept;
+  if (project.visibility === "department") return !isExecutive(user) && project.dept === user.dept;
+  return false;
 }
 
 /** 경영진은 읽기 전용이므로 어떤 편집 권한도 갖지 않습니다. */
@@ -163,10 +167,18 @@ export function canReopenIssue(
 }
 
 /** 포트폴리오: PM이 하나 이상 있거나 경영진인 경우 조회합니다. */
+/** 포트폴리오 대시보드(DSH-02): 경영진과 PM만. 일반 사용자·시스템 관리자는 접근할 수 없다 */
 export function canViewPortfolio(projects: Project[], user: User | undefined | null): boolean {
-  if (!user || !user.active) return false;
+  if (!user || !user.active || isSystemAdmin(user)) return false;
   if (isExecutive(user)) return true;
   return projects.some((project) => projectRole(project, user.id) === "pm");
+}
+
+/** 포트폴리오에 보일 프로젝트: 경영진은 소속 범위 전체(멤버 전용 포함), PM은 본인이 PM인 프로젝트만 */
+export function isPortfolioProject(project: Project, user: User): boolean {
+  if (!canViewProject(project, user)) return false;
+  if (isExecutive(user)) return project.serverId !== undefined || isInExecutiveScope(project, user);
+  return projectRole(project, user.id) === "pm";
 }
 
 /** 경영진에게는 개인 단위 업무량·일지·순위를 노출하지 않습니다. */

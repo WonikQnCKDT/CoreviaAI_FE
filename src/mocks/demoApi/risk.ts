@@ -1,4 +1,5 @@
 import { riskFactors } from "@/features/risk/utils/risk";
+import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, ok, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { workMetaStore } from "@/mocks/demoApi/workMeta";
@@ -49,10 +50,10 @@ export const createRiskHandler = function (context: DemoContext): DemoHandler {
     const project = state.projects.find((p) => p.id === fromDemoNumber("project", number));
     const me = state.currentUserId;
     const user = state.users.find((u) => u.id === me);
-    if (!project || !user || user.systemRole === "admin") return fail(404, DEMO_TEXT.projectNotFound);
+    if (!project || !user) return fail(404, DEMO_TEXT.projectNotFound);
     const role = roleOf(project, me);
-    // 경영진 소속 범위 조회는 4단계 권한 규칙에서 데모 API 전체에 같이 넣는다. 지금은 다른 데모 API와 같게 멤버만 본다
-    if (project.visibility === "members" && role === null) return fail(404, DEMO_TEXT.projectNotFound);
+    // 공개 범위(03): 시스템 관리자 불가, 경영진은 소속 범위(하위 부서 포함) 전부, 부서 공개는 주관 부서 소속자
+    if (!canSeeDemoProject(context, state, project, me)) return fail(404, DEMO_TEXT.projectNotFound);
     return { bridge, state, project, me, role };
   };
   const isScope = (value: Scope | DemoResult): value is Scope => "project" in value;

@@ -4,7 +4,7 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { useAuth } from "@/features/auth/authContext";
 import { fromDemoNumber } from "@/shared/demo/demoIds";
 import EmptyState from "@/components/ui/EmptyState";
-import { canEditProject, isProjectMember, isSystemAdmin } from "@/utils/permission";
+import { canEditProject, canViewProject, isProjectMember } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectDetail } from "@/features/project/hooks/useServerProjects";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
@@ -63,7 +63,8 @@ export default function ProjectDetailLayout() {
   // api 모드: 들어올 때마다 서버 상세·폭포수 단계를 받아 화면 프로젝트에 반영한다.
   const { state: serverState, reload: reloadServer } = useServerProjectDetail(projectId);
   const found = projects.find((p) => p.id === projectId);
-  const project = serverState.phase === "notFound" ? undefined : found;
+  // 볼 수 없는 프로젝트(공개 범위 밖·시스템 관리자)는 없는 것처럼 보인다(03: 404, 존재 비노출)
+  const project = serverState.phase === "notFound" || !canViewProject(found, currentUser) ? undefined : found;
 
   const suffix = location.pathname.split(`/projects/${projectId}`)[1]?.replace(/^\//, "") || "";
   const activeGroup =
@@ -125,8 +126,7 @@ export default function ProjectDetailLayout() {
 
   const canSeeSettings =
     canEditProject(project, currentUser) ||
-    isProjectMember(project, currentUser.id) ||
-    isSystemAdmin(currentUser);
+    isProjectMember(project, currentUser.id);
   // 기능 구성(FR-PRJ-06)에서 끈 모듈은 메뉴에 보이지 않는다. 묶음 메뉴는 켜진 첫 화면으로 연다.
   const { features } = project;
   const visibleTabs = TABS.filter((tab) => tab.basePath !== "settings" || canSeeSettings)

@@ -1,5 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
+import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -110,7 +111,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     const project = base.state.projects.find((p) => p.id === fromDemoNumber("project", number));
     if (!project) return fail(404, DEMO_TEXT.projectNotFound);
     const role = roleOf(project, base.me);
-    if (project.visibility === "members" && role === null) return fail(404, DEMO_TEXT.projectNotFound);
+    if (!canSeeDemoProject(context, base.state, project, base.me)) return fail(404, DEMO_TEXT.projectNotFound);
     return { ...base, project, role };
   };
   const isScope = (value: Scope | DemoResult): value is Scope => "project" in value;
