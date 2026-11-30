@@ -3,14 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import MyWorkPage from "@/pages/mywork/page";
 import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
-import { MYWORK_CALENDARTAB_TEXT } from "@/features/mywork/i18n/literal/calendarTab";
 import { formatLabel } from "@/shared/i18n/store";
 import { renderApp } from "@test/support/appHarness";
 
 /** 노트의 일정 연결에서 오는 주소(?tab=calendar&date=)로 내 업무 캘린더가 그 날짜의 달을 연다(SCRUM-178) */
 
 const renderAt = (route: string) => renderApp({ mode: "demo", route, routes: [{ path: "/", element: <MyWorkPage /> }] });
-const monthTitle = (year: number, month: number) => formatLabel(MYWORK_CALENDARTAB_TEXT.p1NyeonP2Wol, { p1: year, p2: month });
+const monthTitle = (year: number, month: number) => formatLabel(SCHEDULE_TEXT.monthTitle, { year, month });
 
 beforeEach(() => {
   localStorage.clear();
