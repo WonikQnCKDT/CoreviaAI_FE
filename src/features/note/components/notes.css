@@ -1,0 +1,183 @@
+/* 노트 본문(tiptap) 서식. 색은 colors.css의 기능 이름 토큰을 쓴다. */
+.note-prose {
+  outline: none;
+  min-height: 320px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.note-prose p {
+  margin: 0 0 8px;
+}
+
+.note-prose h1,
+.note-prose h2,
+.note-prose h3 {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.note-prose h1 {
+  font-size: 22px;
+  line-height: 1.45;
+  margin: 20px 0 8px;
+}
+
+.note-prose h2 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 18px 0 7px;
+}
+
+.note-prose h3 {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 15px 0 6px;
+}
+
+.note-prose ul,
+.note-prose ol {
+  padding-left: 22px;
+  margin: 0 0 8px;
+}
+
+.note-prose ul {
+  list-style: disc;
+}
+
+.note-prose ol {
+  list-style: decimal;
+}
+
+.note-prose li > p {
+  margin: 0;
+}
+
+.note-prose blockquote {
+  border-left: 3px solid var(--color-info-border);
+  background-color: var(--color-info-bg);
+  color: var(--color-text-muted);
+  padding: 8px 12px;
+  margin: 10px 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.note-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.note-prose pre {
+  background-color: var(--color-text-strong);
+  color: var(--color-text-on-action);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.note-prose pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.note-prose code {
+  background-color: var(--color-bg-hover-strong);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 12.5px;
+}
+
+.note-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-border-default);
+  margin: 16px 0;
+}
+
+.note-prose a {
+  color: var(--color-text-link);
+  text-decoration: underline;
+}
+
+.note-prose table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 10px 0;
+}
+
+.note-prose td,
+.note-prose th {
+  border: 1px solid var(--color-border-default);
+  padding: 6px 8px;
+  vertical-align: top;
+  font-size: 12.5px;
+  min-width: 48px;
+}
+
+.note-prose th {
+  background-color: var(--color-bg-subtle);
+  font-weight: 600;
+  text-align: left;
+}
+
+.note-prose .selectedCell {
+  background-color: var(--color-bg-selected);
+}
+
+.note-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 2px;
+}
+
+.note-prose ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.note-prose ul[data-type="taskList"] li > label {
+  margin-top: 4px;
+  flex: 0 0 auto;
+}
+
+.note-prose ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.note-prose ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--color-text-placeholder);
+  text-decoration: line-through;
+}
+
+.note-prose input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--color-action-primary);
+  cursor: pointer;
+}
+
+.note-editor-shell.is-empty .note-prose > p:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-text-placeholder);
+  pointer-events: none;
+  height: 0;
+  float: left;
+}
+
+.note-prose ::selection {
+  background-color: var(--color-bg-selected);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-shell * {
+    transition: none !important;
+  }
+}

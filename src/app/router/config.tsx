@@ -20,6 +20,7 @@ import WbsDraftPage from "@/pages/project-detail/wbs-draft";
 import ReportPage from "@/pages/project-detail/report";
 import ProjectSettingsPage from "@/pages/project-detail/settings";
 import KnowledgePage from "@/pages/knowledge/page";
+import LazyNotesPage from "@/pages/notes/LazyNotesPage";
 import PortfolioPage from "@/pages/portfolio/page";
 import AdminPage from "@/pages/admin/page";
 import DemoSettingsPage from "@/pages/demo-settings/page";
@@ -53,6 +54,7 @@ const routes: RouteObject[] = [
         ],
       },
       { path: "knowledge", element: <KnowledgePage /> },
+      { path: "notes", element: <LazyNotesPage /> },
       { path: "portfolio", element: <PortfolioPage /> },
       { path: "admin", element: <AdminPage /> },
       { path: "demo-settings", element: <DemoSettingsPage /> },
