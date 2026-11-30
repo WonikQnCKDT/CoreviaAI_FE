@@ -17,6 +17,7 @@ import { clearUnsavedGuard, setUnsavedGuard } from "@/utils/navGuard";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { TASK_TASKDETAILPANEL_TEXT } from "@/features/task/i18n/literal/taskDetailPanel";
 import { formatLabel } from "@/shared/i18n/store";
+import LinkedNotesSection from "@/features/note/components/LinkedNotesSection";
 
 
 function stamp(iso: string): string {
@@ -528,6 +529,15 @@ export default function TaskDetailPanel() {
               </ul>
             </div>
           </section>
+
+          <LinkedNotesSection
+            taskId={task.id}
+            userId={currentUser.id}
+            onOpen={(noteId) => {
+              closeTask();
+              navigate(`/notes?note=${encodeURIComponent(noteId)}`);
+            }}
+          />
 
           <section className="mt-5">
             <h3 className="flex items-center gap-1.5 text-[12.5px] font-semibold text-foreground-900">
