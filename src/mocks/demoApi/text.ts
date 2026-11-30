@@ -140,6 +140,24 @@ export const DEMO_TEXT = {
   /** AI 요약 경고: 데모는 규칙 기반 결과 */
   ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
 
+  /* ----- 01 인증 ----- */
+  /** 400 INVALID_CREDENTIALS(없는 아이디·틀린 비밀번호를 구분하지 않는다) */
+  invalidCredentials: "아이디 또는 비밀번호가 올바르지 않습니다",
+  /** 423 ACCOUNT_LOCKED */
+  accountLocked: "비밀번호를 5회 연속 틀려 계정이 잠겼습니다. 시스템 관리자에게 비밀번호 초기화를 요청해 주세요",
+  /** 403 ACCOUNT_DISABLED */
+  accountDisabled: "비활성화된 계정입니다",
+  /** 401 UNAUTHORIZED */
+  unauthorized: "로그인이 필요합니다",
+  /** 400 INVALID_PASSWORD */
+  currentPasswordMismatch: "현재 비밀번호가 일치하지 않습니다",
+  /** 400 INVALID_NEW_PASSWORD */
+  invalidNewPassword: "새 비밀번호가 규칙에 맞지 않습니다. 영문·숫자·특수문자를 각 1자 이상 넣어 8~64자로 입력해 주세요",
+  /** 400 SAME_AS_CURRENT_PASSWORD */
+  samePassword: "현재 비밀번호와 다른 비밀번호를 입력해 주세요",
+  /** 403 관리자 API를 시스템 관리자가 아닌 사용자가 부름 */
+  adminOnly: "시스템 관리자만 사용할 수 있습니다",
+
   /* ----- 04 AI WBS 초안 ----- */
   /** 400 목적·요구사항 모두 없음 */
   draftInputRequired: "프로젝트 목적이나 요구사항 중 하나는 입력해야 합니다",

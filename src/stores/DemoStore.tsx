@@ -50,40 +50,6 @@ import { formatLabel } from "@/shared/i18n/store";
 
 const STORAGE_KEY = "coreviaai-demo-state-v3";
 
-/** 데모 로그인 비밀번호. 실제 사용자 비밀번호는 저장하지 않습니다. */
-export const DEMO_PASSWORD = "corevia1234";
-
-/** 인증 정책: 비밀번호 5회 연속 실패 시 계정이 잠깁니다. */
-export const MAX_LOGIN_ATTEMPTS = 5;
-const LOGIN_LOCK_KEY = "coreviaai-login-lock-v1";
-
-interface LoginLockRecord {
-  failures: number;
-  lockedAt: string | null;
-}
-
-type LoginLockMap = Record<string, LoginLockRecord>;
-
-/** 잠금 상태는 인증 서버가 관리하는 값으로 취급합니다. 화면에서 임의로 추정하지 않습니다. */
-function readLoginLock(): LoginLockMap {
-  try {
-    const raw = localStorage.getItem(LOGIN_LOCK_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as LoginLockMap;
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLoginLock(next: LoginLockMap) {
-  try {
-    localStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(next));
-  } catch {
-    // 저장에 실패해도 로그인 화면 동작은 유지합니다.
-  }
-}
-
 function uid(prefix: string): string {
   return `${prefix}${Date.now()}${Math.floor(Math.random() * 10000)}`;
 }
@@ -263,15 +229,6 @@ export type LoginCode = "ok" | "invalid" | "inactive" | "locked" | "network" | "
 /** 알림 목록 불러오기 상태. 빈 목록(ready)과 실패(error)를 구분합니다. */
 export type NotificationLoadStatus = "idle" | "loading" | "ready" | "error";
 
-export interface LoginResult {
-  ok: boolean;
-  code: LoginCode;
-  message: string;
-  /** 인증 서버가 알려준 남은 시도 횟수. 화면에서 임의로 계산하지 않습니다. */
-  attemptsRemaining?: number;
-  locked?: boolean;
-}
-
 export interface NewUserInput {
   name: string;
   dept: string;
@@ -323,7 +280,6 @@ interface DemoStoreValue extends DemoState {
   saveKnowledgeQuestion: (input: { question: string; answer: string; sourceDocIds: string[] }) => void;
   /* ===== 로그인 · 계정 · 권한 ===== */
   signedIn: boolean;
-  login: (userId: string, password: string) => LoginResult;
   logout: () => void;
   /** 실제 인증 서버로 로그인한 계정을 화면용 사용자에 연결합니다. */
   signInWithAccount: (account: AuthAccount) => void;
@@ -339,11 +295,7 @@ interface DemoStoreValue extends DemoState {
   syncServerProjectProgress: (serverId: number, progress: number) => void;
   /** 볼 수 없게 된(404) 서버 프로젝트를 화면에서 지웁니다. */
   removeServerProject: (serverId: number) => void;
-  switchDemoUser: (userId: string) => void;
-  requestPasswordChange: (currentPassword: string, nextPassword: string) => LoginResult;
   resetUserPassword: (userId: string) => void;
-  getLoginState: (userId: string) => { locked: boolean; attemptsRemaining: number };
-  unlockDemoAccount: (userId: string) => void;
   updateUser: (userId: string, patch: Partial<User>) => void;
   addUser: (input: NewUserInput) => string;
   markNotificationRead: (notificationId: string) => void;
@@ -1392,116 +1344,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ===== 로그인 · 계정 ===== */
-  const login = useCallback(
-    (userId: string, password: string): LoginResult => {
-      const user = state.users.find((u) => u.id === userId);
-      const now = isoNow();
-      const ip = "10.20.31.14";
-      if (!user) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.ipryeokhanGyejeongeulChateulSuEopsseupni; } };
-      }
-
-      // 잠금 여부와 남은 시도 횟수는 인증 서버(데모) 응답만 사용합니다.
-      const lockMap = readLoginLock();
-      const record = lockMap[user.id];
-      if (record?.lockedAt) {
-        return {
-          ok: false,
-          code: "locked",
-          locked: true,
-          attemptsRemaining: 0,
-          message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
-        };
-      }
-
-      if (!user.active) {
-        setState((prev) => ({
-          ...prev,
-          auditLogs: [
-            { id: uid("log"), type: "login_fail", userId: user.id, userName: user.name, ip, at: now, detail: "비활성화된 계정 로그인 시도 차단" },
-            ...prev.auditLogs,
-          ],
-        }));
-        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaSiseutem; } };
-      }
-
-      if (password !== DEMO_PASSWORD) {
-        const failures = (record?.failures || 0) + 1;
-        const isLocked = failures >= MAX_LOGIN_ATTEMPTS;
-        writeLoginLock({
-          ...lockMap,
-          [user.id]: { failures: isLocked ? MAX_LOGIN_ATTEMPTS : failures, lockedAt: isLocked ? now : null },
-        });
-        setState((prev) => ({
-          ...prev,
-          auditLogs: [
-            {
-              id: uid("log"),
-              type: "login_fail",
-              userId: user.id,
-              userName: user.name,
-              ip,
-              at: now,
-              detail: isLocked
-                ? `비밀번호 ${MAX_LOGIN_ATTEMPTS}회 연속 불일치 · 계정 잠금`
-                : `비밀번호 불일치 (${failures}/${MAX_LOGIN_ATTEMPTS}회)`,
-            },
-            ...prev.auditLogs,
-          ],
-        }));
-        if (isLocked) {
-          return {
-            ok: false,
-            code: "locked",
-            locked: true,
-            attemptsRemaining: 0,
-            message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
-          };
-        }
-        return {
-          ok: false,
-          code: "invalid",
-          attemptsRemaining: MAX_LOGIN_ATTEMPTS - failures,
-          message: formatLabel(DEMO_MESSAGE_TEXT.aidiTtoneunBimilbeonhogaOlbareujiAnhseup, { p1: MAX_LOGIN_ATTEMPTS - failures }),
-        };
-      }
-
-      const nextLock = { ...lockMap };
-      delete nextLock[user.id];
-      writeLoginLock(nextLock);
-
-      setState((prev) => ({
-        ...prev,
-        authUserId: user.id,
-        currentUserId: user.id,
-        auditLogs: [
-          { id: uid("log"), type: "login_success", userId: user.id, userName: user.name, ip, at: now, detail: "ID/PW 로그인 성공 · 데모 세션" },
-          ...prev.auditLogs,
-        ],
-      }));
-      touchSession(user.id, true);
-      return { ok: true, code: "ok", message: "" };
-    },
-    [state.users],
-  );
-
-  /** 인증 서버가 들고 있는 계정 잠금 상태 조회 */
-  const getLoginState = useCallback((userId: string) => {
-    const record = readLoginLock()[userId];
-    const failures = record?.failures || 0;
-    return {
-      locked: Boolean(record?.lockedAt),
-      attemptsRemaining: Math.max(MAX_LOGIN_ATTEMPTS - failures, 0),
-    };
-  }, []);
-
-  /** 데모 전용 잠금 해제(관리자 초기화 시뮬레이션) */
-  const unlockDemoAccount = useCallback((userId: string) => {
-    const next = { ...readLoginLock() };
-    delete next[userId];
-    writeLoginLock(next);
-  }, []);
-
   const logout = useCallback(() => {
     setState((prev) => {
       const user = prev.users.find((u) => u.id === prev.currentUserId);
@@ -1617,74 +1459,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const removeServerProject = useCallback((serverId: number) => {
     setState((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.serverId !== serverId) }));
   }, []);
-
-  const switchDemoUser = useCallback((userId: string) => {
-    clearLoginNotices();
-    setState((prev) => {
-      const user = prev.users.find((u) => u.id === userId);
-      if (!user || !user.active) return prev;
-      return {
-        ...prev,
-        authUserId: userId,
-        currentUserId: userId,
-        auditLogs: [
-          { id: uid("log"), type: "permission", userId, userName: user.name, ip: "10.20.31.14", at: isoNow(), detail: "데모 전용 계정 전환" },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-    touchSession(userId, true);
-    setActiveTaskId(null);
-  }, []);
-
-  /**
-   * 비밀번호 변경 요청.
-   * 실제 인증 API가 없으므로 어떤 경우에도 성공을 반환하지 않습니다.
-   * 입력값(비밀번호)은 저장하거나 로그에 남기지 않습니다.
-   */
-  const requestPasswordChange = useCallback(
-    (currentPassword: string, nextPassword: string): LoginResult => {
-      if (!currentPassword) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhoreulIpryeokhaeJuseyo; } };
-      }
-      if (!nextPassword) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.saeBimilbeonhoreulIpryeokhaeJuseyo; } };
-      }
-      const policyError = passwordPolicyError(nextPassword);
-      if (policyError) {
-        return { ok: false, code: "invalid", message: policyError };
-      }
-      if (currentPassword !== DEMO_PASSWORD) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhogaIlchihajiAnhseupnid; } };
-      }
-      setState((prev) => {
-        const user = prev.users.find((u) => u.id === prev.currentUserId);
-        return {
-          ...prev,
-          auditLogs: user
-            ? [
-                {
-                  id: uid("log"),
-                  type: "permission",
-                  userId: user.id,
-                  userName: user.name,
-                  ip: "10.20.31.14",
-                  at: isoNow(),
-                  detail: "비밀번호 변경 요청 · 인증 서버 미연결로 실제 변경 없음",
-                },
-                ...prev.auditLogs,
-              ]
-            : prev.auditLogs,
-        };
-      });
-      return {
-        ok: false,
-        code: "unavailable",
-        get message() { return DEMO_MESSAGE_TEXT.injeungSeobeogaYeongyeoldoejiAnhaBimilbe; },
-      };
-    },
-    [],
-  );
 
   const resetUserPassword = useCallback((userId: string) => {
     setState((prev) => {
@@ -1856,18 +1630,13 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     addGlossaryTerm,
     updateGlossaryTerm,
     saveKnowledgeQuestion,
-    login,
     logout,
     signInWithAccount,
     syncServerProjects,
     syncServerProjectDetail,
     syncServerProjectProgress,
     removeServerProject,
-    switchDemoUser,
-    requestPasswordChange,
     resetUserPassword,
-    getLoginState,
-    unlockDemoAccount,
     updateUser,
     addUser,
     markNotificationRead,

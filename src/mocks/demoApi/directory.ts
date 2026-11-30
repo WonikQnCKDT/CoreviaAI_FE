@@ -1,3 +1,4 @@
+import { issueTemporaryPassword } from "@/mocks/demoApi/auth";
 import { users as mockUsers } from "@/mocks/users";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import {
@@ -398,7 +399,10 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     if (action === "password-reset" && method === "POST") {
       // 01 인증: 호출마다 새 임시 비밀번호. 감사 로그 PASSWORD_RESET(details 없음, 비밀번호는 기록하지 않음)
       addUserHistory(data, userId, "PASSWORD_RESET", null, now());
-      return save(data, ok({ temporaryPassword: temporaryPassword() }));
+      // 데모 로그인이 이 임시 비밀번호를 받도록 인증 저장소에 기록한다(변경 강제·잠금 해제)
+      const issued = temporaryPassword();
+      if (!issueTemporaryPassword(context, userId, issued)) return fail(500, DEMO_TEXT.storageFailed);
+      return save(data, ok({ temporaryPassword: issued }));
     }
     return fail(404, DEMO_TEXT.notFound);
   };
