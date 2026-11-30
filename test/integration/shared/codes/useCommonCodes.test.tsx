@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { AuthContext } from "@/features/auth/authContext";
-import { fakeAuth, jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
+import { fakeAuth, installTestDemoApi, jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
+import { changeCodeSortOrder } from "@/features/admin/api/adminCodeApi";
 import { invalidateCodeCache, resetCodeCache } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { applyLabels, resetLabels } from "@/shared/i18n/store";
@@ -39,20 +40,32 @@ afterEach(() => {
 });
 
 describe("useCommonCodes (FR-ADM-07)", () => {
-  it("데모 모드에서는 API를 호출하지 않고 정적 폴백 라벨을 사용한다", () => {
+  it("데모 모드는 서버로 보내지 않고 데모 API의 공통 코드를 쓰며, 관리 화면에서 바꾼 정렬 순서가 반영된다", async () => {
     const { calls } = stubFetch({});
+    installTestDemoApi();
+    // 데모 관리자가 정렬 순서를 바꾼 상태(위험 → 정상 → 주의)
+    await changeCodeSortOrder({ groupCode: "RISK_LEVEL", code: "DANGER", sortOrder: 0 });
+    await changeCodeSortOrder({ groupCode: "RISK_LEVEL", code: "CAUTION", sortOrder: 9999 });
     render(
       <AuthContext.Provider value={fakeAuth("demo")}>
         <Probe groupCode="RISK_LEVEL" />
       </AuthContext.Provider>,
     );
+    await waitFor(() => expect(screen.getByTestId("source").textContent).toBe("server"));
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)).toEqual(["DANGER:위험", "NORMAL:정상", "CAUTION:주의"]);
     expect(calls).toHaveLength(0);
+  });
+
+  it("데모 API를 받지 못하면(미설치) 정적 폴백 라벨로 화면이 깨지지 않는다", async () => {
+    stubFetch({});
+    render(
+      <AuthContext.Provider value={fakeAuth("demo")}>
+        <Probe groupCode="RISK_LEVEL" />
+      </AuthContext.Provider>,
+    );
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)).toEqual(["NORMAL:정상", "CAUTION:주의", "DANGER:위험"]);
+    await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
     expect(screen.getByTestId("source").textContent).toBe("fallback");
-    expect(screen.getAllByRole("listitem").map((el) => el.textContent)).toEqual([
-      "NORMAL:정상",
-      "CAUTION:주의",
-      "DANGER:위험",
-    ]);
   });
 
   it("서버 모드에서는 GET /api/codes/{groupCode}를 조회해 정렬 순서를 반영하고 캐시한다", async () => {

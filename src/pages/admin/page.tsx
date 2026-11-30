@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
 import NoAccess from "@/components/ui/NoAccess";
-import AdminUsers from "@/features/admin/components/AdminUsers";
 import AdminRiskSettings from "@/features/admin/components/AdminRiskSettings";
 import AdminAudit from "@/features/admin/components/AdminAudit";
 import ServerUsersPanel from "@/features/admin/components/ServerUsersPanel";
@@ -13,8 +12,6 @@ import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
 import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
-import DemoLabelsPanel from "@/features/admin/components/demo/DemoLabelsPanel";
-import DemoCodesPanel from "@/features/admin/components/demo/DemoCodesPanel";
 import { useAuth } from "@/features/auth/authContext";
 import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
@@ -43,17 +40,12 @@ const tabItem = (key: TabKey, label: AdminTabName, icon: string, hint: AdminTabN
   },
 });
 
-const DEMO_TABS: TabItem[] = [
-  tabItem("users", "usersAndOrg", "ri-team-line", "hintUsers"),
-  tabItem("risk", "risk", "ri-equalizer-line", "hintRisk"),
-  tabItem("audit", "audit", "ri-file-shield-2-line", "hintAudit"),
-  // Figma: 데모에도 다국어 라벨·공통 코드 탭이 있다(이 브라우저에만 저장)
-  tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
-  tabItem("codes", "codes", "ri-price-tag-3-line", "hintCodes"),
-];
-
-// api 모드: 사용자·부서·공통 코드·다국어 라벨·에러 로그·PM 재지정은 서버 API, 나머지 탭은 아직 데모 데이터
-const API_TABS: TabItem[] = [
+/**
+ * 시스템 관리 탭(Confluence 02. 관리 API 명세의 기능 단위). 데모·api 모드가 같은 화면을 쓴다.
+ * 데모 모드는 같은 API 요청을 데모 API(main.tsx에서 설치, src/mocks/demoApi)가 받아 명세·ERD 형식으로 답한다.
+ * AI·리스크 설정과 보안·접속 로그는 아직 API가 없어 두 모드 모두 데모 데이터 화면이다.
+ */
+const TABS: TabItem[] = [
   tabItem("users", "users", "ri-team-line", "hintUsers"),
   tabItem("departments", "departments", "ri-organization-chart", "hintDepartments"),
   tabItem("codes", "codes", "ri-list-settings-line", "hintCodes"),
@@ -71,7 +63,6 @@ export default function AdminPage() {
   const { currentUser } = useDemoStore();
   const { mode } = useAuth();
   const isApi = mode === "api";
-  const tabs = isApi ? API_TABS : DEMO_TABS;
   const [tab, setTab] = useState<TabKey>("users");
 
   if (!canUseSystemAdmin(currentUser)) {
@@ -99,7 +90,7 @@ export default function AdminPage() {
       </div>
 
       <div role="tablist" aria-label={ADMIN_TAB_TEXT.nav} className="flex flex-wrap items-center gap-1 border-b border-background-300">
-        {tabs.map((item) => (
+        {TABS.map((item) => (
           <button
             key={item.key}
             type="button"
@@ -118,15 +109,15 @@ export default function AdminPage() {
         ))}
       </div>
 
-      {tab === "users" && (isApi ? <ServerUsersPanel /> : <AdminUsers />)}
-      {tab === "departments" && isApi && <ServerDepartmentsPanel />}
-      {tab === "codes" && (isApi ? <ServerCodesPanel /> : <DemoCodesPanel />)}
-      {tab === "menus" && isApi && <ServerMenusPanel />}
-      {tab === "templates" && isApi && <ServerTemplatesPanel />}
-      {tab === "labels" && (isApi ? <ServerLabelsPanel /> : <DemoLabelsPanel />)}
-      {tab === "errorLogs" && isApi && <ServerErrorLogsPanel />}
-      {tab === "pmReassign" && isApi && <ServerPmReassignPanel />}
-      {tab === "accountRequests" && isApi && <ServerAccountRequestsPanel />}
+      {tab === "users" && <ServerUsersPanel />}
+      {tab === "departments" && <ServerDepartmentsPanel />}
+      {tab === "codes" && <ServerCodesPanel />}
+      {tab === "labels" && <ServerLabelsPanel />}
+      {tab === "menus" && <ServerMenusPanel />}
+      {tab === "templates" && <ServerTemplatesPanel />}
+      {tab === "errorLogs" && <ServerErrorLogsPanel />}
+      {tab === "pmReassign" && <ServerPmReassignPanel />}
+      {tab === "accountRequests" && <ServerAccountRequestsPanel />}
       {tab === "risk" && <AdminRiskSettings />}
       {tab === "audit" && <AdminAudit />}
     </div>

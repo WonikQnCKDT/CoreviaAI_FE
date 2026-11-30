@@ -6,7 +6,7 @@ import type { CursorPage } from "@/features/admin/api/adminApi";
  * 라벨 키는 바꾸거나 지울 수 없고, 문구만 고친다. 번역 누락은 null이다.
  */
 
-interface AdminLabelDto {
+export interface AdminLabelDto {
   id: number;
   labelKey: string;
   textKo: string;
@@ -17,13 +17,13 @@ interface AdminLabelDto {
   updatedAt: string;
 }
 
-interface CursorPageDto<T> {
+export interface CursorPageDto<T> {
   items: T[];
   nextCursor: string | null;
   hasNext: boolean;
 }
 
-interface AdminLabelHistoryDto {
+export interface AdminLabelHistoryDto {
   id: number;
   action: string;
   actorUserId: number | null;

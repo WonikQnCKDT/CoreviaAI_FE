@@ -1,14 +1,31 @@
 import type { ReactNode } from "react";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import { AuthContext, type AuthContextValue, type AuthMode } from "@/features/auth/authContext";
 import { DemoStoreProvider } from "@/stores/DemoStore";
+import { createDemoApi } from "@/mocks/demoApi";
+import { installDemoTransport } from "@/shared/api/client";
 
 /**
  * 화면 테스트용 껍데기. 실제 데모 저장소와 라우터를 쓰고, 인증 상태만 가짜로 넣는다.
  * (테스트에서만 쓴다. 앱 코드는 이 파일을 불러오지 않는다.)
  */
+
+/** 데모 API의 테스트용 저장소(테스트마다 새로 시작) */
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+};
+
+/**
+ * 앱(main.tsx)처럼 데모 모드에는 데모 API를 설치한다. 작업자는 데모 시스템 관리자(백준호, id 13), 시각은 고정값.
+ * 테스트가 끝나면 해제해 다음 테스트의 fetch 흉내(stubFetch)에 영향을 주지 않는다.
+ */
+export const installTestDemoApi = () =>
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-30T03:00:00Z"), actor: () => ({ userId: 13, name: "백준호" }) }));
+
+afterEach(() => installDemoTransport(null));
 
 export const fakeAuth = function (mode: AuthMode, overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
@@ -38,6 +55,8 @@ export const renderApp = function ({
   /** 저장소 안에서 화면을 감쌀 때(예: 서버 프로젝트를 미리 넣기) */
   wrap?: (children: ReactNode) => ReactNode;
 }) {
+  if (mode === "demo") installTestDemoApi();
+  else installDemoTransport(null);
   const tree = (
     <MemoryRouter initialEntries={[route]}>
       <Routes>

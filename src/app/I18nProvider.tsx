@@ -5,12 +5,13 @@ import { I18nContext, type ChangeLanguageOutcome, type I18nContextValue } from "
 import { fetchMyLabels, fetchMyLanguage, fetchPublicLabels, updateMyLanguage, type LabelBundle } from "@/shared/i18n/labelApi";
 import { readStoredLanguage, storeLanguage, type Language } from "@/shared/i18n/language";
 import { applyLabels, currentLanguage, isCurrentBundle } from "@/shared/i18n/store";
-import { demoBundle, readDemoLabelState, writeDemoLabelState } from "@/shared/i18n/demoLabels";
-import { setFallbackSortOrders } from "@/shared/codes/codeStore";
 import type { ApiFailure } from "@/shared/api/client";
 
-/** 어디서 라벨을 받을지. 데모 모드는 이 브라우저의 데모 라벨, 로그인 확인 중에는 받지 않고 한국어 기본 문구를 쓴다. */
-type Source = "me" | "public" | "demo" | null;
+/**
+ * 어디서 라벨을 받을지. 로그인 확인 중에는 받지 않고 한국어 기본 문구를 쓴다.
+ * 데모 모드는 공개 묶음을 쓴다. 요청은 데모 API(main.tsx에서 설치)가 받아 데모 라벨 저장소에서 답한다.
+ */
+type Source = "me" | "public" | null;
 
 /** 서버가 준 메시지가 있으면 쓰고, 없으면 공통 실패 문구를 쓴다. */
 const failureMessage = (failure: ApiFailure) =>
@@ -29,7 +30,7 @@ const I18nProvider = function ({ children }: { children: ReactNode }) {
 
   // 비밀번호 변경이 강제된 세션은 /api/me/** 를 쓸 수 없어 공개 묶음을 쓴다(공통 규약 3절).
   const source: Source =
-    mode !== "api" ? "demo" : status === "checking" ? null : status === "signedIn" && !mustChangePassword ? "me" : "public";
+    mode !== "api" ? "public" : status === "checking" ? null : status === "signedIn" && !mustChangePassword ? "me" : "public";
 
   const apply = useCallback((bundle: LabelBundle) => {
     storeLanguage(bundle.language);
@@ -44,15 +45,6 @@ const I18nProvider = function ({ children }: { children: ReactNode }) {
   const load = useCallback(
     async ({ language: requested }: { language?: Language | null } = {}): Promise<boolean> => {
       if (!source) return false;
-      // 데모: 서버 없이 저장해 둔 데모 라벨을 고른 언어로 적용한다
-      if (source === "demo") {
-        const saved = readDemoLabelState();
-        const language = requested ?? saved.language;
-        if (language !== saved.language) writeDemoLabelState({ ...saved, language });
-        setFallbackSortOrders(saved.codeSortOrder);
-        apply(demoBundle(saved, language));
-        return true;
-      }
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -77,7 +69,7 @@ const I18nProvider = function ({ children }: { children: ReactNode }) {
   const changeLanguage = useCallback(
     async (next: Language): Promise<ChangeLanguageOutcome> => {
       if (!source) return { ok: false, message: LANGUAGE_TEXT.changeFailed };
-      if (source === "public" || source === "demo") {
+      if (source === "public") {
         const applied = await load({ language: next });
         return applied ? { ok: true } : { ok: false, message: LANGUAGE_TEXT.changeFailed };
       }
