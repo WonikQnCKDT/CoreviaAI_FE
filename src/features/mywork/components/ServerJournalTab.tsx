@@ -5,12 +5,12 @@ import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import EmptyState from "@/components/ui/EmptyState";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
+import ServerWorklogSummaryPanel from "@/features/mywork/components/ServerWorklogSummaryPanel";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
 import {
   fetchCalendarTasks,
   fetchWorklog,
-  fetchWorklogDates,
   fetchWorklogTasks,
   saveWorklog,
   saveWorklogTask,
@@ -30,8 +30,6 @@ type DayState =
 type Notice = { tone: "success" | "error"; text: string } | null;
 type NoteView = "edit" | "preview";
 
-const RECENT_DAYS = 30;
-
 const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLogForm => ({
   content: entry?.content ?? "",
   progress: String(entry?.progress ?? task.progress),
@@ -40,7 +38,8 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
 });
 
 /**
- * api 모드 업무일지(FR-PSN-03): 날짜별 노트(본인만) + 그날 기간에 걸친 담당 업무별 기록(진척률·소요 시간·완료).
+ * api 모드 업무일지(FR-PSN-03·04): 왼쪽은 날짜별 노트(본인만) + 그날 기간에 걸친 담당 업무별 기록(진척률·소요 시간·완료),
+ * 오른쪽은 Figma '업무일지 AI 요약 화면'의 조회 기간·일지 목록·AI 요약(ServerWorklogSummaryPanel).
  * 노트 원문은 브라우저 저장소에 남기지 않는다. Markdown 미리보기는 MarkdownPreview가 노드를 React 요소로 그리며(HTML 문자열 사용 안 함), 입력칸은 텍스트로만 다룬다.
  * 업무 기록은 저장 직전에 업무 상세로 최신 업무 version을 받아 보낸다(서버가 진척·완료를 업무에 반영).
  */
@@ -60,7 +59,8 @@ export default function ServerJournalTab({
   const [noteView, setNoteView] = useState<NoteView>("edit");
   const tabIdBase = useId();
   const [forms, setForms] = useState<Record<number, TaskLogForm>>({});
-  const [recent, setRecent] = useState<string[] | null>(null);
+  /** 노트를 저장하면 올려 오른쪽 일지 목록을 다시 받는다 */
+  const [listRevision, setListRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const controllerRef = useRef<AbortController | null>(null);
@@ -68,12 +68,6 @@ export default function ServerJournalTab({
   // 저장 응답이 늦게 와도 그 사이 다른 날짜로 옮겼으면 화면에 반영하지 않는다
   const dateRef = useRef(date);
   dateRef.current = date;
-
-  const loadRecent = useCallback(() => {
-    fetchWorklogDates({ from: addDays(today, -RECENT_DAYS), to: today }).then((result) => {
-      setRecent(result.ok === true ? [...result.data].reverse() : []);
-    });
-  }, [today]);
 
   const loadDay = useCallback(() => {
     controllerRef.current?.abort();
@@ -104,10 +98,6 @@ export default function ServerJournalTab({
     loadDay();
     return () => controllerRef.current?.abort();
   }, [loadDay]);
-
-  useEffect(() => {
-    loadRecent();
-  }, [loadRecent]);
 
   const begin = () => {
     if (busyRef.current) return false;
@@ -144,7 +134,7 @@ export default function ServerJournalTab({
       setDay((prev) => (prev.phase === "ready" ? { ...prev, savedContent: result.data.content } : prev));
       setContent(result.data.content);
       setNotice({ tone: "success", text: formatLabel(WORKLOG_TEXT.noteSaved, { date: savingDate }) });
-      loadRecent();
+      setListRevision((value) => value + 1);
       return;
     }
     const view = interpretScheduleFailure("saveWorklog", result.failure);
@@ -210,8 +200,8 @@ export default function ServerJournalTab({
   const fieldClass = "field mt-1 w-full text-[13px]";
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_220px]">
-      <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <div className="space-y-3 lg:col-span-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className="btn-outline px-2 py-1" aria-label={WORKLOG_TEXT.prevDay} onClick={() => changeDate(addDays(date, -1))}><i className="ri-arrow-left-s-line" aria-hidden="true" /></button>
           <input type="date" className="field w-auto text-[13px]" aria-label={WORKLOG_TEXT.date} value={date} onChange={(e) => e.target.value && changeDate(e.target.value)} />
@@ -344,19 +334,9 @@ export default function ServerJournalTab({
         )}
       </div>
 
-      <aside className="card h-fit p-3" aria-label={WORKLOG_TEXT.recentTitle}>
-        <h3 className="mb-1.5 text-[12.5px] font-semibold text-foreground-900">{WORKLOG_TEXT.recentTitle}</h3>
-        {recent !== null && recent.length === 0 && <p className="text-[11.5px] text-foreground-500">{WORKLOG_TEXT.recentEmpty}</p>}
-        <ul className="space-y-0.5">
-          {(recent ?? []).map((d) => (
-            <li key={d}>
-              <button type="button" className={`w-full rounded px-2 py-1 text-left text-[12px] ${d === date ? "bg-primary-50 text-primary-700" : "hover:bg-background-100"}`} onClick={() => changeDate(d)}>
-                {d}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <div className="lg:col-span-3">
+        <ServerWorklogSummaryPanel today={today} selectedDate={date} onSelectDate={changeDate} refreshKey={listRevision} />
+      </div>
     </div>
   );
 }

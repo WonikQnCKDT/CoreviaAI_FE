@@ -266,6 +266,16 @@ export const fetchWorklogDates = async function ({ from, to, signal }: { from: s
   return mapResult(result, (list) => (Array.isArray(list) ? list : []).map((w) => text(w?.logDate)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
 };
 
+/** GET /api/me/worklogs?from&to — 저장한 날짜의 일지(본문 포함), 날짜 오름차순. 양끝 날짜 포함, 최대 366일 */
+export const fetchWorklogs = async function ({ from, to, signal }: { from: string; to: string; signal?: AbortSignal }): Promise<ApiResult<Worklog[]>> {
+  const result = await apiRequest<WorklogDto[]>({ path: `/me/worklogs?${query({ from, to })}`, signal });
+  return mapResult(result, (list) =>
+    (Array.isArray(list) ? list : [])
+      .map((w) => ({ logDate: text(w?.logDate), content: text(w?.content) }))
+      .filter((w) => /^\d{4}-\d{2}-\d{2}$/.test(w.logDate)),
+  );
+};
+
 /** GET /api/me/worklogs/{logDate} — 그날 일지가 없으면 404를 빈 일지로 바꾼다 */
 export const fetchWorklog = async function ({ logDate, signal }: { logDate: string; signal?: AbortSignal }): Promise<ApiResult<Worklog>> {
   const result = await apiRequest<WorklogDto>({ path: `/me/worklogs/${enc(logDate)}`, signal });

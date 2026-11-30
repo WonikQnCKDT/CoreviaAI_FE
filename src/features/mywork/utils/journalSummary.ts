@@ -12,6 +12,8 @@ export const SUMMARY_CATEGORIES: readonly SummaryCategoryKey[] = ["done", "progr
 export interface JournalSummaryItem {
   id: string;
   text: string;
+  /** 근거 일지 날짜(원본 링크). api 모드 AI 요약에만 있다 */
+  sourceDates?: string[];
 }
 
 export interface JournalSummarySection {
@@ -23,7 +25,8 @@ export interface JournalSummarySection {
 
 export interface JournalSummaryData {
   journalCount: number;
-  hours: number;
+  /** 소요 시간 합계. 데모 규칙에만 있다(AI 요약 응답에는 없음) */
+  hours?: number;
   sections: JournalSummarySection[];
 }
 

@@ -913,23 +913,39 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
+| `mywork.journalSummary.aiFailed` | AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
 | `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.aiTimeout` | AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.aiUnavailable` | AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
 | `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
 | `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
 | `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
 | `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
+| `mywork.journalSummary.emptyContent` | (내용 없음) | mywork.journalSummary |
 | `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
+| `mywork.journalSummary.insufficientDates` | 내용이 비어 있는 날 {count}일: {dates} | mywork.journalSummary |
 | `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
 | `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
+| `mywork.journalSummary.listEmpty` | 선택한 기간에 작성한 업무일지가 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.listLoadFailed` | 업무일지 목록을 불러오지 못했습니다. | mywork.journalSummary |
+| `mywork.journalSummary.missingDates` | 작성하지 않은 날 {count}일: {dates} | mywork.journalSummary |
 | `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
+| `mywork.journalSummary.noContent` | 선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.openLog` | {date} 업무일지 열기 | mywork.journalSummary |
+| `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
 | `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
 | `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
+| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 늦을 수 없습니다. | mywork.journalSummary |
 | `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
 | `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
+| `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
 | `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
 | `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.sourceBlocked` | 소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.sources` | 근거 일지 | mywork.journalSummary |
 | `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
 | `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
+| `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.allDay` | 종일 | mywork.schedule |
@@ -1063,8 +1079,6 @@
 | `mywork.worklog.previewTab` | 미리보기 | mywork.worklog |
 | `mywork.worklog.progress` | 진척률(%) | mywork.worklog |
 | `mywork.worklog.progressInvalid` | 진척률은 0~100 사이의 정수로 입력해 주세요. | mywork.worklog |
-| `mywork.worklog.recentEmpty` | 최근 30일 동안 기록한 날이 없습니다. | mywork.worklog |
-| `mywork.worklog.recentTitle` | 최근 기록한 날 | mywork.worklog |
 | `mywork.worklog.retry` | 다시 시도 | mywork.worklog |
 | `mywork.worklog.saveNote` | 노트 저장 | mywork.worklog |
 | `mywork.worklog.saveTask` | 기록 저장 | mywork.worklog |
