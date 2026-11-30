@@ -135,68 +135,7 @@
 | `admin.deactivateDepartmentBody` | 비활성 부서에는 사용자를 새로 배치하거나 하위 부서를 만들 수 없습니다. 활성 사용자나 활성 하위 부서가 있으면 비활성화할 수 없습니다. | admin |
 | `admin.deactivateDepartmentLead` | {name} 부서를 비활성화합니다. | admin |
 | `admin.deactivateDepartmentTitle` | 부서 비활성화 | admin |
-| `admin.demoCodes.columnActions` | 이력 | admin.demoCodes |
-| `admin.demoCodes.columnCode` | 코드 값 | admin.demoCodes |
-| `admin.demoCodes.columnCodeInfo` | 코드 값은 다른 화면과 데이터가 참조하므로 바꿀 수 없습니다. | admin.demoCodes |
-| `admin.demoCodes.columnEnabled` | 사용 여부 | admin.demoCodes |
-| `admin.demoCodes.columnLabelKey` | 라벨 키 | admin.demoCodes |
-| `admin.demoCodes.columnName` | 표시 문구 | admin.demoCodes |
-| `admin.demoCodes.columnNameInfo` | 지금 화면 언어의 문구입니다. 문구는 '다국어 라벨' 탭에서 이 라벨 키로 바꿉니다. | admin.demoCodes |
-| `admin.demoCodes.columnOrder` | 정렬 순서 | admin.demoCodes |
-| `admin.demoCodes.columnOrderInfo` | 작은 수가 먼저 보입니다(0~9999). 같으면 원래 순서를 따릅니다. | admin.demoCodes |
-| `admin.demoCodes.enabled` | 사용 | admin.demoCodes |
-| `admin.demoCodes.footer` | 코드 값·라벨 키·사용 여부는 바꿀 수 없고, 코드 추가·삭제는 제공하지 않습니다. 정렬 순서만 바꿀 수 있으며, 표시 문구는 '다국어 라벨'에서 바꿉니다. | admin.demoCodes |
-| `admin.demoCodes.history` | 이력 | admin.demoCodes |
-| `admin.demoCodes.historyAria` | {code} 변경 이력 | admin.demoCodes |
-| `admin.demoCodes.historyTitle` | '{code}' 정렬 순서 변경 이력 | admin.demoCodes |
-| `admin.demoCodes.readOnlyBadge` | 코드값·라벨 키·사용 여부 읽기 전용 | admin.demoCodes |
-| `admin.demoCodes.saveOrder` | 저장 | admin.demoCodes |
-| `admin.demoCodes.sortOrderAria` | {code} 정렬 순서 | admin.demoCodes |
-| `admin.demoCodes.sortOrderSaved` | '{code}' 정렬 순서를 {sortOrder}(으)로 바꿨습니다. | admin.demoCodes |
-| `admin.demoCodes.title` | 공통 코드 | admin.demoCodes |
-| `admin.demoCodes.total` | 총 {count}개 코드 | admin.demoCodes |
 | `admin.demoHeaderNote` | 시스템 관리자 전용 · 데모 모드: api 모드와 같은 화면이며, 변경 사항은 이 브라우저의 데모 API 저장소에만 반영됩니다 | admin |
-| `admin.demoLabels.actorDemo` | 데모 관리자 | admin.demoLabels |
-| `admin.demoLabels.cancel` | 취소 | admin.demoLabels |
-| `admin.demoLabels.close` | 닫기 | admin.demoLabels |
-| `admin.demoLabels.columnActions` | 관리 | admin.demoLabels |
-| `admin.demoLabels.columnKey` | 라벨 키 | admin.demoLabels |
-| `admin.demoLabels.columnKeyInfo` | 화면 코드에서 참조하는 고유 키입니다. 등록 후에는 변경할 수 없습니다. | admin.demoLabels |
-| `admin.demoLabels.columnKoInfo` | 번역이 비어 있을 때 실제 화면에 표시되는 기본 문구입니다. 머리글을 누르면 화면 표시 언어가 한국어로 바뀝니다. | admin.demoLabels |
-| `admin.demoLabels.created` | '{key}' 라벨을 등록했습니다. | admin.demoLabels |
-| `admin.demoLabels.createTitle` | 라벨 등록 | admin.demoLabels |
-| `admin.demoLabels.displayLanguage` | 화면 표시 언어 | admin.demoLabels |
-| `admin.demoLabels.editAria` | {key} {language} 문구 | admin.demoLabels |
-| `admin.demoLabels.editHint` | 두 번 클릭해 수정 | admin.demoLabels |
-| `admin.demoLabels.emptyDescription` | 검색어나 번역 필터를 변경해 다시 확인해 주세요. | admin.demoLabels |
-| `admin.demoLabels.emptyTitle` | 조건에 맞는 라벨이 없습니다 | admin.demoLabels |
-| `admin.demoLabels.filterAll` | 전체 | admin.demoLabels |
-| `admin.demoLabels.filterAria` | 번역 상태 필터 | admin.demoLabels |
-| `admin.demoLabels.filterEnMissing` | 영어 누락 | admin.demoLabels |
-| `admin.demoLabels.filterZhMissing` | 번체 중국어 누락 | admin.demoLabels |
-| `admin.demoLabels.footerLanguage` | 화면 표시 언어 {language} | admin.demoLabels |
-| `admin.demoLabels.footerMissing` | 영어 누락 {en}개 · 번체 중국어 누락 {zh}개 | admin.demoLabels |
-| `admin.demoLabels.footerTotal` | 총 {count}개 라벨 · 문구를 두 번 클릭하면 그 언어만 바로 수정됩니다 | admin.demoLabels |
-| `admin.demoLabels.history` | 이력 | admin.demoLabels |
-| `admin.demoLabels.historyChange` | {before} → {after} | admin.demoLabels |
-| `admin.demoLabels.historyEmpty` | 아직 바뀐 적이 없습니다. | admin.demoLabels |
-| `admin.demoLabels.historyOrder` | 순서 {before} → {after} | admin.demoLabels |
-| `admin.demoLabels.historyTitle` | '{key}' 변경 이력 | admin.demoLabels |
-| `admin.demoLabels.keyDuplicate` | 이미 있는 라벨 키입니다. | admin.demoLabels |
-| `admin.demoLabels.keyHint` | 영문으로 시작하고 점(.)으로 구분합니다. 예) menu.NOTES | admin.demoLabels |
-| `admin.demoLabels.keyInvalid` | 라벨 키 형식을 확인해 주세요. | admin.demoLabels |
-| `admin.demoLabels.keyLabel` | 라벨 키 | admin.demoLabels |
-| `admin.demoLabels.languageChanged` | 화면 표시 언어를 {language}(으)로 바꿨습니다. 메뉴와 화면 제목에 바로 적용됩니다. | admin.demoLabels |
-| `admin.demoLabels.nextPage` | 다음 | admin.demoLabels |
-| `admin.demoLabels.pageInfo` | {page} / {total} 쪽 | admin.demoLabels |
-| `admin.demoLabels.prevPage` | 이전 | admin.demoLabels |
-| `admin.demoLabels.register` | 라벨 등록 | admin.demoLabels |
-| `admin.demoLabels.resetFilter` | 필터 초기화 | admin.demoLabels |
-| `admin.demoLabels.save` | 저장 | admin.demoLabels |
-| `admin.demoLabels.saved` | '{key}' {language} 문구를 저장했습니다. | admin.demoLabels |
-| `admin.demoLabels.search` | 라벨 키 또는 한국어 문구 검색 | admin.demoLabels |
-| `admin.demoLabels.title` | 다국어 라벨 | admin.demoLabels |
-| `admin.demoLabels.untranslated` | 미번역 | admin.demoLabels |
 | `admin.departmentCreateDescription` | 같은 상위 부서 안에서는 이름이 겹칠 수 없습니다. | admin |
 | `admin.departmentEditDescription` | 이름을 바꾸거나 다른 상위 부서 밑으로 옮깁니다. | admin |
 | `admin.departmentNameRequired` | 부서 이름을 입력해 주세요. | admin |
@@ -1903,36 +1842,6 @@
 | `screen.admin.adminRiskSettings.wipByeongmokGijun` | WIP 병목 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.wipJinhaengEopmuByeongmokGijun` | WIP(진행 업무) 병목 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.ye11wolHoegoeseoIljeongJiyeonGajungchiSa` | 예: 11월 회고에서 일정 지연 가중치 상향 합의 | screen.admin.adminRiskSettings |
-| `screen.admin.adminUsers.bihwalseong` | 비활성 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.bihwalseonghwahanGyejeongeunRogeuinhalSu` | 비활성화한 계정은 로그인할 수 없습니다. 시스템 관리자 역할만으로는 프로젝트 데이터에 자동 접근할 수 없으며, 해당 프로젝트의 멤버 역할이 있어야 접근합니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseo` | 부서 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseoJeonche` | 부서 전체 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseoreulIpryeokhaeJuseyo` | 부서를 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.createOpenNote` | 프로젝트 생성은 활성 계정이면 누구나 가능합니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.demoeseoneunGyejeongiBeuraujeoJeojangsoe` | 데모에서는 계정이 브라우저 저장소에만 추가됩니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.geomsaekeonaPilteoreulByeongyeonghaeDasi` | 검색어나 필터를 변경해 다시 시도해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.gwanri` | 관리 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.hwalseong` | 활성 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.imeil` | 이메일 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.imiDeungrokdoenImeilipnidaJungbokGyejeon` | 이미 등록된 이메일입니다. 중복 계정은 만들 수 없습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireum` | 이름 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireumeulIpryeokhaeJuseyo` | 이름을 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireumTtoneunImeilGeomsaek` | 이름 또는 이메일 검색 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jikmu` | 직무 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jikmureulIpryeokhaeJuseyo` | 직무를 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jogeoneMatneunSayongjagaEopsseupnida` | 조건에 맞는 사용자가 없습니다 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.na` | 나 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.olbareunImeilHyeongsikeulIpryeokhaeJusey` | 올바른 이메일 형식을 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1GyejeongeulP2Haessseupnida` | {p1} 계정을 {p2}했습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1SayongjareulChugahaessseupnidaChogiBim` | {p1} 사용자를 추가했습니다. 초기 비밀번호는 데모 공통 값이며 실제로 저장되지 않습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1SayongjauiBimilbeonhoChogihwareulYoche` | {p1} 사용자의 비밀번호 초기화를 요청했습니다. (데모 · 실제 변경 없음) | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sangtae` | 상태 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sangtaeJeonche` | 상태 전체 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongja` | 사용자 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongjaChuga` | 사용자 추가 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongjaJojik` | 사용자 · 조직 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.siseutemYeokhal` | 시스템 역할 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.siseutemYeokhalJeonche` | 시스템 역할 전체 | screen.admin.adminUsers |
 | `screen.admin.demoSettingsPage.aiBunseokEnjinLlmApi` | AI 분석 엔진·LLM API | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.aiRiseukeuJeanSeungin` | AI 리스크 제안 승인 | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.bihwalseong` | 비활성 | screen.admin.demoSettingsPage |
@@ -2206,21 +2115,6 @@
 | `screen.knowledge.page.demoDeiteoJohoeGwonhaniIssneunMunseomanP` | 데모 데이터 · 조회 권한이 있는 문서만 표시 | screen.knowledge.page |
 | `screen.knowledge.page.jisikHeobeuAnnae` | 지식 허브 안내 | screen.knowledge.page |
 | `screen.knowledge.page.peurojekteueseoMandeuleojinSanchulmulHoe` | 프로젝트에서 만들어진 산출물·회의록·이슈를 조직 지식으로 축적하는 공간입니다. 문서는 공개 범위(전사·부서·멤버 전용)에 따라 조회 가능한 항목만 표시되며, AI 질문도 조회 권한이 있는 문서만 근거로 사용합니다. 지금 화면의 데이터는 실제 저장 서버에 연결되지 않은 데모입니다. | screen.knowledge.page |
-| `screen.mywork.addTaskModal.botong` | 보통 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.gaeinHalIlChuga` | 개인 할 일 추가 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.halIlIreum` | 할 일 이름 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.halIlIreumeulIpryeokhaeJuseyo` | 할 일 이름을 입력해 주세요. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.magamil` | 마감일 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.magamileulSeontaekhaeJuseyo` | 마감일을 선택해 주세요. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.memo` | 메모 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.naeEopmuemanPyosidoeneunGaeinHalIlipnida` | 내 업무에만 표시되는 개인 할 일입니다. 프로젝트 업무와는 별도로 관리됩니다. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.nateum` | 낮음 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.nopeum` | 높음 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.pilyohanNaeyongeulGandanhiJeokeoJuseyoSe` | 필요한 내용을 간단히 적어 주세요. (선택) | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.useonsunwi` | 우선순위 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yeJuganRiseukeuRibyuJaryoJeongri` | 예) 주간 리스크 리뷰 자료 정리 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yesangJakeopryangInil` | 예상 작업량 (인일) | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.mywork.addTaskModal |
 | `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
@@ -2240,88 +2134,6 @@
 | `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
-| `screen.mywork.calendarTab.eopmuMagamil` | 업무 마감일 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.eopmuSijakileunPeurojekteuSaekMagamileun` | 업무 시작일은 프로젝트 색, 마감일은 빨간 점, 개인 일정은 청록, 마일스톤은 주황 점으로 표시됩니다. | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.gaeinIljeong` | 개인 일정 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.geon` | 건 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.geonEopmu` | 건 · 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.haedangEopseum` | 해당 없음 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iljeong` | 일정 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iljeongEopmu` | 일정 · 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iNaljjaeJinhaengJunginEopmugaEopsseupnid` | 이 날짜에 진행 중인 업무가 없습니다. | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.jinhaengJunginNaeEopmu` | 진행 중인 내 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.jongil` | 종일 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.mailseuton` | 마일스톤 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.mailseutonP1` | 마일스톤 · {p1} | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1EIljeongChuga` | {p1}에 일정 추가 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1Magam` | {p1} 마감 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1NyeonP2Wol` | {p1}년 {p2}월 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1P2EIljeongChuga` | {p1} {p2}에 일정 추가 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1Sijak` | {p1} 시작 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.saeksangGubun` | 색상 구분 | screen.mywork.calendarTab |
-| `screen.mywork.journalTab.eopmuiljiJakseong` | 업무일지 작성 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gaeinHalIl` | 개인 할 일 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.hyeonjae` | · 현재 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheok` | 진척 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheokryuleulIpryeokhamyeonYeongyeoldo` | 진척률을 입력하면 연결된 업무의 진척률에 반영됩니다. 데모 환경이라 브라우저에만 저장됩니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheokryuleun0100SairoIpryeokhaeJuseyo` | 진척률은 0~100 사이로 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.naljja` | 날짜 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.oneulSuhaenghanEopmuwaJinhaengSanghwange` | 오늘 수행한 업무와 진행 상황을 적어 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.seontaekhanGiganeJakseongdoenEopmuiljiga` | 선택한 기간에 작성된 업무일지가 없습니다 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.sigan` | 시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.soyoSigan` | 소요 시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.soyoSiganeul05siganIsangIpryeokhaeJuseyo` | 소요 시간을 0.5시간 이상 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.suhaengNaeyong` | 수행 내용 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.suhaengNaeyongeulIpryeokhaeJuseyo` | 수행 내용을 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.wanryodoenEopmu` | 완료된 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolEopmu` | 연결 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolhajiAnheum` | 연결하지 않음 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yoil` | 요일 | screen.mywork.journalTab |
-| `screen.mywork.page.jiyeonEopmu` | 지연 업무 | screen.mywork.page |
-| `screen.mywork.page.m13ilAneMagamdoeneunMiwanryoEopmuipnidaS` | 1~3일 안에 마감되는 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.magamiliJinanMiwanryoEopmuipnidaSeontaek` | 마감일이 지난 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.magamImbak` | 마감 임박 | screen.mywork.page |
-| `screen.mywork.page.oneulHalIl` | 오늘 할 일 | screen.mywork.page |
-| `screen.mywork.page.oneulMagaminMiwanryoEopmuipnidaSeontaekh` | 오늘 마감인 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.wanryoCheorihanEopmuipnidaSeontaekhamyeo` | 완료 처리한 업무입니다. 선택하면 완료 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.wanryoEopmu` | 완료 업무 | screen.mywork.page |
-| `screen.mywork.scheduleEditorModal.gaeinIljeong` | 개인 일정 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.gubun` | 구분 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.hoeui` | 회의 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iIljeongeulSakjehalkkayo` | 이 일정을 삭제할까요? | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongChuga` | 일정 추가 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongJemokeulIpryeokhaeJuseyo` | 일정 제목을 입력해 주세요. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongNaljjareulSeontaekhaeJuseyo` | 일정 날짜를 선택해 주세요. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongSujeong` | 일정 수정 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jemok` | 제목 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jongryo` | 종료 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jongryoSiganiSijakSiganbodaPpareugeonaGa` | 종료 시간이 시작 시간보다 빠르거나 같습니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.naljja` | 날짜 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.seontaekhanIljeonguiNaeyongeulSujeonghag` | 선택한 일정의 내용을 수정하거나 삭제할 수 있습니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.seontaekhanNaljjawaSiganiJadongeuroIprye` | 선택한 날짜와 시간이 자동으로 입력됩니다. 제목만 입력하고 저장해도 등록됩니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.sijak` | 시작 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.yeChigwaYeyak` | 예) 치과 예약 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.teamPeers.hamkkeIlhaneunSaram` | 함께 일하는 사람 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.jeongboDatgi` | 정보 닫기 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.myeong` | 명 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.p1JeongboBogi` | {p1} 정보 보기 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.peurojekteuYeokhal` | 프로젝트 역할 | screen.mywork.teamPeers |
-| `screen.mywork.todoTab.damdangja` | 담당자 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.dareunPilteoreulSeontaekhageonaPilteoreu` | 다른 필터를 선택하거나 필터를 해제하면 전체 업무를 확인할 수 있습니다. | screen.mywork.todoTab |
-| `screen.mywork.todoTab.eopmuMokrok` | 업무 목록 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.eopmumyeong` | 업무명 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.gaeinHalIl` | 개인 할 일 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.geon` | 건 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.gyeolham` | 결함 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jincheokryul` | 진척률 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jinhaengJungWanryodoejiAnheunEopmuOneulO` | 진행 중: 완료되지 않은 업무 · 오늘: 오늘 마감 · 마감 임박: 1~3일 내 마감 · 지연: 마감일이 지난 업무 · 완료: 완료 처리된 업무 · 전체: 완료 포함 모든 업무 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jogeoneMatneunEopmugaEopsseupnida` | 조건에 맞는 업무가 없습니다 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.magamil` | 마감일 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.mijeong` | 미정 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.peurojekteu` | 프로젝트 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.pilteoGijunBogi` | 필터 기준 보기 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.saerounGaeinHalIleulChugahaeNaeEopmueseo` | 새로운 개인 할 일을 추가해 내 업무에서 관리할 수 있습니다. | screen.mywork.todoTab |
-| `screen.mywork.todoTab.sangtae` | 상태 | screen.mywork.todoTab |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |

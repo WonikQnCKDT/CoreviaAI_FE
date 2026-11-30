@@ -246,20 +246,15 @@ interface DemoStoreValue extends DemoState {
   resetDemo: () => void;
   updateTask: (taskId: string, patch: Partial<Task>) => void;
   setTaskAssignees: (taskId: string, userIds: string[]) => void;
-  clearGateApprover: (projectId: string, stage: StageKey) => void;
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   addTask: (input: NewTaskInput) => string;
   deleteTask: (taskId: string) => void;
   moveTask: (taskId: string, direction: "up" | "down" | "indent" | "outdent") => void;
   setPredecessors: (taskId: string, ids: string[]) => void;
-  addJournal: (input: { date: string; content: string; taskId: string | null; progress: number; hours: number }) => void;
-  addSchedule: (input: { title: string; date: string; startTime: string; endTime: string; type: "personal" | "meeting" }) => void;
-  updateSchedule: (scheduleId: string, patch: Partial<Schedule>) => void;
   deleteSchedule: (scheduleId: string) => void;
   addComment: (taskId: string, content: string) => void;
   createProject: (input: NewProjectInput) => string;
   setKanbanWip: (projectId: string, wip: KanbanWip) => void;
-  markNotificationsRead: () => void;
   addIssue: (input: NewIssueInput) => string;
   moveIssueStatus: (issueId: string) => void;
   reopenIssue: (issueId: string) => void;
@@ -295,15 +290,10 @@ interface DemoStoreValue extends DemoState {
   syncServerProjectProgress: (serverId: number, progress: number) => void;
   /** 볼 수 없게 된(404) 서버 프로젝트를 화면에서 지웁니다. */
   removeServerProject: (serverId: number) => void;
-  resetUserPassword: (userId: string) => void;
   updateUser: (userId: string, patch: Partial<User>) => void;
   addUser: (input: NewUserInput) => string;
   markNotificationRead: (notificationId: string) => void;
-  notificationStatus: NotificationLoadStatus;
-  notificationError: string | null;
-  loadNotifications: () => void;
   updateRiskSettings: (next: RiskSettings, note: string) => void;
-  addAuditLog: (type: AuditType, detail: string, userId?: string) => void;
 }
 
 const DemoStoreContext = createContext<DemoStoreValue | null>(null);
@@ -340,8 +330,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     [],
   );
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
-  const [notificationStatus, setNotificationStatus] = useState<NotificationLoadStatus>("idle");
-  const [notificationError, setNotificationError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -598,69 +586,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addJournal = useCallback(
-    (input: { date: string; content: string; taskId: string | null; progress: number; hours: number }) => {
-      setState((prev) => {
-        const journal: Journal = {
-          id: uid("j"),
-          date: input.date,
-          userId: prev.currentUserId,
-          content: input.content,
-          taskId: input.taskId,
-          progress: input.progress,
-          hours: input.hours,
-          createdAt: isoNow(),
-        };
-        let tasks = prev.tasks;
-        let history = prev.history;
-        if (input.taskId) {
-          const target = prev.tasks.find((t) => t.id === input.taskId);
-          if (target && target.progress !== input.progress) {
-            history = [makeHistory(input.taskId, prev.currentUserId, "진척률", `${target.progress}%`, `${input.progress}%`), ...history];
-            tasks = prev.tasks.map((t) =>
-              t.id === input.taskId
-                ? {
-                    ...t,
-                    progress: input.progress,
-                    status: input.progress >= 100 ? "done" : t.status === "todo" && input.progress > 0 ? "progress" : t.status,
-                    lastUpdated: isoNow(),
-                  }
-                : t,
-            );
-          }
-        }
-        return { ...prev, journals: [journal, ...prev.journals], tasks, history };
-      });
-    },
-    [],
-  );
-
-  const addSchedule = useCallback(
-    (input: { title: string; date: string; startTime: string; endTime: string; type: "personal" | "meeting" }) => {
-      setState((prev) => {
-        const schedule: Schedule = {
-          id: uid("s"),
-          userId: prev.currentUserId,
-          title: input.title,
-          date: input.date,
-          startTime: input.startTime,
-          endTime: input.endTime,
-          type: input.type,
-          projectId: null,
-        };
-        return { ...prev, schedules: [...prev.schedules, schedule] };
-      });
-    },
-    [],
-  );
-
-  const updateSchedule = useCallback((scheduleId: string, patch: Partial<Schedule>) => {
-    setState((prev) => ({
-      ...prev,
-      schedules: prev.schedules.map((s) => (s.id === scheduleId ? { ...s, ...patch } : s)),
-    }));
-  }, []);
-
   const deleteSchedule = useCallback((scheduleId: string) => {
     setState((prev) => ({ ...prev, schedules: prev.schedules.filter((s) => s.id !== scheduleId) }));
   }, []);
@@ -813,34 +738,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       ...prev,
       projects: prev.projects.map((p) => (p.id === projectId ? { ...p, kanbanWip: wip } : p)),
     }));
-  }, []);
-
-  const markNotificationsRead = useCallback(() => {
-    setState((prev) => ({ ...prev, notifications: prev.notifications.map((n) => ({ ...n, read: true })) }));
-  }, []);
-
-  /**
-   * 알림 목록 불러오기.
-   * 실제 알림 서버는 연결되어 있지 않아 이 브라우저에 저장된 데모 알림을 읽습니다.
-   * 읽기에 실패하면 빈 목록과 구분되는 오류 상태로 남깁니다.
-   */
-  const loadNotifications = useCallback(async () => {
-    setNotificationStatus("loading");
-    setNotificationError(null);
-    try {
-      await new Promise((resolve) => window.setTimeout(resolve, 320));
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<DemoState>;
-        if (parsed.notifications !== undefined && !Array.isArray(parsed.notifications)) {
-          throw new Error("invalid-notifications");
-        }
-      }
-      setNotificationStatus("ready");
-    } catch {
-      setNotificationError(DEMO_MESSAGE_TEXT.alrimeulBulreoojiMoshaessseupnidaJamsiHu);
-      setNotificationStatus("error");
-    }
   }, []);
 
   /* ===== 이슈 · 결함 ===== */
@@ -1163,25 +1060,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     [state.projects, state.users, state.currentUserId],
   );
 
-  /**
-   * 게이트 승인자 지정 해제.
-   * PM 위임 시 승인자 역할을 자동으로 풀지 않기 위해, 사용자가 직접 실행하는 해제 동작만 둡니다.
-   */
-  const clearGateApprover = useCallback((projectId: string, stage: StageKey) => {
-    setState((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) => {
-        if (p.id !== projectId) return p;
-        const nextApprovers = { ...(p.gateApprovers || {}) };
-        delete nextApprovers[stage];
-        return { ...p, gateApprovers: nextApprovers };
-      }),
-      deliverables: prev.deliverables.map((d) =>
-        d.projectId === projectId && d.stage === stage ? { ...d, gateApproverId: null } : d,
-      ),
-    }));
-  }, []);
-
 
   const advanceProjectStage = useCallback(
     (projectId: string) => {
@@ -1460,27 +1338,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.serverId !== serverId) }));
   }, []);
 
-  const resetUserPassword = useCallback((userId: string) => {
-    setState((prev) => {
-      const target = prev.users.find((u) => u.id === userId);
-      return {
-        ...prev,
-        auditLogs: [
-          {
-            id: uid("log"),
-            type: "approval",
-            userId: target?.id || userId,
-            userName: target?.name || userId,
-            ip: "10.20.31.14",
-            at: isoNow(),
-            detail: "관리자 비밀번호 초기화 요청 (데모 · 실제 변경 없음)",
-          },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-  }, []);
-
   const updateUser = useCallback((userId: string, patch: Partial<User>) => {
     setState((prev) => {
       const target = prev.users.find((u) => u.id === userId);
@@ -1575,19 +1432,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addAuditLog = useCallback((type: AuditType, detail: string, userId?: string) => {
-    setState((prev) => {
-      const user = prev.users.find((u) => u.id === (userId || prev.currentUserId));
-      return {
-        ...prev,
-        auditLogs: [
-          { id: uid("log"), type, userId: user?.id || "", userName: user?.name || "", ip: "10.20.31.14", at: isoNow(), detail },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-  }, []);
-
   const value: DemoStoreValue = {
     ...state,
     currentUser,
@@ -1602,14 +1446,10 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     deleteTask,
     moveTask,
     setPredecessors,
-    addJournal,
-    addSchedule,
-    updateSchedule,
     deleteSchedule,
     addComment,
     createProject,
     setKanbanWip,
-    markNotificationsRead,
     addIssue,
     moveIssueStatus,
     reopenIssue,
@@ -1622,7 +1462,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     reviewDeliverable,
     setGateApprover,
     setAllGateApprovers,
-    clearGateApprover,
     setTaskAssignees,
     advanceProjectStage,
     addKnowledgeDoc,
@@ -1636,15 +1475,10 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     syncServerProjectDetail,
     syncServerProjectProgress,
     removeServerProject,
-    resetUserPassword,
     updateUser,
     addUser,
     markNotificationRead,
     updateRiskSettings,
-    addAuditLog,
-    notificationStatus,
-    notificationError,
-    loadNotifications,
   };
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>;
