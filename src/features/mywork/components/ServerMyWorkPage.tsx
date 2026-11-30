@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import InfoTip from "@/components/ui/InfoTip";
 import TabBar from "@/components/ui/TabBar";
 import KpiCard from "@/features/mywork/components/KpiCard";
 import ServerCalendarTab from "@/features/mywork/components/ServerCalendarTab";
@@ -15,6 +16,7 @@ import { interpretTodoFailure, matchesFilter, requestIdFor, todoStats, type Pend
 import type { ApiResult } from "@/shared/api/client";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -55,9 +57,16 @@ export default function ServerMyWorkPage() {
   const [tab, setTab] = useState<TabKey>("todo");
   /** 캘린더에서 노트를 골랐을 때 업무일지를 열 날짜 */
   const [journalDate, setJournalDate] = useState<string | undefined>(undefined);
+  /** 상단 [업무일지 작성]을 누를 때마다 올려 오늘 노트 입력칸에 커서를 둔다 */
+  const [journalFocus, setJournalFocus] = useState(0);
   const openNote = (date: string) => {
     setJournalDate(date);
     setTab("journal");
+  };
+  const writeJournal = () => {
+    setJournalDate(undefined);
+    setTab("journal");
+    setJournalFocus((value) => value + 1);
   };
   /** 업무일지에서 캘린더로 돌아갈 때 열 날짜 */
   const [calendarDate, setCalendarDate] = useState<string | undefined>(undefined);
@@ -183,6 +192,7 @@ export default function ServerMyWorkPage() {
     }
     return (
       <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
           {TASK_FILTERS.map((item) => (
             <button
@@ -197,6 +207,9 @@ export default function ServerMyWorkPage() {
             </button>
           ))}
         </div>
+        {/* 데모 화면과 같이 필터마다 어떤 항목이 보이는지 설명한다 */}
+        <InfoTip text={TODO_TEXT.filterHelp} label={TODO_TEXT.filterGuide} />
+        </div>
         <p className="text-[11px] text-foreground-500">{TODO_TEXT.taskNote} · {TODO_TEXT.refreshNote}</p>
         {state.truncated && <p className="text-[11.5px] text-amber-700">{TODO_TEXT.truncated}</p>}
 
@@ -207,14 +220,20 @@ export default function ServerMyWorkPage() {
             {visible.map((item) => (
               <li key={item.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                 {item.source === "personal" ? (
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4"
-                    checked={item.done}
+                  // 데모 화면과 같은 완료 처리 버튼(누르면 완료 처리·완료 취소)
+                  <button
+                    type="button"
+                    aria-pressed={item.done}
                     disabled={busy}
                     aria-label={`${item.done ? TODO_TEXT.markOpen : TODO_TEXT.markDone}: ${item.title}`}
-                    onChange={() => toggleDone(item)}
-                  />
+                    title={item.done ? TODO_TEXT.markOpen : TODO_TEXT.markDone}
+                    onClick={() => toggleDone(item)}
+                    className={`flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border disabled:cursor-wait disabled:opacity-60 ${
+                      item.done ? "border-emerald-500 bg-emerald-500 text-background-50" : "border-background-400 text-transparent hover:border-primary-400 hover:text-primary-400"
+                    }`}
+                  >
+                    <i className="ri-check-line text-[12px]" aria-hidden="true" />
+                  </button>
                 ) : (
                   <i className="ri-briefcase-4-line w-4 text-foreground-400" aria-hidden="true" />
                 )}
@@ -273,9 +292,15 @@ export default function ServerMyWorkPage() {
         }}
         ariaLabel={MYWORK_TAB_TEXT.views}
         meta={
-          <button type="button" className="btn-primary whitespace-nowrap" onClick={openCreate}>
-            <i className="ri-add-line" /> {TODO_TEXT.add}
-          </button>
+          // 데모 화면과 같은 상단 버튼 두 개
+          <>
+            <button type="button" className="btn-outline whitespace-nowrap" onClick={writeJournal}>
+              <i className="ri-edit-2-line" aria-hidden="true" /> {BUTTON_TEXT.writeJournal}
+            </button>
+            <button type="button" className="btn-primary whitespace-nowrap" onClick={openCreate}>
+              <i className="ri-add-line" aria-hidden="true" /> {TODO_TEXT.add}
+            </button>
+          </>
         }
       />
 
@@ -294,7 +319,7 @@ export default function ServerMyWorkPage() {
         />
       )}
       {tab === "calendar" && <ServerCalendarTab initialDate={calendarDate} onOpenNote={openNote} />}
-      {tab === "journal" && <ServerJournalTab initialDate={journalDate} onOpenCalendar={openCalendar} />}
+      {tab === "journal" && <ServerJournalTab initialDate={journalDate} focusRequest={journalFocus} onOpenCalendar={openCalendar} />}
 
       {dialog && (
         <ServerTodoDialog
