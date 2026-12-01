@@ -208,6 +208,7 @@ export const ADMIN_LABEL_TEXT = defineLabels("admin.label", {
   keyFixed: "라벨 키는 바꿀 수 없습니다.",
   cellAria: "{key} {language} 문구 수정",
   cellInputAria: "{key} {language} 문구 (Enter 저장, Esc 취소)",
+  editAria: "{key} 문구 수정",
   emptyMeansMissing: "영어·번체 중국어를 비우면 번역 누락으로 저장되고 화면에는 한국어로 표시됩니다.",
   concurrentModification: "다른 관리자가 먼저 수정했습니다. 최신 문구를 불러왔으니 확인 후 다시 저장해 주세요.",
   saved: "{key} 라벨을 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다.",

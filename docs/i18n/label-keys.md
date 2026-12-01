@@ -225,6 +225,7 @@
 | `admin.label.created` | {key} 라벨을 등록했습니다. | admin.label |
 | `admin.label.description` | 화면 문구를 언어별로 관리합니다. 라벨 키는 바꾸거나 지울 수 없고, 문구만 고칩니다. | admin.label |
 | `admin.label.edit` | 문구 수정 | admin.label |
+| `admin.label.editAria` | {key} 문구 수정 | admin.label |
 | `admin.label.empty` | 조건에 맞는 라벨이 없습니다 | admin.label |
 | `admin.label.emptyHint` | 검색어나 누락 필터를 바꿔 보세요. | admin.label |
 | `admin.label.emptyMeansMissing` | 영어·번체 중국어를 비우면 번역 누락으로 저장되고 화면에는 한국어로 표시됩니다. | admin.label |
