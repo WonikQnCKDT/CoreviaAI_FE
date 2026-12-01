@@ -1,3 +1,4 @@
+import { projectNumberOf } from "@/features/project/utils/projectRef";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -527,13 +528,15 @@ function DemoWbsPage() {
 
 /**
  * api 모드의 서버 프로젝트는 서버 WBS API(04. WBS·일정)로 그린다. 데모 업무를 서버 프로젝트에 섞지 않는다.
- * 데모 모드·프론트 데모 프로젝트는 기존 데모 화면을 그대로 쓴다.
+ * 데모 모드도 같은 화면을 쓰고 데모 API가 답한다(2026-11-30 결정). api 모드에서 서버 ID가 없는 프론트 데모 프로젝트만 기존 데모 화면을 쓴다.
  */
 export default function WbsPage() {
   const { mode } = useAuth();
   const { projectId } = useParams();
   const { projects } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  if (mode === "api" && project?.serverId !== undefined) return <ServerWbsView project={{ ...project, serverId: project.serverId }} />;
+  // 데모·api 모드가 같은 WBS 화면을 쓴다(데모 모드는 데모 API 번호로 데모 API가 답한다)
+  const serverId = project ? projectNumberOf(project, mode) : undefined;
+  if (project && serverId !== undefined) return <ServerWbsView project={{ ...project, serverId }} />;
   return <DemoWbsPage />;
 }

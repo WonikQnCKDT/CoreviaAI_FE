@@ -1,18 +1,7 @@
-import { useState } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
-import { Badge } from "@/components/ui/Badge";
-import Avatar from "@/components/ui/Avatar";
-import { SYSTEM_ROLE_LABEL } from "@/utils/permission";
-import type { SystemRole } from "@/types";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";import { ADMIN_DEMOSETTINGSPAGE_TEXT } from "@/features/admin/i18n/literal/demoSettingsPage";
-import { formatLabel } from "@/shared/i18n/store";
-
-
-const ROLE_BADGE: Record<SystemRole, string> = {
-  user: "border-background-300 bg-background-100 text-foreground-700",
-  exec: "border-accent-200 bg-accent-50 text-accent-800",
-  admin: "border-primary-200 bg-primary-50 text-primary-700",
-};
+import { useAuth } from "@/features/auth/authContext";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { ADMIN_DEMOSETTINGSPAGE_TEXT } from "@/features/admin/i18n/literal/demoSettingsPage";
 
 const MATRIX: { area: string; pm: string; dev: string; qa: string; biz: string }[] = [
   { get area() { return ADMIN_DEMOSETTINGSPAGE_TEXT.eopmuBaejeongSujeongSakje; }, get pm() { return ADMIN_DEMOSETTINGSPAGE_TEXT.jeonche; }, get dev() { return ADMIN_DEMOSETTINGSPAGE_TEXT.boninEopmu; }, get qa() { return ADMIN_DEMOSETTINGSPAGE_TEXT.boninEopmu; }, get biz() { return ADMIN_DEMOSETTINGSPAGE_TEXT.johoe; } },
@@ -27,8 +16,13 @@ const MATRIX: { area: string; pm: string; dev: string; qa: string; biz: string }
 ];
 
 export default function DemoSettingsPage() {
-  const { users, currentUser, switchDemoUser, resetDemo, signedIn } = useDemoStore();
-  const [message, setMessage] = useState("");
+  const { resetDemo } = useDemoStore();
+  const { signOut } = useAuth();
+  /** 데모 데이터를 처음 상태로 돌리면 데모 로그인 세션도 지워지므로 로그아웃해 다시 로그인하게 한다 */
+  const reset = async () => {
+    resetDemo();
+    await signOut();
+  };
 
   return (
     <div className="space-y-4">
@@ -38,65 +32,6 @@ export default function DemoSettingsPage() {
         <p className="mt-1 text-[11.5px] leading-5 text-amber-800">
           {ADMIN_DEMOSETTINGSPAGE_TEXT.gwonhanHwakineulWihanGyejeongJeonhwanDog}</p>
       </div>
-
-      <section className="card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-3">
-          <div>
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{ADMIN_DEMOSETTINGSPAGE_TEXT.demoGyejeongJeonhwan}</h3>
-            <p className="mt-0.5 text-[11px] text-foreground-500">
-              {ADMIN_DEMOSETTINGSPAGE_TEXT.gyejeongeulJeonhwanhamyeonSiseutemYeokha}</p>
-          </div>
-          <Badge className="border-background-300 bg-background-100 text-foreground-600">
-            {ADMIN_DEMOSETTINGSPAGE_TEXT.hyeonjae}{currentUser.name}
-          </Badge>
-        </div>
-        <ul className="divide-y divide-background-200">
-          {users.map((user) => {
-            const active = user.id === currentUser.id && signedIn;
-            return (
-              <li key={user.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${active ? "bg-primary-50/40" : ""}`}>
-                <Avatar name={user.name} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-foreground-950">
-                    {user.name}
-                    {!user.active && (
-                      <span className="rounded border border-rose-200 bg-rose-50 px-1.5 py-[1px] text-[10px] text-rose-700">
-                        {ADMIN_DEMOSETTINGSPAGE_TEXT.bihwalseong}</span>
-                    )}
-                    {active && (
-                      <span className="rounded border border-primary-200 bg-primary-50 px-1.5 py-[1px] text-[10px] text-primary-700">
-                        {ADMIN_DEMOSETTINGSPAGE_TEXT.rogeuindoem}</span>
-                    )}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-foreground-500">
-                    {user.dept} · {user.job} · {user.email}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge className={ROLE_BADGE[user.systemRole]}>{SYSTEM_ROLE_LABEL[user.systemRole]}</Badge>
-                  <button
-                    type="button"
-                    disabled={!user.active || active}
-                    onClick={() => {
-                      switchDemoUser(user.id);
-                      setMessage(formatLabel(ADMIN_DEMOSETTINGSPAGE_TEXT.p1GyejeongeuroJeonhwanhaessseupnidaSaide, { p1: user.name }));
-                    }}
-                    className="btn-outline px-2.5 py-1 text-[11.5px]"
-                  >
-                    {active ? BUTTON_TEXT.inUse : BUTTON_TEXT.switch}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {message && (
-          <div className="border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11.5px] text-foreground-700">
-            <i className="ri-information-line mr-1" />
-            {message}
-          </div>
-        )}
-      </section>
 
       <section className="card overflow-hidden">
         <div className="border-b border-background-200 px-4 py-3">
@@ -139,7 +74,7 @@ export default function DemoSettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="max-w-xl text-[11.5px] leading-5 text-foreground-600">
             {ADMIN_DEMOSETTINGSPAGE_TEXT.peurojekteuEopmuIljiIsyuHoeuirokDeungDem}</p>
-          <button type="button" className="btn-outline" onClick={resetDemo}>
+          <button type="button" className="btn-outline" onClick={() => void reset()}>
             <i className="ri-restart-line" /> {BUTTON_TEXT.resetDemoData}
           </button>
         </div>

@@ -280,9 +280,7 @@ const FIELD_BY_SERVER_MESSAGE: [prefix: string, field: CreateField][] = [
   ["프로젝트 멤버로 초대할 수 없는 사용자", "members"], // INVALID_PROJECT_MEMBER(비활성·관리자 등)
   ["같은 사용자를 멤버로 두 번", "members"], // DUPLICATE_PROJECT_MEMBER
   ["생성자는 PM으로 자동 등록", "members"], // CREATOR_ALREADY_PM
-  ["게이트 승인자", "approver"], // GATE_APPROVER_NOT_MEMBER·NOT_AVAILABLE
-  ["PM은 게이트 승인자로", "approver"], // GATE_APPROVER_CANNOT_BE_PM
-  ["단계가 없는 운영 방식에서는 게이트 승인자", "approver"], // GATE_APPROVER_NOT_AVAILABLE
+  // 게이트 승인자 거부는 칸에 붙이지 않는다. 생성 화면에 승인자 칸이 없어(생성 후 지정) 붙이면 메시지가 보이지 않는다
   ["주관 부서", "departments"], // INVALID_PROJECT_DEPARTMENT·DUPLICATE_PROJECT_DEPARTMENT
   ["같은 주관 부서", "departments"],
 ];

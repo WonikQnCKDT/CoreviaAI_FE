@@ -13,6 +13,7 @@ import { parseRouteId } from "@/utils/routeId";
 import {
   boardViewerNote,
   canManageColumns,
+  assigneeNamesOf,
   canMoveCard,
   columnTitle,
   interpretBoardFailure,
@@ -212,7 +213,7 @@ export default function ServerKanbanView({ project }: { project: Project & { ser
                       <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10.5px]">
                         <Badge className={card.taskType === "defect" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-background-300 text-foreground-600"}>{taskTypeLabel(card.taskType)}</Badge>
                         <Badge className="border-background-300 text-foreground-600">{taskPriorityLabel(card.priority)}</Badge>
-                        <span className="text-foreground-600">{card.assignee ? card.assignee.name || `#${card.assignee.id}` : BOARD_TEXT.unassigned}</span>
+                        <span className="text-foreground-600">{assigneeNamesOf(card).join(", ") || BOARD_TEXT.unassigned}</span>
                         {card.endDate && <span className="tabular-nums text-foreground-500">~{card.endDate}</span>}
                       </div>
                       <ProgressBar value={card.progress} className="mt-1.5" />

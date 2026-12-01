@@ -24,6 +24,8 @@ interface Props {
   error: string;
   onClose: () => void;
   onSubmit: (input: { phaseId: number | null; fields: WbsTaskFields; attributes: WbsTaskCreateAttributes }) => void;
+  /** 담당자 여러 명이 저장되는지(데모 API). false면(api 모드) 첫 담당자만 저장된다고 안내한다 */
+  multiAssigneeSaved?: boolean;
 }
 
 const initialValues = function (target: WbsFormTarget): WbsFormValues {
@@ -33,7 +35,7 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
       name: item.name,
       description: item.description,
       phaseId: item.phaseId,
-      assigneeUserId: item.assignee?.id ?? null,
+      assigneeUserIds: item.assignees.length > 0 ? item.assignees.map((a) => a.id) : item.assignee ? [item.assignee.id] : [],
       startDate: item.startDate,
       endDate: item.endDate,
       effort: item.estimatedEffort === null ? "" : String(item.estimatedEffort),
@@ -47,7 +49,7 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
     name: "",
     description: "",
     phaseId: target.kind === "createTask" ? target.phaseId : (base?.phaseId ?? null),
-    assigneeUserId: null,
+    assigneeUserIds: [],
     // 하위작업은 상위 작업 기간을 기본값으로 둔다
     startDate: base?.startDate ?? "",
     endDate: base?.endDate ?? "",
@@ -63,7 +65,7 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
  * - PM: 누구나 배정
  * - 개발자·QA: 하위작업 등록 때 비우거나 본인만, 수정 때는 담당자를 바꿀 수 없다(서버 403 PROJECT_PM_ONLY)
  */
-export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit }: Props) {
+export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, multiAssigneeSaved = false }: Props) {
   const [values, setValues] = useState<WbsFormValues>(() => initialValues(target));
   const [localError, setLocalError] = useState("");
   const pm = isWbsPm(viewer);
@@ -147,31 +149,42 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
         ) : (
           <p className="text-[11.5px] text-foreground-500">{WBS_FORM_TEXT.phaseInherited}</p>
         )}
-        <label className="block text-[12px] font-medium text-foreground-700">
-          {WBS_FORM_TEXT.assignee}
-          <select
-            className={fieldClass}
-            value={values.assigneeUserId ?? ""}
-            disabled={assigneeLocked}
-            onChange={(e) => set("assigneeUserId", e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">{WBS_FORM_TEXT.assigneeNone}</option>
+        <fieldset className="block text-[12px] font-medium text-foreground-700" disabled={assigneeLocked}>
+          <legend>{WBS_FORM_TEXT.assignee}</legend>
+          {/* 한 업무를 여러 명이 함께 담당한다(2026-11-30 결정). 고른 순서의 첫 사람이 대표 담당자 */}
+          <div className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1.5 overflow-y-auto rounded-md border border-background-300 px-3 py-2">
             {(assigneeLocked ? members : assigneeChoices).map((member) => (
-              <option key={member.userId} value={member.userId}>
+              <label key={member.userId} className="flex items-center gap-1.5 text-[12.5px] font-normal text-foreground-800">
+                <input
+                  type="checkbox"
+                  checked={values.assigneeUserIds.includes(member.userId)}
+                  onChange={(e) =>
+                    set("assigneeUserIds", e.target.checked ? [...values.assigneeUserIds, member.userId] : values.assigneeUserIds.filter((id) => id !== member.userId))
+                  }
+                />
                 {member.name}
-              </option>
+              </label>
             ))}
             {/* 멤버 목록에 없는 기존 담당자(비활성 등)도 값이 사라지지 않게 보인다 */}
-            {values.assigneeUserId !== null && !members.some((m) => m.userId === values.assigneeUserId) && target.kind === "edit" && (
-              <option value={values.assigneeUserId}>{target.item.assignee?.name || String(values.assigneeUserId)}</option>
-            )}
-          </select>
+            {target.kind === "edit" &&
+              target.item.assignees
+                .filter((a) => !members.some((m) => m.userId === a.id) && values.assigneeUserIds.includes(a.id))
+                .map((a) => (
+                  <span key={a.id} className="text-[12.5px] font-normal text-foreground-500">{a.name || String(a.id)}</span>
+                ))}
+            {(assigneeLocked ? members : assigneeChoices).length === 0 && <span className="text-[12px] font-normal text-foreground-500">{WBS_FORM_TEXT.assigneeNone}</span>}
+          </div>
           {!pm && (
             <span className="mt-1 block text-[11px] font-normal text-foreground-500">
               {assigneeLocked ? WBS_FORM_TEXT.assigneePmOnly : WBS_FORM_TEXT.assigneeSelfOnly}
             </span>
           )}
-        </label>
+          {!multiAssigneeSaved && values.assigneeUserIds.length > 1 && (
+            <span role="status" className="mt-1 block text-[11px] font-normal text-amber-700">
+              {WBS_FORM_TEXT.multiAssigneeFirstOnly}
+            </span>
+          )}
+        </fieldset>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-[12px] font-medium text-foreground-700">
             {WBS_FORM_TEXT.startDate}

@@ -10,12 +10,20 @@ import { isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
  * 화면 표시용이다. 최종 판정은 서버가 하고 403이면 그 결과를 따른다.
  * ===================================================================== */
 
-const isOwnTaskEditor = (viewer: WbsViewer, assigneeId: number | null | undefined) =>
-  (viewer.actor === "dev" || viewer.actor === "qa") && viewer.userId !== null && assigneeId === viewer.userId;
+type AssignedTo = Pick<BoardCard, "assignee"> & { assignees?: readonly { id: number; name: string }[] };
+
+/** 담당자 여러 명 중 한 명이면 본인 담당이다 */
+const isOwnTaskEditor = (viewer: WbsViewer, task: AssignedTo) =>
+  (viewer.actor === "dev" || viewer.actor === "qa") &&
+  viewer.userId !== null &&
+  (task.assignee?.id === viewer.userId || (task.assignees ?? []).some((a) => a.id === viewer.userId));
 
 /** 카드 이동: PM 전체, 개발자·QA는 본인 담당 카드만(현업 담당자는 담당이어도 조회만) */
-export const canMoveCard = (viewer: WbsViewer, card: Pick<BoardCard, "assignee">) =>
-  isWbsPm(viewer) || isOwnTaskEditor(viewer, card.assignee?.id);
+export const canMoveCard = (viewer: WbsViewer, card: AssignedTo) => isWbsPm(viewer) || isOwnTaskEditor(viewer, card);
+
+/** 담당자 이름 목록(없으면 빈 목록). 이름이 비면 #ID */
+export const assigneeNamesOf = (task: AssignedTo) =>
+  (task.assignees && task.assignees.length > 0 ? task.assignees : task.assignee ? [task.assignee] : []).map((a) => a.name || `#${a.id}`);
 
 /** 업무 속성(유형·우선순위·완료 조건) 수정: PM이거나 담당 개발자·QA */
 export const canEditAttributes = canMoveCard;

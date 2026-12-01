@@ -15,6 +15,7 @@ import {
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
 
 const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
+  assignees: [],
   id: 1,
   phaseId: 10,
   parentTaskId: null,

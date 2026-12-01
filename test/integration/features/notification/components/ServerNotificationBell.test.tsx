@@ -5,6 +5,8 @@ import ServerNotificationBell from "@/features/notification/components/ServerNot
 import { NOTIFICATION_POLL_MS } from "@/features/notification/hooks/useServerNotifications";
 import { SERVER_NOTIFICATION_TEXT } from "@/features/notification/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { NOTIFICATION_TEXT } from "@/shared/i18n/catalog/notification";
+import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 /** 테스트용 EventSource: 서버 이벤트를 직접 보낸다 */
@@ -46,6 +48,7 @@ const render = () => renderApp({ mode: "api", route: "/", routes: ROUTES });
 const badge = () => screen.queryByTestId("notification-badge");
 
 beforeEach(() => {
+  sessionStorage.clear();
   FakeEventSource.last = null;
   vi.stubGlobal("EventSource", FakeEventSource);
 });
@@ -179,5 +182,70 @@ describe("api 모드 알림", () => {
     const source = FakeEventSource.last;
     cleanup();
     expect(source?.closed).toBe(true);
+  });
+});
+
+describe("api 모드 알림 — 모두 읽음·나중에 (데모 화면과 같은 동작)", () => {
+  it("모두 읽음은 미확인 알림을 하나씩 읽음 처리하고(일괄 API 없음) 배지를 없앤다", async () => {
+    let unread = 2;
+    const { calls } = stubFetch({
+      "GET /api/notifications": ({ url }) =>
+        jsonOk(page(url.searchParams.get("unreadOnly") === "true" && unread === 0 ? [] : [dto({ id: 10 }), dto({ id: 11, targetId: 104 })].map((n) => (unread === 0 ? { ...n, readAt: "2026-11-27T02:00:00Z" } : n)))),
+      "GET /api/notifications/unread-count": () => jsonOk({ unreadCount: unread }),
+      "POST /api/notifications/10/read": () => jsonOk(dto({ id: 10, readAt: "2026-11-27T02:00:00Z" })),
+      "POST /api/notifications/11/read": () => {
+        unread = 0;
+        return jsonOk(dto({ id: 11, readAt: "2026-11-27T02:00:00Z" }));
+      },
+    });
+    render();
+    await waitFor(() => expect(badge()?.textContent).toBe("2"));
+    fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.notifications }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: BUTTON_TEXT.markAllRead }));
+    await waitFor(() => expect(badge()).toBeNull());
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual(["/api/notifications/10/read", "/api/notifications/11/read"]);
+    expect(calls.some((c) => c.path.includes("unreadOnly=true"))).toBe(true);
+    expect((within(screen.getByRole("dialog")).getByRole("button", { name: BUTTON_TEXT.markAllRead }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("읽음 처리에 실패한 알림이 있으면 건수를 알린다(이미 없는 알림 404는 실패로 세지 않는다)", async () => {
+    stubFetch({
+      "GET /api/notifications": () => jsonOk(page([dto({ id: 10 }), dto({ id: 11 }), dto({ id: 12 })])),
+      "GET /api/notifications/unread-count": () => jsonOk({ unreadCount: 3 }),
+      "POST /api/notifications/10/read": () => jsonOk(dto({ id: 10, readAt: "2026-11-27T02:00:00Z" })),
+      "POST /api/notifications/11/read": () => jsonFail(500, "오류"),
+      "POST /api/notifications/12/read": () => jsonFail(404, "알림을 찾을 수 없습니다"),
+    });
+    render();
+    await waitFor(() => expect(badge()?.textContent).toBe("3"));
+    fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.notifications }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: BUTTON_TEXT.markAllRead }));
+    expect(await screen.findByText(formatLabel(SERVER_NOTIFICATION_TEXT.markAllFailed, { count: 1 }))).toBeTruthy();
+  });
+
+  it("로그인 직후 미확인 알림이 있으면 한 번 안내하고, [나중에]로 닫으면 다시 그려도 반복하지 않는다", async () => {
+    stubFetch({
+      "GET /api/notifications": () => jsonOk(page([dto()])),
+      "GET /api/notifications/unread-count": () => jsonOk({ unreadCount: 1 }),
+    });
+    render();
+    const notice = formatLabel(NOTIFICATION_TEXT.unreadNotice, { count: 1 });
+    expect(await screen.findByText(notice)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.later }));
+    expect(screen.queryByText(notice)).toBeNull();
+    cleanup();
+    render();
+    await waitFor(() => expect(badge()?.textContent).toBe("1"));
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
+  it("안내의 [알림 보기]는 목록을 연다", async () => {
+    stubFetch({
+      "GET /api/notifications": () => jsonOk(page([dto()])),
+      "GET /api/notifications/unread-count": () => jsonOk({ unreadCount: 1 }),
+    });
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: BUTTON_TEXT.viewNotifications }));
+    expect(within(screen.getByRole("dialog")).getByText("'API 설계' 업무가 배정되었습니다.")).toBeTruthy();
   });
 });

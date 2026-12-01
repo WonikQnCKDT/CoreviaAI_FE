@@ -21,6 +21,8 @@ interface WbsTaskDto {
   name: string;
   description: string | null;
   assignee: AssigneeDto | null;
+  /** 담당자 여러 명(서버 지원 전 제안 필드, docs/backend-requests.md 14-5). 없으면 assignee 한 명 */
+  assignees?: AssigneeDto[] | null;
   startDate: string;
   endDate: string;
   scheduleDerived: boolean;
@@ -119,7 +121,10 @@ export interface WbsItem {
   sortOrder: number;
   name: string;
   description: string;
+  /** 대표 담당자(명세의 assignee). assignees의 첫 사람 */
   assignee: { id: number; name: string } | null;
+  /** 담당자 전체(여러 명). 서버가 아직 한 명만 주면 assignee 한 명 */
+  assignees: { id: number; name: string }[];
   startDate: string;
   endDate: string;
   /** true면 기간이 하위작업 기간으로 산출된 값이라 직접 바꿀 수 없다 */
@@ -226,6 +231,18 @@ const toProgress = (value: unknown) =>
 const toStatus = (value: unknown): WbsStatus =>
   typeof value === "string" && Object.hasOwn(STATUS_FROM_DTO, value) ? STATUS_FROM_DTO[value] : "todo";
 
+/** 담당자 목록: assignees가 있으면 그것(중복·잘못된 ID 제외), 없으면 assignee 한 명 */
+const toAssignees = function (dto: WbsTaskDto): { id: number; name: string }[] {
+  const list = Array.isArray(dto.assignees) ? dto.assignees : dto.assignee ? [dto.assignee] : [];
+  const seen = new Set<number>();
+  return list.flatMap((ref) => {
+    const id = positiveId(ref?.id);
+    if (id === null || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, name: text(ref?.name) }];
+  });
+};
+
 const toItem = function (dto: WbsTaskDto, depth: number): WbsItem {
   const assigneeId = positiveId(dto.assignee?.id);
   return {
@@ -236,6 +253,7 @@ const toItem = function (dto: WbsTaskDto, depth: number): WbsItem {
     name: text(dto.name),
     description: text(dto.description),
     assignee: assigneeId === null ? null : { id: assigneeId, name: text(dto.assignee?.name) },
+    assignees: toAssignees(dto),
     startDate: isoDate(dto.startDate),
     endDate: isoDate(dto.endDate),
     scheduleDerived: dto.scheduleDerived === true,
@@ -314,7 +332,10 @@ const taskPath = (projectId: number, taskId: number) => `${wbsPath(projectId)}/t
 export interface WbsTaskFields {
   name: string;
   description: string;
+  /** 대표 담당자(명세 필드). assigneeUserIds의 첫 사람 */
   assigneeUserId: number | null;
+  /** 담당자 전체. 두 명 이상이면 assigneeUserIds로도 보낸다(서버 지원 전 제안 필드, 지금 서버는 첫 사람만 저장) */
+  assigneeUserIds: number[];
   startDate: string;
   endDate: string;
   estimatedEffort: number | null;
@@ -330,7 +351,8 @@ export interface WbsTaskCreateAttributes {
 const fieldsBody = (fields: WbsTaskFields) => ({
   name: fields.name.trim(),
   description: fields.description.trim() || null,
-  assigneeUserId: fields.assigneeUserId,
+  assigneeUserId: fields.assigneeUserIds[0] ?? fields.assigneeUserId,
+  ...(fields.assigneeUserIds.length > 1 ? { assigneeUserIds: fields.assigneeUserIds } : {}),
   startDate: fields.startDate,
   endDate: fields.endDate,
   estimatedEffort: fields.estimatedEffort,

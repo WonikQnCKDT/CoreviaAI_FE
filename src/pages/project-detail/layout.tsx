@@ -1,8 +1,10 @@
-import { Link, Outlet, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
+import { useAuth } from "@/features/auth/authContext";
+import { fromDemoNumber } from "@/shared/demo/demoIds";
 import EmptyState from "@/components/ui/EmptyState";
-import { canEditProject, isProjectMember, isSystemAdmin } from "@/utils/permission";
+import { canEditProject, canViewProject, isProjectMember } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectDetail } from "@/features/project/hooks/useServerProjects";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
@@ -54,13 +56,15 @@ export default function ProjectDetailLayout() {
   const { projectId } = useParams();
   const location = useLocation();
   const { projects, currentUser } = useDemoStore();
+  const { mode } = useAuth();
   const navRef = useRef<HTMLElement | null>(null);
   const activeRef = useRef<HTMLAnchorElement | null>(null);
 
   // api 모드: 들어올 때마다 서버 상세·폭포수 단계를 받아 화면 프로젝트에 반영한다.
   const { state: serverState, reload: reloadServer } = useServerProjectDetail(projectId);
   const found = projects.find((p) => p.id === projectId);
-  const project = serverState.phase === "notFound" ? undefined : found;
+  // 볼 수 없는 프로젝트(공개 범위 밖·시스템 관리자)는 없는 것처럼 보인다(03: 404, 존재 비노출)
+  const project = serverState.phase === "notFound" || !canViewProject(found, currentUser) ? undefined : found;
 
   const suffix = location.pathname.split(`/projects/${projectId}`)[1]?.replace(/^\//, "") || "";
   const activeGroup =
@@ -75,6 +79,12 @@ export default function ProjectDetailLayout() {
     const left = active.offsetLeft - nav.clientWidth / 2 + active.clientWidth / 2;
     nav.scrollTo({ left: Math.max(left, 0), behavior: "smooth" });
   }, [suffix]);
+
+  // 데모 모드의 api 화면은 숫자 ID로 링크한다(/projects/1). 데모 프로젝트 ID(p1)로 바꿔 같은 화면을 연다.
+  const demoAlias = !found && mode !== "api" && projectId && /^\d+$/.test(projectId) ? fromDemoNumber("project", Number(projectId)) : null;
+  if (demoAlias && projects.some((p) => p.id === demoAlias)) {
+    return <Navigate replace to={`${location.pathname.replace(`/projects/${projectId}`, `/projects/${demoAlias}`)}${location.search}`} />;
+  }
 
   if (!project && serverState.phase === "loading") {
     return (
@@ -116,8 +126,7 @@ export default function ProjectDetailLayout() {
 
   const canSeeSettings =
     canEditProject(project, currentUser) ||
-    isProjectMember(project, currentUser.id) ||
-    isSystemAdmin(currentUser);
+    isProjectMember(project, currentUser.id);
   // 기능 구성(FR-PRJ-06)에서 끈 모듈은 메뉴에 보이지 않는다. 묶음 메뉴는 켜진 첫 화면으로 연다.
   const { features } = project;
   const visibleTabs = TABS.filter((tab) => tab.basePath !== "settings" || canSeeSettings)

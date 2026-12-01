@@ -4,44 +4,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import type {
-  AuditLog,
-  AuditType,
-  BoardAttachment,
-  BoardPost,
-  Comment,
-  Deliverable,
-  DemoState,
-  GateRecord,
-  GlossaryEntry,
-  HistoryEntry,
-  Issue,
-  IssueKind,
-  IssueSeverity,
-  Journal,
-  KanbanWip,
-  KnowledgeDoc,
-  KnowledgeQuestion,
-  Meeting,
-  MeetingActionItem,
-  NotificationItem,
-  Priority,
-  Project,
-  ProjectMember,
-  RiskSettings,
-  RiskSettingHistoryEntry,
-  RiskSuggestion,
-  RoleKey,
-  Schedule,
-  StageKey,
-  Task,
-  TaskStatus,
-  User,
-  Visibility,
-} from "@/types";
+import { connectDemoStore } from "@/stores/demoStoreBridge";
+import { resetDemoIds } from "@/shared/demo/demoIds";
+import type { AuditLog, AuditType, BoardAttachment, BoardPost, Comment, Deliverable, DemoState, GateRecord, GlossaryEntry, HistoryEntry, Issue, IssueKind, IssueSeverity, Journal, KanbanWip, KnowledgeDoc, KnowledgeQuestion, Meeting, MeetingActionItem, NotificationItem, Priority, Project, ProjectFeatureKey, ProjectMember, RiskSettingHistoryEntry, RiskSettings, RiskSuggestion, RoleKey, Schedule, StageKey, Task, TaskStatus, User, Visibility } from "@/types";
 import { users as mockUsers } from "@/mocks/users";
 import { projects as mockProjects } from "@/mocks/projects";
 import { tasks as mockTasks } from "@/mocks/tasks";
@@ -80,40 +49,6 @@ import { formatLabel } from "@/shared/i18n/store";
 
 
 const STORAGE_KEY = "coreviaai-demo-state-v3";
-
-/** 데모 로그인 비밀번호. 실제 사용자 비밀번호는 저장하지 않습니다. */
-export const DEMO_PASSWORD = "corevia1234";
-
-/** 인증 정책: 비밀번호 5회 연속 실패 시 계정이 잠깁니다. */
-export const MAX_LOGIN_ATTEMPTS = 5;
-const LOGIN_LOCK_KEY = "coreviaai-login-lock-v1";
-
-interface LoginLockRecord {
-  failures: number;
-  lockedAt: string | null;
-}
-
-type LoginLockMap = Record<string, LoginLockRecord>;
-
-/** 잠금 상태는 인증 서버가 관리하는 값으로 취급합니다. 화면에서 임의로 추정하지 않습니다. */
-function readLoginLock(): LoginLockMap {
-  try {
-    const raw = localStorage.getItem(LOGIN_LOCK_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as LoginLockMap;
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLoginLock(next: LoginLockMap) {
-  try {
-    localStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(next));
-  } catch {
-    // 저장에 실패해도 로그인 화면 동작은 유지합니다.
-  }
-}
 
 function uid(prefix: string): string {
   return `${prefix}${Date.now()}${Math.floor(Math.random() * 10000)}`;
@@ -255,6 +190,8 @@ export interface NewProjectInput {
   members: ProjectMember[];
   /** 생성 시 지정하는 게이트 승인자. 지정하면 모든 게이트에 동일하게 적용됩니다. */
   gateApproverId?: string | null;
+  /** 생성 화면에서 고른 사용 기능(FR-PRJ-06). 비우면(undefined) 모든 기능을 쓰는 것으로 본다 */
+  features?: ProjectFeatureKey[];
 }
 
 export interface NewIssueInput {
@@ -268,25 +205,6 @@ export interface NewIssueInput {
   stage: StageKey;
   reproSteps: string;
   environment: string;
-}
-
-export interface NewMeetingInput {
-  projectId: string;
-  title: string;
-  date: string;
-  attendees: string[];
-  content: string;
-  decisions: string[];
-  actionItems: { text: string; assigneeId: string | null; dueDate: string; estimate: number; stage: StageKey }[];
-}
-
-export interface MeetingSelection {
-  id: string;
-  text?: string;
-  assigneeId: string | null;
-  dueDate: string;
-  estimate: number;
-  stage: StageKey;
 }
 
 export interface NewBoardPostInput {
@@ -306,32 +224,10 @@ export interface KnowledgeDocInput {
   visibility: Visibility;
 }
 
-export interface WbsDraftApplyItem {
-  stage: StageKey;
-  name: string;
-  estimate: number;
-  description: string;
-}
-
-export interface WbsDraftApplyMilestone {
-  stage: StageKey;
-  name: string;
-  date: string;
-}
-
 export type LoginCode = "ok" | "invalid" | "inactive" | "locked" | "network" | "unavailable";
 
 /** 알림 목록 불러오기 상태. 빈 목록(ready)과 실패(error)를 구분합니다. */
 export type NotificationLoadStatus = "idle" | "loading" | "ready" | "error";
-
-export interface LoginResult {
-  ok: boolean;
-  code: LoginCode;
-  message: string;
-  /** 인증 서버가 알려준 남은 시도 횟수. 화면에서 임의로 계산하지 않습니다. */
-  attemptsRemaining?: number;
-  locked?: boolean;
-}
 
 export interface NewUserInput {
   name: string;
@@ -342,14 +238,6 @@ export interface NewUserInput {
 }
 
 /** PM 위임 결과. 화면에서는 message를 그대로 안내문으로 사용합니다. */
-export type PmChangeCode = "ok" | "forbidden" | "same" | "gate_approver" | "inactive" | "not_found";
-
-export interface PmChangeResult {
-  ok: boolean;
-  code: PmChangeCode;
-  message: string;
-}
-
 interface DemoStoreValue extends DemoState {
   currentUser: DemoState["users"][number];
   activeTaskId: string | null;
@@ -358,29 +246,19 @@ interface DemoStoreValue extends DemoState {
   resetDemo: () => void;
   updateTask: (taskId: string, patch: Partial<Task>) => void;
   setTaskAssignees: (taskId: string, userIds: string[]) => void;
-  changeProjectPm: (projectId: string, nextPmId: string) => PmChangeResult;
-  clearGateApprover: (projectId: string, stage: StageKey) => void;
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   addTask: (input: NewTaskInput) => string;
   deleteTask: (taskId: string) => void;
   moveTask: (taskId: string, direction: "up" | "down" | "indent" | "outdent") => void;
   setPredecessors: (taskId: string, ids: string[]) => void;
-  addJournal: (input: { date: string; content: string; taskId: string | null; progress: number; hours: number }) => void;
-  addSchedule: (input: { title: string; date: string; startTime: string; endTime: string; type: "personal" | "meeting" }) => void;
-  updateSchedule: (scheduleId: string, patch: Partial<Schedule>) => void;
   deleteSchedule: (scheduleId: string) => void;
   addComment: (taskId: string, content: string) => void;
   createProject: (input: NewProjectInput) => string;
   setKanbanWip: (projectId: string, wip: KanbanWip) => void;
-  markNotificationsRead: () => void;
   addIssue: (input: NewIssueInput) => string;
   moveIssueStatus: (issueId: string) => void;
   reopenIssue: (issueId: string) => void;
   saveIssueToKnowledge: (issueId: string) => void;
-  addMeeting: (input: NewMeetingInput) => string;
-  updateMeeting: (meetingId: string, patch: Partial<Meeting>) => void;
-  approveMeetingActionItems: (meetingId: string, selections: MeetingSelection[]) => void;
-  saveMeetingToKnowledge: (meetingId: string) => void;
   addBoardPost: (input: NewBoardPostInput) => void;
   updateBoardPost: (postId: string, patch: Partial<BoardPost>) => void;
   deleteBoardPost: (postId: string) => void;
@@ -390,12 +268,6 @@ interface DemoStoreValue extends DemoState {
   setGateApprover: (projectId: string, stage: StageKey, approverId: string | null) => GateAssignResult;
   setAllGateApprovers: (projectId: string, approverId: string | null) => GateAssignResult;
   advanceProjectStage: (projectId: string) => { ok: boolean; message: string };
-  decideRiskSuggestion: (
-    suggestionId: string,
-    decision: "approved" | "rejected",
-    override?: { assigneeId?: string | null; endDate?: string; startDate?: string; priority?: Priority },
-  ) => void;
-  applyWbsDraft: (projectId: string, tasks: WbsDraftApplyItem[], milestones: WbsDraftApplyMilestone[]) => number;
   addKnowledgeDoc: (input: KnowledgeDocInput) => string;
   updateKnowledgeDoc: (docId: string, input: KnowledgeDocInput, note: string) => void;
   addGlossaryTerm: (input: { term: string; definition: string; synonyms: string[]; relatedDocIds: string[] }) => string;
@@ -403,7 +275,6 @@ interface DemoStoreValue extends DemoState {
   saveKnowledgeQuestion: (input: { question: string; answer: string; sourceDocIds: string[] }) => void;
   /* ===== 로그인 · 계정 · 권한 ===== */
   signedIn: boolean;
-  login: (userId: string, password: string) => LoginResult;
   logout: () => void;
   /** 실제 인증 서버로 로그인한 계정을 화면용 사용자에 연결합니다. */
   signInWithAccount: (account: AuthAccount) => void;
@@ -419,19 +290,10 @@ interface DemoStoreValue extends DemoState {
   syncServerProjectProgress: (serverId: number, progress: number) => void;
   /** 볼 수 없게 된(404) 서버 프로젝트를 화면에서 지웁니다. */
   removeServerProject: (serverId: number) => void;
-  switchDemoUser: (userId: string) => void;
-  requestPasswordChange: (currentPassword: string, nextPassword: string) => LoginResult;
-  resetUserPassword: (userId: string) => void;
-  getLoginState: (userId: string) => { locked: boolean; attemptsRemaining: number };
-  unlockDemoAccount: (userId: string) => void;
   updateUser: (userId: string, patch: Partial<User>) => void;
   addUser: (input: NewUserInput) => string;
   markNotificationRead: (notificationId: string) => void;
-  notificationStatus: NotificationLoadStatus;
-  notificationError: string | null;
-  loadNotifications: () => void;
   updateRiskSettings: (next: RiskSettings, note: string) => void;
-  addAuditLog: (type: AuditType, detail: string, userId?: string) => void;
 }
 
 const DemoStoreContext = createContext<DemoStoreValue | null>(null);
@@ -451,9 +313,23 @@ const FIELD_LABELS: Record<string, string> = {
 
 export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DemoState>(loadState);
+  // 데모 API가 지금 상태를 읽고 바꾸게 한다(데모 모드의 api 화면이 같은 데모 데이터를 쓰도록)
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  useEffect(
+    () =>
+      connectDemoStore({
+        read: () => stateRef.current,
+        update: (change) => {
+          const next = change(stateRef.current);
+          stateRef.current = next;
+          setState(next);
+          return next;
+        },
+      }),
+    [],
+  );
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
-  const [notificationStatus, setNotificationStatus] = useState<NotificationLoadStatus>("idle");
-  const [notificationError, setNotificationError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -472,6 +348,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const closeTask = useCallback(() => setActiveTaskId(null), []);
 
   const resetDemo = useCallback(() => {
+    // 데모 API 데이터(업무일지·관리 데이터)와 ID 대응표도 처음 상태로
+    resetDemoIds();
     const next = createInitialState();
     setState(next);
     setActiveTaskId(null);
@@ -551,6 +429,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         projectId: target.projectId,
         type: "assign" as const,
         targetPath: target.projectId ? `/projects/${target.projectId}/wbs` : "/",
+        taskId: target.id,
+        taskName: target.name,
         evidence: `배정자 ${actor?.name || "시스템"}`,
       }));
 
@@ -706,69 +586,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addJournal = useCallback(
-    (input: { date: string; content: string; taskId: string | null; progress: number; hours: number }) => {
-      setState((prev) => {
-        const journal: Journal = {
-          id: uid("j"),
-          date: input.date,
-          userId: prev.currentUserId,
-          content: input.content,
-          taskId: input.taskId,
-          progress: input.progress,
-          hours: input.hours,
-          createdAt: isoNow(),
-        };
-        let tasks = prev.tasks;
-        let history = prev.history;
-        if (input.taskId) {
-          const target = prev.tasks.find((t) => t.id === input.taskId);
-          if (target && target.progress !== input.progress) {
-            history = [makeHistory(input.taskId, prev.currentUserId, "진척률", `${target.progress}%`, `${input.progress}%`), ...history];
-            tasks = prev.tasks.map((t) =>
-              t.id === input.taskId
-                ? {
-                    ...t,
-                    progress: input.progress,
-                    status: input.progress >= 100 ? "done" : t.status === "todo" && input.progress > 0 ? "progress" : t.status,
-                    lastUpdated: isoNow(),
-                  }
-                : t,
-            );
-          }
-        }
-        return { ...prev, journals: [journal, ...prev.journals], tasks, history };
-      });
-    },
-    [],
-  );
-
-  const addSchedule = useCallback(
-    (input: { title: string; date: string; startTime: string; endTime: string; type: "personal" | "meeting" }) => {
-      setState((prev) => {
-        const schedule: Schedule = {
-          id: uid("s"),
-          userId: prev.currentUserId,
-          title: input.title,
-          date: input.date,
-          startTime: input.startTime,
-          endTime: input.endTime,
-          type: input.type,
-          projectId: null,
-        };
-        return { ...prev, schedules: [...prev.schedules, schedule] };
-      });
-    },
-    [],
-  );
-
-  const updateSchedule = useCallback((scheduleId: string, patch: Partial<Schedule>) => {
-    setState((prev) => ({
-      ...prev,
-      schedules: prev.schedules.map((s) => (s.id === scheduleId ? { ...s, ...patch } : s)),
-    }));
-  }, []);
-
   const deleteSchedule = useCallback((scheduleId: string) => {
     setState((prev) => ({ ...prev, schedules: prev.schedules.filter((s) => s.id !== scheduleId) }));
   }, []);
@@ -886,6 +703,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           input.description?.trim() ||
           DEMO_MESSAGE_TEXT.peurojekteuSaengseongSiJadongeuroMandeul,
         gateApprovers,
+        ...(input.features ? { features: [...input.features] } : {}),
       };
 
       const approverNotifications: NotificationItem[] = requestedApprover
@@ -920,34 +738,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       ...prev,
       projects: prev.projects.map((p) => (p.id === projectId ? { ...p, kanbanWip: wip } : p)),
     }));
-  }, []);
-
-  const markNotificationsRead = useCallback(() => {
-    setState((prev) => ({ ...prev, notifications: prev.notifications.map((n) => ({ ...n, read: true })) }));
-  }, []);
-
-  /**
-   * 알림 목록 불러오기.
-   * 실제 알림 서버는 연결되어 있지 않아 이 브라우저에 저장된 데모 알림을 읽습니다.
-   * 읽기에 실패하면 빈 목록과 구분되는 오류 상태로 남깁니다.
-   */
-  const loadNotifications = useCallback(async () => {
-    setNotificationStatus("loading");
-    setNotificationError(null);
-    try {
-      await new Promise((resolve) => window.setTimeout(resolve, 320));
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<DemoState>;
-        if (parsed.notifications !== undefined && !Array.isArray(parsed.notifications)) {
-          throw new Error("invalid-notifications");
-        }
-      }
-      setNotificationStatus("ready");
-    } catch {
-      setNotificationError(DEMO_MESSAGE_TEXT.alrimeulBulreoojiMoshaessseupnidaJamsiHu);
-      setNotificationStatus("error");
-    }
   }, []);
 
   /* ===== 이슈 · 결함 ===== */
@@ -1051,119 +841,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ===== 회의록 ===== */
-  const addMeeting = useCallback((input: NewMeetingInput) => {
-    const id = uid("mt");
-    setState((prev) => {
-      const meeting: Meeting = {
-        id,
-        projectId: input.projectId,
-        title: input.title,
-        date: input.date,
-        attendees: input.attendees,
-        content: input.content,
-        decisions: input.decisions,
-        actionItems: input.actionItems.map((item) => ({
-          id: uid("ma"),
-          text: item.text,
-          assigneeId: item.assigneeId,
-          dueDate: item.dueDate,
-          estimate: item.estimate,
-          stage: item.stage,
-          approved: false,
-          taskId: null,
-        })),
-        status: "draft",
-        createdAt: isoNow(),
-        updatedAt: isoNow(),
-      };
-      return { ...prev, meetings: [meeting, ...prev.meetings] };
-    });
-    return id;
-  }, []);
-
-  const updateMeeting = useCallback((meetingId: string, patch: Partial<Meeting>) => {
-    setState((prev) => ({
-      ...prev,
-      meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, ...patch, updatedAt: isoNow() } : m)),
-    }));
-  }, []);
-
-  const approveMeetingActionItems = useCallback((meetingId: string, selections: MeetingSelection[]) => {
-    setState((prev) => {
-      const meeting = prev.meetings.find((m) => m.id === meetingId);
-      if (!meeting) return prev;
-      const selected = new Map(selections.map((s) => [s.id, s]));
-      const newTasks: Task[] = [];
-      const actionItems: MeetingActionItem[] = meeting.actionItems.map((item) => {
-        const selection = selected.get(item.id);
-        if (!selection) return item;
-        if (item.taskId) {
-          return { ...item, ...selection, approved: true };
-        }
-        const taskId = uid("t");
-        const startDate = selection.dueDate >= TODAY ? TODAY : selection.dueDate;
-        newTasks.push({
-          id: taskId,
-          projectId: meeting.projectId,
-          parentId: null,
-          level: 2,
-          stage: selection.stage,
-          name: selection.text || item.text,
-          type: "task",
-          assigneeId: selection.assigneeId,
-          startDate,
-          endDate: selection.dueDate,
-          estimate: selection.estimate,
-          progress: 0,
-          status: "todo",
-          priority: "normal",
-          description: formatLabel(DEMO_MESSAGE_TEXT.p1HoeuiAeksyeonaitemeseoSaengseongdoeeos, { p1: meeting.title }),
-          doneCondition: "",
-          predecessors: [],
-          order: nextOrder(prev.tasks, meeting.projectId, selection.stage, null, 2),
-        });
-        return { ...item, ...selection, approved: true, taskId };
-      });
-      return {
-        ...prev,
-        tasks: normalizeOrders([...prev.tasks, ...newTasks]),
-        meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, actionItems, updatedAt: isoNow() } : m)),
-      };
-    });
-  }, []);
-
-  const saveMeetingToKnowledge = useCallback((meetingId: string) => {
-    setState((prev) => {
-      const meeting = prev.meetings.find((m) => m.id === meetingId);
-      if (!meeting || meeting.kbDocId) return prev;
-      const project = prev.projects.find((p) => p.id === meeting.projectId);
-      const now = new Date().toISOString();
-      const docId = uid("kd");
-      const body = `회의일: ${meeting.date}\n참석자: ${meeting.attendees.map((id) => prev.users.find((u) => u.id === id)?.name || id).join(", ")}\n\n[회의 내용]\n${meeting.content}\n\n[결정사항]\n${meeting.decisions.map((d) => `- ${d}`).join("\n")}\n\n[액션아이템]\n${meeting.actionItems.map((a) => `- ${a.text} (${prev.users.find((u) => u.id === a.assigneeId)?.name || "미지정"}, ${a.dueDate})`).join("\n")}`;
-      const doc: KnowledgeDoc = {
-        id: docId,
-        title: `[회의록] ${meeting.title}`,
-        body,
-        tags: ["회의록", ...meeting.decisions.slice(0, 2).map((d) => d.slice(0, 8))],
-        dept: project?.dept || prev.users.find((u) => u.id === prev.currentUserId)?.dept,
-        projectId: meeting.projectId,
-        visibility: project?.visibility || "department",
-        authorId: prev.currentUserId,
-        createdAt: now,
-        updatedAt: now,
-        currentVersion: 1,
-        versions: [{ id: uid("kv"), version: 1, title: `[회의록] ${meeting.title}`, body, editedBy: prev.currentUserId, editedAt: now, note: "회의록에서 지식 허브로 저장" }],
-        sourceType: "meeting",
-        sourceId: meeting.id,
-      };
-      return {
-        ...prev,
-        knowledgeDocs: [doc, ...prev.knowledgeDocs],
-        meetings: prev.meetings.map((m) => (m.id === meetingId ? { ...m, kbDocId: docId } : m)),
-      };
-    });
-  }, []);
-
   /* ===== 게시판 ===== */
   const addBoardPost = useCallback((input: NewBoardPostInput) => {
     setState((prev) => {
@@ -1383,134 +1060,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     [state.projects, state.users, state.currentUserId],
   );
 
-  /**
-   * 게이트 승인자 지정 해제.
-   * PM 위임 시 승인자 역할을 자동으로 풀지 않기 위해, 사용자가 직접 실행하는 해제 동작만 둡니다.
-   */
-  const clearGateApprover = useCallback((projectId: string, stage: StageKey) => {
-    setState((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) => {
-        if (p.id !== projectId) return p;
-        const nextApprovers = { ...(p.gateApprovers || {}) };
-        delete nextApprovers[stage];
-        return { ...p, gateApprovers: nextApprovers };
-      }),
-      deliverables: prev.deliverables.map((d) =>
-        d.projectId === projectId && d.stage === stage ? { ...d, gateApproverId: null } : d,
-      ),
-    }));
-  }, []);
-
-  /**
-   * PM 변경·위임.
-   * - 현재 PM 또는 시스템 관리자만 실행할 수 있습니다.
-   * - 위임 대상이 게이트 승인자이면 차단하고, 승인자 지정을 자동으로 해제하지 않습니다.
-   * - 완료 후 프로젝트 PM 표시와 PM 역할 권한이 함께 바뀝니다.
-   */
-  const changeProjectPm = useCallback(
-    (projectId: string, nextPmId: string): PmChangeResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      const actor = state.users.find((u) => u.id === state.currentUserId);
-      if (!project) {
-        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      }
-      if (project.pmId !== state.currentUserId && !isSystemAdmin(actor)) {
-        return {
-          ok: false,
-          code: "forbidden",
-          get message() { return DEMO_MESSAGE_TEXT.pmeulByeongyeonghalGwonhaniEopsseupnidaH; },
-        };
-      }
-      if (project.pmId === nextPmId) {
-        return { ok: false, code: "same", get message() { return DEMO_MESSAGE_TEXT.imiIPeurojekteuuiPmipnidaDareunMembeoreu; } };
-      }
-      const nextUser = state.users.find((u) => u.id === nextPmId);
-      if (!nextUser) {
-        return { ok: false, code: "not_found", get message() { return DEMO_MESSAGE_TEXT.wiimDaesangSayongjareulChateulSuEopsseup; } };
-      }
-      if (!nextUser.active) {
-        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaHwalseon; } };
-      }
-      const blockedStages = STAGES.filter((s) => project.gateApprovers?.[s.key] === nextPmId);
-      if (blockedStages.length > 0) {
-        return {
-          ok: false,
-          code: "gate_approver",
-          get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoenMembeoipnida; },
-        };
-      }
-
-      const previousPm = state.users.find((u) => u.id === project.pmId);
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const members: ProjectMember[] = current.members.some((m) => m.userId === nextPmId)
-          ? current.members.map((m) => {
-              if (m.userId === nextPmId) return { ...m, role: "pm" as RoleKey };
-              if (m.userId === current.pmId && m.role === "pm") return { ...m, role: "biz" as RoleKey };
-              return m;
-            })
-          : [
-              ...current.members.map((m) =>
-                m.userId === current.pmId && m.role === "pm" ? { ...m, role: "biz" as RoleKey } : m,
-              ),
-              { userId: nextPmId, role: "pm" as RoleKey },
-            ];
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, pmId: nextPmId, members } : p)),
-          notifications: [
-            {
-              id: uid("n"),
-              get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmeuroWiimdoeeossseupnida; },
-              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmeuroJijeongdoeeossseupn, { p1: current.name }),
-              createdAt: isoNow(),
-              read: false,
-              projectId: current.id,
-              type: "assign" as const,
-              targetPath: `/projects/${current.id}/settings`,
-              evidence: `이전 PM ${previousPm?.name || "-"}`,
-            },
-            ...(previousPm
-              ? [
-                  {
-                    id: uid("n"),
-                    get title() { return DEMO_MESSAGE_TEXT.peurojekteuPmYeokhaliIgwandoeeossseupnid; },
-                    body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo, { p1: current.name, p2: nextUser.name }),
-                    createdAt: isoNow(),
-                    read: false,
-                    projectId: current.id,
-                    type: "assign" as const,
-                    targetPath: `/projects/${current.id}`,
-                    evidence: `위임자 ${nextUser.name}`,
-                  },
-                ]
-              : []),
-          ],
-          auditLogs: [
-            {
-              id: uid("log"),
-              type: "permission",
-              userId: nextUser.id,
-              userName: nextUser.name,
-              ip: "10.20.5.12",
-              at: isoNow(),
-              detail: `프로젝트 PM 위임 · ${current.name} (${previousPm?.name || "-"} → ${nextUser.name})`,
-            },
-            ...prev.auditLogs,
-          ],
-        };
-      });
-
-      return {
-        ok: true,
-        code: "ok",
-        message: formatLabel(DEMO_MESSAGE_TEXT.pmiP1NimeseoP2NimeuroByeongyeongdoeeosss, { p1: previousPm?.name || "-", p2: nextUser.name }),
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
 
   const advanceProjectStage = useCallback(
     (projectId: string) => {
@@ -1565,104 +1114,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   );
 
   /* ===== AI 리스크 ===== */
-  const decideRiskSuggestion = useCallback(
-    (
-      suggestionId: string,
-      decision: "approved" | "rejected",
-      override?: { assigneeId?: string | null; endDate?: string; startDate?: string; priority?: Priority },
-    ) => {
-      setState((prev) => {
-        const suggestion = prev.riskSuggestions.find((r) => r.id === suggestionId);
-        if (!suggestion || suggestion.status !== "pending") return prev;
-        let tasks = prev.tasks;
-        let history = prev.history;
-        if (decision === "approved") {
-          const patch = { ...suggestion.proposed, ...(override || {}) };
-          const target = prev.tasks.find((t) => t.id === suggestion.taskId);
-          if (target) {
-            const entries: HistoryEntry[] = [];
-            const format = (key: string, value: unknown) => {
-              if (key === "assigneeId") return prev.users.find((u) => u.id === value)?.name || "미지정";
-              if (key === "priority") return PRIORITY_LABEL[value as Priority] || String(value);
-              return String(value);
-            };
-            (Object.keys(patch) as (keyof typeof patch)[]).forEach((key) => {
-              const value = patch[key];
-              if (value === undefined) return;
-              if (target[key as keyof Task] === value) return;
-              const label = key === "assigneeId" ? "담당자" : key === "endDate" ? "종료일" : key === "startDate" ? "시작일" : "우선순위";
-              entries.push(makeHistory(target.id, prev.currentUserId, `리스크 제안 반영 · ${label}`, format(key, target[key as keyof Task]), format(key, value)));
-            });
-            tasks = prev.tasks.map((t) => (t.id === target.id ? { ...t, ...patch, lastUpdated: isoNow() } : t));
-            history = [...entries, ...prev.history];
-          }
-        }
-        return {
-          ...prev,
-          tasks,
-          history,
-          riskSuggestions: prev.riskSuggestions.map((r) =>
-            r.id === suggestionId ? { ...r, status: decision, decidedBy: prev.currentUserId, decidedAt: isoNow() } : r,
-          ),
-        };
-      });
-    },
-    [],
-  );
 
   /* ===== AI WBS 초안 반영 ===== */
-  const applyWbsDraft = useCallback(
-    (projectId: string, draftTasks: WbsDraftApplyItem[], draftMilestones: WbsDraftApplyMilestone[]) => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return 0;
-      const existing = new Set(
-        state.tasks.filter((t) => t.projectId === projectId).map((t) => `${t.stage}|${t.name}`),
-      );
-      const toCreate = draftTasks.filter((t) => !existing.has(`${t.stage}|${t.name}`));
-      const existingMilestones = new Set(project.milestones.map((m) => `${m.stage}|${m.name}`));
-      const newMilestones = draftMilestones.filter((m) => !existingMilestones.has(`${m.stage}|${m.name}`));
-      if (toCreate.length === 0 && newMilestones.length === 0) return 0;
-
-      setState((prev) => {
-        const stageIndex = (stage: StageKey) => STAGES.findIndex((s) => s.key === stage);
-        const created: Task[] = toCreate.map((item, index) => {
-          const idx = Math.max(stageIndex(item.stage), 0);
-          const stageTaskCount = toCreate.filter((t) => t.stage === item.stage).length || 1;
-          const offset = toCreate.filter((t) => t.stage === item.stage).indexOf(item);
-          const start = addDays(project.startDate, Math.round(Math.max(0, diffDays(project.startDate, project.endDate) / 5) * idx));
-          return {
-            id: uid("t"),
-            projectId,
-            parentId: null,
-            level: 2,
-            stage: item.stage,
-            name: item.name,
-            type: "task",
-            assigneeId: null,
-            startDate: start,
-            endDate: addDays(start, Math.max(Math.round(item.estimate * 1.5), 2)),
-            estimate: item.estimate,
-            progress: 0,
-            status: "todo",
-            priority: "normal",
-            description: item.description,
-            doneCondition: "",
-            predecessors: [],
-            order: index + 1 + offset / stageTaskCount,
-          };
-        });
-        const milestones = newMilestones.map((m) => ({ id: uid("m"), name: m.name, date: m.date, stage: m.stage }));
-        return {
-          ...prev,
-          tasks: normalizeOrders([...prev.tasks, ...created]),
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, milestones: [...p.milestones, ...milestones] } : p)),
-        };
-      });
-      return toCreate.length;
-    },
-    [state.tasks, state.projects],
-  );
-
   /* ===== 지식사전 ===== */
   const addKnowledgeDoc = useCallback((input: KnowledgeDocInput) => {
     const id = uid("kd");
@@ -1769,116 +1222,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ===== 로그인 · 계정 ===== */
-  const login = useCallback(
-    (userId: string, password: string): LoginResult => {
-      const user = state.users.find((u) => u.id === userId);
-      const now = isoNow();
-      const ip = "10.20.31.14";
-      if (!user) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.ipryeokhanGyejeongeulChateulSuEopsseupni; } };
-      }
-
-      // 잠금 여부와 남은 시도 횟수는 인증 서버(데모) 응답만 사용합니다.
-      const lockMap = readLoginLock();
-      const record = lockMap[user.id];
-      if (record?.lockedAt) {
-        return {
-          ok: false,
-          code: "locked",
-          locked: true,
-          attemptsRemaining: 0,
-          message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
-        };
-      }
-
-      if (!user.active) {
-        setState((prev) => ({
-          ...prev,
-          auditLogs: [
-            { id: uid("log"), type: "login_fail", userId: user.id, userName: user.name, ip, at: now, detail: "비활성화된 계정 로그인 시도 차단" },
-            ...prev.auditLogs,
-          ],
-        }));
-        return { ok: false, code: "inactive", get message() { return DEMO_MESSAGE_TEXT.bihwalseonghwadoenGyejeongipnidaSiseutem; } };
-      }
-
-      if (password !== DEMO_PASSWORD) {
-        const failures = (record?.failures || 0) + 1;
-        const isLocked = failures >= MAX_LOGIN_ATTEMPTS;
-        writeLoginLock({
-          ...lockMap,
-          [user.id]: { failures: isLocked ? MAX_LOGIN_ATTEMPTS : failures, lockedAt: isLocked ? now : null },
-        });
-        setState((prev) => ({
-          ...prev,
-          auditLogs: [
-            {
-              id: uid("log"),
-              type: "login_fail",
-              userId: user.id,
-              userName: user.name,
-              ip,
-              at: now,
-              detail: isLocked
-                ? `비밀번호 ${MAX_LOGIN_ATTEMPTS}회 연속 불일치 · 계정 잠금`
-                : `비밀번호 불일치 (${failures}/${MAX_LOGIN_ATTEMPTS}회)`,
-            },
-            ...prev.auditLogs,
-          ],
-        }));
-        if (isLocked) {
-          return {
-            ok: false,
-            code: "locked",
-            locked: true,
-            attemptsRemaining: 0,
-            message: formatLabel(DEMO_MESSAGE_TEXT.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok, { p1: MAX_LOGIN_ATTEMPTS }),
-          };
-        }
-        return {
-          ok: false,
-          code: "invalid",
-          attemptsRemaining: MAX_LOGIN_ATTEMPTS - failures,
-          message: formatLabel(DEMO_MESSAGE_TEXT.aidiTtoneunBimilbeonhogaOlbareujiAnhseup, { p1: MAX_LOGIN_ATTEMPTS - failures }),
-        };
-      }
-
-      const nextLock = { ...lockMap };
-      delete nextLock[user.id];
-      writeLoginLock(nextLock);
-
-      setState((prev) => ({
-        ...prev,
-        authUserId: user.id,
-        currentUserId: user.id,
-        auditLogs: [
-          { id: uid("log"), type: "login_success", userId: user.id, userName: user.name, ip, at: now, detail: "ID/PW 로그인 성공 · 데모 세션" },
-          ...prev.auditLogs,
-        ],
-      }));
-      touchSession(user.id, true);
-      return { ok: true, code: "ok", message: "" };
-    },
-    [state.users],
-  );
-
-  /** 인증 서버가 들고 있는 계정 잠금 상태 조회 */
-  const getLoginState = useCallback((userId: string) => {
-    const record = readLoginLock()[userId];
-    const failures = record?.failures || 0;
-    return {
-      locked: Boolean(record?.lockedAt),
-      attemptsRemaining: Math.max(MAX_LOGIN_ATTEMPTS - failures, 0),
-    };
-  }, []);
-
-  /** 데모 전용 잠금 해제(관리자 초기화 시뮬레이션) */
-  const unlockDemoAccount = useCallback((userId: string) => {
-    const next = { ...readLoginLock() };
-    delete next[userId];
-    writeLoginLock(next);
-  }, []);
-
   const logout = useCallback(() => {
     setState((prev) => {
       const user = prev.users.find((u) => u.id === prev.currentUserId);
@@ -1995,95 +1338,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.serverId !== serverId) }));
   }, []);
 
-  const switchDemoUser = useCallback((userId: string) => {
-    clearLoginNotices();
-    setState((prev) => {
-      const user = prev.users.find((u) => u.id === userId);
-      if (!user || !user.active) return prev;
-      return {
-        ...prev,
-        authUserId: userId,
-        currentUserId: userId,
-        auditLogs: [
-          { id: uid("log"), type: "permission", userId, userName: user.name, ip: "10.20.31.14", at: isoNow(), detail: "데모 전용 계정 전환" },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-    touchSession(userId, true);
-    setActiveTaskId(null);
-  }, []);
-
-  /**
-   * 비밀번호 변경 요청.
-   * 실제 인증 API가 없으므로 어떤 경우에도 성공을 반환하지 않습니다.
-   * 입력값(비밀번호)은 저장하거나 로그에 남기지 않습니다.
-   */
-  const requestPasswordChange = useCallback(
-    (currentPassword: string, nextPassword: string): LoginResult => {
-      if (!currentPassword) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhoreulIpryeokhaeJuseyo; } };
-      }
-      if (!nextPassword) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.saeBimilbeonhoreulIpryeokhaeJuseyo; } };
-      }
-      const policyError = passwordPolicyError(nextPassword);
-      if (policyError) {
-        return { ok: false, code: "invalid", message: policyError };
-      }
-      if (currentPassword !== DEMO_PASSWORD) {
-        return { ok: false, code: "invalid", get message() { return DEMO_MESSAGE_TEXT.hyeonjaeBimilbeonhogaIlchihajiAnhseupnid; } };
-      }
-      setState((prev) => {
-        const user = prev.users.find((u) => u.id === prev.currentUserId);
-        return {
-          ...prev,
-          auditLogs: user
-            ? [
-                {
-                  id: uid("log"),
-                  type: "permission",
-                  userId: user.id,
-                  userName: user.name,
-                  ip: "10.20.31.14",
-                  at: isoNow(),
-                  detail: "비밀번호 변경 요청 · 인증 서버 미연결로 실제 변경 없음",
-                },
-                ...prev.auditLogs,
-              ]
-            : prev.auditLogs,
-        };
-      });
-      return {
-        ok: false,
-        code: "unavailable",
-        get message() { return DEMO_MESSAGE_TEXT.injeungSeobeogaYeongyeoldoejiAnhaBimilbe; },
-      };
-    },
-    [],
-  );
-
-  const resetUserPassword = useCallback((userId: string) => {
-    setState((prev) => {
-      const target = prev.users.find((u) => u.id === userId);
-      return {
-        ...prev,
-        auditLogs: [
-          {
-            id: uid("log"),
-            type: "approval",
-            userId: target?.id || userId,
-            userName: target?.name || userId,
-            ip: "10.20.31.14",
-            at: isoNow(),
-            detail: "관리자 비밀번호 초기화 요청 (데모 · 실제 변경 없음)",
-          },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-  }, []);
-
   const updateUser = useCallback((userId: string, patch: Partial<User>) => {
     setState((prev) => {
       const target = prev.users.find((u) => u.id === userId);
@@ -2178,19 +1432,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addAuditLog = useCallback((type: AuditType, detail: string, userId?: string) => {
-    setState((prev) => {
-      const user = prev.users.find((u) => u.id === (userId || prev.currentUserId));
-      return {
-        ...prev,
-        auditLogs: [
-          { id: uid("log"), type, userId: user?.id || "", userName: user?.name || "", ip: "10.20.31.14", at: isoNow(), detail },
-          ...prev.auditLogs,
-        ],
-      };
-    });
-  }, []);
-
   const value: DemoStoreValue = {
     ...state,
     currentUser,
@@ -2205,22 +1446,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     deleteTask,
     moveTask,
     setPredecessors,
-    addJournal,
-    addSchedule,
-    updateSchedule,
     deleteSchedule,
     addComment,
     createProject,
     setKanbanWip,
-    markNotificationsRead,
     addIssue,
     moveIssueStatus,
     reopenIssue,
     saveIssueToKnowledge,
-    addMeeting,
-    updateMeeting,
-    approveMeetingActionItems,
-    saveMeetingToKnowledge,
     addBoardPost,
     updateBoardPost,
     deleteBoardPost,
@@ -2229,37 +1462,23 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     reviewDeliverable,
     setGateApprover,
     setAllGateApprovers,
-    changeProjectPm,
-    clearGateApprover,
     setTaskAssignees,
     advanceProjectStage,
-    decideRiskSuggestion,
-    applyWbsDraft,
     addKnowledgeDoc,
     updateKnowledgeDoc,
     addGlossaryTerm,
     updateGlossaryTerm,
     saveKnowledgeQuestion,
-    login,
     logout,
     signInWithAccount,
     syncServerProjects,
     syncServerProjectDetail,
     syncServerProjectProgress,
     removeServerProject,
-    switchDemoUser,
-    requestPasswordChange,
-    resetUserPassword,
-    getLoginState,
-    unlockDemoAccount,
     updateUser,
     addUser,
     markNotificationRead,
     updateRiskSettings,
-    addAuditLog,
-    notificationStatus,
-    notificationError,
-    loadNotifications,
   };
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>;

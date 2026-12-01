@@ -258,12 +258,31 @@ export const updateEvent = async function ({ eventId, input, signal }: { eventId
   return mapResult(result, (dto) => toEvent(dto));
 };
 
+/**
+ * DELETE /api/me/events/{eventId} — 06-2 명세에 없다(삭제 정책 보류, docs/backend-requests.md 14-1).
+ * 데모 API만 받는다. 화면은 데모 모드에서만 이 함수를 쓴다(api 모드는 삭제 버튼을 꺼 둔다).
+ */
+export const deleteEvent = async function ({ eventId, signal }: { eventId: number; signal?: AbortSignal }) {
+  const result = await apiRequest<null>({ method: "DELETE", path: `/me/events/${enc(eventId)}`, signal });
+  return mapResult(result, () => null);
+};
+
 /* ===== 업무일지 ===== */
 
 /** GET /api/me/worklogs?from&to — 저장한 날짜만, 날짜 오름차순 */
 export const fetchWorklogDates = async function ({ from, to, signal }: { from: string; to: string; signal?: AbortSignal }) {
   const result = await apiRequest<WorklogDto[]>({ path: `/me/worklogs?${query({ from, to })}`, signal });
   return mapResult(result, (list) => (Array.isArray(list) ? list : []).map((w) => text(w?.logDate)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
+};
+
+/** GET /api/me/worklogs?from&to — 저장한 날짜의 일지(본문 포함), 날짜 오름차순. 양끝 날짜 포함, 최대 366일 */
+export const fetchWorklogs = async function ({ from, to, signal }: { from: string; to: string; signal?: AbortSignal }): Promise<ApiResult<Worklog[]>> {
+  const result = await apiRequest<WorklogDto[]>({ path: `/me/worklogs?${query({ from, to })}`, signal });
+  return mapResult(result, (list) =>
+    (Array.isArray(list) ? list : [])
+      .map((w) => ({ logDate: text(w?.logDate), content: text(w?.content) }))
+      .filter((w) => /^\d{4}-\d{2}-\d{2}$/.test(w.logDate)),
+  );
 };
 
 /** GET /api/me/worklogs/{logDate} — 그날 일지가 없으면 404를 빈 일지로 바꾼다 */

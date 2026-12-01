@@ -135,7 +135,7 @@
 | `admin.deactivateDepartmentBody` | 비활성 부서에는 사용자를 새로 배치하거나 하위 부서를 만들 수 없습니다. 활성 사용자나 활성 하위 부서가 있으면 비활성화할 수 없습니다. | admin |
 | `admin.deactivateDepartmentLead` | {name} 부서를 비활성화합니다. | admin |
 | `admin.deactivateDepartmentTitle` | 부서 비활성화 | admin |
-| `admin.demoHeaderNote` | 시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다 | admin |
+| `admin.demoHeaderNote` | 시스템 관리자 전용 · 데모 모드: api 모드와 같은 화면이며, 변경 사항은 이 브라우저의 데모 API 저장소에만 반영됩니다 | admin |
 | `admin.departmentCreateDescription` | 같은 상위 부서 안에서는 이름이 겹칠 수 없습니다. | admin |
 | `admin.departmentEditDescription` | 이름을 바꾸거나 다른 상위 부서 밑으로 옮깁니다. | admin |
 | `admin.departmentNameRequired` | 부서 이름을 입력해 주세요. | admin |
@@ -219,6 +219,8 @@
 | `admin.jobTitleTooLong` | 직무는 50자 이하로 입력해 주세요. | admin |
 | `admin.label.add` | 라벨 등록 | admin.label |
 | `admin.label.applyNow` | 지금 화면에 적용 | admin.label |
+| `admin.label.cellAria` | {key} {language} 문구 수정 | admin.label |
+| `admin.label.cellInputAria` | {key} {language} 문구 (Enter 저장, Esc 취소) | admin.label |
 | `admin.label.concurrentModification` | 다른 관리자가 먼저 수정했습니다. 최신 문구를 불러왔으니 확인 후 다시 저장해 주세요. | admin.label |
 | `admin.label.created` | {key} 라벨을 등록했습니다. | admin.label |
 | `admin.label.description` | 화면 문구를 언어별로 관리합니다. 라벨 키는 바꾸거나 지울 수 없고, 문구만 고칩니다. | admin.label |
@@ -534,12 +536,10 @@
 | `button.addWork` | 작업 추가 | button |
 | `button.advanceStage` | 다음 단계로 전환 | button |
 | `button.aiOrganize` | AI 정리 | button |
-| `button.aiSummary` | AI 요약 | button |
 | `button.allowMove` | 이동 허용 | button |
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
 | `button.approve` | 승인 | button |
-| `button.approverLaterHint` | 생성 후 멤버·설정에서 단계별로 지정할 수 있습니다. | button |
 | `button.approveSelectedAddWbs` | 선택 항목 승인 · WBS 등록 | button |
 | `button.approveSelectedCreateTasks` | 선택 항목 승인 · 업무 생성 | button |
 | `button.approveWithEdit` | 수정 후 승인 | button |
@@ -560,7 +560,6 @@
 | `button.closeMenu` | 메뉴 닫기 | button |
 | `button.closeNotice` | 안내 닫기 | button |
 | `button.closeNotifications` | 알림 닫기 | button |
-| `button.closeSummary` | 요약 닫기 | button |
 | `button.closeTaskDetail` | 업무 상세 닫기 | button |
 | `button.closeUserMenu` | 사용자 메뉴 닫기 | button |
 | `button.collapse` | 접기 | button |
@@ -633,10 +632,7 @@
 | `button.openDayView` | 이 날짜의 일간 보기 | button |
 | `button.openIssues` | 이슈·결함 화면 | button |
 | `button.openMenu` | 메뉴 열기 | button |
-| `button.openSourceJournal` | 원본 일지로 이동 | button |
 | `button.outdent` | 상위 레벨로 내어쓰기 | button |
-| `button.periodDay` | 일 | button |
-| `button.periodWeek` | 주 | button |
 | `button.pinTop` | 상단 고정 | button |
 | `button.previous` | 이전 | button |
 | `button.previousPeriod` | 이전 기간 | button |
@@ -677,8 +673,6 @@
 | `button.switch` | 전환 | button |
 | `button.switchDemoAccount` | 데모 계정 전환 | button |
 | `button.taskDetail` | 업무 상세 | button |
-| `button.thisDay` | 이번 날 | button |
-| `button.thisWeek` | 이번 주 | button |
 | `button.today` | 오늘 | button |
 | `button.undoDone` | 완료 취소 | button |
 | `button.unlockDemoAccount` | 데모 계정 잠금 해제 | button |
@@ -729,6 +723,19 @@
 | `meeting.form.actionRequired` | 액션아이템의 할 일을 입력하거나 그 줄을 삭제해 주세요. | meeting.form |
 | `meeting.form.actionTooLong` | 액션아이템은 하나에 1,000자 이하로 입력해 주세요. | meeting.form |
 | `meeting.form.addAction` | 액션아이템 추가 | meeting.form |
+| `meeting.form.aiApplied` | AI 초안을 결정사항·액션아이템에 넣었습니다. 확인·수정한 뒤 저장하세요. | meeting.form |
+| `meeting.form.aiApply` | 초안 반영 | meeting.form |
+| `meeting.form.aiDiscard` | 닫기 | meeting.form |
+| `meeting.form.aiDraftBadge` | AI 초안 | meeting.form |
+| `meeting.form.aiDraftTitle` | AI 정리 초안 | meeting.form |
+| `meeting.form.aiEmpty` | 추출된 결정사항이나 액션아이템이 없습니다. | meeting.form |
+| `meeting.form.aiFailed` | AI 정리에 실패했습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
+| `meeting.form.aiNeedsText` | AI 정리를 하려면 제목과 내용을 먼저 입력해 주세요. | meeting.form |
+| `meeting.form.aiOrganize` | AI 정리 | meeting.form |
+| `meeting.form.aiOrganizing` | AI가 정리하는 중입니다 | meeting.form |
+| `meeting.form.aiSummary` | 요약 | meeting.form |
+| `meeting.form.aiTimeout` | AI 응답이 늦어 멈췄습니다. 다시 시도해 주세요. | meeting.form |
+| `meeting.form.aiUnavailable` | 지금은 AI 정리를 쓸 수 없습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
 | `meeting.form.cancel` | 취소 | meeting.form |
 | `meeting.form.content` | 내용 (선택) | meeting.form |
 | `meeting.form.contentTooLong` | 내용은 50,000자 이하로 입력해 주세요. | meeting.form |
@@ -760,6 +767,9 @@
 | `meeting.server.confirmDelete` | '{name}' 회의록을 삭제할까요? 참석자·결정사항·액션아이템도 함께 삭제됩니다. | meeting.server |
 | `meeting.server.content` | 내용 | meeting.server |
 | `meeting.server.converted` | 업무 전환 | meeting.server |
+| `meeting.server.convertedNotice` | '{name}'을(를) WBS 업무로 등록했습니다. | meeting.server |
+| `meeting.server.convertPmOnly` | 액션아이템을 업무로 만드는 승인은 PM만 할 수 있습니다. | meeting.server |
+| `meeting.server.convertTask` | 업무로 만들기 | meeting.server |
 | `meeting.server.createConflict` | 같은 등록 요청이 이미 처리되었거나 충돌했습니다. 목록을 새로 불러왔으니 확인한 뒤 다시 작성해 주세요. | meeting.server |
 | `meeting.server.created` | '{name}' 회의록을 저장했습니다. | meeting.server |
 | `meeting.server.decisions` | 결정사항 | meeting.server |
@@ -777,6 +787,8 @@
 | `meeting.server.forbidden` | 이 회의록을 작성·수정할 권한이 없습니다. 새로 불러왔습니다. | meeting.server |
 | `meeting.server.heldAt` | 회의 일시 | meeting.server |
 | `meeting.server.invalid` | 입력값을 확인해 주세요. | meeting.server |
+| `meeting.server.kbForbidden` | 지식 허브 저장은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
+| `meeting.server.kbSaved` | '{name}' 회의록을 지식 허브에 저장했습니다. | meeting.server |
 | `meeting.server.loadFailed` | 회의록을 불러오지 못했습니다. | meeting.server |
 | `meeting.server.loading` | 회의록을 불러오는 중입니다 | meeting.server |
 | `meeting.server.memberOnly` | 회의록 작성은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
@@ -784,37 +796,44 @@
 | `meeting.server.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | meeting.server |
 | `meeting.server.none` | 없음 | meeting.server |
 | `meeting.server.notFound` | 회의록을 찾을 수 없습니다. 삭제되었을 수 있어 목록을 새로 불러왔습니다. | meeting.server |
+| `meeting.server.openKb` | KB 문서 보기 | meeting.server |
 | `meeting.server.protected` | AI 정리 항목이나 업무로 전환된 액션아이템이 있어 이 화면에서 수정·삭제할 수 없습니다. | meeting.server |
 | `meeting.server.retry` | 다시 시도 | meeting.server |
+| `meeting.server.saveKb` | KB로 저장 | meeting.server |
+| `meeting.server.savingKb` | 저장 중 | meeting.server |
 | `meeting.server.scopeNote` | 산출물·게시판·파일은 아직 서버 API가 없어 연결하지 않았습니다. | meeting.server |
 | `meeting.server.search` | 검색 | meeting.server |
 | `meeting.server.searchPlaceholder` | 제목·내용·결정사항·액션아이템 검색 | meeting.server |
 | `meeting.server.select` | 회의록을 선택하세요. | meeting.server |
 | `meeting.server.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
+| `meeting.server.serverPending` | 업무로 만들기와 KB 저장은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. | meeting.server |
 | `meeting.server.timeout` | 응답이 늦어 요청을 멈췄습니다. 같은 내용으로 다시 저장하면 중복 없이 처리됩니다. | meeting.server |
 | `meeting.server.title` | 회의록 | meeting.server |
 | `meeting.server.unassigned` | 미배정 | meeting.server |
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
+| `meeting.task.alreadyConverted` | 이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다. | meeting.task |
+| `meeting.task.assignee` | 담당자 | meeting.task |
+| `meeting.task.cancel` | 취소 | meeting.task |
+| `meeting.task.content` | 할 일 | meeting.task |
+| `meeting.task.description` | PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 인일을 넘으면 경고합니다. | meeting.task |
+| `meeting.task.dueDate` | 기한 | meeting.task |
+| `meeting.task.dueRequired` | 기한을 입력해 주세요. | meeting.task |
+| `meeting.task.effort` | 예상 공수 (인일, 선택) | meeting.task |
+| `meeting.task.effortInvalid` | 예상 공수는 0.1 이상의 숫자로 입력해 주세요. | meeting.task |
+| `meeting.task.noPhase` | 단계 없음 | meeting.task |
+| `meeting.task.phase` | WBS 단계 | meeting.task |
+| `meeting.task.submit` | 업무로 등록 | meeting.task |
+| `meeting.task.submitting` | 등록 중 | meeting.task |
+| `meeting.task.title` | 액션아이템을 업무로 만들기 | meeting.task |
+| `meeting.task.unassigned` | 미배정 | meeting.task |
 | `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
 | `menu.admin.codes` | 공통 코드 | menu.admin |
 | `menu.admin.departments` | 부서 | menu.admin |
 | `menu.admin.errorLogs` | 에러 로그 | menu.admin |
-| `menu.admin.hintAccountRequests` | 승인·반려 | menu.admin |
-| `menu.admin.hintAudit` | 읽기 전용 감사 로그 | menu.admin |
-| `menu.admin.hintCodes` | 정렬 순서 | menu.admin |
-| `menu.admin.hintDemoData` | 데모 데이터 | menu.admin |
-| `menu.admin.hintDepartments` | 조직 트리 | menu.admin |
-| `menu.admin.hintErrorLogs` | 미처리 예외 조회 | menu.admin |
-| `menu.admin.hintLabels` | 문구·번역 | menu.admin |
-| `menu.admin.hintMenus` | 메뉴 문구 | menu.admin |
-| `menu.admin.hintPmReassign` | 활성 PM 없는 프로젝트 | menu.admin |
-| `menu.admin.hintRisk` | 임계값·가중치·이력 | menu.admin |
-| `menu.admin.hintTemplates` | 생성 기본값 | menu.admin |
-| `menu.admin.hintUsers` | 계정·부서·역할 | menu.admin |
 | `menu.admin.labels` | 다국어 라벨 | menu.admin |
 | `menu.admin.menus` | 메뉴 | menu.admin |
 | `menu.admin.nav` | 시스템 관리 | menu.admin |
@@ -870,16 +889,52 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
+| `mywork.journalSummary.aiFailed` | AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.aiTimeout` | AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.aiUnavailable` | AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
+| `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
+| `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
+| `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
+| `mywork.journalSummary.emptyContent` | (내용 없음) | mywork.journalSummary |
+| `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
+| `mywork.journalSummary.insufficientDates` | 내용이 비어 있는 날 {count}일: {dates} | mywork.journalSummary |
+| `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
+| `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
+| `mywork.journalSummary.listEmpty` | 선택한 기간에 작성한 업무일지가 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.listLoadFailed` | 업무일지 목록을 불러오지 못했습니다. | mywork.journalSummary |
+| `mywork.journalSummary.missingDates` | 작성하지 않은 날 {count}일: {dates} | mywork.journalSummary |
+| `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
+| `mywork.journalSummary.noContent` | 선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.openLog` | {date} 업무일지 열기 | mywork.journalSummary |
+| `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
+| `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
+| `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
+| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 늦을 수 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
+| `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
+| `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
+| `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.sourceBlocked` | 소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | mywork.journalSummary |
+| `mywork.journalSummary.sources` | 근거 일지 | mywork.journalSummary |
+| `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
+| `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
+| `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.allDay` | 종일 | mywork.schedule |
 | `mywork.schedule.allDayBadge` | 종일 | mywork.schedule |
 | `mywork.schedule.cancel` | 취소 | mywork.schedule |
 | `mywork.schedule.concurrent` | 다른 요청과 겹쳐 처리하지 못했습니다. 새로 불러왔으니 다시 시도해 주세요. | mywork.schedule |
+| `mywork.schedule.confirmDelete` | '{name}' 일정을 삭제할까요? | mywork.schedule |
 | `mywork.schedule.created` | '{name}' 일정을 추가했습니다. | mywork.schedule |
 | `mywork.schedule.dateRequired` | 시작일과 종료일을 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.dayEmpty` | 이 날짜에 일정이나 담당 업무가 없습니다. | mywork.schedule |
 | `mywork.schedule.dayTitle` | {date} 일정 | mywork.schedule |
+| `mywork.schedule.delete` | 일정 삭제 | mywork.schedule |
+| `mywork.schedule.deleted` | '{name}' 일정을 삭제했습니다. | mywork.schedule |
 | `mywork.schedule.edit` | 수정 | mywork.schedule |
 | `mywork.schedule.editTitle` | 개인 일정 수정 | mywork.schedule |
 | `mywork.schedule.endDate` | 종료일 | mywork.schedule |
@@ -942,6 +997,8 @@
 | `mywork.todo.editTitle` | 할 일 수정 | mywork.todo |
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
+| `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
@@ -953,8 +1010,8 @@
 | `mywork.todo.kpiTodayHint` | 오늘 마감인 할 일과 배정 업무입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.loadFailed` | 할 일을 불러오지 못했습니다. | mywork.todo |
 | `mywork.todo.loading` | 할 일을 불러오는 중입니다 | mywork.todo |
-| `mywork.todo.markDone` | 완료로 표시 | mywork.todo |
-| `mywork.todo.markOpen` | 완료 해제 | mywork.todo |
+| `mywork.todo.markDone` | 완료 처리 | mywork.todo |
+| `mywork.todo.markOpen` | 완료 취소 | mywork.todo |
 | `mywork.todo.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | mywork.todo |
 | `mywork.todo.noDue` | 마감 없음 | mywork.todo |
 | `mywork.todo.notFound` | 할 일을 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 새로 불러왔습니다. | mywork.todo |
@@ -1003,8 +1060,6 @@
 | `mywork.worklog.previewTab` | 미리보기 | mywork.worklog |
 | `mywork.worklog.progress` | 진척률(%) | mywork.worklog |
 | `mywork.worklog.progressInvalid` | 진척률은 0~100 사이의 정수로 입력해 주세요. | mywork.worklog |
-| `mywork.worklog.recentEmpty` | 최근 30일 동안 기록한 날이 없습니다. | mywork.worklog |
-| `mywork.worklog.recentTitle` | 최근 기록한 날 | mywork.worklog |
 | `mywork.worklog.retry` | 다시 시도 | mywork.worklog |
 | `mywork.worklog.saveNote` | 노트 저장 | mywork.worklog |
 | `mywork.worklog.saveTask` | 기록 저장 | mywork.worklog |
@@ -1180,8 +1235,10 @@
 | `notification.server.fallbackRiskUp` | 프로젝트 위험 등급이 올라갔습니다. | notification.server |
 | `notification.server.fallbackStatusChanged` | 업무 상태가 바뀌었습니다. | notification.server |
 | `notification.server.live` | 실시간 연결됨 | notification.server |
+| `notification.server.markAllFailed` | {count}건을 읽음 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | notification.server |
+| `notification.server.markAllRemaining` | 한 번에 {limit}건까지 처리합니다. 남은 {count}건은 다시 눌러 주세요. | notification.server |
+| `notification.server.markingAll` | 읽음 처리 중 | notification.server |
 | `notification.server.more` | 더 보기 | notification.server |
-| `notification.server.noMarkAll` | 모두 읽음은 서버 API가 없어 항목을 눌러 하나씩 읽음 처리합니다. | notification.server |
 | `notification.server.polling` | 1분마다 새로 확인합니다 | notification.server |
 | `notification.server.readFailed` | 읽음 처리를 하지 못했습니다. 잠시 후 다시 시도해 주세요. | notification.server |
 | `notification.server.unavailable` | 알림 서버가 아직 준비되지 않았습니다. 서버에 알림 기능이 반영된 뒤 화면을 새로 고치면 표시됩니다. | notification.server |
@@ -1236,18 +1293,17 @@
 | `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
 | `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
+| `project.actorDesc.biz` | 요구사항과 완료 조건을 확인하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
+| `project.actorDesc.qa` | 테스트와 결함 검증을 담당하는 역할이에요. | project.actorDesc |
+| `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
-| `project.create.actorsHint` | PM은 필수 액터라 해제할 수 없습니다. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
 | `project.create.actorsSection` | 액터 | project.create |
-| `project.create.approverHint` | 초대한 멤버 중 PM이 아닌 한 명을 고르거나 지정하지 않을 수 있습니다. | project.create |
-| `project.create.approverLabel` | 게이트 승인자 | project.create |
-| `project.create.approverNoMembers` | 멤버를 초대하면 그중에서 승인자를 고를 수 있습니다. | project.create |
-| `project.create.approverNone` | 지정 안 함 | project.create |
+| `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
 | `project.create.approverNoPhases` | 단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다. | project.create |
 | `project.create.approverNotMember` | 게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다. | project.create |
-| `project.create.approverSection` | 게이트 승인자 (선택) | project.create |
-| `project.create.basicSection` | 기본 정보 | project.create |
 | `project.create.blockedTitle` | 다음 필수 항목을 선택할 수 없어 만들 수 없습니다 | project.create |
 | `project.create.cancel` | 취소 | project.create |
 | `project.create.checkCode` | 중복 확인 | project.create |
@@ -1260,6 +1316,7 @@
 | `project.create.codeTaken` | {code}는 이미 사용 중입니다. | project.create |
 | `project.create.codeTakenGeneric` | 이미 사용 중인 프로젝트 코드입니다. | project.create |
 | `project.create.created` | {name} 프로젝트를 만들었습니다. | project.create |
+| `project.create.creatorPm` | 생성자 · PM | project.create |
 | `project.create.departmentsEmpty` | 고를 수 있는 활성 부서가 없습니다. | project.create |
 | `project.create.departmentsFailed` | 부서 목록을 불러오지 못했습니다. 주관 부서 없이 만들거나 다시 시도해 주세요. | project.create |
 | `project.create.departmentsFilter` | 부서 이름으로 거르기 | project.create |
@@ -1269,11 +1326,11 @@
 | `project.create.departmentsNoMatch` | 이름이 맞는 부서가 없습니다. | project.create |
 | `project.create.departmentsSection` | 주관 부서 (선택) | project.create |
 | `project.create.departmentsSelected` | {count}개 선택 (최대 20개) | project.create |
-| `project.create.description` | 입력한 내용으로 서버에 프로젝트를 만듭니다. 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.endDate` | 종료일 (선택) | project.create |
-| `project.create.featureNeedsPhases` | 단계 필요 | project.create |
-| `project.create.featuresHint` | 템플릿 기본 기능이 체크됩니다. 만들기 전에 하나씩 바꿀 수 있고, 산출물·게이트처럼 단계가 필요한 기능은 단계가 있는 운영 방식(폭포수)에서만 고를 수 있습니다. | project.create |
-| `project.create.featuresSection` | 기능 구성 | project.create |
+| `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
+| `project.create.featureNeedsPhasesHint` | 폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featuresSection` | 사용 기능 | project.create |
+| `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |
 | `project.create.forbidden` | 이 계정은 프로젝트를 만들 수 없습니다. 활성 일반 사용자만 만들 수 있습니다. | project.create |
 | `project.create.loadingOptions` | 생성 선택지를 불러오는 중입니다 | project.create |
@@ -1281,6 +1338,7 @@
 | `project.create.memberRoleInvalid` | 지정하지 않은 액터를 역할로 가진 멤버가 있습니다. 역할을 다시 골라 주세요. | project.create |
 | `project.create.membersEmpty` | 아직 초대한 멤버가 없습니다. | project.create |
 | `project.create.membersHint` | 이름으로 찾아 추가합니다. 역할은 위에서 지정한 액터 중 PM을 뺀 것에서 고릅니다. 비워 두고 만든 뒤 초대할 수도 있습니다. | project.create |
+| `project.create.membersInvited` | 초대 {count}명 | project.create |
 | `project.create.membersLimit` | 생성 시 초대할 수 있는 멤버는 최대 100명입니다. | project.create |
 | `project.create.membersNeedActor` | PM 외 액터를 하나 이상 지정해야 멤버를 초대할 수 있습니다. | project.create |
 | `project.create.membersSearch` | 초대할 사용자 찾기 | project.create |
@@ -1290,7 +1348,7 @@
 | `project.create.namePlaceholder` | 예) 사내 업무포털 고도화 | project.create |
 | `project.create.nameRequired` | 프로젝트명을 입력해 주세요. | project.create |
 | `project.create.nameTooLong` | 프로젝트명은 100자 이하로 입력해 주세요. | project.create |
-| `project.create.nextStep` | 다음 | project.create |
+| `project.create.nextStep` | 다음 단계 | project.create |
 | `project.create.noAccessDescription` | 프로젝트는 활성 상태의 일반 사용자라면 누구나 만들 수 있습니다. 경영진은 프로젝트를 조회만 하고, 시스템 관리자는 프로젝트 데이터에 접근하지 않습니다. | project.create |
 | `project.create.noAccessTitle` | 프로젝트를 만들 수 없는 계정입니다 | project.create |
 | `project.create.noDepartmentType` | 부서 유형 — SW 부서 유형이 활성 상태가 아닙니다. | project.create |
@@ -1301,26 +1359,126 @@
 | `project.create.optionsFailed` | 생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다. | project.create |
 | `project.create.periodHint` | 기간은 비워 두고 만든 뒤 입력할 수 있습니다. | project.create |
 | `project.create.periodInvalid` | 시작일은 종료일보다 늦을 수 없습니다. | project.create |
+| `project.create.phasesCount` | {count} / {max} | project.create |
+| `project.create.phasesNone` | 단계 없이 시작합니다. | project.create |
+| `project.create.phasesTitle` | 프로젝트 단계 | project.create |
+| `project.create.pmAutoNote` | PM은 {name} 님으로 자동 지정됩니다. | project.create |
 | `project.create.pmSection` | PM | project.create |
 | `project.create.pmSelf` | {name} (나) — 만든 사람이 첫 PM이 됩니다. | project.create |
 | `project.create.prevStep` | 이전 | project.create |
 | `project.create.removeDepartment` | {name} 주관 부서 해제 | project.create |
 | `project.create.removeMember` | {name} 멤버 제외 | project.create |
 | `project.create.startDate` | 시작일 (선택) | project.create |
-| `project.create.stepActors` | 액터 | project.create |
-| `project.create.stepApprover` | 게이트 승인자 | project.create |
+| `project.create.stepActors` | 참여 역할 | project.create |
 | `project.create.stepBasic` | 기본 정보 | project.create |
-| `project.create.stepFeatures` | 기능 구성 | project.create |
-| `project.create.stepMembers` | 멤버 | project.create |
+| `project.create.stepFeatures` | 사용 기능 | project.create |
+| `project.create.stepMembers` | 멤버 초대 | project.create |
+| `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepStructure` | 템플릿·운영 방식 | project.create |
-| `project.create.structureSection` | 템플릿·운영 방식 | project.create |
 | `project.create.submit` | 프로젝트 만들기 | project.create |
 | `project.create.submitting` | 만드는 중 | project.create |
 | `project.create.template` | 템플릿 | project.create |
 | `project.create.title` | 새 프로젝트 | project.create |
 | `project.create.unsavedMessage` | 저장하지 않은 프로젝트 정보가 있습니다. | project.create |
 | `project.create.visibility` | 공개 범위 | project.create |
+| `project.delegate.addPmHint` | PM은 여러 명일 수 있습니다. 위임하지 않고 PM만 추가하려면 아래 멤버 목록에서 역할을 PM으로 바꾸세요. | project.delegate |
+| `project.delegate.currentPms` | 현재 PM | project.delegate |
+| `project.delegate.done` | {name}님에게 PM을 위임했습니다. 내 역할은 {role}(으)로 바뀌었습니다. | project.delegate |
+| `project.delegate.loading` | 멤버를 불러오는 중입니다 | project.delegate |
+| `project.delegate.myNextRole` | 위임 후 내 역할 | project.delegate |
+| `project.delegate.noOtherRole` | PM 말고 고를 역할이 없어 위임할 수 없습니다. 프로젝트 설정에서 역할(액터)을 추가해 주세요. | project.delegate |
+| `project.delegate.partial` | {name}님을 PM으로 추가했지만 내 PM 해제는 하지 못했습니다({reason}). 아래 멤버 목록에서 내 역할을 바꿔 주세요. | project.delegate |
+| `project.delegate.targetIsApprover` | 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. 승인자를 먼저 바꿔 주세요. | project.delegate |
+| `project.demoCreate.actors` | 참여 역할 | project.demoCreate |
+| `project.demoCreate.actorsInfo` | 5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요. | project.demoCreate |
+| `project.demoCreate.apply` | 적용 | project.demoCreate |
+| `project.demoCreate.auto` | 자동 | project.demoCreate |
+| `project.demoCreate.cancel` | 취소 | project.demoCreate |
+| `project.demoCreate.checkCode` | 중복 확인 | project.demoCreate |
+| `project.demoCreate.checkRequired` | 필수 항목을 확인해 주세요. | project.demoCreate |
+| `project.demoCreate.close` | 창 닫기 | project.demoCreate |
+| `project.demoCreate.code` | 프로젝트 코드 | project.demoCreate |
+| `project.demoCreate.codeAvailable` | 사용 가능한 코드입니다. | project.demoCreate |
+| `project.demoCreate.codeRequired` | 프로젝트 코드를 입력해 주세요. | project.demoCreate |
+| `project.demoCreate.codeTaken` | 이미 사용 중인 코드입니다. | project.demoCreate |
+| `project.demoCreate.create` | 프로젝트 생성 | project.demoCreate |
+| `project.demoCreate.creatorPm` | 생성자 · PM | project.demoCreate |
+| `project.demoCreate.deptRemove` | {dept} 선택 해제 | project.demoCreate |
+| `project.demoCreate.depts` | 주관 부서 | project.demoCreate |
+| `project.demoCreate.deptsAria` | 주관 부서 선택 | project.demoCreate |
+| `project.demoCreate.deptSearch` | 부서명 검색 | project.demoCreate |
+| `project.demoCreate.deptsPlaceholder` | 부서를 검색해 선택하세요 | project.demoCreate |
+| `project.demoCreate.dialog` | 프로젝트 생성 | project.demoCreate |
+| `project.demoCreate.endBeforeStart` | 종료일이 시작일보다 빠를 수 없습니다. | project.demoCreate |
+| `project.demoCreate.endDate` | 종료일 | project.demoCreate |
+| `project.demoCreate.features` | 사용 기능 | project.demoCreate |
+| `project.demoCreate.featuresInfo` | 프로젝트에서 사용할 기능이에요. | project.demoCreate |
+| `project.demoCreate.featuresSelected` | 선택 {count}개 | project.demoCreate |
+| `project.demoCreate.infoAbout` | {name} 설명 | project.demoCreate |
+| `project.demoCreate.memberInvite` | {name} 초대 | project.demoCreate |
+| `project.demoCreate.memberRole` | {name} 역할 | project.demoCreate |
+| `project.demoCreate.members` | 멤버 초대 | project.demoCreate |
+| `project.demoCreate.memberSearch` | 이름으로 검색 | project.demoCreate |
+| `project.demoCreate.memberSearchAria` | 멤버 이름 검색 | project.demoCreate |
+| `project.demoCreate.membersInfo` | 이름으로 검색해 멤버를 추가하고 역할을 지정해요. | project.demoCreate |
+| `project.demoCreate.membersInvited` | 초대 {count}명 | project.demoCreate |
+| `project.demoCreate.membersNeedRole` | 3단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요. | project.demoCreate |
+| `project.demoCreate.memberUninvite` | {name} 초대 해제 | project.demoCreate |
+| `project.demoCreate.methodAgile` | 애자일 | project.demoCreate |
+| `project.demoCreate.methodNone` | 운영 방식 미지정 | project.demoCreate |
+| `project.demoCreate.methodology` | 운영 방식 | project.demoCreate |
+| `project.demoCreate.methodWaterfall` | 폭포수 | project.demoCreate |
+| `project.demoCreate.name` | 프로젝트명 | project.demoCreate |
+| `project.demoCreate.namePlaceholder` | 구매 발주 시스템 구축 | project.demoCreate |
+| `project.demoCreate.nameRequired` | 프로젝트명을 입력해 주세요. | project.demoCreate |
+| `project.demoCreate.next` | 다음 단계 | project.demoCreate |
+| `project.demoCreate.noResults` | 검색 결과가 없습니다. | project.demoCreate |
+| `project.demoCreate.phaseAdd` | 단계 추가 | project.demoCreate |
+| `project.demoCreate.phaseDefault` | 단계 {n} | project.demoCreate |
+| `project.demoCreate.phaseDelete` | 단계 삭제 | project.demoCreate |
+| `project.demoCreate.phaseDown` | 아래로 이동 | project.demoCreate |
+| `project.demoCreate.phaseName` | 단계 이름 | project.demoCreate |
+| `project.demoCreate.phaseNameAria` | {n}번째 단계 이름 | project.demoCreate |
+| `project.demoCreate.phases` | 프로젝트 단계 | project.demoCreate |
+| `project.demoCreate.phasesCount` | {count} / {max}개 | project.demoCreate |
+| `project.demoCreate.phasesEmpty` | 등록된 단계가 없습니다. | project.demoCreate |
+| `project.demoCreate.phasesNone` | 단계 없이 시작합니다. | project.demoCreate |
+| `project.demoCreate.phasesSetting` | 단계 설정 | project.demoCreate |
+| `project.demoCreate.phaseUp` | 위로 이동 | project.demoCreate |
+| `project.demoCreate.pm` | PM | project.demoCreate |
+| `project.demoCreate.pmAutoNote` | PM은 {name} 님으로 자동 지정됩니다. | project.demoCreate |
+| `project.demoCreate.previous` | 이전 | project.demoCreate |
+| `project.demoCreate.progressAria` | 프로젝트 생성 진행 {current} / {total} 단계 | project.demoCreate |
+| `project.demoCreate.progressOf` | / {total} 단계 | project.demoCreate |
+| `project.demoCreate.soon` | 준비 중 | project.demoCreate |
+| `project.demoCreate.startDate` | 시작일 | project.demoCreate |
+| `project.demoCreate.stepActors` | 참여 역할 | project.demoCreate |
+| `project.demoCreate.stepBasic` | 기본 정보 | project.demoCreate |
+| `project.demoCreate.stepFeatures` | 사용 기능 | project.demoCreate |
+| `project.demoCreate.stepMembers` | 멤버 초대 | project.demoCreate |
+| `project.demoCreate.stepTemplate` | 템플릿·운영 방식 | project.demoCreate |
+| `project.demoCreate.template` | 템플릿 | project.demoCreate |
+| `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |
+| `project.demoCreate.templateDefault` | 기본 초안 | project.demoCreate |
+| `project.demoCreate.templateDefaultTip` | 칸반·게시판·회의·이슈·파일을 미리 선택해 둬요. | project.demoCreate |
+| `project.demoCreate.templateFree` | 자유형 | project.demoCreate |
+| `project.demoCreate.templateFreeTip` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.demoCreate |
+| `project.demoCreate.templateWaterfall` | IT 폭포수 | project.demoCreate |
+| `project.demoCreate.templateWaterfallTip` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.demoCreate |
+| `project.demoCreate.unsaved` | 저장하지 않은 프로젝트 정보가 있습니다. | project.demoCreate |
+| `project.demoCreate.visibility` | 공개 범위 | project.demoCreate |
+| `project.demoCreate.visibilityCompanyTip` | 전 직원이 프로젝트 개요를 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityDepartmentTip` | 주관 부서와 참여 부서만 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityMembersTip` | 초대된 멤버만 볼 수 있어요. | project.demoCreate |
+| `project.demoCreate.visibilityRequired` | 공개 범위를 선택해 주세요. | project.demoCreate |
+| `project.demoCreate.waterfallOnly` | 폭포수 전용 | project.demoCreate |
+| `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
+| `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
+| `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.saved` | 사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다. | project.demoFeatures |
+| `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
+| `project.demoFeatures.unavailable` | 지금은 켤 수 없는 기능입니다. | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |
@@ -1329,9 +1487,33 @@
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
+| `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
+| `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
+| `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
+| `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
+| `project.featureDesc.issue` | 이슈와 결함을 등록하고 처리 상태를 관리해요. | project.featureDesc |
+| `project.featureDesc.kanban` | 업무를 상태별 보드로 옮기며 진행을 확인해요. | project.featureDesc |
+| `project.featureDesc.meeting` | 회의록과 액션아이템을 남기고 업무로 연결해요. | project.featureDesc |
+| `project.featureDesc.wbs` | 업무를 계층으로 나눠 일정과 담당자를 관리해요. | project.featureDesc |
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |
 | `project.featureOff.title` | 이 프로젝트에서 사용하지 않는 기능입니다 | project.featureOff |
+| `project.gate.approver` | 게이트 승인자 | project.gate |
+| `project.gate.gateStatus` | 게이트 | project.gate |
+| `project.gate.loadFailed` | 단계를 불러오지 못했습니다. | project.gate |
+| `project.gate.loading` | 단계를 불러오는 중입니다 | project.gate |
+| `project.gate.none` | 미지정 | project.gate |
+| `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인자를 쓰지 않습니다. | project.gate |
+| `project.gate.passed` | 통과 | project.gate |
+| `project.gate.pending` | 검수 전 | project.gate |
+| `project.gate.phase` | 단계 | project.gate |
+| `project.gate.pmOnly` | 승인자 변경은 PM만 할 수 있습니다. | project.gate |
+| `project.gate.rejected` | 반려 | project.gate |
+| `project.gate.retry` | 다시 시도 | project.gate |
+| `project.gate.saved` | {phase} 단계 승인자를 바꿨습니다. | project.gate |
+| `project.gate.saveFailed` | 승인자를 바꾸지 못했습니다. 최신 상태를 다시 불러왔습니다. | project.gate |
+| `project.gate.selectLabel` | {phase} 단계 승인자 | project.gate |
+| `project.gate.serverPending` | 단계마다 다른 승인자 지정은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. 모든 단계에 같은 승인자는 아래 '프로젝트 설정'에서 지정하세요. | project.gate |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
 | `project.list.allRisks` | 리스크 전체 | project.list |
@@ -1511,6 +1693,8 @@
 | `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
 | `project.template.empty` | 빈 템플릿 | project.template |
 | `project.template.itProject` | IT 프로젝트 템플릿 | project.template |
+| `project.templateDesc.empty` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.templateDesc |
+| `project.templateDesc.itProject` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.templateDesc |
 | `project.userSearch.empty` | '{keyword}'(으)로 초대할 수 있는 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.failed` | 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.limitNote` | 최대 20명까지 보여 줍니다. 이름을 더 입력해 좁혀 주세요. | project.userSearch |
@@ -1540,7 +1724,7 @@
 | `risk.overload.notFound` | 프로젝트를 찾을 수 없습니다. | risk.overload |
 | `risk.overload.notRunYet` | 아직 계산된 결과가 없습니다. 하루 한 번 자동으로 계산됩니다. | risk.overload |
 | `risk.overload.overBy` | 임계값보다 {over}%p 많음 | risk.overload |
-| `risk.overload.pageDescription` | 서버가 매일 계산한 리스크를 봅니다. 일정 지연·병목 감지와 대응 제안은 준비 중입니다. | risk.overload |
+| `risk.overload.pageDescription` | 매일 규칙으로 계산한 리스크 점수·지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
 | `risk.overload.pageTitle` | AI 리스크 | risk.overload |
 | `risk.overload.rateValue` | {rate}% | risk.overload |
 | `risk.overload.retry` | 다시 시도 | risk.overload |
@@ -1550,6 +1734,46 @@
 | `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `risk.overload.title` | 인력 편중 | risk.overload |
 | `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
+| `risk.view.aiDraft` | AI 초안 | risk.view |
+| `risk.view.approve` | 승인 | risk.view |
+| `risk.view.approved` | '{title}' 제안을 승인해 업무에 반영했습니다. | risk.view |
+| `risk.view.decidedBy` | {name} 처리 | risk.view |
+| `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
+| `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
+| `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
+| `risk.view.factorsTitle` | 기여 요인 상위 3개 | risk.view |
+| `risk.view.gradeCaution` | 주의 | risk.view |
+| `risk.view.gradeDanger` | 위험 | risk.view |
+| `risk.view.gradeNormal` | 정상 | risk.view |
+| `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
+| `risk.view.loading` | 불러오는 중입니다 | risk.view |
+| `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
+| `risk.view.metricLateDays` | {value}일 지연 | risk.view |
+| `risk.view.metricMilestone` | 목표일까지 {value}일 | risk.view |
+| `risk.view.metricMilestonePast` | 목표일 {value}일 경과 | risk.view |
+| `risk.view.notCalculated` | 리스크 계산 전 | risk.view |
+| `risk.view.reasonMilestoneAtRisk` | 마일스톤 지연 예상 | risk.view |
+| `risk.view.reasonOverdue` | 마감 경과 | risk.view |
+| `risk.view.reasonPredecessorDelay` | 선행 작업 지연 | risk.view |
+| `risk.view.reasonProgressBehind` | 진척 부족 | risk.view |
+| `risk.view.reject` | 거절 | risk.view |
+| `risk.view.rejected` | '{title}' 제안을 거절했습니다. 업무는 바뀌지 않았습니다. | risk.view |
+| `risk.view.responsesEmpty` | 대응 제안이 없습니다. | risk.view |
+| `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
+| `risk.view.responsesTitle` | 대응 제안 | risk.view |
+| `risk.view.retry` | 다시 시도 | risk.view |
+| `risk.view.runDate` | {date} 계산 | risk.view |
+| `risk.view.scoreTitle` | 프로젝트 리스크 점수 | risk.view |
+| `risk.view.scoreValue` | {score}점 | risk.view |
+| `risk.view.serverPending` | 점수·지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
+| `risk.view.statusApproved` | 승인됨 | risk.view |
+| `risk.view.statusProposed` | 검토 대기 | risk.view |
+| `risk.view.statusRejected` | 거절됨 | risk.view |
+| `risk.view.targetMilestone` | 마일스톤 | risk.view |
+| `risk.view.targetTask` | 작업 | risk.view |
+| `risk.view.typeReassign` | 담당 재배정 | risk.view |
+| `risk.view.typeReschedule` | 일정 조정 | risk.view |
+| `risk.view.typeRescope` | 범위 조정 | risk.view |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |
@@ -1563,7 +1787,6 @@
 | `screen.admin.adminAudit.jeonche` | 전체 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jogeoneMatneunRogeugaEopsseupnida` | 조건에 맞는 로그가 없습니다 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jongryoil` | 종료일 | screen.admin.adminAudit |
-| `screen.admin.adminAudit.rogeuinSeonggongSilpaeGwonhanByeongyeong` | 로그인 성공·실패, 권한 변경, 다운로드, AI 요청, 승인 기록을 조회합니다. 읽기 전용이며 수정·삭제 기능은 제공하지 않습니다. | screen.admin.adminAudit |
 | `screen.admin.adminAudit.rogeuinSilpae` | 로그인 실패 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sangse` | 상세 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sayongja` | 사용자 | screen.admin.adminAudit |
@@ -1574,7 +1797,6 @@
 | `screen.admin.adminRiskSettings.ajikByeongyeongIryeokiEopsseupnidaWieseo` | 아직 변경 이력이 없습니다. 위에서 설정을 저장해 보세요. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongmok` | 병목 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongmokPyeonjungImgyegaps` | 병목 · 편중 임계값 | screen.admin.adminRiskSettings |
-| `screen.admin.adminRiskSettings.byeongmokPyeonjungImgyegapsgwaRiseukeuGa` | 병목·편중 임계값과 리스크 가중치·등급 기준을 설정합니다. 실제 계산 엔진은 연결되지 않았으며, 이 화면의 값은 데모 설정입니다. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongHu` | 변경 후 · | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongIryeok` | 변경 이력 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.byeongyeongJeon` | 변경 전 · | screen.admin.adminRiskSettings |
@@ -1620,36 +1842,6 @@
 | `screen.admin.adminRiskSettings.wipByeongmokGijun` | WIP 병목 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.wipJinhaengEopmuByeongmokGijun` | WIP(진행 업무) 병목 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.ye11wolHoegoeseoIljeongJiyeonGajungchiSa` | 예: 11월 회고에서 일정 지연 가중치 상향 합의 | screen.admin.adminRiskSettings |
-| `screen.admin.adminUsers.bihwalseong` | 비활성 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.bihwalseonghwahanGyejeongeunRogeuinhalSu` | 비활성화한 계정은 로그인할 수 없습니다. 시스템 관리자 역할만으로는 프로젝트 데이터에 자동 접근할 수 없으며, 해당 프로젝트의 멤버 역할이 있어야 접근합니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseo` | 부서 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseoJeonche` | 부서 전체 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.buseoreulIpryeokhaeJuseyo` | 부서를 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.demoeseoneunGyejeongiBeuraujeoJeojangsoe` | 데모에서는 계정이 브라우저 저장소에만 추가됩니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.geomsaekeonaPilteoreulByeongyeonghaeDasi` | 검색어나 필터를 변경해 다시 시도해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.gwanri` | 관리 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.gyejeongBuseoSiseutemYeokhaleulGwanrihap` | 계정·부서·시스템 역할을 관리합니다. 프로젝트는 활성 일반 사용자 누구나 만들 수 있고, 프로젝트 역할은 각 프로젝트의 멤버·설정에서 부여합니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.hwalseong` | 활성 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.imeil` | 이메일 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.imiDeungrokdoenImeilipnidaJungbokGyejeon` | 이미 등록된 이메일입니다. 중복 계정은 만들 수 없습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireum` | 이름 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireumeulIpryeokhaeJuseyo` | 이름을 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.ireumTtoneunImeilGeomsaek` | 이름 또는 이메일 검색 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jikmu` | 직무 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jikmureulIpryeokhaeJuseyo` | 직무를 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.jogeoneMatneunSayongjagaEopsseupnida` | 조건에 맞는 사용자가 없습니다 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.na` | 나 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.olbareunImeilHyeongsikeulIpryeokhaeJusey` | 올바른 이메일 형식을 입력해 주세요. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1GyejeongeulP2Haessseupnida` | {p1} 계정을 {p2}했습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1SayongjareulChugahaessseupnidaChogiBim` | {p1} 사용자를 추가했습니다. 초기 비밀번호는 데모 공통 값이며 실제로 저장되지 않습니다. | screen.admin.adminUsers |
-| `screen.admin.adminUsers.p1SayongjauiBimilbeonhoChogihwareulYoche` | {p1} 사용자의 비밀번호 초기화를 요청했습니다. (데모 · 실제 변경 없음) | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sangtae` | 상태 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sangtaeJeonche` | 상태 전체 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongja` | 사용자 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongjaChuga` | 사용자 추가 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.sayongjaJojik` | 사용자 · 조직 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.siseutemYeokhal` | 시스템 역할 | screen.admin.adminUsers |
-| `screen.admin.adminUsers.siseutemYeokhalJeonche` | 시스템 역할 전체 | screen.admin.adminUsers |
 | `screen.admin.demoSettingsPage.aiBunseokEnjinLlmApi` | AI 분석 엔진·LLM API | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.aiRiseukeuJeanSeungin` | AI 리스크 제안 승인 | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.bihwalseong` | 비활성 | screen.admin.demoSettingsPage |
@@ -1694,16 +1886,6 @@
 | `screen.admin.demoSettingsPage.wbsPyeonjipIljeongByeongyeong` | WBS 편집·일정 변경 | screen.admin.demoSettingsPage |
 | `screen.admin.demoSettingsPage.yeyakSilhaengSilsiganAlrimBalsong` | 예약 실행·실시간 알림 발송 | screen.admin.demoSettingsPage |
 | `screen.auth.authContext.useauthneunAuthproviderAneseomanSayongha` | useAuth는 AuthProvider 안에서만 사용할 수 있습니다. | screen.auth.authContext |
-| `screen.auth.authProvider.deungrokdoenGyejeongeulChateulSuEopsseup` | 등록된 계정을 찾을 수 없습니다. 아이디를 확인해 주세요. | screen.auth.authProvider |
-| `screen.auth.loginPage.bimilbeonho5hoeYeonsokOryuroJamginGyejeo` | 비밀번호 5회 연속 오류로 잠긴 계정입니다. | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGojeongBimilbeonho` | 데모 고정 비밀번호 | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeong` | 데모 계정 | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeongiIpryeokdoeeossseupnidaRogeu` | 데모 계정이 입력되었습니다. 로그인 버튼을 눌러 주세요. | screen.auth.loginPage |
-| `screen.auth.loginPage.demoGyejeongJamgeumeulHaejehaessseupnida` | 데모 계정 잠금을 해제했습니다. 관리자 초기화를 시뮬레이션한 것입니다. | screen.auth.loginPage |
-| `screen.auth.loginPage.gyejeongeulSeontaekhamyeonJadongIpryeokd` | 계정을 선택하면 자동 입력됩니다 | screen.auth.loginPage |
-| `screen.auth.loginPage.gyeongyeongjin` | 경영진 | screen.auth.loginPage |
-| `screen.auth.loginPage.siljeInjeungSeobeoMiyeongyeol` | · 실제 인증 서버 미연결 | screen.auth.loginPage |
-| `screen.auth.loginPage.siseutemGwanrija` | 시스템 관리자 | screen.auth.loginPage |
 | `screen.auth.password.yeongmunSusjaTeuksumunjareulGak1jaIsangP` | 영문·숫자·특수문자를 각 1자 이상 포함한 8~64자 (공백·한글 불가) | screen.auth.password |
 | `screen.demo.message.aidiTtoneunBimilbeonhogaOlbareujiAnhseup` | 아이디 또는 비밀번호가 올바르지 않습니다. 남은 시도 {p1}회 | screen.demo.message |
 | `screen.demo.message.alrimeulBulreoojiMoshaessseupnidaJamsiHu` | 알림을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요. | screen.demo.message |
@@ -1933,21 +2115,6 @@
 | `screen.knowledge.page.demoDeiteoJohoeGwonhaniIssneunMunseomanP` | 데모 데이터 · 조회 권한이 있는 문서만 표시 | screen.knowledge.page |
 | `screen.knowledge.page.jisikHeobeuAnnae` | 지식 허브 안내 | screen.knowledge.page |
 | `screen.knowledge.page.peurojekteueseoMandeuleojinSanchulmulHoe` | 프로젝트에서 만들어진 산출물·회의록·이슈를 조직 지식으로 축적하는 공간입니다. 문서는 공개 범위(전사·부서·멤버 전용)에 따라 조회 가능한 항목만 표시되며, AI 질문도 조회 권한이 있는 문서만 근거로 사용합니다. 지금 화면의 데이터는 실제 저장 서버에 연결되지 않은 데모입니다. | screen.knowledge.page |
-| `screen.mywork.addTaskModal.botong` | 보통 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.gaeinHalIlChuga` | 개인 할 일 추가 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.halIlIreum` | 할 일 이름 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.halIlIreumeulIpryeokhaeJuseyo` | 할 일 이름을 입력해 주세요. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.magamil` | 마감일 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.magamileulSeontaekhaeJuseyo` | 마감일을 선택해 주세요. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.memo` | 메모 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.naeEopmuemanPyosidoeneunGaeinHalIlipnida` | 내 업무에만 표시되는 개인 할 일입니다. 프로젝트 업무와는 별도로 관리됩니다. | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.nateum` | 낮음 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.nopeum` | 높음 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.pilyohanNaeyongeulGandanhiJeokeoJuseyoSe` | 필요한 내용을 간단히 적어 주세요. (선택) | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.useonsunwi` | 우선순위 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yeJuganRiseukeuRibyuJaryoJeongri` | 예) 주간 리스크 리뷰 자료 정리 | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yesangJakeopryangInil` | 예상 작업량 (인일) | screen.mywork.addTaskModal |
-| `screen.mywork.addTaskModal.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.mywork.addTaskModal |
 | `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
@@ -1967,174 +2134,7 @@
 | `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
-| `screen.mywork.calendarTab.eopmuMagamil` | 업무 마감일 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.eopmuSijakileunPeurojekteuSaekMagamileun` | 업무 시작일은 프로젝트 색, 마감일은 빨간 점, 개인 일정은 청록, 마일스톤은 주황 점으로 표시됩니다. | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.gaeinIljeong` | 개인 일정 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.geon` | 건 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.geonEopmu` | 건 · 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.haedangEopseum` | 해당 없음 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iljeong` | 일정 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iljeongEopmu` | 일정 · 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.iNaljjaeJinhaengJunginEopmugaEopsseupnid` | 이 날짜에 진행 중인 업무가 없습니다. | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.jinhaengJunginNaeEopmu` | 진행 중인 내 업무 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.jongil` | 종일 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.mailseuton` | 마일스톤 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.mailseutonP1` | 마일스톤 · {p1} | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1EIljeongChuga` | {p1}에 일정 추가 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1Magam` | {p1} 마감 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1NyeonP2Wol` | {p1}년 {p2}월 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1P2EIljeongChuga` | {p1} {p2}에 일정 추가 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.p1Sijak` | {p1} 시작 | screen.mywork.calendarTab |
-| `screen.mywork.calendarTab.saeksangGubun` | 색상 구분 | screen.mywork.calendarTab |
-| `screen.mywork.journalTab.aiYoyak` | AI 요약 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.eopmuiljiJakseong` | 업무일지 작성 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gaein` | 개인 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gaeinHalIl` | 개인 할 일 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.geon` | 건 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.girokP1GeonSoyoP2Sigan` | 기록 {p1}건 · 소요 {p2}시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.gyuchikGibaneuroJeongrihanDemoChoanipnid` | 규칙 기반으로 정리한 데모 초안입니다. 실제 AI 모델을 호출하지 않습니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.hyeonjae` | · 현재 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.hyeonjaeJiyeonSinhogaGamjidoejiAnhassseu` | 현재 지연 신호가 감지되지 않았습니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.ibeonJuHwakiniPilyohanEopmu` | 이번 주 확인이 필요한 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.iljeongJiyeonSinho` | 일정 지연 신호 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.ilji` | 일지 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheok` | 진척 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheokryuleulIpryeokhamyeonYeongyeoldo` | 진척률을 입력하면 연결된 업무의 진척률에 반영됩니다. 데모 환경이라 브라우저에만 저장됩니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.jincheokryuleun0100SairoIpryeokhaeJuseyo` | 진척률은 0~100 사이로 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.magamiImbakhanEopmugaEopsseupnida` | 마감이 임박한 업무가 없습니다. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.naljja` | 날짜 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.oenjjokJakseongPomeseoSuhaengNaeyongeulI` | 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.oneulSuhaenghanEopmuwaJinhaengSanghwange` | 오늘 수행한 업무와 진행 상황을 적어 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.p1MagamImbakJiyeonP2` | {p1} · 마감 임박/지연 ({p2}) | screen.mywork.journalTab |
-| `screen.mywork.journalTab.p1MagamP2P3` | {p1} · 마감 {p2} ({p3}) | screen.mywork.journalTab |
-| `screen.mywork.journalTab.seontaekhanGiganeJakseongdoenEopmuiljiga` | 선택한 기간에 작성된 업무일지가 없습니다 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.sigan` | 시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.soyoSigan` | 소요 시간 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.soyoSiganeul05siganIsangIpryeokhaeJuseyo` | 소요 시간을 0.5시간 이상 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.suhaengNaeyong` | 수행 내용 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.suhaengNaeyongeulIpryeokhaeJuseyo` | 수행 내용을 입력해 주세요. | screen.mywork.journalTab |
-| `screen.mywork.journalTab.wanryodoenEopmu` | 완료된 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolEopmu` | 연결 업무 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolEopmuP1GeonJungWanryoP2Geon` | 연결 업무 {p1}건 중 완료 {p2}건 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yeongyeolhajiAnheum` | 연결하지 않음 | screen.mywork.journalTab |
-| `screen.mywork.journalTab.yoil` | 요일 | screen.mywork.journalTab |
-| `screen.mywork.page.jiyeonEopmu` | 지연 업무 | screen.mywork.page |
-| `screen.mywork.page.m13ilAneMagamdoeneunMiwanryoEopmuipnidaS` | 1~3일 안에 마감되는 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.magamiliJinanMiwanryoEopmuipnidaSeontaek` | 마감일이 지난 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.magamImbak` | 마감 임박 | screen.mywork.page |
-| `screen.mywork.page.oneulHalIl` | 오늘 할 일 | screen.mywork.page |
-| `screen.mywork.page.oneulMagaminMiwanryoEopmuipnidaSeontaekh` | 오늘 마감인 미완료 업무입니다. 선택하면 해당 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.wanryoCheorihanEopmuipnidaSeontaekhamyeo` | 완료 처리한 업무입니다. 선택하면 완료 업무만 표시합니다. | screen.mywork.page |
-| `screen.mywork.page.wanryoEopmu` | 완료 업무 | screen.mywork.page |
-| `screen.mywork.scheduleEditorModal.gaeinIljeong` | 개인 일정 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.gubun` | 구분 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.hoeui` | 회의 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iIljeongeulSakjehalkkayo` | 이 일정을 삭제할까요? | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongChuga` | 일정 추가 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongJemokeulIpryeokhaeJuseyo` | 일정 제목을 입력해 주세요. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongNaljjareulSeontaekhaeJuseyo` | 일정 날짜를 선택해 주세요. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.iljeongSujeong` | 일정 수정 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jemok` | 제목 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jongryo` | 종료 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.jongryoSiganiSijakSiganbodaPpareugeonaGa` | 종료 시간이 시작 시간보다 빠르거나 같습니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.naljja` | 날짜 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.seontaekhanIljeonguiNaeyongeulSujeonghag` | 선택한 일정의 내용을 수정하거나 삭제할 수 있습니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.seontaekhanNaljjawaSiganiJadongeuroIprye` | 선택한 날짜와 시간이 자동으로 입력됩니다. 제목만 입력하고 저장해도 등록됩니다. | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.sijak` | 시작 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.scheduleEditorModal.yeChigwaYeyak` | 예) 치과 예약 | screen.mywork.scheduleEditorModal |
-| `screen.mywork.teamPeers.hamkkeIlhaneunSaram` | 함께 일하는 사람 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.jeongboDatgi` | 정보 닫기 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.myeong` | 명 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.p1JeongboBogi` | {p1} 정보 보기 | screen.mywork.teamPeers |
-| `screen.mywork.teamPeers.peurojekteuYeokhal` | 프로젝트 역할 | screen.mywork.teamPeers |
-| `screen.mywork.todoTab.damdangja` | 담당자 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.dareunPilteoreulSeontaekhageonaPilteoreu` | 다른 필터를 선택하거나 필터를 해제하면 전체 업무를 확인할 수 있습니다. | screen.mywork.todoTab |
-| `screen.mywork.todoTab.eopmuMokrok` | 업무 목록 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.eopmumyeong` | 업무명 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.gaeinHalIl` | 개인 할 일 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.geon` | 건 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.gyeolham` | 결함 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jincheokryul` | 진척률 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jinhaengJungWanryodoejiAnheunEopmuOneulO` | 진행 중: 완료되지 않은 업무 · 오늘: 오늘 마감 · 마감 임박: 1~3일 내 마감 · 지연: 마감일이 지난 업무 · 완료: 완료 처리된 업무 · 전체: 완료 포함 모든 업무 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.jogeoneMatneunEopmugaEopsseupnida` | 조건에 맞는 업무가 없습니다 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.magamil` | 마감일 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.mijeong` | 미정 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.peurojekteu` | 프로젝트 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.pilteoGijunBogi` | 필터 기준 보기 | screen.mywork.todoTab |
-| `screen.mywork.todoTab.saerounGaeinHalIleulChugahaeNaeEopmueseo` | 새로운 개인 할 일을 추가해 내 업무에서 관리할 수 있습니다. | screen.mywork.todoTab |
-| `screen.mywork.todoTab.sangtae` | 상태 | screen.mywork.todoTab |
-| `screen.project.createInputSummary.gigan` | 기간 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.gonggaeBeomwi` | 공개 범위 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.ipryeokhanGibonJeongboreulHwakinhaeJusey` | 입력한 기본 정보를 확인해 주세요 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.jeongmalIdaeroSaengseonghasigessseupnikk` | 정말 이대로 생성하시겠습니까? | screen.project.createInputSummary |
-| `screen.project.createInputSummary.jugwanBuseo` | 주관 부서 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.naeyongiMateumyeonDaeumDangyeinUnyeongBa` | 내용이 맞으면 다음 단계인 운영 방식 지정으로 넘어갑니다. 수정이 필요하면 아니요를 눌러 주세요. | screen.project.createInputSummary |
-| `screen.project.createInputSummary.p1P2P3Il` | {p1} ~ {p2} ({p3}일) | screen.project.createInputSummary |
-| `screen.project.createInputSummary.peurojekteumyeong` | 프로젝트명 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.seolmyeong` | 설명 | screen.project.createInputSummary |
-| `screen.project.createInputSummary.sikbyeolKodeu` | 식별 코드 | screen.project.createInputSummary |
-| `screen.project.createStepActors.chuhuJiwon` | 추후 지원 | screen.project.createStepActors |
-| `screen.project.createStepActors.hyeopryeoksa` | 협력사 | screen.project.createStepActors |
-| `screen.project.createStepActors.jejoBuseo` | 제조 부서 | screen.project.createStepActors |
-| `screen.project.createStepActors.oebuHyeopryeoksaGyejeongChodaeneunChuhuJ` | 외부 협력사 계정 초대는 추후 지원 예정 | screen.project.createStepActors |
-| `screen.project.createStepActors.saengsanHyeonjangAekteoneunJojikJeongboY` | 생산 현장 액터는 조직 정보 연동 후 지원 예정 | screen.project.createStepActors |
-| `screen.project.createStepActors.seontaekhanAekteoneun4dangyeMembeoChodae` | 선택한 액터는 4단계 멤버 초대에서 역할 선택 항목으로 사용됩니다. 업무 담당자와 게이트 승인자는 별개로 관리됩니다. | screen.project.createStepActors |
-| `screen.project.createStepApprover.chodaehanMembeogaEopseoJijeonghalSuIssne` | 초대한 멤버가 없어 지정할 수 있는 승인자가 없습니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.eunGeiteuSeunginjaroJijeonghalSuEopsseup` | )은 게이트 승인자로 지정할 수 없습니다. 업무 담당자와 승인자는 별개입니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.geiteubyeolJeokyongGyeolgwa` | 게이트별 적용 결과 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.hyeonjaePm` | 현재 PM( | screen.project.createStepApprover |
-| `screen.project.createStepApprover.ijeonDangyeeseoMembeoreulChodaehageonaJi` | 이전 단계에서 멤버를 초대하거나, 지금은 미지정 상태로 생성해도 됩니다. | screen.project.createStepApprover |
-| `screen.project.createStepApprover.mijijeong` | 미지정 | screen.project.createStepApprover |
-| `screen.project.createStepApprover.seunginjareulJijeonghamyeon5gaeGeiteueDo` | 승인자를 지정하면 5개 게이트에 동일하게 적용됩니다. 지정하지 않으면 자동 승인되지 않으며, 각 단계는 승인자가 없어 전환할 수 없습니다. | screen.project.createStepApprover |
-| `screen.project.createStepBasicInfo.gonggaeBeomwi` | 공개 범위 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jadongBalgeup` | 자동 발급 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jongryoil` | 종료일 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.jugwanBuseo` | 주관 부서 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.p1ImiSayongJunginKodeuwaGyeopchijiAnhdor` | {p1} 이미 사용 중인 코드와 겹치지 않도록 다음 번호를 찾아 드립니다. | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteuMokjeokgwaBeomwireulGandanhiJ` | 프로젝트 목적과 범위를 간단히 적어 주세요. (선택) | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteumyeong` | 프로젝트명 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.peurojekteuSeolmyeong` | 프로젝트 설명 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.saengseongja` | (생성자) | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sijakil` | 시작일 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sikbyeolKodeu` | 식별 코드 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.sikbyeolKodeuAnnae` | 식별 코드 안내 | screen.project.createStepBasicInfo |
-| `screen.project.createStepBasicInfo.yeSanaeEopmupoteolGodohwa` | 예) 사내 업무포털 고도화 | screen.project.createStepBasicInfo |
-| `screen.project.createStepMembers.chodaehanMembeo` | 초대한 멤버 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.chodaehanMembeoneunSaengseongHuPeurojekt` | 초대한 멤버는 생성 후 프로젝트 멤버로 등록됩니다. 지금 초대하지 않아도 생성 후 멤버·설정에서 추가할 수 있습니다. | screen.project.createStepMembers |
-| `screen.project.createStepMembers.geomsaekGyeolgwagaEopsseupnida` | 검색 결과가 없습니다. | screen.project.createStepMembers |
-| `screen.project.createStepMembers.ireumBuseoJikmuroGeomsaek` | 이름·부서·직무로 검색 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.myeong` | 명 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.p1ChodaeHaeje` | {p1} 초대 해제 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.p1Yeokhal` | {p1} 역할 | screen.project.createStepMembers |
-| `screen.project.createStepMembers.seontaekSahang` | 선택 사항 | screen.project.createStepMembers |
-| `screen.project.createStepMethod.aejail` | 애자일 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.bunseokSeolgyeGaebalTeseuteuIhaengSunseo` | 분석 → 설계 → 개발 → 테스트 → 이행 순서로 단계를 넘어갑니다. 단계별 마일스톤과 산출물 검수에 적합합니다. | screen.project.createStepMethod |
-| `screen.project.createStepMethod.chuhuJiwon` | 추후 지원 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.dangyebyeolWbsJadongSaengseong` | 단계별 WBS 자동 생성 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.dangyeHeureum` | 단계 흐름 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.gakDangyeneunPilsuSanchulmuliSeungindoee` | 각 단계는 필수 산출물이 승인되어야 다음 단계로 넘어갈 수 있습니다. | screen.project.createStepMethod |
-| `screen.project.createStepMethod.geiteuSeunginHuDangyeJeonhwan` | 게이트 승인 후 단계 전환 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.mailseutonDDayGwanri` | 마일스톤·D-day 관리 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.pokposu` | 폭포수 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.seontaekdoem` | 선택됨 | screen.project.createStepMethod |
-| `screen.project.createStepMethod.seupeurinteuwaBaekrogeuGibanUnyeongeunDa` | 스프린트와 백로그 기반 운영은 다음 버전에서 지원할 예정입니다. 현재는 선택할 수 없습니다. | screen.project.createStepMethod |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
-| `screen.project.projectCreatePage.ipryeokhanGibonJeongboreulHwakinhanDwiDa` | 입력한 기본 정보를 확인한 뒤 다음 단계로 이동합니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.ipryeokHwakin` | 입력 확인 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.ipryeokNaeyongHwakin` | 입력 내용 확인 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jakseongJunginNaeyongiIssseupnida` | 작성 중인 내용이 있습니다 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jeojanghajiAnheunPeurojekteuJeongbogaIss` | 저장하지 않은 프로젝트 정보가 있습니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jeojanghajiAnhgoDateumyeonIpryeokhanNaey` | 저장하지 않고 닫으면 입력한 내용이 사라집니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jongryoileulSeontaekhaeJuseyo` | 종료일을 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jongryoiliSijakilbodaPpareupnida` | 종료일이 시작일보다 빠릅니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.jugwanBuseoreulSeontaekhaeJuseyo` | 주관 부서를 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.p1Dangye` | {p1}단계 | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.peurojekteumyeongeulIpryeokhaeJuseyo` | 프로젝트명을 입력해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.pmAekteoneunBandeusiPohamdoeeoyaHapnida` | PM 액터는 반드시 포함되어야 합니다. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.pmeulSeontaekhaeJuseyo` | PM을 선택해 주세요. | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.saePeurojekteu` | 새 프로젝트 · | screen.project.projectCreatePage |
-| `screen.project.projectCreatePage.sijakileulSeontaekhaeJuseyo` | 시작일을 선택해 주세요. | screen.project.projectCreatePage |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombudoenPailiEopsseupnida` | 첨부된 파일이 없습니다. | screen.project.projectDetailBoard |
@@ -2305,58 +2305,6 @@
 | `screen.project.projectDetailKanban.wipHandoneun1IsangieoyaHapnida` | WIP 한도는 1 이상이어야 합니다. | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeong` | WIP 한도 설정 | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeongeunPeurojekteuPm` | WIP 한도 설정은 프로젝트 PM( | screen.project.projectDetailKanban |
-| `screen.project.projectDetailMeetings.aeksyeonaitem` | 액션아이템 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemGihaneulJijeonghaeJuseyo` | 액션아이템 기한을 지정해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemHubo` | 액션아이템 후보 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemNaeyong` | 액션아이템 내용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemNaeyongeulIpryeokhaeJuseyo` | 액션아이템 내용을 입력해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemP1GeoneulWbsEopmuroSaengseo` | 액션아이템 {p1}건을 WBS 업무로 생성했습니다. 회의록과 업무가 연결됩니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemSeungineunPeurojekteuPmmanG` | 액션아이템 승인은 프로젝트 PM만 가능합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aeksyeonaitemSeungingwaEopmuSaengseongeu` | 액션아이템 승인과 업무 생성은 PM만 수행할 수 있습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongriChoan` | AI 정리 초안 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongriChoaneulSaengseonghaessseupnida` | AI 정리 초안을 생성했습니다. 아래 초안을 확인하고 반영해 주세요. 실제 AI 모델 호출이 아닌 규칙 기반 데모 결과입니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.aiJeongrineunGyuchikGibanDemoipnidaGyeol` | AI 정리는 규칙 기반 데모입니다. 결과는 반드시 검토 후 반영해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.chamseok` | 참석 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.choaneulPyeonjipYeongyeokeBanyeonghaesss` | 초안을 편집 영역에 반영했습니다. 담당자·기한·예상 작업량을 지정한 뒤 승인해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.damdangja` | 담당자 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.deungrokdoenGyeoljeongsahangiEopsseupnid` | 등록된 결정사항이 없습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.deungrokdoenHoeuirokiEopsseupnida` | 등록된 회의록이 없습니다 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.eopmuroSaengseonghalAeksyeonaitemeulSeon` | 업무로 생성할 액션아이템을 선택해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.eopmuSaengseongdoem` | 업무 생성됨 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gayong` | / 가용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gayongInilChogwaBaejeong` | 가용 인일 초과 (배정 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.geon` | 건 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gihan` | 기한 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gyeoljeongsahang` | 결정사항 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.gyeoljeongsahangChuga` | 결정사항 추가 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiMemoreulJakseonghagoAeksyeonaitemeu` | 회의 메모를 작성하고 액션아이템을 업무로 연결해 보세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiMemoreulJayuropgeIpryeokhaseyoGyeol` | 회의 메모를 자유롭게 입력하세요. 결정사항과 액션아이템을 문장에서 추출합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiNaeyong` | 회의 내용 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuiNaeyongeulMeonjeoIpryeokhaeJuseyo` | 회의 내용을 먼저 입력해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirok` | 회의록 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokeulJeojanghaessseupnida` | 회의록을 저장했습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokeulSeontaekhaeJuseyo` | 회의록을 선택해 주세요 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.hoeuirokJemok` | 회의록 제목 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.inil` | 인일 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.inil2` | 인일) | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.kbMunseo` | KB 문서 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.memoeseoAiJeongriChoaneulMandeulgoPmiSeu` | 메모에서 AI 정리 초안을 만들고, PM이 승인한 액션아이템만 WBS 업무로 생성합니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.mideungrok` | · 미등록 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.mijijeong` | 미지정 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.misaengseong` | 미생성 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.myeong` | 명 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.myeongAeksyeon` | 명 · 액션 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaek` | 선택 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaekhanHangmokmanPmSeunginSiEopmuroS` | 선택한 항목만 PM 승인 시 업무로 생성됩니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seontaekP1GeonSeunginJeoneneunEopmugaSae` | 선택 {p1}건 · 승인 전에는 업무가 생성되지 않습니다. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seungindoem` | 승인됨 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.seunginPyosireulHaejehaessseupnidaImiSae` | 승인 표시를 해제했습니다. 이미 생성된 업무는 WBS에서 직접 관리해 주세요. | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.wbsDangye` | WBS 단계 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yeongyeolEopmu` | 연결 업무 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yesangJakeopryang` | 예상 작업량 | screen.project.projectDetailMeetings |
-| `screen.project.projectDetailMeetings.yoyak` | 요약 | screen.project.projectDetailMeetings |
 | `screen.project.projectDetailMissing.boninHangmokman` | 본인 항목만 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.gihan` | 기한 | screen.project.projectDetailMissing |
@@ -2451,69 +2399,6 @@
 | `screen.project.projectDetailReport.sijakil` | 시작일 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yocheongsahang` | 요청사항 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yoyak` | 요약 | screen.project.projectDetailReport |
-| `screen.project.projectDetailRisk.aiRiseukeu` | AI 리스크 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongmok` | · 병목 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongDamdangja` | 변경 담당자 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongGapseulJojeonghaeSeunginhapni` | 변경 값을 조정해 승인합니다. 승인 시 관련 공통 데이터에 반영됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.byeongyeongJongryoil` | 변경 종료일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.cheoriIryeokiTaimraineGirokdoepnida` | · 처리 이력이 타임라인에 기록됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daeeungJeaniEopsseupnida` | 대응 제안이 없습니다 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daeeungJeanSeunginGeojeoleunPmmanSuhaeng` | 대응 제안 승인·거절은 PM만 수행할 수 있습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.daesangEopmu` | 대상 업무: | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.demoGyesanSeoljeongHwakjeongAnim` | 데모 계산 설정 (확정 아님) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gaeNujeokYesangJakeopryang` | 개 · 누적 예상 작업량 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gajungchiIljeong` | 가중치 — 일정 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geojeol` | 거절 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geojeoldoem` | 거절됨 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geomtoDaegi` | 검토 대기 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geon` | 건 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.geungeoBogi` | 근거 보기 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gijonJongryoil` | 기존 종료일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gyuchikGiban` | 규칙 기반 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.gyuchikGibanSaempeul` | 규칙 기반 샘플 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaeng` | · 후행 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopiEopsseupnida` | 후행 작업이 없습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopSuwaYesangJakeopryangGijun` | 후행 작업 수와 예상 작업량 기준 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.huhaengJakeopYeonghyangiHamkkeBanyeongdo` | · 후행 작업 영향이 함께 반영됩니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.iJeaneneunUseonsunwiByeongyeongiPohamdoe` | 이 제안에는 우선순위 변경이 포함되지 않았습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.il` | 일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.il2` | 일) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.iljeongJiyeonByeongmokInryeokPyeonjungPa` | 일정 지연·병목·인력 편중·파급 효과를 규칙 기반으로 감지합니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.inil` | 인일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.inryeok` | · 인력 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jakeopeulSeontaekhaeJuseyo` | 작업을 선택해 주세요 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeaneulGeojeolhaessseupnidaGijonDeiteone` | 제안을 거절했습니다. 기존 데이터는 변경되지 않았습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeaneulSeunginhaessseupnidaGwanryeonIlje` | 제안을 승인했습니다. 관련 일정·담당자가 공통 데이터에 반영되고 처리 이력이 남습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeangaps` | 제안값 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeanSujeongHuSeungin` | 제안 수정 후 승인 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeom` | 점 / | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeomeunHwakjeongYogusahangiAninDemoSeolj` | 점은 확정 요구사항이 아닌 데모 설정입니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeomsuGamjiJipgyeneunGyuchikGibanDemoimy` | 점수·감지·집계는 규칙 기반 데모이며, 제안 문구와 설명은 LLM 영역으로 구분됩니다. 실제 분석 엔진 연결 전에는 이 화면의 모든 수치가 샘플 결과입니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jeongsang` | 정상 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.jiyeoniYesangdoeneunMailseutoniEopsseupn` | 지연이 예상되는 마일스톤이 없습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.juui` | 주의 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.juyoGiyeoYoin3gae` | 주요 기여 요인 3개 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.llmYeongyeokDemoChoan` | LLM 영역 · 데모 초안 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.majimakGyesan` | 마지막 계산 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pageup` | · 파급 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pageupryeokiKeunJakeopSangwi5gae` | 파급력이 큰 작업 상위 5개 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.peurojekteuRiseukeuJeomsu` | 프로젝트 리스크 점수 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pmDaeeungJean` | PM 대응 제안 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.pmmanCheoriGaneung` | PM만 처리 가능 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.saempeulGyeolgwaDemo` | 샘플 결과 · 데모 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seontaekJakeopYeonghyangBunseok` | 선택 작업 영향 분석 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seungin` | 승인 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seungindoem` | 승인됨 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.seunginJeoneneunDeiteogaByeongyeongdoeji` | 승인 전에는 데이터가 변경되지 않습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.siljeGyesanGyeolgwagaAninDemoSaempeulJeo` | 실제 계산 결과가 아닌 데모 샘플 점수입니다. 등급 기준 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.sujeongHuSeunginhaessseupnidaByeongyeong` | 수정 후 승인했습니다. 변경된 값이 공통 데이터에 반영되었습니다. | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.uijonGwangyegaEopsseupnida` | 의존 관계가 없습니다 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.useonsunwiSeontaek` | 우선순위 (선택) | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.wiheom` | 위험 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yeonghyangbatneunHuhaengJakeop` | 영향받는 후행 작업 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yeonghyangbatneunMailseuton` | 영향받는 마일스톤 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yesangBanyeongil` | 예상 반영일 | screen.project.projectDetailRisk |
-| `screen.project.projectDetailRisk.yesangJongryoil` | → 예상 종료일 | screen.project.projectDetailRisk |
 | `screen.project.projectDetailWbs.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.chongYesangJakeopryang` | 총 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.daegi` | 대기 | screen.project.projectDetailWbs |
@@ -2550,53 +2435,7 @@
 | `screen.project.projectDetailWbs.yeongyeol` | 연결 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.yesangJakeopryang` | 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.project.projectDetailWbs |
-| `screen.project.projectDetailWbsDraft.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.aiWbsChoaneulSaengseonghaessseupnidaGyuc` | AI WBS 초안을 생성했습니다. 규칙 기반 데모 결과이므로 반드시 검토 후 선택해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.ajikSaengseongdoenChoaniEopsseupnida` | 아직 생성된 초안이 없습니다 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.araeHangmokeunSaempeulAiChoanipnidaPmiSu` | 아래 항목은 샘플 AI 초안입니다. PM이 수정·선택한 항목만 WBS에 등록되며, 같은 이름의 작업은 중복 등록되지 않습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.deungrokYejeongEopmu` | 등록 예정 업무 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.dongilIreumJakeopiImiIsseoDeungrokSiJeoe` | 동일 이름 작업이 이미 있어 등록 시 제외됩니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.eopmuP1GeoneulWbseDeungrokhaessseupnidaP` | 업무 {p1}건을 WBS에 등록했습니다.{p2} 승인한 항목만 반영됩니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geon` | 건 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geonMailseuton` | 건 · 마일스톤 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.geonYesangJakeopryang` | 건 · 예상 작업량 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.inil` | 인일 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.ipryeokNaeyongeunDemoChoanSaengseongeman` | 입력 내용은 데모 초안 생성에만 사용되며 서버로 전송되지 않습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.jakeop` | 작업 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.jungbokHangmokP1GeoneunJeoehaessseupnida` |  중복 항목 {p1}건은 제외했습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1인일은 1명이 하루 동안 수행하는 작업량입니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.mailseutonChoan` | 마일스톤 초안 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokeulIpryeokhagoChoaneul` | 프로젝트 목적을 입력하고 초안을 생성하면 단계별 작업과 마일스톤을 검토할 수 있습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokinaYogusahangeul10jaIs` | 프로젝트 목적이나 요구사항을 10자 이상 입력해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokTtoneunYogusahang` | 프로젝트 목적 또는 요구사항 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.peurojekteuMokjeokYogusahangeulIpryeokha` | 프로젝트 목적·요구사항을 입력하면 5단계 작업과 마일스톤 초안을 만듭니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.pmmanDeungrokSeunginGaneung` | PM만 등록 승인 가능 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.seontaek` | 선택 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbsDeungrokeunPeurojekteuPmmanSeunginhal` | WBS 등록은 프로젝트 PM만 승인할 수 있습니다. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbseDeungrokhalHangmokeulSeontaekhaeJuse` | WBS에 등록할 항목을 선택해 주세요. | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.wbsroDolagagi` | WBS로 돌아가기 | screen.project.projectDetailWbsDraft |
-| `screen.project.projectDetailWbsDraft.yeSanaeEopmupoteoleTonghapgeomsaekgwaGwo` | 예: 사내 업무포털에 통합검색과 권한 기반 문서 열람을 추가해 업무 누락을 줄이고, 관리자 콘솔에서 조직·권한을 관리할 수 있게 한다. | screen.project.projectDetailWbsDraft |
 | `screen.project.serverProject.guseongwon` | 구성원 | screen.project.serverProject |
-| `screen.project.types.aekteoJijeong` | 액터 지정 | screen.project.types |
-| `screen.project.types.chodaedoenMembeomanJeopgeunhalSuIssseupn` | 초대된 멤버만 접근할 수 있습니다. | screen.project.types |
-| `screen.project.types.dangyeJeonhwaneulSeunginhalMembeoreulJij` | 단계 전환을 승인할 멤버를 지정합니다. 지정하지 않아도 생성할 수 있습니다. | screen.project.types |
-| `screen.project.types.gaebalja` | 개발자 | screen.project.types |
-| `screen.project.types.geiteuSeunginjaJijeong` | 게이트 승인자 지정 | screen.project.types |
-| `screen.project.types.gibonJeongbo` | 기본 정보 | screen.project.types |
-| `screen.project.types.hamkkeHyeopeophalMembeoreulGeomsaekhaeCh` | 함께 협업할 멤버를 검색해 초대합니다. | screen.project.types |
-| `screen.project.types.hyeoneopDamdangja` | 현업 담당자 | screen.project.types |
-| `screen.project.types.iljeongRiseukeuJincheokeulGwanrihaneunPi` | 일정·리스크·진척을 관리하는 필수 역할 | screen.project.types |
-| `screen.project.types.jeonJikwoniPeurojekteuGaeyoreulBolSuIsss` | 전 직원이 프로젝트 개요를 볼 수 있습니다. | screen.project.types |
-| `screen.project.types.jugwanBuseowaChamyeoBuseomanBolSuIssseup` | 주관 부서와 참여 부서만 볼 수 있습니다. | screen.project.types |
-| `screen.project.types.membeoChodae` | 멤버 초대 | screen.project.types |
-| `screen.project.types.peurojekteueChamyeohalYeokhaleulGuseongh` | 프로젝트에 참여할 역할을 구성합니다. | screen.project.types |
-| `screen.project.types.peurojekteuIreumgwaGiganDeungGibonJeongb` | 프로젝트 이름과 기간 등 기본 정보를 입력합니다. | screen.project.types |
-| `screen.project.types.peurojekteureulEotteonBangsikeuroSuhaeng` | 프로젝트를 어떤 방식으로 수행할지 선택합니다. | screen.project.types |
-| `screen.project.types.seolgyeGaebalIhaengeulSuhaenghaneunInrye` | 설계·개발·이행을 수행하는 인력 | screen.project.types |
-| `screen.project.types.teseuteuSinariowaGyeolhameulGwanrihaneun` | 테스트 시나리오와 결함을 관리하는 인력 | screen.project.types |
-| `screen.project.types.unyeongBangsik` | 운영 방식 | screen.project.types |
-| `screen.project.types.yogusahanggwaWanryoJogeoneulHwakinhaneun` | 요구사항과 완료 조건을 확인하는 실무 담당 | screen.project.types |
 | `screen.risk.text.byeongmokGugan` | 병목 구간 | screen.risk.text |
 | `screen.risk.text.daepyoP1P2IlGyeonggwa` | 대표: {p1} ({p2}일 경과) | screen.risk.text |
 | `screen.risk.text.iljeongJiyeon` | 일정 지연 | screen.risk.text |
@@ -2959,6 +2798,7 @@
 | `wbs.form.effort` | 예상 공수 (인일, 선택) | wbs.form |
 | `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9인일, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
+| `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
 | `wbs.form.nameTooLong` | 작업명은 200자 이하로 입력해 주세요. | wbs.form |
@@ -3030,6 +2870,10 @@
 | `wbs.server.addTask` | 작업 추가 | wbs.server |
 | `wbs.server.aiDraftLink` | AI WBS 초안 | wbs.server |
 | `wbs.server.aiSource` | AI 초안 | wbs.server |
+| `wbs.server.assigneeMore` | 외 {count}명 | wbs.server |
+| `wbs.server.changeStatus` | 상태 변경 | wbs.server |
+| `wbs.server.collapseAll` | 모두 접기 | wbs.server |
+| `wbs.server.collapsePhase` | {name} 접기 | wbs.server |
 | `wbs.server.columnActions` | 관리 | wbs.server |
 | `wbs.server.columnAssignee` | 담당자 | wbs.server |
 | `wbs.server.columnEffort` | 예상 공수 | wbs.server |
@@ -3056,6 +2900,8 @@
 | `wbs.server.empty` | 등록된 작업이 없습니다. | wbs.server |
 | `wbs.server.emptyHintPm` | 단계별로 작업을 추가하거나 AI 초안으로 시작하세요. | wbs.server |
 | `wbs.server.emptyHintViewer` | PM이 작업을 등록하면 여기에 표시됩니다. | wbs.server |
+| `wbs.server.expandAll` | 모두 펼치기 | wbs.server |
+| `wbs.server.expandPhase` | {name} 펼치기 | wbs.server |
 | `wbs.server.forbidden` | 이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.server |
 | `wbs.server.inUse` | 하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요. | wbs.server |
 | `wbs.server.invalid` | 입력값을 확인해 주세요. | wbs.server |
@@ -3084,6 +2930,9 @@
 | `wbs.server.reparentTarget` | 이동할 상위 작업 | wbs.server |
 | `wbs.server.retry` | 다시 시도 | wbs.server |
 | `wbs.server.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
+| `wbs.server.statusChanged` | '{name}'의 상태를 '{status}'(으)로 바꿨습니다. | wbs.server |
+| `wbs.server.statusKanbanOff` | 칸반 기능이 꺼진 프로젝트라 WBS에서 상태를 바꿀 수 없습니다. | wbs.server |
+| `wbs.server.statusNoColumn` | 칸반에 그 상태의 컬럼이 없어 상태를 바꿀 수 없습니다. | wbs.server |
 | `wbs.server.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
 | `wbs.server.unassigned` | 미배정 | wbs.server |
 | `wbs.server.unavailable` | 이 프로젝트에서는 WBS를 사용할 수 없습니다. 기능 구성에서 WBS를 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | wbs.server |

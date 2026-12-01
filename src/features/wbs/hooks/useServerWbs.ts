@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth } from "@/features/auth/authContext";
+import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
 import { fetchWbsTree, type WbsItem } from "@/features/wbs/api/wbsApi";
 import { interpretWbsFailure, type WbsViewer } from "@/features/wbs/utils/wbsRules";
@@ -21,7 +21,7 @@ const isNotFound = (failure: ApiFailure) => failure.kind === "http" && failure.s
  * 변경 API는 바뀐 뒤 트리 전체를 주므로 replaceTree로 그대로 바꾼다(브라우저에서 트리를 따로 고치지 않는다).
  */
 export const useServerWbs = function (projectId: number) {
-  const { account } = useAuth();
+  const userId = useViewerUserId();
   const [state, setState] = useState<ServerWbsState>({ phase: "loading" });
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -69,7 +69,6 @@ export const useServerWbs = function (projectId: number) {
     setState((prev) => (prev.phase === "ready" ? { ...prev, tree } : prev));
   }, []);
 
-  const userId = account?.userId ?? null;
   const viewer: WbsViewer = {
     userId,
     actor: state.phase === "ready" ? (state.members.find((m) => m.userId === userId)?.actor ?? null) : null,

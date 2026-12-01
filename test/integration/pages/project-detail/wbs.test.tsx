@@ -33,11 +33,14 @@ const detail: ServerProjectDetail = {
   version: 0,
 };
 
+/** 테스트마다 기능 구성을 바꿔 넣는다(칸반 켜짐/꺼짐) */
+let seedDetail: ServerProjectDetail = detail;
+
 const SeedServerProject = ({ children }: { children: ReactNode }) => {
   const { syncServerProjectDetail } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    syncServerProjectDetail({ detail, phases: [], members: [] });
+    syncServerProjectDetail({ detail: seedDetail, phases: [], members: [] });
     setReady(true);
     // 처음 한 번만 넣는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,6 +123,7 @@ const renderServer = (route = "/projects/77/wbs") =>
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  seedDetail = detail;
 });
 
 afterEach(() => {
@@ -1061,11 +1065,140 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
   });
 });
 
-describe("데모 모드 WBS (기존 시연 유지)", () => {
-  it("데모 프로젝트는 데모 WBS를 그대로 보여 주고 서버를 부르지 않는다", async () => {
+const boardColumn = (id: number, status: string, sortOrder: number) => ({
+  id, name: null, labelKey: `code.TASK_STATUS.${status}`, statusCategory: status, sortOrder, wipLimit: null, cardCount: 0, wipExceeded: false, cards: [],
+});
+
+describe("WBS에서 상태 바꾸기·여러 담당자·단계 접기 (2026-11-30 결정)", () => {
+  it("칸반이 켜져 있으면 그 상태의 첫 컬럼으로 카드 이동 API를 부르고 WBS를 다시 받는다", async () => {
+    seedDetail = { ...detail, features: ["wbs", "kanban"] };
+    let moved: unknown = null;
+    renderServerWith({
+      ...baseHandlers("PM"),
+      "GET /api/projects/77/board": () =>
+        jsonOk({ columns: [boardColumn(31, "TODO", 1), boardColumn(35, "IN_PROGRESS", 3), boardColumn(32, "IN_PROGRESS", 2), boardColumn(34, "DONE", 4)] }),
+      "PUT /api/projects/77/board/cards/101/column": (init) => {
+        moved = init.body;
+        return jsonOk({ card: task({ status: "IN_PROGRESS", version: 3 }), column: boardColumn(32, "IN_PROGRESS", 2), wipWarning: false });
+      },
+    });
+    const select = await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` });
+    expect((select as HTMLSelectElement).disabled).toBe(false);
+    fireEvent.change(select, { target: { value: "progress" } });
+    await waitFor(() => expect(moved).toEqual({ columnId: 32, version: 2 }));
+    expect(await screen.findByText(/'요구사항 분석'의 상태를/)).toBeTruthy();
+  });
+
+  it("그 상태의 컬럼이 없으면 이동하지 않고 안내한다", async () => {
+    seedDetail = { ...detail, features: ["wbs", "kanban"] };
+    const { calls } = renderServerWith({ ...baseHandlers("PM"), "GET /api/projects/77/board": () => jsonOk({ columns: [boardColumn(31, "TODO", 1)] }) });
+    fireEvent.change(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` }), { target: { value: "done" } });
+    expect(await screen.findByText(WBS_TEXT.statusNoColumn)).toBeTruthy();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("이동이 409면 오류를 보이고 WBS를 다시 받는다", async () => {
+    seedDetail = { ...detail, features: ["wbs", "kanban"] };
+    renderServerWith({
+      ...baseHandlers("PM"),
+      "GET /api/projects/77/board": () => jsonOk({ columns: [boardColumn(31, "TODO", 1), boardColumn(32, "REVIEW", 2)] }),
+      "PUT /api/projects/77/board/cards/101/column": () => jsonFail(409, "다른 사용자가 먼저 수정했습니다"),
+    });
+    fireEvent.change(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` }), { target: { value: "review" } });
+    expect(await screen.findByText(WBS_TEXT.concurrent)).toBeTruthy();
+  });
+
+  it("화면을 연 뒤 칸반이 꺼져 보드가 404면 '작업 없음'이 아니라 칸반 꺼짐을 안내하고 이동하지 않는다", async () => {
+    seedDetail = { ...detail, features: ["wbs", "kanban"] };
+    const { calls } = renderServerWith({ ...baseHandlers("PM"), "GET /api/projects/77/board": () => jsonFail(404, "기능이 꺼져 있습니다") });
+    fireEvent.change(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` }), { target: { value: "done" } });
+    expect(await screen.findByText(WBS_TEXT.statusKanbanOff)).toBeTruthy();
+    expect(screen.queryByText(WBS_TEXT.notFound)).toBeNull();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("칸반이 꺼진 프로젝트는 상태 선택을 비활성으로 두고 이유를 보인다", async () => {
+    renderServerWith(baseHandlers("PM"));
+    const select = await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` });
+    expect((select as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.getAllByText(WBS_TEXT.statusKanbanOff).length).toBeGreaterThan(0);
+  });
+
+  it("하위작업이 있는 작업과 남의 작업(개발자)은 상태를 바꿀 수 없다", async () => {
+    seedDetail = { ...detail, features: ["wbs", "kanban"] };
+    renderServerWith(
+      baseHandlers("DEVELOPER", [
+        task({ subtasks: [task({ id: 102, parentTaskId: 101, name: "인터뷰", assignee: { id: ME, name: "홍길동" } })] }),
+        task({ id: 103, name: "남의 작업", assignee: { id: 11, name: "이개발" } }),
+      ]),
+    );
+    expect(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 인터뷰` })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 요구사항 분석` })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 남의 작업` })).toBeNull();
+  });
+
+  it("담당자 여러 명은 두 명까지 이름, 나머지는 '외 n명'으로 보인다", async () => {
+    renderServerWith(baseHandlers("PM", [task({ assignees: [{ id: 11, name: "이개발" }, { id: 12, name: "박QA" }, { id: 13, name: "최현업" }] })]));
+    const cell = await screen.findByTitle("이개발, 박QA, 최현업");
+    expect(cell.textContent).toBe("이개발, 박QA 외 1명");
+  });
+
+  it("api 모드에서 담당자를 두 명 고르면 첫 사람만 저장된다고 안내한다", async () => {
+    renderServerWith(baseHandlers("PM"));
+    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "홍길동" }));
+    expect(within(dialog).getByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeTruthy();
+  });
+
+  it("단계를 접고 펼치며, 모두 접기·모두 펼치기가 된다", async () => {
+    renderServerWith(baseHandlers("PM", [task(), task({ id: 102, phaseId: 2, name: "API 설계" })]));
+    const toggle = await screen.findByRole("button", { name: "분석 접기" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(screen.queryByText("요구사항 분석")).toBeNull();
+    expect(screen.getByRole("button", { name: "분석 펼치기" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("API 설계")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_TEXT.collapseAll) }));
+    expect(screen.queryByText("API 설계")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_TEXT.expandAll) }));
+    expect(screen.getByText("요구사항 분석")).toBeTruthy();
+    expect(screen.getByText("API 설계")).toBeTruthy();
+  });
+});
+
+describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () => {
+  it("데모 프로젝트도 api WBS 화면으로 데모 업무를 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/wbs", routes: ROUTES });
-    expect(await screen.findByRole("link", { name: /AI WBS 초안/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: `${WBS_TEXT.openDetail}: 요구사항 정의` })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /AI WBS 초안/ })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("데모 PM은 AI WBS 초안을 만들어(데모 결과 안내) 고른 항목만 WBS에 반영한다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
+    fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
+    expect(await screen.findByText(/데모 모드 결과입니다/)).toBeTruthy();
+    // 기본은 아무것도 고르지 않은 상태다. 첫 작업 하나만 골라 반영한다
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: WBS_DRAFT_TEXT.apply }));
+    expect(await screen.findByText(/작업 1건·마일스톤 0건을 WBS에 반영했습니다/)).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("데모 PM은 WBS에서 상태를 바꾸고(데모 칸반 이동), 담당자 여러 명은 안내 없이 저장된다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/wbs", routes: ROUTES });
+    fireEvent.change(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 검색 성능 튜닝` }), { target: { value: "progress" } });
+    expect(await screen.findByText(/'검색 성능 튜닝'의 상태를/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 검색 성능 튜닝` }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "최유진" }));
+    expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

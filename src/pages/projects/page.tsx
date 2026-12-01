@@ -10,7 +10,7 @@ import StatCard from "@/components/ui/StatCard";
 import { formatDate, TODAY, today } from "@/utils/date";
 import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canCreateProject, isSystemAdmin } from "@/utils/permission";
+import { canCreateProject, canViewProject, isSystemAdmin } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -68,8 +68,9 @@ export default function ProjectsPage() {
   );
   const baseToday = isApi ? today() : TODAY;
   const projects = useMemo(
-    () => (isApi ? allProjects.filter((project) => project.serverId !== undefined) : allProjects),
-    [isApi, allProjects],
+    // api: 서버가 볼 수 있는 프로젝트만 준다. 데모: 같은 공개 범위 규칙(03)으로 거른다. 시스템 관리자는 둘 다 없음
+    () => (isApi ? allProjects.filter((project) => project.serverId !== undefined) : allProjects).filter((project) => canViewProject(project, currentUser)),
+    [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
   const [searchParams] = useSearchParams();
