@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import { fetchAdminLabels, type AdminLabel } from "@/features/admin/api/adminLabelApi";
 import { fetchAdminMenus, updateAdminMenuText, type AdminMenu, type MenuRequiredRole } from "@/features/admin/api/adminMenuApi";
-import InlineTextCell, { type InlineSaveResult } from "@/features/admin/components/InlineTextCell";
 import LabelHistoryDialog from "@/features/admin/components/LabelHistoryDialog";
+import RowEditActions from "@/features/admin/components/RowEditActions";
+import RowTextCell from "@/features/admin/components/RowTextCell";
+import { useRowTextEditor } from "@/features/admin/hooks/useRowTextEditor";
 import { ADMIN_LABEL_TEXT, ADMIN_MENU_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage } from "@/features/admin/utils/adminFormat";
-import { interpretLabelFailure, validateLabel } from "@/features/admin/utils/adminLabelRules";
-import { TEXT_COLUMNS, textsOf, type TextField } from "@/features/admin/utils/labelTextColumns";
+import { TEXT_COLUMNS } from "@/features/admin/utils/labelTextColumns";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatLabel } from "@/shared/i18n/store";
@@ -24,16 +25,12 @@ const ROLE_TEXT: Record<MenuRequiredRole, () => string> = {
 /**
  * api 모드 메뉴 관리(FR-ADM-08, SCRUM-177). 주 메뉴 문구를 언어별로 고친다.
  * 문구는 메뉴의 라벨에 저장돼 라벨 묶음으로 내려가므로 재배포 없이 반영된다. 이력은 그 라벨의 변경 이력으로 본다.
- * 문구는 칸을 눌러 그 자리에서 고치고 Enter로 저장한다(검증·실패 해석은 다국어 라벨과 같은 규칙).
+ * 문구는 [수정]이나 칸을 눌러 그 줄을 그 자리에서 고치고 Enter·[저장]으로 저장한다(검증·실패 해석은 다국어 라벨과 같은 규칙).
  */
 export default function ServerMenusPanel() {
   const { reloadLabels } = useI18n();
   const [state, setState] = useState<LoadState>({ phase: "loading" });
-  const [editingCell, setEditingCell] = useState<{ id: number; field: TextField } | null>(null);
-  const [savingCell, setSavingCell] = useState(false);
-  // 칸 저장 요청. 화면을 떠나면 취소한다
-  const saveControllerRef = useRef<AbortController | null>(null);
-  useEffect(() => () => saveControllerRef.current?.abort(), []);
+  const errorId = useId();
   const [historyLabel, setHistoryLabel] = useState<AdminLabel | null>(null);
   const [historyBusy, setHistoryBusy] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -56,33 +53,17 @@ export default function ServerMenusPanel() {
     return () => controllerRef.current?.abort();
   }, [load]);
 
-  /** 칸 하나 저장. 목록이 낡았으면(409·404) 안내하고 다시 받는다 */
-  const saveCell = async (menu: AdminMenu, field: TextField, draft: string): Promise<InlineSaveResult> => {
-    const texts = { ...textsOf(menu), [field]: draft };
-    const problem = validateLabel({ labelKey: menu.labelKey, texts, creating: false })[field];
-    if (problem) return { ok: false, message: problem };
-    saveControllerRef.current?.abort();
-    const controller = new AbortController();
-    saveControllerRef.current = controller;
-    setSavingCell(true);
-    const result = await updateAdminMenuText({ menuId: menu.id, texts, version: menu.version, signal: controller.signal });
-    if (controller.signal.aborted) return { ok: false, message: "" };
-    setSavingCell(false);
-    if (result.ok === true) {
-      const saved = result.data;
-      setEditingCell(null);
+  const editor = useRowTextEditor<AdminMenu>({
+    update: (menu, texts, signal) => updateAdminMenuText({ menuId: menu.id, texts, version: menu.version, signal }),
+    onSaved: (saved) => {
       setState((prev) => (prev.phase === "ready" ? { ...prev, menus: prev.menus.map((m) => (m.id === saved.id ? saved : m)) } : prev));
       setNotice({ text: formatLabel(ADMIN_MENU_TEXT.saved, { key: saved.menuKey }), canApply: true });
-      return { ok: true };
-    }
-    const { message, stale } = interpretLabelFailure(result.failure, { creating: false });
-    if (stale) {
-      setEditingCell(null);
+    },
+    onStale: (message) => {
       setNotice({ text: message, canApply: false });
       load();
-    }
-    return { ok: false, message };
-  };
+    },
+  });
 
   // 메뉴 응답에는 라벨 ID가 없어 라벨 키로 라벨을 찾아 그 이력을 연다(키가 정확히 같은 것만)
   const openHistory = async (menu: AdminMenu) => {
@@ -132,53 +113,76 @@ export default function ServerMenusPanel() {
               <th className="th">{ADMIN_LABEL_TEXT.textZhTw}</th>
               <th className="th w-28">{ADMIN_MENU_TEXT.colRole}</th>
               <th className="th w-20">{ADMIN_MENU_TEXT.colStatus}</th>
-              <th className="th w-24">
+              <th className="th w-36">
                 <span className="sr-only">{ADMIN_TEXT.colManage}</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {state.menus.map((menu) => (
-              <tr key={menu.id} className="border-b border-background-200 align-top last:border-0">
-                <td className="td">
-                  <p className="break-all font-mono text-xs text-foreground-950">{menu.menuKey}</p>
-                  <p className="break-all font-mono text-[11px] text-foreground-500">{menu.urlPath || "-"}</p>
-                </td>
-                {TEXT_COLUMNS.map(({ field, lang, name }) => {
-                  const names = { key: menu.menuKey, language: name() };
-                  return (
-                    <td key={field} className="td">
-                      <InlineTextCell
-                        value={menu[field]}
-                        lang={lang}
-                        cellName={formatLabel(ADMIN_LABEL_TEXT.cellAria, names)}
-                        inputName={formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names)}
-                        editing={editingCell?.id === menu.id && editingCell.field === field}
-                        disabled={savingCell}
-                        onStart={() => setEditingCell({ id: menu.id, field })}
-                        onCancel={() => setEditingCell(null)}
-                        onSave={(draft) => saveCell(menu, field, draft)}
+            {state.menus.map((menu) => {
+              const editing = editor.editing?.id === menu.id ? editor.editing : null;
+              const rowError = editing ? editor.error : null;
+              return (
+                <Fragment key={menu.id}>
+                  <tr className={`align-top ${rowError ? "" : "border-b border-background-200 last:border-0"}`}>
+                    <td className="td">
+                      <p className="break-all font-mono text-xs text-foreground-950">{menu.menuKey}</p>
+                      <p className="break-all font-mono text-[11px] text-foreground-500">{menu.urlPath || "-"}</p>
+                    </td>
+                    {TEXT_COLUMNS.map(({ field, lang, name }) => {
+                      const names = { key: menu.menuKey, language: name() };
+                      return (
+                        <td key={field} className="td">
+                          <RowTextCell
+                            value={menu[field]}
+                            lang={lang}
+                            cellName={formatLabel(ADMIN_LABEL_TEXT.cellAria, names)}
+                            inputName={formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names)}
+                            editing={Boolean(editing)}
+                            draft={editing ? editing.drafts[field] : ""}
+                            autoFocus={editing?.focus === field}
+                            invalid={Boolean(rowError?.fields.includes(field))}
+                            readOnly={editor.saving}
+                            disabled={editor.saving}
+                            errorId={errorId}
+                            onStart={() => editor.start(menu, field)}
+                            onChange={(value) => editor.setDraft(field, value)}
+                            onSubmit={() => void editor.save(menu)}
+                            onCancel={editor.cancel}
+                          />
+                        </td>
+                      );
+                    })}
+                    <td className="td text-xs text-foreground-700">{menu.requiredRole ? ROLE_TEXT[menu.requiredRole]() : ADMIN_MENU_TEXT.roleAll}</td>
+                    <td className="td text-xs text-foreground-700">{menu.active ? ADMIN_MENU_TEXT.active : ADMIN_MENU_TEXT.inactive}</td>
+                    <td className="td">
+                      <RowEditActions
+                        editing={Boolean(editing)}
+                        saving={editor.saving}
+                        editDisabled={editor.saving}
+                        editAria={formatLabel(ADMIN_MENU_TEXT.editAria, { key: menu.menuKey })}
+                        historyAria={formatLabel(ADMIN_MENU_TEXT.historyAria, { key: menu.menuKey })}
+                        historyText={historyBusy === menu.id ? ADMIN_MENU_TEXT.historyLoading : ADMIN_TEXT.history}
+                        historyDisabled={historyBusy !== null}
+                        onEdit={() => editor.start(menu)}
+                        onSave={() => void editor.save(menu)}
+                        onCancel={editor.cancel}
+                        onHistory={() => void openHistory(menu)}
                       />
                     </td>
-                  );
-                })}
-                <td className="td text-xs text-foreground-700">{menu.requiredRole ? ROLE_TEXT[menu.requiredRole]() : ADMIN_MENU_TEXT.roleAll}</td>
-                <td className="td text-xs text-foreground-700">{menu.active ? ADMIN_MENU_TEXT.active : ADMIN_MENU_TEXT.inactive}</td>
-                <td className="td">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      className="btn-ghost min-h-8 px-2 py-1 text-xs"
-                      aria-label={formatLabel(ADMIN_MENU_TEXT.historyAria, { key: menu.menuKey })}
-                      disabled={historyBusy !== null}
-                      onClick={() => void openHistory(menu)}
-                    >
-                      {historyBusy === menu.id ? ADMIN_MENU_TEXT.historyLoading : ADMIN_TEXT.history}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </tr>
+                  {rowError && (
+                    <tr className="border-b border-background-200 last:border-0">
+                      <td colSpan={7} className="px-4 pb-2.5 pt-0">
+                        <p id={errorId} role="alert" className="text-xs leading-5 text-rose-600">
+                          {rowError.message}
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

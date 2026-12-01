@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import { fetchAdminLabels, updateAdminLabel, type AdminLabel, type MissingLanguage } from "@/features/admin/api/adminLabelApi";
-import InlineTextCell, { type InlineSaveResult } from "@/features/admin/components/InlineTextCell";
 import LabelFormDialog, { type LabelFormMode } from "@/features/admin/components/LabelFormDialog";
 import LabelHistoryDialog from "@/features/admin/components/LabelHistoryDialog";
+import RowEditActions from "@/features/admin/components/RowEditActions";
+import RowTextCell from "@/features/admin/components/RowTextCell";
 import { useCursorList } from "@/features/admin/hooks/useCursorList";
+import { useRowTextEditor } from "@/features/admin/hooks/useRowTextEditor";
 import { ADMIN_LABEL_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { formatDateTime } from "@/features/admin/utils/adminFormat";
-import { interpretLabelFailure, validateLabel } from "@/features/admin/utils/adminLabelRules";
-import { TEXT_COLUMNS, textsOf, type TextField } from "@/features/admin/utils/labelTextColumns";
+import { TEXT_COLUMNS } from "@/features/admin/utils/labelTextColumns";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatLabel } from "@/shared/i18n/store";
@@ -19,7 +20,7 @@ type Notice = { text: string; canApply: boolean } | null;
 
 /**
  * 다국어 라벨 관리(02-4). 검색·번역 누락 필터·등록·문구 수정.
- * 문구는 칸을 눌러 그 자리에서 고치고 Enter로 저장한다(PATCH에 다른 언어 문구와 version을 함께 보낸다).
+ * 문구는 [수정]이나 칸을 눌러 그 줄을 그 자리에서 고치고 Enter·[저장]으로 저장한다(세 언어 문구와 version을 한 번에 보낸다).
  */
 const ServerLabelsPanel = function () {
   const { reloadLabels } = useI18n();
@@ -30,11 +31,7 @@ const ServerLabelsPanel = function () {
   const [historyLabel, setHistoryLabel] = useState<AdminLabel | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [applying, setApplying] = useState(false);
-  const [editingCell, setEditingCell] = useState<{ id: number; field: TextField } | null>(null);
-  const [savingCell, setSavingCell] = useState(false);
-  // 칸 저장 요청. 화면을 떠나면 취소한다
-  const saveControllerRef = useRef<AbortController | null>(null);
-  useEffect(() => () => saveControllerRef.current?.abort(), []);
+  const errorId = useId();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setKeyword(keywordInput.trim()), SEARCH_DELAY_MS);
@@ -53,32 +50,17 @@ const ServerLabelsPanel = function () {
 
   const filtered = Boolean(keyword || missing);
 
-  /** 칸 하나 저장. 목록이 낡았으면(409·404) 안내하고 다시 받는다 */
-  const saveCell = async (label: AdminLabel, field: TextField, draft: string): Promise<InlineSaveResult> => {
-    const texts = { ...textsOf(label), [field]: draft };
-    const problem = validateLabel({ labelKey: label.labelKey, texts, creating: false })[field];
-    if (problem) return { ok: false, message: problem };
-    saveControllerRef.current?.abort();
-    const controller = new AbortController();
-    saveControllerRef.current = controller;
-    setSavingCell(true);
-    const result = await updateAdminLabel({ labelId: label.id, texts, version: label.version, signal: controller.signal });
-    if (controller.signal.aborted) return { ok: false, message: "" };
-    setSavingCell(false);
-    if (result.ok === true) {
-      setEditingCell(null);
-      replaceItem((item) => item.id === label.id, result.data);
-      setNotice({ text: formatLabel(ADMIN_LABEL_TEXT.saved, { key: label.labelKey }), canApply: true });
-      return { ok: true };
-    }
-    const { message, stale } = interpretLabelFailure(result.failure, { creating: false });
-    if (stale) {
-      setEditingCell(null);
+  const editor = useRowTextEditor<AdminLabel>({
+    update: (label, texts, signal) => updateAdminLabel({ labelId: label.id, texts, version: label.version, signal }),
+    onSaved: (saved) => {
+      replaceItem((item) => item.id === saved.id, saved);
+      setNotice({ text: formatLabel(ADMIN_LABEL_TEXT.saved, { key: saved.labelKey }), canApply: true });
+    },
+    onStale: (message) => {
       setNotice({ text: message, canApply: false });
       reload();
-    }
-    return { ok: false, message };
-  };
+    },
+  });
 
   const handleSaved = ({ label, created }: { label: AdminLabel; created: boolean }) => {
     setFormMode(null);
@@ -152,50 +134,73 @@ const ServerLabelsPanel = function () {
                 <th className="th">{ADMIN_LABEL_TEXT.textEn}</th>
                 <th className="th">{ADMIN_LABEL_TEXT.textZhTw}</th>
                 <th className="th w-32">{ADMIN_LABEL_TEXT.updatedAt}</th>
-                <th className="th w-24">
+                <th className="th w-36">
                   <span className="sr-only">{ADMIN_TEXT.colManage}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {items.map((label) => (
-                <tr key={label.id} className="border-b border-background-200 align-top last:border-0">
-                  <td className="td break-all font-mono text-xs text-foreground-950">{label.labelKey}</td>
-                  {TEXT_COLUMNS.map(({ field, lang, name }) => {
-                    const names = { key: label.labelKey, language: name() };
-                    return (
-                      <td key={field} className="td">
-                        <InlineTextCell
-                          value={label[field]}
-                          lang={lang}
-                          cellName={formatLabel(ADMIN_LABEL_TEXT.cellAria, names)}
-                          inputName={formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names)}
-                          editing={editingCell?.id === label.id && editingCell.field === field}
-                          disabled={savingCell}
-                          onStart={() => setEditingCell({ id: label.id, field })}
-                          onCancel={() => setEditingCell(null)}
-                          onSave={(draft) => saveCell(label, field, draft)}
+              {items.map((label) => {
+                const editing = editor.editing?.id === label.id ? editor.editing : null;
+                const rowError = editing ? editor.error : null;
+                return (
+                  <Fragment key={label.id}>
+                    <tr className={`align-top ${rowError ? "" : "border-b border-background-200 last:border-0"}`}>
+                      <td className="td break-all font-mono text-xs text-foreground-950">{label.labelKey}</td>
+                      {TEXT_COLUMNS.map(({ field, lang, name }) => {
+                        const names = { key: label.labelKey, language: name() };
+                        return (
+                          <td key={field} className="td">
+                            <RowTextCell
+                              value={label[field]}
+                              lang={lang}
+                              cellName={formatLabel(ADMIN_LABEL_TEXT.cellAria, names)}
+                              inputName={formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names)}
+                              editing={Boolean(editing)}
+                              draft={editing ? editing.drafts[field] : ""}
+                              autoFocus={editing?.focus === field}
+                              invalid={Boolean(rowError?.fields.includes(field))}
+                              readOnly={editor.saving}
+                              disabled={editor.saving}
+                              errorId={errorId}
+                              onStart={() => editor.start(label, field)}
+                              onChange={(value) => editor.setDraft(field, value)}
+                              onSubmit={() => void editor.save(label)}
+                              onCancel={editor.cancel}
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className="td text-xs tabular-nums text-foreground-600">
+                        <time dateTime={label.updatedAt}>{formatDateTime({ iso: label.updatedAt })}</time>
+                      </td>
+                      <td className="td">
+                        <RowEditActions
+                          editing={Boolean(editing)}
+                          saving={editor.saving}
+                          editDisabled={editor.saving}
+                          editAria={formatLabel(ADMIN_LABEL_TEXT.editAria, { key: label.labelKey })}
+                          historyAria={formatLabel(ADMIN_LABEL_TEXT.historyButtonAria, { key: label.labelKey })}
+                          historyText={ADMIN_TEXT.history}
+                          onEdit={() => editor.start(label)}
+                          onSave={() => void editor.save(label)}
+                          onCancel={editor.cancel}
+                          onHistory={() => setHistoryLabel(label)}
                         />
                       </td>
-                    );
-                  })}
-                  <td className="td text-xs tabular-nums text-foreground-600">
-                    <time dateTime={label.updatedAt}>{formatDateTime({ iso: label.updatedAt })}</time>
-                  </td>
-                  <td className="td">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="btn-ghost min-h-8 px-2 py-1 text-xs"
-                        aria-label={formatLabel(ADMIN_LABEL_TEXT.historyButtonAria, { key: label.labelKey })}
-                        onClick={() => setHistoryLabel(label)}
-                      >
-                        {ADMIN_TEXT.history}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </tr>
+                    {rowError && (
+                      <tr className="border-b border-background-200 last:border-0">
+                        <td colSpan={6} className="px-4 pb-2.5 pt-0">
+                          <p id={errorId} role="alert" className="text-xs leading-5 text-rose-600">
+                            {rowError.message}
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
