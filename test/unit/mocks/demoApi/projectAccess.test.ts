@@ -79,6 +79,20 @@ describe("데모 프로젝트 공개 범위", () => {
     expect(await allStatus(2)).toEqual([404]);
   });
 
+  it("주관 부서가 여러 개면 부서 공개는 두 번째 부서 소속자도 보고, 경영진은 그중 하나가 관할 부서면 본다", async () => {
+    // p2(품질경영팀 부서 공개)에 경영지원팀을 주관 부서로 더한다
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p2" ? { ...p, depts: ["품질경영팀", "경영지원팀"] } : p)) };
+    as("u12");
+    expect(await allStatus(2)).toEqual([null]);
+    as("u2");
+    expect(await allStatus(2)).toEqual([404]);
+    // p3(설비기술팀 멤버 전용)에 DX개발팀을 더하면 DX본부 경영진 범위에 들어온다
+    as("u11");
+    expect(await allStatus(3)).toEqual([404]);
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p3" ? { ...p, depts: ["설비기술팀", "DX개발팀"] } : p)) };
+    expect(await allStatus(3)).toEqual([null]);
+  });
+
   it("멤버 전용은 멤버만", async () => {
     as("u3");
     expect(await allStatus(3)).toEqual([null]);

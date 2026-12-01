@@ -59,7 +59,10 @@ export interface Project {
   id: string;
   name: string;
   code: string;
+  /** 대표 주관 부서(주관 부서 목록의 첫 번째). 표시·정렬용 */
   dept: string;
+  /** 주관 부서 전체(0..N, 03 project_departments). 공개 범위·경영진 범위 판정은 이 목록을 모두 쓴다. 없으면 [dept] */
+  depts?: string[];
   pmId: string;
   method: MethodKey;
   stage: StageKey;

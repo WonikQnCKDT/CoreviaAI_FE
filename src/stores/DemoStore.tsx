@@ -182,6 +182,8 @@ export interface NewProjectInput {
   description?: string;
   code: string;
   dept: string;
+  /** 주관 부서 전체(첫 번째가 dept). 비우면 [dept] */
+  depts?: string[];
   startDate: string;
   endDate: string;
   pmId: string;
@@ -679,6 +681,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         name: input.name,
         code: input.code,
         dept: input.dept,
+        depts: input.depts && input.depts.length > 0 ? [...input.depts] : [input.dept],
         pmId: input.pmId,
         method: "waterfall",
         stage: "analysis",
