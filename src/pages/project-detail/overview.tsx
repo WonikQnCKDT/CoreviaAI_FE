@@ -12,6 +12,7 @@ import { displayProjectProgress, isLateTask, isMissingTask, leafTasks, stageProg
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
 import { formatLabel } from "@/shared/i18n/store";
+import { projectDepts } from "@/utils/permission";
 
 
 export default function ProjectOverviewPage() {
@@ -112,7 +113,7 @@ export default function ProjectOverviewPage() {
 
   const metaItems = [
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.suhaengBangsik, node: <span className="font-medium text-foreground-900">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.pokposu5dangye}</span> },
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{project.dept}</span> },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{projectDepts(project).join(", ")}</span> },
     {
       label: "PM",
       node: (

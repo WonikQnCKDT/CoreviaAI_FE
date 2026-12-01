@@ -7,6 +7,7 @@ import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, MethodKey, Project, ProjectFeatureKey, RoleKey, StageKey, Task, Visibility } from "@/types";
 import { TODAY } from "@/utils/date";
+import { projectDepts } from "@/utils/permission";
 
 /**
  * 데모 프로젝트 설정·멤버 API — 03 명세(상세, 생성 선택지, 설정 변경·이력, 멤버 초대·역할 변경·제외·이력, 인력 편중)와
@@ -120,7 +121,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
   const departmentsOf = (meta: ProjectMeta, project: Project) => {
     const departments = readDemoDirectory(context).departments;
-    const ids = meta.departmentIds[project.id] ?? departments.filter((d) => d.name === project.dept).map((d) => d.id);
+    const names = projectDepts(project);
+    const ids = meta.departmentIds[project.id] ?? names.flatMap((name) => departments.filter((d) => d.name === name).map((d) => d.id));
     return ids.flatMap((id) => {
       const dept = departments.find((d) => d.id === id);
       return dept ? [{ id: dept.id, name: dept.name }] : [];
@@ -315,8 +317,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       const before = { startDate: isDate(project.startDate) ? project.startDate : null, endDate: isDate(project.endDate) ? project.endDate : null, departmentIds: departmentsOf(meta, project).map((d) => d.id), visibility: VISIBILITY_TO_DTO[project.visibility] };
       const after = { startDate: start, endDate: end, departmentIds: ids as number[], visibility: info.visibility };
       if (JSON.stringify({ ...before, departmentIds: [...before.departmentIds].sort() }) !== JSON.stringify({ ...after, departmentIds: [...after.departmentIds].sort() })) {
-        const firstDept = departments.find((d) => d.id === ids[0])?.name ?? "";
-        next = { ...next, startDate: (start as string | null) ?? "", endDate: (end as string | null) ?? "", visibility: VISIBILITY_FROM_DTO[info.visibility as string], dept: firstDept };
+        const deptNames = (ids as number[]).flatMap((id) => departments.filter((d) => d.id === id).map((d) => d.name));
+        next = { ...next, startDate: (start as string | null) ?? "", endDate: (end as string | null) ?? "", visibility: VISIBILITY_FROM_DTO[info.visibility as string], dept: deptNames[0] ?? "", depts: deptNames };
         meta.departmentIds[project.id] = ids as number[];
         changes.push({ changeType: "BASIC_INFO", before, after });
       }
