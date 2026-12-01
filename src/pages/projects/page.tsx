@@ -10,7 +10,7 @@ import StatCard from "@/components/ui/StatCard";
 import { formatDate, TODAY, today } from "@/utils/date";
 import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canCreateProject, canViewProject, isSystemAdmin } from "@/utils/permission";
+import { canCreateProject, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -82,7 +82,7 @@ export default function ProjectsPage() {
   const [risk, setRisk] = useState<"all" | Health>("all");
   const [sort, setSort] = useState<SortKey>("risk");
 
-  const depts = Array.from(new Set(projects.map((p) => p.dept)));
+  const depts = Array.from(new Set(projects.flatMap((p) => projectDepts(p))));
   const pmList = users.filter((u) => projects.some((p) => p.pmId === u.id));
 
   const rows = useMemo(() => {
@@ -92,9 +92,9 @@ export default function ProjectsPage() {
         !keyword ||
         project.name.toLowerCase().includes(keyword) ||
         project.code.toLowerCase().includes(keyword) ||
-        project.dept.toLowerCase().includes(keyword);
+        projectDepts(project).some((name) => name.toLowerCase().includes(keyword));
       const matchesStatus = status === "all" || project.status === status;
-      const matchesDept = dept === "all" || project.dept === dept;
+      const matchesDept = dept === "all" || projectDepts(project).includes(dept);
       const matchesPm = pm === "all" || project.pmId === pm;
       const matchesRisk = risk === "all" || riskLevel(project.riskScore) === risk;
       const late = project.status !== "done" && project.endDate < baseToday;
@@ -348,7 +348,7 @@ export default function ProjectsPage() {
                         )}
                       </p>
                     </td>
-                    <td className="td text-[12px]">{project.dept}</td>
+                    <td className="td text-[12px]">{projectDepts(project).join(", ")}</td>
                     <td className="td">
                       <span className="flex items-center gap-1.5">
                         <Avatar name={pmUser?.name || "?"} size="xs" />
