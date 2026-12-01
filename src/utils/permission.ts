@@ -30,9 +30,16 @@ export function isProjectPm(project: Project | undefined | null, userId: string 
 }
 
 /** 경영진의 소속 범위: 본인 부서와 모든 하위 부서(scopeDepts). 주관 부서가 이 안에 있으면 범위 안 프로젝트다 */
+/** 프로젝트의 주관 부서 전체. 예전 데모 데이터처럼 목록이 없으면 대표 주관 부서 하나 */
+export function projectDepts(project: Pick<Project, "dept" | "depts">): string[] {
+  return project.depts && project.depts.length > 0 ? project.depts : project.dept ? [project.dept] : [];
+}
+
+/** 경영진의 소속 범위(본인 부서·하위 부서)에 주관 부서가 하나라도 들어가는지 */
 export function isInExecutiveScope(project: Project, user: User): boolean {
   if (!isExecutive(user)) return false;
-  return [user.dept, ...(user.scopeDepts ?? [])].includes(project.dept);
+  const scope = [user.dept, ...(user.scopeDepts ?? [])];
+  return projectDepts(project).some((dept) => scope.includes(dept));
 }
 
 /**
@@ -40,7 +47,7 @@ export function isInExecutiveScope(project: Project, user: User): boolean {
  * - 시스템 관리자는 프로젝트 데이터를 볼 수 없다(서버 404).
  * - 서버 프로젝트는 서버가 볼 수 있는 것만 내려 주므로 그대로 본다.
  * - 멤버는 항상, 경영진은 소속 범위(본인 부서·하위 부서) 프로젝트를 멤버 전용까지 읽기 전용으로, 그 밖은 전사 공개만.
- * - 일반 사용자: 전사 공개는 전원, 부서 공개는 주관 부서 소속자(하위 부서 제외), 멤버 전용은 멤버만.
+ * - 일반 사용자: 전사 공개는 전원, 부서 공개는 주관 부서(여러 개면 그중 하나) 소속자(하위 부서 제외), 멤버 전용은 멤버만.
  */
 export function canViewProject(project: Project | undefined | null, user: User | undefined | null): boolean {
   if (!project || !user || !user.active || isSystemAdmin(user)) return false;
@@ -48,7 +55,7 @@ export function canViewProject(project: Project | undefined | null, user: User |
   if (isProjectMember(project, user.id)) return true;
   if (isInExecutiveScope(project, user)) return true;
   if (project.visibility === "company") return true;
-  if (project.visibility === "department") return !isExecutive(user) && project.dept === user.dept;
+  if (project.visibility === "department") return !isExecutive(user) && projectDepts(project).includes(user.dept);
   return false;
 }
 

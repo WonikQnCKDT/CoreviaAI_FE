@@ -199,6 +199,7 @@ export default function DemoProjectCreateWizard() {
       name: form.name.trim(),
       code: form.code.trim().toUpperCase(),
       dept: form.depts[0] || currentUser.dept,
+      depts: form.depts.length > 0 ? form.depts : [currentUser.dept],
       startDate,
       endDate,
       pmId: currentUser.id,

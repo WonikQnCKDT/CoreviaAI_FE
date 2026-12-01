@@ -98,6 +98,20 @@ describe("canViewProject (03 공개 범위, 요구사항 3.1·3.2)", () => {
     expect(canViewProject(project({ visibility: "members" }), user({ id: "u2", dept: "인사팀" }))).toBe(true);
   });
 
+  it("주관 부서가 여러 개면 부서 공개는 그중 어느 부서 소속자든 보고, 목록에 없는 부서는 못 본다", () => {
+    const shared = project({ visibility: "department", dept: "DX기획팀", depts: ["DX기획팀", "경영지원팀"], pmId: "u2", members: [] });
+    expect(canViewProject(shared, user({ id: "u9", dept: "DX기획팀" }))).toBe(true);
+    expect(canViewProject(shared, user({ id: "u12", dept: "경영지원팀" }))).toBe(true);
+    expect(canViewProject(shared, user({ id: "u3", dept: "DX개발팀" }))).toBe(false);
+    // 빈 목록은 예전 데이터처럼 대표 주관 부서 하나로 본다
+    expect(canViewProject({ ...shared, depts: [] }, user({ id: "u12", dept: "경영지원팀" }))).toBe(false);
+  });
+
+  it("경영진은 주관 부서 중 하나라도 소속 범위에 있으면 멤버 전용까지 본다", () => {
+    expect(canViewProject(project({ visibility: "members", dept: "인사팀", depts: ["인사팀", "DX개발팀"], pmId: "u2", members: [] }), exec)).toBe(true);
+    expect(canViewProject(project({ visibility: "members", dept: "인사팀", depts: ["인사팀", "재무팀"], pmId: "u2", members: [] }), exec)).toBe(false);
+  });
+
   it("서버 프로젝트는 서버가 볼 수 있는 것만 내려 주므로 그대로 본다(시스템 관리자 제외)", () => {
     expect(canViewProject(project({ visibility: "members", pmId: "u2", members: [], serverId: 7 }), user({ id: "u9" }))).toBe(true);
   });
