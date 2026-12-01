@@ -78,12 +78,43 @@ describe("ServerMenusPanel 메뉴 관리 (FR-ADM-08, SCRUM-177)", () => {
     await waitFor(() => expect(reloadLabels).toHaveBeenCalledTimes(1));
   });
 
-  it("오른쪽 '수정' 버튼은 없고 변경 이력 버튼만 있다", async () => {
-    stubFetch({ "GET /api/admin/menus": () => jsonOk([menuDto()]) });
+  it("줄마다 [수정]·[변경 이력]이 있고, [수정]은 그 줄의 세 칸을 그 자리에서 열며 [저장]·[취소]로 바뀐다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/menus": () => jsonOk([menuDto(), ADMIN_MENU]),
+      "PATCH /api/admin/menus/2": () => jsonOk(menuDto({ textZhTw: "專案", version: 4 })),
+    });
     renderPanel();
     const row = await screen.findByText("projects").then(() => rowOf("projects"));
-    expect(within(row).queryByRole("button", { name: BUTTON_TEXT.edit })).toBeNull();
+    const edit = within(row).getByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.editAria, { key: "projects" }) });
+    expect(edit.textContent).toBe(BUTTON_TEXT.edit);
     expect(within(row).getByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.historyAria, { key: "projects" }) })).toBeTruthy();
+
+    fireEvent.click(edit);
+    const inputs = within(row).getAllByRole("textbox") as HTMLInputElement[];
+    expect(inputs.map((input) => input.value)).toEqual(["프로젝트", "Projects", ""]);
+    expect(inputs[0].className.split(" ")).not.toContain("field");
+    expect(within(rowOf("admin")).queryAllByRole("textbox")).toHaveLength(0);
+    expect(within(row).queryByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.historyAria, { key: "projects" }) })).toBeNull();
+
+    fireEvent.click(within(row).getByRole("button", { name: ADMIN_TEXT.cancel }));
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+
+    fireEvent.click(within(row).getByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.editAria, { key: "projects" }) }));
+    fireEvent.change(within(row).getAllByRole("textbox")[2], { target: { value: "專案" } });
+    fireEvent.click(within(row).getByRole("button", { name: ADMIN_TEXT.save }));
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "프로젝트", textEn: "Projects", textZhTw: "專案", version: 3 }));
+    expect(await within(rowOf("projects")).findByText("專案")).toBeTruthy();
+  });
+
+  it("저장 실패(서버 오류)는 편집을 유지하고 줄 아래에 이유를 보인다", async () => {
+    stubFetch({
+      "GET /api/admin/menus": () => jsonOk([menuDto()]),
+      "PATCH /api/admin/menus/2": () => jsonFail(500, "Internal Server Error"),
+    });
+    renderPanel();
+    typeAndEnter(await openCell("projects", ADMIN_LABEL_TEXT.textEn), "Work");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((screen.getByLabelText(formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names("projects", ADMIN_LABEL_TEXT.textEn))) as HTMLInputElement).value).toBe("Work");
   });
 
   it("Esc를 누르면 저장하지 않고 닫으며, 값을 바꾸지 않고 Enter를 누르면 요청 없이 닫는다", async () => {

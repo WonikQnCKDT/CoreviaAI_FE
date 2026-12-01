@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
-import { ADMIN_LABEL_TEXT } from "@/features/admin/i18n/ko";
+import { ADMIN_LABEL_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { I18nContext } from "@/shared/i18n/i18nContext";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
 
@@ -98,13 +97,66 @@ describe("ServerLabelsPanel 다국어 라벨 관리 (FR-ADM-06, NFR-20, SCRUM-16
     expect(unexpected).toEqual([]);
   });
 
-  it("오른쪽 '수정' 버튼은 없고, 라벨 등록·변경 이력 버튼은 남는다", async () => {
-    stubFetch({ "GET /api/admin/i18n/labels": () => jsonOk({ items: [labelDto()], nextCursor: null, hasNext: false }) });
+  it("[수정]을 누르면 그 줄의 세 언어 칸이 같은 크기의 입력칸으로 바뀌고(한국어에 포커스), [저장]은 세 문구를 한 번에 보낸다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/i18n/labels": () => jsonOk({ items: [labelDto(), labelDto({ id: 2, labelKey: "button.cancel", textKo: "취소", textEn: "Cancel" })], nextCursor: null, hasNext: false }),
+      "PATCH /api/admin/i18n/labels/1": () => jsonOk(labelDto({ textEn: "Save", version: 1 })),
+    });
     renderPanel();
     const row = (await screen.findByText("button.save")).closest("tr") as HTMLElement;
-    expect(within(row).queryByRole("button", { name: BUTTON_TEXT.edit })).toBeNull();
-    expect(within(row).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.historyButtonAria, { key: "button.save" }) })).toBeTruthy();
+    const cellBox = within(row).getByRole("button", { name: new RegExp(`${escape(formatLabel(ADMIN_LABEL_TEXT.cellAria, { key: "button.save", language: ADMIN_LABEL_TEXT.textKo }))}$`) }).className;
     expect(screen.getByRole("button", { name: new RegExp(ADMIN_LABEL_TEXT.add) })).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.editAria, { key: "button.save" }) }));
+
+    const inputs = within(row).getAllByRole("textbox") as HTMLInputElement[];
+    expect(inputs.map((input) => input.value)).toEqual(["저장", "", "儲存"]);
+    expect(document.activeElement).toBe(inputs[0]);
+    // 읽기 칸과 같은 상자(높이·여백·글자 크기)를 쓰고, 크기를 바꾸는 입력칸 스타일(.field)은 쓰지 않는다
+    const shared = ["-mx-1", "min-h-8", "px-1", "py-1.5", "text-xs", "leading-5"];
+    shared.forEach((name) => {
+      expect(cellBox.split(" ")).toContain(name);
+      expect(inputs[0].className.split(" ")).toContain(name);
+    });
+    expect(inputs[0].className.split(" ")).not.toContain("field");
+    // 다른 줄은 그대로 읽기 상태
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
+    expect(within(row).queryByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.historyButtonAria, { key: "button.save" }) })).toBeNull();
+
+    fireEvent.change(inputs[1], { target: { value: "Save" } });
+    fireEvent.click(within(row).getByRole("button", { name: ADMIN_TEXT.save }));
+    await waitFor(() => expect(screen.queryAllByRole("textbox")).toHaveLength(0));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "저장", textEn: "Save", textZhTw: "儲存", version: 0 });
+    expect(within(row).getByText("Save")).toBeTruthy();
+    // 저장 후 포커스는 그 줄의 [수정]으로 돌아온다
+    expect(document.activeElement).toBe(within(row).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.editAria, { key: "button.save" }) }));
+  });
+
+  it("[취소]는 저장 없이 원래 문구로 돌아가고, 저장 중에는 다른 줄 수정을 시작하지 않는다", async () => {
+    let release: () => void = () => {};
+    const { calls } = stubFetch({
+      "GET /api/admin/i18n/labels": () => jsonOk({ items: [labelDto(), labelDto({ id: 2, labelKey: "button.cancel", textKo: "취소", textEn: "Cancel" })], nextCursor: null, hasNext: false }),
+      "PATCH /api/admin/i18n/labels/1": () => new Promise((resolve) => { release = () => resolve(jsonOk(labelDto({ textKo: "보관", version: 1 }))); }),
+    });
+    renderPanel();
+    const row = (await screen.findByText("button.save")).closest("tr") as HTMLElement;
+    const other = screen.getByText("button.cancel").closest("tr") as HTMLElement;
+    const editOf = (tr: HTMLElement, key: string) => within(tr).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.editAria, { key }) });
+
+    fireEvent.click(editOf(row, "button.save"));
+    fireEvent.change(within(row).getAllByRole("textbox")[0], { target: { value: "바꿈" } });
+    fireEvent.click(within(row).getByRole("button", { name: ADMIN_TEXT.cancel }));
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    expect(within(row).getByText("저장")).toBeTruthy();
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+
+    fireEvent.click(editOf(row, "button.save"));
+    fireEvent.change(within(row).getAllByRole("textbox")[0], { target: { value: "보관" } });
+    fireEvent.click(within(row).getByRole("button", { name: ADMIN_TEXT.save }));
+    expect(await within(row).findByRole("button", { name: ADMIN_TEXT.saving })).toBeTruthy();
+    expect((editOf(other, "button.cancel") as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect(within(row).getByText("보관")).toBeTruthy());
+    expect((editOf(other, "button.cancel") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("Esc는 저장 없이 닫고, 한글 조합 중 Enter는 저장하지 않으며, 바꾸지 않은 값은 요청하지 않는다", async () => {
@@ -113,7 +165,7 @@ describe("ServerLabelsPanel 다국어 라벨 관리 (FR-ADM-06, NFR-20, SCRUM-16
     const ko = await openCell("button.save", ADMIN_LABEL_TEXT.textKo);
     fireEvent.change(ko, { target: { value: "저장하기" } });
     fireEvent.keyDown(ko, { key: "Enter", isComposing: true });
-    expect(screen.getByRole("textbox")).toBeTruthy();
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
     fireEvent.keyDown(ko, { key: "Escape" });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("저장")).toBeTruthy();
@@ -135,6 +187,10 @@ describe("ServerLabelsPanel 다국어 라벨 관리 (FR-ADM-06, NFR-20, SCRUM-16
     const zh = await openCell("button.save", ADMIN_LABEL_TEXT.textZhTw);
     typeAndEnter(zh, `儲${String.fromCharCode(9)}存`);
     expect(await screen.findByText(ADMIN_LABEL_TEXT.textControlCharacter)).toBeTruthy();
+    // 잘못 넣은 칸만 표시하고 그 이유와 연결한다
+    expect(zh.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(zh.getAttribute("aria-describedby") as string)?.textContent).toBe(ADMIN_LABEL_TEXT.textControlCharacter);
+    expect(screen.getByLabelText(formatLabel(ADMIN_LABEL_TEXT.cellInputAria, { key: "button.save", language: ADMIN_LABEL_TEXT.textKo })).getAttribute("aria-invalid")).toBe("false");
     typeAndEnter(zh, "儲".repeat(501));
     expect(await screen.findByText(ADMIN_LABEL_TEXT.textTooLong)).toBeTruthy();
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
