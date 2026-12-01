@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
 import NoAccess from "@/components/ui/NoAccess";
-import AdminUsers from "@/features/admin/components/AdminUsers";
 import AdminRiskSettings from "@/features/admin/components/AdminRiskSettings";
 import AdminAudit from "@/features/admin/components/AdminAudit";
 import ServerUsersPanel from "@/features/admin/components/ServerUsersPanel";
@@ -24,49 +23,42 @@ interface TabItem {
   key: TabKey;
   readonly label: string;
   icon: string;
-  readonly hint: string;
 }
 
 type AdminTabName = keyof typeof ADMIN_TAB_TEXT;
 
 /** 탭 항목. 문구는 읽을 때마다 현재 언어로 바꾼다(모듈을 불러올 때 고정하지 않는다). */
-const tabItem = (key: TabKey, label: AdminTabName, icon: string, hint: AdminTabName): TabItem => ({
+const tabItem = (key: TabKey, label: AdminTabName, icon: string): TabItem => ({
   key,
   icon,
   get label() {
     return ADMIN_TAB_TEXT[label];
   },
-  get hint() {
-    return ADMIN_TAB_TEXT[hint];
-  },
 });
 
-const DEMO_TABS: TabItem[] = [
-  tabItem("users", "usersAndOrg", "ri-team-line", "hintUsers"),
-  tabItem("risk", "risk", "ri-equalizer-line", "hintRisk"),
-  tabItem("audit", "audit", "ri-file-shield-2-line", "hintAudit"),
-];
-
-// api 모드: 사용자·부서·공통 코드·다국어 라벨·에러 로그·PM 재지정은 서버 API, 나머지 탭은 아직 데모 데이터
-const API_TABS: TabItem[] = [
-  tabItem("users", "users", "ri-team-line", "hintUsers"),
-  tabItem("departments", "departments", "ri-organization-chart", "hintDepartments"),
-  tabItem("codes", "codes", "ri-list-settings-line", "hintCodes"),
-  tabItem("labels", "labels", "ri-translate-2", "hintLabels"),
-  tabItem("menus", "menus", "ri-menu-line", "hintMenus"),
-  tabItem("templates", "templates", "ri-layout-2-line", "hintTemplates"),
-  tabItem("errorLogs", "errorLogs", "ri-bug-line", "hintErrorLogs"),
-  tabItem("pmReassign", "pmReassign", "ri-user-star-line", "hintPmReassign"),
-  tabItem("accountRequests", "accountRequests", "ri-user-add-line", "hintAccountRequests"),
-  tabItem("risk", "risk", "ri-equalizer-line", "hintDemoData"),
-  tabItem("audit", "audit", "ri-file-shield-2-line", "hintDemoData"),
+/**
+ * 시스템 관리 탭(Confluence 02. 관리 API 명세의 기능 단위). 데모·api 모드가 같은 화면을 쓴다.
+ * 데모 모드는 같은 API 요청을 데모 API(main.tsx에서 설치, src/mocks/demoApi)가 받아 명세·ERD 형식으로 답한다.
+ * AI·리스크 설정과 보안·접속 로그는 아직 API가 없어 두 모드 모두 데모 데이터 화면이다.
+ */
+const TABS: TabItem[] = [
+  tabItem("users", "users", "ri-team-line"),
+  tabItem("departments", "departments", "ri-organization-chart"),
+  tabItem("codes", "codes", "ri-list-settings-line"),
+  tabItem("labels", "labels", "ri-translate-2"),
+  tabItem("menus", "menus", "ri-menu-line"),
+  tabItem("templates", "templates", "ri-layout-2-line"),
+  tabItem("errorLogs", "errorLogs", "ri-bug-line"),
+  tabItem("pmReassign", "pmReassign", "ri-user-star-line"),
+  tabItem("accountRequests", "accountRequests", "ri-user-add-line"),
+  tabItem("risk", "risk", "ri-equalizer-line"),
+  tabItem("audit", "audit", "ri-file-shield-2-line"),
 ];
 
 export default function AdminPage() {
   const { currentUser } = useDemoStore();
   const { mode } = useAuth();
   const isApi = mode === "api";
-  const tabs = isApi ? API_TABS : DEMO_TABS;
   const [tab, setTab] = useState<TabKey>("users");
 
   if (!canUseSystemAdmin(currentUser)) {
@@ -94,7 +86,7 @@ export default function AdminPage() {
       </div>
 
       <div role="tablist" aria-label={ADMIN_TAB_TEXT.nav} className="flex flex-wrap items-center gap-1 border-b border-background-300">
-        {tabs.map((item) => (
+        {TABS.map((item) => (
           <button
             key={item.key}
             type="button"
@@ -107,21 +99,20 @@ export default function AdminPage() {
           >
             <i className={`${item.icon} text-[15px]`} aria-hidden="true" />
             {item.label}
-            <span className="hidden text-[11px] font-normal text-foreground-400 sm:inline">{item.hint}</span>
             {tab === item.key && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary-500" />}
           </button>
         ))}
       </div>
 
-      {tab === "users" && (isApi ? <ServerUsersPanel /> : <AdminUsers />)}
-      {tab === "departments" && isApi && <ServerDepartmentsPanel />}
-      {tab === "codes" && isApi && <ServerCodesPanel />}
-      {tab === "menus" && isApi && <ServerMenusPanel />}
-      {tab === "templates" && isApi && <ServerTemplatesPanel />}
-      {tab === "labels" && isApi && <ServerLabelsPanel />}
-      {tab === "errorLogs" && isApi && <ServerErrorLogsPanel />}
-      {tab === "pmReassign" && isApi && <ServerPmReassignPanel />}
-      {tab === "accountRequests" && isApi && <ServerAccountRequestsPanel />}
+      {tab === "users" && <ServerUsersPanel />}
+      {tab === "departments" && <ServerDepartmentsPanel />}
+      {tab === "codes" && <ServerCodesPanel />}
+      {tab === "labels" && <ServerLabelsPanel />}
+      {tab === "menus" && <ServerMenusPanel />}
+      {tab === "templates" && <ServerTemplatesPanel />}
+      {tab === "errorLogs" && <ServerErrorLogsPanel />}
+      {tab === "pmReassign" && <ServerPmReassignPanel />}
+      {tab === "accountRequests" && <ServerAccountRequestsPanel />}
       {tab === "risk" && <AdminRiskSettings />}
       {tab === "audit" && <AdminAudit />}
     </div>

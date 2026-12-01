@@ -459,11 +459,13 @@ describe("api 모드 업무 상세", () => {
   });
 });
 
-describe("데모 모드 칸반 (기존 시연 유지)", () => {
-  it("데모 프로젝트는 데모 칸반을 그대로 보여 주고 서버를 부르지 않는다", async () => {
+describe("데모 모드 칸반 (api 화면 + 데모 API, 2026-11-30 결정)", () => {
+  it("데모 프로젝트도 api 칸반 화면으로 데모 업무 카드를 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/kanban", routes: ROUTES });
-    expect(await screen.findByText(/카드를 드래그하면 WBS와 상태가 함께 변경됩니다/)).toBeTruthy();
+    // 데모 저장소의 p1 업무(요구사항 정의, 완료)가 데모 API(05 보드 형식)로 온다
+    expect(await screen.findByText("요구사항 정의")).toBeTruthy();
+    expect(screen.queryByText(/카드를 드래그하면 WBS와 상태가 함께 변경됩니다/)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

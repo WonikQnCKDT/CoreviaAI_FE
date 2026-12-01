@@ -37,7 +37,7 @@ const taskDto = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const FIELDS = { name: "  설계  ", description: "  ", assigneeUserId: 11, startDate: "2026-12-01", endDate: "2026-12-05", estimatedEffort: 2 };
+const FIELDS = { name: "  설계  ", description: "  ", assigneeUserId: 11, assigneeUserIds: [11], startDate: "2026-12-01", endDate: "2026-12-05", estimatedEffort: 2 };
 
 beforeEach(() => vi.stubGlobal("window", globalThis));
 afterEach(() => vi.unstubAllGlobals());
@@ -64,6 +64,26 @@ describe("fetchWbsTree", () => {
     const [task] = result.data;
     expect(task).toMatchObject({ id: 101, status: "progress", source: "aiDraft", scheduleDerived: true, estimatedEffort: 4, description: "" });
     expect(task.subtasks[0]).toMatchObject({ id: 102, assignee: null, estimatedEffort: null, status: "done", progress: 100 });
+  });
+
+  it("담당자 여러 명(assignees)은 중복·잘못된 ID를 빼고, 없으면 assignee 한 명으로 채운다", async () => {
+    stubFetch({
+      "GET /api/projects/7/wbs/tasks": () =>
+        jsonOk({
+          tasks: [
+            taskDto({
+              assignees: [{ id: 11, name: "이개발" }, { id: 12, name: "박QA" }, { id: 11, name: "이개발" }, { id: 0, name: "잘못" }],
+            }),
+            taskDto({ id: 103 }),
+            taskDto({ id: 104, assignee: null }),
+          ],
+        }),
+    });
+    const result = await fetchWbsTree({ projectId: 7 });
+    if (result.ok !== true) throw new Error("ok expected");
+    expect(result.data[0].assignees).toEqual([{ id: 11, name: "이개발" }, { id: 12, name: "박QA" }]);
+    expect(result.data[1].assignees).toEqual([{ id: 11, name: "이개발" }]);
+    expect(result.data[2].assignees).toEqual([]);
   });
 
   it("모르는 상태는 todo, 진척률은 0~100으로 자르고, 하위작업 아래 단계는 버린다", async () => {
@@ -122,6 +142,19 @@ describe("변경 요청 본문", () => {
       parentTaskId: null,
       phaseId: 3,
     });
+  });
+
+  it("담당자가 두 명 이상이면 첫 사람을 assigneeUserId로, 전체를 assigneeUserIds로 보낸다", async () => {
+    const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 201, tasks: [] }) });
+    await createWbsTask({ projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: 12, assigneeUserIds: [12, 11] } });
+    expect(calls[0].body).toMatchObject({ assigneeUserId: 12, assigneeUserIds: [12, 11] });
+  });
+
+  it("담당자가 없으면 assigneeUserId는 null이고 assigneeUserIds는 보내지 않는다", async () => {
+    const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 203, tasks: [] }) });
+    await createWbsTask({ projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: null, assigneeUserIds: [] } });
+    expect(calls[0].body).toMatchObject({ assigneeUserId: null });
+    expect(calls[0].body).not.toHaveProperty("assigneeUserIds");
   });
 
   it("작업 등록 시 유형·우선순위·완료 조건을 서버 코드로 보내고 빈 완료 조건은 null", async () => {

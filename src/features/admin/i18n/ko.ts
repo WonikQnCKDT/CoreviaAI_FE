@@ -72,7 +72,7 @@ export const ADMIN_TEXT = defineLabels("admin", {
   noAccessDescription:
     "시스템 관리는 시스템 관리자 역할에게만 표시되는 메뉴입니다. 권한이 필요하면 관리자에게 요청해 주세요. 시스템 관리자 역할은 프로젝트 데이터 접근 권한을 자동으로 부여하지 않습니다.",
   apiHeaderNote: "시스템 관리자 전용 · 사용자·부서·공통 코드·다국어 라벨 변경은 서버에 바로 반영되고 감사 로그에 기록됩니다",
-  demoHeaderNote: "시스템 관리자 전용 · 변경 사항은 데모 저장소에만 반영됩니다",
+  demoHeaderNote: "시스템 관리자 전용 · 데모 모드: api 모드와 같은 화면이며, 변경 사항은 이 브라우저의 데모 API 저장소에만 반영됩니다",
 
   // 사용자 테이블·필터·확인
   usersListAria: "사용자 목록",
@@ -206,6 +206,8 @@ export const ADMIN_LABEL_TEXT = defineLabels("admin.label", {
   textTooLong: "문구는 500자 이하로 입력해 주세요.",
   textControlCharacter: "문구에는 줄바꿈·탭 같은 제어 문자를 넣을 수 없습니다.",
   keyFixed: "라벨 키는 바꿀 수 없습니다.",
+  cellAria: "{key} {language} 문구 수정",
+  cellInputAria: "{key} {language} 문구 (Enter 저장, Esc 취소)",
   emptyMeansMissing: "영어·번체 중국어를 비우면 번역 누락으로 저장되고 화면에는 한국어로 표시됩니다.",
   concurrentModification: "다른 관리자가 먼저 수정했습니다. 최신 문구를 불러왔으니 확인 후 다시 저장해 주세요.",
   saved: "{key} 라벨을 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다.",

@@ -92,3 +92,35 @@ export const MEMBER_CHANGE_LABEL: Record<string, string> = defineLabels("project
   pmReassigned: "PM 재지정(관리자)",
   pmDelegated: "PM 위임(이전 기록)",
 });
+
+/** 단계별 게이트 승인자 (FR-PRJ-05) */
+export const PROJECT_GATE_TEXT = defineLabels("project.gate", {
+  phase: "단계",
+  approver: "게이트 승인자",
+  gateStatus: "게이트",
+  none: "미지정",
+  pending: "검수 전",
+  passed: "통과",
+  rejected: "반려",
+  selectLabel: "{phase} 단계 승인자",
+  saved: "{phase} 단계 승인자를 바꿨습니다.",
+  noPhases: "단계가 없는 프로젝트라 게이트 승인자를 쓰지 않습니다.",
+  loading: "단계를 불러오는 중입니다",
+  loadFailed: "단계를 불러오지 못했습니다.",
+  retry: "다시 시도",
+  serverPending: "단계마다 다른 승인자 지정은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. 모든 단계에 같은 승인자는 아래 '프로젝트 설정'에서 지정하세요.",
+  pmOnly: "승인자 변경은 PM만 할 수 있습니다.",
+  saveFailed: "승인자를 바꾸지 못했습니다. 최신 상태를 다시 불러왔습니다.",
+});
+
+/** PM 위임: 상대를 PM으로 추가한 뒤 내 PM을 해제한다(03 역할 변경 API 두 번) */
+export const PROJECT_DELEGATE_TEXT = defineLabels("project.delegate", {
+  currentPms: "현재 PM",
+  myNextRole: "위임 후 내 역할",
+  done: "{name}님에게 PM을 위임했습니다. 내 역할은 {role}(으)로 바뀌었습니다.",
+  partial: "{name}님을 PM으로 추가했지만 내 PM 해제는 하지 못했습니다({reason}). 아래 멤버 목록에서 내 역할을 바꿔 주세요.",
+  targetIsApprover: "게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. 승인자를 먼저 바꿔 주세요.",
+  noOtherRole: "PM 말고 고를 역할이 없어 위임할 수 없습니다. 프로젝트 설정에서 역할(액터)을 추가해 주세요.",
+  loading: "멤버를 불러오는 중입니다",
+  addPmHint: "PM은 여러 명일 수 있습니다. 위임하지 않고 PM만 추가하려면 아래 멤버 목록에서 역할을 PM으로 바꾸세요.",
+});

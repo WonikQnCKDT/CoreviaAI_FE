@@ -1,8 +1,10 @@
 import type { ApiFailure } from "@/shared/api/client";
-import type { MeetingDetail, MeetingInput } from "@/features/meeting/api/meetingApi";
-import { MEETING_FORM_TEXT, MEETING_TEXT } from "@/features/meeting/i18n/ko";
+import type { MeetingActionItem, MeetingDetail, MeetingDraft, MeetingInput } from "@/features/meeting/api/meetingApi";
+import { MEETING_FORM_TEXT, MEETING_TASK_TEXT, MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import { kstDateOf, kstInstant, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import type { AuthMode } from "@/features/auth/authContext";
+import { fromDemoNumber } from "@/shared/demo/demoIds";
 
 /* =====================================================================
  * 권한 (BE MeetingAccessPolicy): 조회는 프로젝트를 볼 수 있으면, 작성은 멤버, 수정·삭제는 작성자 또는 PM.
@@ -13,6 +15,12 @@ export const canCreateMeeting = (viewer: WbsViewer) => viewer.actor !== null;
 
 export const canEditMeeting = (viewer: WbsViewer, meeting: Pick<MeetingDetail, "authorUserId">) =>
   viewer.actor !== null && viewer.userId !== null && (viewer.actor === "pm" || meeting.authorUserId === viewer.userId);
+
+/** 액션아이템 → 업무 승인: PM만(3.3 DOC-03 A) */
+export const canConvertActionItem = (viewer: WbsViewer) => viewer.actor === "pm";
+
+/** 지식 허브 저장: 멤버(3.3 KB-01 C). 경영진·멤버 아닌 열람자는 조회만 */
+export const canSaveKnowledge = (viewer: WbsViewer) => viewer.actor !== null;
 
 /**
  * AI 출처 결정사항, AI 출처·업무 전환/제외된 액션아이템이 있으면 서버가 수정·삭제를 409(MEETING_ITEMS_PROTECTED)로 막는다.
@@ -146,4 +154,90 @@ export const interpretMeetingFailure = function (action: MeetingAction, failure:
     return { message: MEETING_TEXT.concurrent, reload: true, resetRequest: false };
   }
   return { message: common(failure), reload: false, resetRequest: false };
+};
+
+/* =====================================================================
+ * AI 회의록 정리 (FR-DOC-02)
+ * ===================================================================== */
+
+/**
+ * AI 초안을 폼에 더한다. 결정사항은 같은 문장을 빼고 뒤에 붙이고(빈 입력 줄은 지운다), 액션아이템은 뒤에 붙인다.
+ * 담당자는 고를 수 있는 사람(allowedUserIds)일 때만 넣는다.
+ */
+export const mergeDraftIntoForm = function (form: MeetingForm, draft: MeetingDraft, allowedUserIds: number[]): MeetingForm {
+  const allowed = new Set(allowedUserIds);
+  const kept = form.decisions.filter((d) => d.trim());
+  const decisions = [...kept, ...draft.decisions.filter((d) => !kept.some((k) => k.trim() === d.trim()))].slice(0, MAX_ITEMS);
+  const actions = [
+    ...form.actions,
+    ...draft.actionItems.map((a) => ({
+      content: a.content,
+      assigneeUserId: a.assigneeUserId !== null && allowed.has(a.assigneeUserId) ? a.assigneeUserId : null,
+      dueDate: a.dueDate ?? "",
+    })),
+  ].slice(0, MAX_ITEMS);
+  return { ...form, decisions: decisions.length > 0 ? decisions : [""], actions };
+};
+
+/** AI 정리 실패 문구: 502 생성 실패, 503 준비 안 됨, 504·timeout 시간 초과 */
+export const interpretAiDraftFailure = function (failure: ApiFailure): string {
+  if (failure.kind === "timeout") return MEETING_FORM_TEXT.aiTimeout;
+  if (failure.kind !== "http") return common(failure);
+  if (failure.status === 400) return failure.message || MEETING_TEXT.invalid;
+  if (failure.status === 403) return MEETING_TEXT.forbidden;
+  if (failure.status === 404) return MEETING_TEXT.unavailable;
+  if (failure.status === 502) return MEETING_FORM_TEXT.aiFailed;
+  if (failure.status === 503) return MEETING_FORM_TEXT.aiUnavailable;
+  if (failure.status === 504) return MEETING_FORM_TEXT.aiTimeout;
+  return common(failure);
+};
+
+/* =====================================================================
+ * 액션아이템 → 업무 (FR-DOC-03)
+ * ===================================================================== */
+
+export interface ConvertForm {
+  assigneeUserId: number | null;
+  dueDate: string;
+  /** 입력칸 그대로(빈 문자열 = 미입력) */
+  effort: string;
+  phaseId: number | null;
+}
+
+export const convertFormFrom = (item: Pick<MeetingActionItem, "assigneeUserId" | "dueDate">, phaseId: number | null): ConvertForm => ({
+  assigneeUserId: item.assigneeUserId,
+  dueDate: item.dueDate ?? "",
+  effort: "",
+  phaseId,
+});
+
+export const validateConvertForm = function (
+  form: ConvertForm,
+): { ok: true; value: { assigneeUserId: number | null; dueDate: string; estimatedEffort: number | null; phaseId: number | null } } | { ok: false; message: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.dueDate)) return { ok: false, message: MEETING_TASK_TEXT.dueRequired };
+  const raw = form.effort.trim();
+  const effort = raw === "" ? null : Number(raw);
+  if (effort !== null && (!Number.isFinite(effort) || effort < 0.1)) return { ok: false, message: MEETING_TASK_TEXT.effortInvalid };
+  return { ok: true, value: { assigneeUserId: form.assigneeUserId, dueDate: form.dueDate, estimatedEffort: effort === null ? null : Math.round(effort * 10) / 10, phaseId: form.phaseId } };
+};
+
+/** 업무 전환·KB 저장 실패: 409는 이미 전환했거나 version이 낡음 → 다시 불러온다 */
+export const interpretMeetingExtraFailure = function (failure: ApiFailure): MeetingFailureView {
+  if (failure.kind !== "http") return { message: common(failure), reload: false, resetRequest: false };
+  const { status } = failure;
+  if (status === 400) return { message: failure.message || MEETING_TEXT.invalid, reload: false, resetRequest: false };
+  if (status === 403) return { message: MEETING_TEXT.forbidden, reload: true, resetRequest: false };
+  if (status === 404) return { message: MEETING_TEXT.notFound, reload: true, resetRequest: false };
+  if (status === 409) return { message: MEETING_TASK_TEXT.alreadyConverted, reload: true, resetRequest: false };
+  return { message: common(failure), reload: false, resetRequest: false };
+};
+
+/**
+ * 회의록에서 저장한 지식 문서 화면 주소. 지식 허브 API가 없어 api 모드는 null(링크를 보이지 않는다),
+ * 데모 모드는 데모 API 번호를 데모 지식 문서 ID로 바꿔 지식 허브 화면으로 보낸다.
+ */
+export const knowledgeDocLink = function (documentId: number | null, mode: AuthMode): string | null {
+  if (documentId === null || mode === "api") return null;
+  const docId = fromDemoNumber("knowledgeDoc", documentId);
+  return docId ? `/knowledge?doc=${encodeURIComponent(docId)}` : null;
 };

@@ -7,7 +7,10 @@ import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { markSessionExpiredNotice, peekSessionNotice } from "@/features/auth/utils/session";
 import { DemoStoreProvider } from "@/stores/DemoStore";
-import { fakeAuth } from "@test/support/appHarness";
+import AuthProvider from "@/features/auth/AuthProvider";
+import { ACCOUNT_TEXT } from "@/features/account/i18n/ko";
+import { DEMO_LOGIN_PASSWORD } from "@/mocks/demoApi/auth";
+import { fakeAuth, installTestDemoApi } from "@test/support/appHarness";
 
 const renderLogin = (overrides: Partial<AuthContextValue> = {}) =>
   render(
@@ -87,5 +90,58 @@ describe("LoginPage 통합 테스트 (API 모드)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.hidePassword }));
     expect(input.type).toBe("password");
+  });
+});
+
+/** 데모 모드: 실제 AuthProvider + 데모 API(01 인증 명세). api 모드와 같은 로그인 화면이다(2026-12-01 결정) */
+const renderDemoLogin = () => {
+  installTestDemoApi();
+  return render(
+    <DemoStoreProvider>
+      <AuthProvider>
+        <MemoryRouter initialEntries={["/login"]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<div>홈 화면</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    </DemoStoreProvider>,
+  );
+};
+
+const submit = (loginId: string, password: string) => {
+  fireEvent.change(screen.getByLabelText("아이디"), { target: { value: loginId } });
+  fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: password } });
+  fireEvent.click(screen.getByRole("button", { name: "로그인" }));
+};
+
+describe("LoginPage 데모 모드 (데모 API, api 화면과 같음)", () => {
+  it("계정 선택 목록·데모 비밀번호 안내·잠금 해제 버튼 없이 아이디·비밀번호 칸과 계정 신청만 보인다", async () => {
+    renderDemoLogin();
+    expect(await screen.findByLabelText("아이디")).toBeTruthy();
+    expect((screen.getByLabelText("아이디") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(new RegExp(DEMO_LOGIN_PASSWORD))).toBeNull();
+    expect(screen.getByRole("button", { name: ACCOUNT_TEXT.openApply })).toBeTruthy();
+  });
+
+  it("대표 PM 계정으로 로그인하면 홈으로 이동한다", async () => {
+    renderDemoLogin();
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("홈 화면")).toBeTruthy();
+  });
+
+  it("틀리면 같은 문구를 보이고, 5회째에는 잠금 안내만 보인다(데모 잠금 해제 버튼 없음)", async () => {
+    renderDemoLogin();
+    await screen.findByLabelText("아이디");
+    for (let i = 0; i < 4; i += 1) {
+      submit("seoyeon.kim", "Wrong1!pass");
+      expect(await screen.findByText(AUTH_TEXT.invalidCredentials)).toBeTruthy();
+    }
+    submit("seoyeon.kim", "Wrong1!pass");
+    expect(await screen.findByText(AUTH_TEXT.accountLocked)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.unlockDemoAccount) })).toBeNull();
   });
 });

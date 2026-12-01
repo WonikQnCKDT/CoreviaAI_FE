@@ -26,7 +26,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; failure: ApiFail
 /** "session": 로그인 세션이 필요한 API, "public": 로그인·재발급·로그아웃처럼 세션 처리 대상이 아닌 API */
 type AuthScope = "session" | "public";
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
   body?: unknown;
@@ -153,6 +153,22 @@ const reportForbidden = async function <T>(result: ApiResult<T>): Promise<ApiRes
   return result;
 };
 
+/** 데모 모드에서 서버 대신 요청을 받는 곳. 같은 경로·본문을 받아 API 명세 형식으로 답한다 */
+export type DemoTransport = <T>(options: RequestOptions) => Promise<ApiResult<T>>;
+
+let demoTransport: DemoTransport | null = null;
+
+/**
+ * 데모 API를 설치한다(null이면 해제). 앱 시작 때 데모 모드에서만 부른다.
+ * 설치하면 apiRequest가 서버로 보내지 않고 데모 API로 보내, api 모드 화면을 백엔드 없이 그대로 쓸 수 있다.
+ */
+export const installDemoTransport = (transport: DemoTransport | null) => {
+  demoTransport = transport;
+};
+
+/** 데모 API가 설치돼 있는지(데모 모드). apiRequest를 거치지 않는 연결(알림 SSE 등)을 서버로 열지 않을 때 쓴다 */
+export const isDemoTransportInstalled = () => demoTransport !== null;
+
 /**
  * 세션 API 요청.
  * 서버 오류 본문에는 code가 없다(공통 규약 6절: error는 message·status뿐). 그래서 EXPIRED_TOKEN·UNAUTHORIZED·
@@ -163,6 +179,7 @@ const reportForbidden = async function <T>(result: ApiResult<T>): Promise<ApiRes
  * 403이면 PASSWORD_CHANGE_REQUIRED인지 서버 계정(mustChangePassword)으로 확인한다. 403은 PM 전용 등 다른 사유도 쓰기 때문이다.
  */
 export const apiRequest = async function <T>(options: RequestOptions): Promise<ApiResult<T>> {
+  if (demoTransport) return demoTransport<T>(options);
   const { scope = "session" } = options;
   const first = await send<T>(options);
   if (first.ok === true || scope === "public") return first;

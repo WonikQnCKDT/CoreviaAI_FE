@@ -7,7 +7,10 @@ import { readStoredLanguage, storeLanguage, type Language } from "@/shared/i18n/
 import { applyLabels, currentLanguage, isCurrentBundle } from "@/shared/i18n/store";
 import type { ApiFailure } from "@/shared/api/client";
 
-/** 어디서 라벨을 받을지. 데모 모드·로그인 확인 중에는 받지 않고 한국어 기본 문구를 쓴다. */
+/**
+ * 어디서 라벨을 받을지. 로그인 확인 중에는 받지 않고 한국어 기본 문구를 쓴다.
+ * 데모 모드는 공개 묶음을 쓴다. 요청은 데모 API(main.tsx에서 설치)가 받아 데모 라벨 저장소에서 답한다.
+ */
 type Source = "me" | "public" | null;
 
 /** 서버가 준 메시지가 있으면 쓰고, 없으면 공통 실패 문구를 쓴다. */
@@ -27,7 +30,7 @@ const I18nProvider = function ({ children }: { children: ReactNode }) {
 
   // 비밀번호 변경이 강제된 세션은 /api/me/** 를 쓸 수 없어 공개 묶음을 쓴다(공통 규약 3절).
   const source: Source =
-    mode !== "api" || status === "checking" ? null : status === "signedIn" && !mustChangePassword ? "me" : "public";
+    mode !== "api" ? "public" : status === "checking" ? null : status === "signedIn" && !mustChangePassword ? "me" : "public";
 
   const apply = useCallback((bundle: LabelBundle) => {
     storeLanguage(bundle.language);

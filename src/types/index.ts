@@ -138,6 +138,11 @@ export interface Schedule {
   endTime: string;
   type: "personal" | "meeting";
   projectId: string | null;
+  /** 여러 날에 걸친 일정의 종료일(없으면 date와 같은 날) */
+  endDate?: string;
+  /** 종일 일정(시작일 00:00 ~ 종료일 다음 날 00:00, 한국 시각) */
+  allDay?: boolean;
+  memo?: string;
 }
 
 /* ===== 이슈 · 결함 ===== */
@@ -384,6 +389,9 @@ export interface NotificationItem {
   type: NotificationType;
   targetPath: string | null;
   evidence?: string;
+  /** 업무 알림의 대상 업무(데모 API가 명세 알림 형식의 업무 이름·대상으로 쓴다) */
+  taskId?: string;
+  taskName?: string;
 }
 
 export interface DemoState {

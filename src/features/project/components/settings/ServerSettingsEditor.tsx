@@ -33,6 +33,8 @@ interface ServerSettingsEditorProps {
   editable: boolean;
   gateCandidates: GateCandidate[];
   /** 저장이 성공하면 화면 프로젝트(PM·액터 표시)와 이력을 다시 맞추라고 알린다. */
+  /** 사용 기능 카드 등 다른 곳에서 설정이 바뀌면(version이 오르면) 다시 받는다 */
+  refreshKey?: number;
   onSaved: () => void;
 }
 
@@ -48,7 +50,7 @@ type Notice = { tone: "ok" | "error"; text: string } | null;
 
 const VISIBILITY_OPTIONS: Visibility[] = ["company", "department", "members"];
 
-const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, onSaved }: ServerSettingsEditorProps) {
+const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, refreshKey = 0, onSaved }: ServerSettingsEditorProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -80,7 +82,7 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, on
   useEffect(() => {
     void load();
     return () => controllerRef.current?.abort();
-  }, [load]);
+  }, [load, refreshKey]);
 
   if (state.phase === "loading") {
     return (
@@ -216,29 +218,7 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, on
           })}
         </fieldset>
 
-        <fieldset className="space-y-1.5" disabled={disabled}>
-          <legend className="text-[12px] font-semibold text-foreground-900">{PROJECT_SETTINGS_EDIT_TEXT.featuresTitle}</legend>
-          {options.features.map(({ value, enabled, requiresPhases }) => {
-            const checked = current.features.includes(value);
-            const needsPhases = requiresPhases && !hasPhases;
-            // 이미 켜 둔 모듈은 끌 수 있게 두고, 켤 수 없는 모듈만 막는다(서버도 끄는 것은 막지 않는다)
-            const blocked = !enabled || needsPhases;
-            const reason = needsPhases ? PROJECT_SETTINGS_EDIT_TEXT.featureNeedsPhases : "";
-            return (
-              <label key={value} className="flex items-center gap-2 text-[12px] text-foreground-800">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={blocked && !checked}
-                  onChange={() => update({ features: toggle(current.features, value) })}
-                />
-                {FEATURE_LABEL[value]}
-                {reason && <span className="text-[10.5px] text-foreground-500">{reason}</span>}
-              </label>
-            );
-          })}
-          <p className="text-[10.5px] text-foreground-500">{PROJECT_SETTINGS_EDIT_TEXT.featureRemoveNote}</p>
-        </fieldset>
+        {/* 사용 기능은 화면 맨 위 '사용 기능' 카드(ServerFeaturesCard)에서 바로 바꾼다 */}
 
         <fieldset className="space-y-2 xl:col-span-2" disabled={disabled || !hasPhases}>
           <legend className="text-[12px] font-semibold text-foreground-900">{PROJECT_SETTINGS_EDIT_TEXT.gateTitle}</legend>

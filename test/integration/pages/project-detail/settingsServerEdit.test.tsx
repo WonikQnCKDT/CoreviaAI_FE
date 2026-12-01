@@ -3,6 +3,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ProjectSettingsPage from "@/pages/project-detail/settings";
+import ProjectDetailLayout from "@/pages/project-detail/layout";
+import { DEMO_FEATURES_TEXT } from "@/features/project/i18n/demoCreate";
+import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_SETTINGS_EDIT_TEXT } from "@/features/project/i18n/settings";
 import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
@@ -269,8 +273,9 @@ describe("api 모드 프로젝트 설정 저장", () => {
   it("설정을 받지 못하면 다시 시도 버튼과 함께 실패를 보여 준다", async () => {
     render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
 
-    expect(await screen.findByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toBeTruthy();
-    expect(screen.getByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toBeTruthy();
+    // 사용 기능 카드와 설정 칸이 같은 설정을 받으므로 둘 다 실패와 다시 시도를 보인다(게이트 승인자 칸도 단계를 받지 못해 다시 시도를 보인다)
+    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(3);
+    expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(2);
   });
 
   it("설정 이력을 서버 목록으로 보여 준다", async () => {
@@ -299,5 +304,74 @@ describe("api 모드 프로젝트 설정 저장", () => {
     expect(section.getByText("운영 방식")).toBeTruthy();
     expect(section.getByText(/단계 없음.*폭포수/)).toBeTruthy();
     expect(section.getByText("처리자 홍길동")).toBeTruthy();
+  });
+});
+
+describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06·14)", () => {
+  // 상단 메뉴가 고른 탭으로 가로 스크롤한다(jsdom에는 scrollTo가 없다)
+  beforeEach(() => Object.defineProperty(HTMLElement.prototype, "scrollTo", { configurable: true, value: () => {} }));
+
+  const LAYOUT_ROUTES = [
+    { path: "/projects/:projectId", element: <ProjectDetailLayout />, children: [{ path: "settings", element: <ProjectSettingsPage /> }] },
+  ];
+
+  /** 설정 화면을 프로젝트 상단 메뉴(layout)와 함께 그린다. PATCH가 성공하면 서버 상세의 기능 목록이 바뀐다 */
+  const renderWithMenu = ({ members = [PM_ME, DEV], patch }: { members?: MemberDto[]; patch?: (body: { version: number; features: string[] }) => Response } = {}) => {
+    let detail = detailDto({ features: ["WBS", "KANBAN", "ISSUE"] });
+    const stub = stubFetch({
+      "GET /api/projects/77": () => jsonOk(detail),
+      "GET /api/projects/77/phases": () => jsonOk([]),
+      "GET /api/projects/77/members": () => jsonOk(page(members)),
+      "GET /api/projects/creation-options": () => jsonOk(creationOptionsDto()),
+      "GET /api/projects/77/members/histories": () => jsonOk(page([])),
+      "GET /api/projects/77/setting-histories": () => jsonOk(page([])),
+      "PATCH /api/projects/77/settings": ({ body }) => {
+        const request = body as { version: number; features: string[] };
+        if (patch) return patch(request);
+        detail = detailDto({ features: request.features, version: request.version + 1 });
+        return jsonOk(detail);
+      },
+    });
+    renderApp({ mode: "api", route: "/projects/77/settings", routes: LAYOUT_ROUTES, wrap: (tree) => <SeedServerProject members={members}>{tree}</SeedServerProject> });
+    return stub;
+  };
+
+  const card = () => screen.getByRole("region", { name: DEMO_FEATURES_TEXT.title });
+  const featureBox = async (name: string) => {
+    await screen.findByRole("region", { name: DEMO_FEATURES_TEXT.title });
+    return (await within(card()).findByRole("checkbox", { name: new RegExp(`^${name}`) })) as HTMLInputElement;
+  };
+  const nav = () => screen.getByRole("navigation", { name: PROJECT_MENU_TEXT.nav });
+
+  it("PM이 카드를 누르면 기능 목록만 version과 함께 바로 저장하고, 상단 메뉴에 반영한다", async () => {
+    const { calls } = renderWithMenu();
+    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
+    await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
+
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.issue));
+
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
+    expect(patchCalls(calls)[0]).toMatchObject({ path: "/api/projects/77/settings", body: { version: 4, features: ["WBS", "KANBAN"] } });
+    expect(await screen.findByText(DEMO_FEATURES_TEXT.saved)).toBeTruthy();
+    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeNull());
+
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(2));
+    expect(patchCalls(calls)[1]).toMatchObject({ body: { version: 5, features: ["WBS", "KANBAN", "BOARD"] } });
+  });
+
+  it("단계가 없으면 산출물은 켤 수 없고 이유를 보이며, PM이 아니면 카드를 바꿀 수 없다", async () => {
+    renderWithMenu({ members: [PM_OTHER, DEV] });
+    const deliverable = await featureBox(PROJECT_FEATURE_LABEL.deliverable);
+    expect(deliverable.disabled).toBe(true);
+    expect(within(card()).getByText(PROJECT_SETTINGS_EDIT_TEXT.featureNeedsPhases)).toBeTruthy();
+    expect((await featureBox(PROJECT_FEATURE_LABEL.wbs)).disabled).toBe(true);
+  });
+
+  it("다른 사람이 먼저 바꿨으면(409) 이유를 알리고 다시 받는다", async () => {
+    const { calls } = renderWithMenu({ patch: () => new Response(JSON.stringify({ success: false, response: null, error: { message: "x", status: 409 } }), { status: 409 }) });
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    expect(await within(card()).findByRole("alert")).toBeTruthy();
+    await waitFor(() => expect(calls.filter(({ method, path }) => method === "GET" && path === "/api/projects/77").length).toBeGreaterThanOrEqual(3));
   });
 });

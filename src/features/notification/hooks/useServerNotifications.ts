@@ -17,6 +17,12 @@ export type ServerNotificationState =
 /** 인수 기준 '이벤트 후 1분 이내 표시': SSE가 끊겨도 이 간격으로 미확인 수를 다시 본다 */
 export const NOTIFICATION_POLL_MS = 60_000;
 
+/** '모두 읽음' 한 번에 읽음 처리하는 최대 수(일괄 API가 없어 한 건씩 보내므로 요청 수를 제한한다) */
+export const MARK_ALL_LIMIT = 100;
+
+/** 모두 읽음 결과. remaining은 상한을 넘어 남은 미확인 수(다시 누르면 이어서 처리) */
+export type MarkAllOutcome = { ok: true; remaining: number } | { ok: false; failed: number };
+
 /**
  * api 모드 인앱 알림. 첫 페이지와 미확인 수를 받고, SSE로 새 알림을 받는다.
  * - SSE는 서버 메모리에만 있어(명세) 끊기거나 다른 인스턴스면 못 받을 수 있다 → 1분마다 미확인 수를 보고, 늘었으면 첫 페이지를 다시 받는다
@@ -30,6 +36,9 @@ export const useServerNotifications = function () {
   // 주기 확인이 지금 상태를 보게 한다(처음 조회가 실패했으면 목록부터 다시 받는다)
   const readyRef = useRef(false);
   readyRef.current = state.phase === "ready";
+  /** 모두 읽음 진행 중 요청. 화면을 떠나면 멈춘다 */
+  const markAllControllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => markAllControllerRef.current?.abort(), []);
 
   const loadFirstPage = useCallback(async (signal?: AbortSignal) => {
     const [page, count] = await Promise.all([fetchNotifications({ signal }), fetchUnreadCount({ signal })]);
@@ -118,10 +127,44 @@ export const useServerNotifications = function () {
     return false;
   }, []);
 
+  /**
+   * 모두 읽음. 12 알림 명세에 일괄 읽음 API가 없어 미확인 목록(unreadOnly)을 받아 한 건씩 읽음 처리한다(반복 호출해도 같은 결과).
+   * 한 번에 MARK_ALL_LIMIT건까지만 보내고, 끝나면 첫 페이지와 미확인 수를 다시 받아 서버 값으로 맞춘다.
+   */
+  const markAllRead = useCallback(async (): Promise<MarkAllOutcome> => {
+    markAllControllerRef.current?.abort();
+    const controller = new AbortController();
+    markAllControllerRef.current = controller;
+    const { signal } = controller;
+    const targets: ServerNotification[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await fetchNotifications({ cursor, size: 100, unreadOnly: true, signal });
+      if (page.ok === false) return { ok: false, failed: 0 };
+      targets.push(...page.data.items.filter((n) => !n.read));
+      cursor = page.data.hasNext ? page.data.nextCursor : null;
+    } while (cursor && targets.length < MARK_ALL_LIMIT);
+    let failed = 0;
+    const readIds = new Set<number>();
+    for (const notification of targets.slice(0, MARK_ALL_LIMIT)) {
+      if (signal.aborted) return { ok: false, failed: 0 };
+      const result = await markNotificationRead({ notificationId: notification.id, signal });
+      if (result.ok === true) readIds.add(notification.id);
+      // 이미 없어진 알림(404)은 실패로 세지 않는다
+      else if (!(result.failure.kind === "http" && result.failure.status === 404)) failed += 1;
+    }
+    // 첫 페이지 밖에 이미 불러온 항목도 읽음으로 바꾼다(첫 페이지·미확인 수는 아래에서 서버 값으로 다시 받는다)
+    if (signal.aborted) return { ok: false, failed: 0 };
+    setState((prev) => (prev.phase === "ready" ? { ...prev, items: prev.items.map((n) => (readIds.has(n.id) ? { ...n, read: true } : n)) } : prev));
+    await loadFirstPage(signal);
+    if (failed > 0) return { ok: false, failed };
+    return { ok: true, remaining: Math.max(0, unreadRef.current) };
+  }, [loadFirstPage]);
+
   const retry = useCallback(() => {
     setState({ phase: "loading" });
     void loadFirstPage();
   }, [loadFirstPage]);
 
-  return { state, live, loadMore, markRead, retry };
+  return { state, live, loadMore, markRead, markAllRead, retry };
 };

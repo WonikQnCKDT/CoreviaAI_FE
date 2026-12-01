@@ -32,6 +32,8 @@ interface BoardCardDto {
   priority: string;
   status: string;
   assignee: UserRefDto | null;
+  /** 담당자 여러 명(서버 지원 전 제안 필드, docs/backend-requests.md 14-5) */
+  assignees?: UserRefDto[] | null;
   startDate: string | null;
   endDate: string | null;
   progress: number;
@@ -77,6 +79,8 @@ interface TaskDetailDto {
   priority: string;
   completionCriteria: string | null;
   assignee: UserRefDto | null;
+  /** 담당자 여러 명(서버 지원 전 제안 필드, docs/backend-requests.md 14-5) */
+  assignees?: UserRefDto[] | null;
   startDate: string | null;
   endDate: string | null;
   scheduleDerived: boolean;
@@ -124,7 +128,10 @@ export interface BoardCard {
   taskType: TaskType;
   priority: TaskPriority;
   status: WbsStatus;
+  /** 대표 담당자(명세의 assignee) */
   assignee: UserRef | null;
+  /** 담당자 전체. 서버가 한 명만 주면 assignee 한 명 */
+  assignees: UserRef[];
   startDate: string;
   endDate: string;
   progress: number;
@@ -159,6 +166,8 @@ export interface TaskDetail {
   priority: TaskPriority;
   completionCriteria: string;
   assignee: UserRef | null;
+  /** 담당자 전체. 서버가 한 명만 주면 assignee 한 명 */
+  assignees: UserRef[];
   startDate: string;
   endDate: string;
   scheduleDerived: boolean;
@@ -242,6 +251,16 @@ const toUser = (dto: UserRefDto | null | undefined): UserRef | null => {
   const id = positiveId(dto?.id);
   return id === null ? null : { id, name: text(dto?.name) };
 };
+/** 담당자 목록: assignees가 있으면 그것(중복·잘못된 ID 제외), 없으면 assignee 한 명 */
+const toUsers = (list: UserRefDto[] | null | undefined, single: UserRefDto | null | undefined): UserRef[] => {
+  const seen = new Set<number>();
+  return (Array.isArray(list) ? list : single ? [single] : []).flatMap((dto) => {
+    const user = toUser(dto);
+    if (user === null || seen.has(user.id)) return [];
+    seen.add(user.id);
+    return [user];
+  });
+};
 const toProgress = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : 0;
 const toEffort = (value: unknown) => {
@@ -259,6 +278,7 @@ export const toCard = (dto: BoardCardDto): BoardCard => ({
   priority: pick(PRIORITY_FROM_DTO, dto.priority, "medium"),
   status: pick(STATUS_FROM_DTO, dto.status, "todo"),
   assignee: toUser(dto.assignee),
+  assignees: toUsers(dto.assignees, dto.assignee),
   startDate: isoDate(dto.startDate),
   endDate: isoDate(dto.endDate),
   progress: toProgress(dto.progress),
@@ -326,6 +346,7 @@ export const toTaskDetail = (dto: TaskDetailDto): TaskDetail => ({
   priority: pick(PRIORITY_FROM_DTO, dto.priority, "medium"),
   completionCriteria: text(dto.completionCriteria),
   assignee: toUser(dto.assignee),
+  assignees: toUsers(dto.assignees, dto.assignee),
   startDate: isoDate(dto.startDate),
   endDate: isoDate(dto.endDate),
   scheduleDerived: dto.scheduleDerived === true,

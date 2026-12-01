@@ -5,7 +5,6 @@ import Avatar from "@/components/ui/Avatar";
 import Modal from "@/components/ui/Modal";
 import PasswordChangeModal from "@/features/auth/components/PasswordChangeModal";
 import { useAuth } from "@/features/auth/authContext";
-import NotificationBell from "@/features/notification/components/NotificationBell";
 import ServerNotificationBell from "@/features/notification/components/ServerNotificationBell";
 import { SYSTEM_ROLE_LABEL } from "@/utils/permission";
 import { getUnsavedGuard } from "@/utils/navGuard";
@@ -149,7 +148,8 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 
         <div className="flex items-center gap-2">
           {/* api 모드는 서버 알림(12. 알림 API), 데모 모드는 데모 알림 */}
-          {mode === "api" ? <ServerNotificationBell /> : <NotificationBell />}
+          {/* 데모·api 모드가 같은 알림 화면을 쓴다(데모 모드는 데모 API가 답한다) */}
+          <ServerNotificationBell />
 
           <div className="relative">
             <button

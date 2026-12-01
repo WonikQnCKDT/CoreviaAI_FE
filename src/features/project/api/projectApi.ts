@@ -937,3 +937,29 @@ export const fetchProjectSettingHistories = async function ({
   });
   return mapResult(result, (page) => toPage(page, toSettingHistory));
 };
+
+/* =====================================================================
+ * 서버 API 없음 — 단계별 게이트 승인자(docs/backend-requests.md 14-4 제안). 지금은 데모 API만 답한다.
+ * api 모드 화면은 이 함수를 부르지 않고 단계별 선택을 비활성으로 둔다(모든 단계 한 번에 지정은 설정 변경 API).
+ * ===================================================================== */
+
+/** PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver — PM만. userId가 null이면 승인자 해제 */
+export const setPhaseGateApprover = async function ({
+  projectId,
+  phaseId,
+  userId,
+  signal,
+}: {
+  projectId: number;
+  phaseId: number;
+  userId: number | null;
+  signal?: AbortSignal;
+}) {
+  const result = await apiRequest<{ phaseId: number; gateApproverUserId: number | null; gateApproverName: string | null }>({
+    method: "PUT",
+    path: `${phasePath(projectId, phaseId)}/gate-approver`,
+    body: { userId },
+    signal,
+  });
+  return mapResult(result, (dto) => ({ phaseId: dto.phaseId, gateApproverUserId: dto.gateApproverUserId ?? null, gateApproverName: dto.gateApproverName ?? null }));
+};

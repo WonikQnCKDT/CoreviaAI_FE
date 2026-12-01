@@ -28,6 +28,17 @@ const renderPanel = (reloadLabels = vi.fn(async () => undefined)) => {
   return reloadLabels;
 };
 const rowOf = (menuKey: string) => screen.getByText(menuKey).closest("tr") as HTMLElement;
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const names = (key: string, language: string) => ({ key, language });
+/** 문구 칸(버튼 이름 = 문구 + '{key} {언어} 문구 수정')을 눌러 입력칸을 연다 */
+const openCell = async (key: string, language: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`${escape(formatLabel(ADMIN_LABEL_TEXT.cellAria, names(key, language)))}$`) }));
+  return screen.getByLabelText(formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names(key, language))) as HTMLInputElement;
+};
+const typeAndEnter = (input: HTMLElement, value: string) => {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: "Enter" });
+};
 
 beforeEach(() => {
   resetLabels();
@@ -52,44 +63,68 @@ describe("ServerMenusPanel 메뉴 관리 (FR-ADM-08, SCRUM-177)", () => {
     expect(within(row).getByText(ADMIN_MENU_TEXT.active)).toBeTruthy();
   });
 
-  it("문구를 고치면 다듬은 값과 version을 PATCH로 보내고, 표를 바꾸며, '지금 화면에 적용'은 라벨 묶음을 다시 받는다", async () => {
+  it("칸을 눌러 고치고 Enter를 누르면 다듬은 값과 version을 PATCH로 보내고, 표를 바꾸며, '지금 화면에 적용'은 라벨 묶음을 다시 받는다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/menus": () => jsonOk([menuDto()]),
-      "PATCH /api/admin/menus/2": () => jsonOk(menuDto({ textKo: "사업", textZhTw: "專案", version: 4 })),
+      "PATCH /api/admin/menus/2": () => jsonOk(menuDto({ textKo: "사업", version: 4 })),
     });
     const reloadLabels = renderPanel();
-    fireEvent.click(await screen.findByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.editAria, { key: "projects" }) }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(ADMIN_LABEL_TEXT.textKo), { target: { value: " 사업 " } });
-    fireEvent.change(within(dialog).getByLabelText(ADMIN_LABEL_TEXT.textZhTw), { target: { value: "專案" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
+    typeAndEnter(await openCell("projects", ADMIN_LABEL_TEXT.textKo), " 사업 ");
     expect(await screen.findByText(formatLabel(ADMIN_MENU_TEXT.saved, { key: "projects" }))).toBeTruthy();
-    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "사업", textEn: "Projects", textZhTw: "專案", version: 3 });
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "사업", textEn: "Projects", textZhTw: null, version: 3 });
     expect(within(rowOf("projects")).getByText("사업")).toBeTruthy();
+    expect(screen.queryByLabelText(formatLabel(ADMIN_LABEL_TEXT.cellInputAria, names("projects", ADMIN_LABEL_TEXT.textKo)))).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: ADMIN_LABEL_TEXT.applyNow }));
     await waitFor(() => expect(reloadLabels).toHaveBeenCalledTimes(1));
   });
 
-  it("한국어가 비었거나 500자를 넘으면 보내지 않고, 500자는 보낸다", async () => {
+  it("오른쪽 '수정' 버튼은 없고 변경 이력 버튼만 있다", async () => {
+    stubFetch({ "GET /api/admin/menus": () => jsonOk([menuDto()]) });
+    renderPanel();
+    const row = await screen.findByText("projects").then(() => rowOf("projects"));
+    expect(within(row).queryByRole("button", { name: BUTTON_TEXT.edit })).toBeNull();
+    expect(within(row).getByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.historyAria, { key: "projects" }) })).toBeTruthy();
+  });
+
+  it("Esc를 누르면 저장하지 않고 닫으며, 값을 바꾸지 않고 Enter를 누르면 요청 없이 닫는다", async () => {
+    const { calls } = stubFetch({ "GET /api/admin/menus": () => jsonOk([menuDto()]) });
+    renderPanel();
+    const input = await openCell("projects", ADMIN_LABEL_TEXT.textEn);
+    expect(input.value).toBe("Projects");
+    fireEvent.change(input, { target: { value: "Other" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(within(rowOf("projects")).getByText("Projects")).toBeTruthy();
+    typeAndEnter(await openCell("projects", ADMIN_LABEL_TEXT.textEn), "Projects");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("번역 누락 칸도 눌러 채울 수 있다(빈 입력칸으로 열린다)", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/menus": () => jsonOk([menuDto()]),
+      "PATCH /api/admin/menus/2": () => jsonOk(menuDto({ textZhTw: "專案", version: 4 })),
+    });
+    renderPanel();
+    const input = await openCell("projects", ADMIN_LABEL_TEXT.textZhTw);
+    expect(input.value).toBe("");
+    typeAndEnter(input, "專案");
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "프로젝트", textEn: "Projects", textZhTw: "專案", version: 3 }));
+  });
+
+  it("한국어가 비었거나 500자를 넘으면 보내지 않고 칸 아래에 이유를 보이며, 500자는 보낸다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/menus": () => jsonOk([menuDto()]),
       "PATCH /api/admin/menus/2": () => jsonOk(menuDto({ textKo: "가".repeat(500), version: 4 })),
     });
     renderPanel();
-    fireEvent.click(await screen.findByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.editAria, { key: "projects" }) }));
-    const dialog = screen.getByRole("dialog");
-    const ko = within(dialog).getByLabelText(ADMIN_LABEL_TEXT.textKo);
-    fireEvent.change(ko, { target: { value: "   " } });
-    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
-    expect(within(dialog).getByText(ADMIN_LABEL_TEXT.textKoRequired)).toBeTruthy();
-    // 입력칸 maxLength를 넘겨 붙여 넣은 경우(프로그램으로 넣은 값)도 막는다
-    fireEvent.change(ko, { target: { value: "가".repeat(501) } });
-    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
-    expect(within(dialog).getByText(ADMIN_LABEL_TEXT.textTooLong)).toBeTruthy();
+    const ko = await openCell("projects", ADMIN_LABEL_TEXT.textKo);
+    typeAndEnter(ko, "   ");
+    expect(await screen.findByText(ADMIN_LABEL_TEXT.textKoRequired)).toBeTruthy();
+    // 입력칸 maxLength를 넘겨 넣은 경우(프로그램으로 넣은 값)도 막는다
+    typeAndEnter(ko, "가".repeat(501));
+    expect(await screen.findByText(ADMIN_LABEL_TEXT.textTooLong)).toBeTruthy();
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
-    // 경계: 500자는 보낸다
-    fireEvent.change(ko, { target: { value: "가".repeat(500) } });
-    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
+    typeAndEnter(ko, "가".repeat(500));
     await waitFor(() => expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1));
   });
 
@@ -103,12 +138,10 @@ describe("ServerMenusPanel 메뉴 관리 (FR-ADM-08, SCRUM-177)", () => {
       "PATCH /api/admin/menus/2": () => jsonFail(409, "CONCURRENT_MODIFICATION"),
     });
     renderPanel();
-    fireEvent.click(await screen.findByRole("button", { name: formatLabel(ADMIN_MENU_TEXT.editAria, { key: "projects" }) }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(ADMIN_LABEL_TEXT.textKo), { target: { value: "사업" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
-    expect(await within(dialog).findByText(ADMIN_LABEL_TEXT.concurrentModification)).toBeTruthy();
+    typeAndEnter(await openCell("projects", ADMIN_LABEL_TEXT.textKo), "사업");
+    expect(await screen.findByText(ADMIN_LABEL_TEXT.concurrentModification)).toBeTruthy();
     await waitFor(() => expect(lists).toBe(2));
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("목록 조회 실패(관리자 아님 404 등)는 안내와 다시 시도를 보인다", async () => {

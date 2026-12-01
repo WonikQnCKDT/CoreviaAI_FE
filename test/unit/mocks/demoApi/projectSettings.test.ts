@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  assignedTasksOf,
+  changeProjectMemberRole,
+  fetchAllProjectMembers,
+  fetchCreationOptions,
+  fetchMemberHistories,
+  fetchProjectDetail,
+  fetchProjectPhases,
+  fetchProjectSettingHistories,
+  fetchRiskOverloads,
+  inviteProjectMembers,
+  removeProjectMember,
+  setPhaseGateApprover,
+  updateProjectSettings,
+} from "@/features/project/api/projectApi";
+import { fetchDepartments, searchUsers } from "@/features/project/api/directoryApi";
+import { createDemoApi } from "@/mocks/demoApi";
+import { installDemoTransport } from "@/shared/api/client";
+import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
+import { connectDemoStore } from "@/stores/demoStoreBridge";
+import { createInitialState } from "@/stores/DemoStore";
+import type { DemoState } from "@/types";
+
+/**
+ * 데모 프로젝트 설정·멤버 API — 03 명세(상세·설정·멤버·이력·인력 편중), 일반 사용자 디렉터리, 14-4 단계별 게이트 승인자 제안.
+ * 시드 p1: PM u1, 현업 u4, 개발 u2·u5·u8, QA u3. p1 기간 2026-08-03 ~ 2026-12-18, 업무 있음. u9는 p1 멤버 아님, u11 경영진, u13 시스템 관리자.
+ */
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+};
+
+let state: DemoState;
+let disconnect: () => void;
+
+const P1 = 1;
+const user = (id: string) => toDemoNumber("user", id);
+const as = (userId: string) => {
+  state = { ...state, currentUserId: userId };
+};
+const statusOf = (result: { ok: boolean; failure?: unknown }) => (result.ok ? null : (result.failure as { status?: number; kind: string }).status ?? (result.failure as { kind: string }).kind);
+const must = function <T>(result: { ok: true; data: T } | { ok: false }): T {
+  if (!result.ok) throw new Error(`요청 실패: ${JSON.stringify(result)}`);
+  return result.data;
+};
+const p1 = () => state.projects.find((p) => p.id === "p1")!;
+
+beforeEach(() => {
+  resetDemoIds();
+  state = createInitialState();
+  disconnect = connectDemoStore({
+    read: () => state,
+    update: (change) => {
+      state = change(state);
+      return state;
+    },
+  });
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-08T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+});
+afterEach(() => {
+  installDemoTransport(null);
+  disconnect();
+});
+
+describe("03 상세·생성 선택지·디렉터리", () => {
+  it("상세는 명세 형식(PM 목록·액터·기능·주관 부서·version)으로 주고, 시스템 관리자는 404", async () => {
+    const detail = must(await fetchProjectDetail({ projectId: P1 }));
+    expect(detail).toMatchObject({ id: P1, methodology: "waterfall", visibility: "company", version: 0 });
+    expect(detail.pms.map((p) => p.id)).toEqual([user("u1")]);
+    expect(detail.actors).toEqual(["pm", "biz", "dev", "qa"]);
+    expect(detail.departments.length).toBeGreaterThan(0);
+    expect(detail.features).not.toContain("git");
+    as("u13");
+    expect(statusOf(await fetchProjectDetail({ projectId: P1 }))).toBe(404);
+  });
+
+  it("생성 선택지는 GIT·애자일·제조 부서를 고를 수 없고, 산출물은 단계가 필요하다", async () => {
+    const options = must(await fetchCreationOptions());
+    expect(options.features.find((f) => f.value === "git")?.enabled).toBe(false);
+    expect(options.features.find((f) => f.value === "deliverable")?.requiresPhases).toBe(true);
+    expect(options.methodologies.find((m) => m.value === "agile")?.enabled).toBe(false);
+  });
+
+  it("부서 목록은 활성 부서만, 사용자 검색은 활성 일반 사용자(본인·경영진·관리자 제외) 이름 부분 일치", async () => {
+    const departments = must(await fetchDepartments());
+    expect(departments.some((d) => d.name === "구 운영지원팀")).toBe(false);
+    const found = must(await searchUsers({ keyword: "김서" }));
+    expect(found).toEqual([]);
+    const others = must(await searchUsers({ keyword: "정민" }));
+    expect(others.map((u) => u.name)).toEqual(["정민재"]);
+    expect(must(await searchUsers({ keyword: "장민" }))).toEqual([]);
+  });
+});
+
+describe("03 멤버 초대·역할 변경·제외", () => {
+  it("PM이 일반 사용자를 지정한 액터로 초대하고 이력을 남긴다. 이미 멤버면 409, 경영진·지정하지 않은 액터는 400", async () => {
+    const invited = must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }));
+    expect(invited).toEqual([{ userId: user("u9"), name: "서지혜", actor: "qa", assignedTaskCount: 0 }]);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "dev" }] }))).toBe(409);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u11"), actor: "dev" }] }))).toBe(400);
+    const histories = must(await fetchMemberHistories({ projectId: P1 }));
+    expect(histories.items[0]).toMatchObject({ userId: user("u9"), changeType: "invited", afterActor: "qa" });
+  });
+
+  it("PM이 아니면 변경은 403", async () => {
+    as("u2");
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }))).toBe(403);
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u5"), actor: "qa" }))).toBe(403);
+  });
+
+  it("PM 추가·해제(위임): 상대를 PM으로 올린 뒤 나를 해제하면 대표 PM이 바뀌고, 마지막 PM 해제는 409", async () => {
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actor: "dev" }))).toBe(409);
+    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actor: "pm" }))?.actor).toBe("pm");
+    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actor: "biz" }))?.actor).toBe("biz");
+    expect(p1().pmId).toBe("u2");
+    const members = must(await fetchAllProjectMembers({ projectId: P1 }));
+    expect(members.filter((m) => m.actor === "pm").map((m) => m.userId)).toEqual([user("u2")]);
+    const types = must(await fetchMemberHistories({ projectId: P1 })).items.map((h) => h.changeType);
+    expect(types.slice(0, 2)).toEqual(["pmReleased", "pmAdded"]);
+  });
+
+  it("게이트 승인자는 PM으로 바꿀 수 없고(400) 제외할 수 없다(409)", async () => {
+    must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u3") }));
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actor: "pm" }))).toBe(400);
+    expect(statusOf(await removeProjectMember({ projectId: P1, userId: user("u3") }))).toBe(409);
+  });
+
+  it("미완료 담당 업무가 있으면 제외를 409와 재배정할 업무 목록으로 거부하고, 없으면 제외한다", async () => {
+    const blocked = await removeProjectMember({ projectId: P1, userId: user("u2") });
+    expect(statusOf(blocked)).toBe(409);
+    if (blocked.ok === false) expect(assignedTasksOf(blocked.failure).length).toBeGreaterThan(0);
+    must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }));
+    must(await removeProjectMember({ projectId: P1, userId: user("u9") }));
+    expect(p1().members.some((m) => m.userId === "u9")).toBe(false);
+    expect(statusOf(await removeProjectMember({ projectId: P1, userId: user("u9") }))).toBe(404);
+  });
+});
+
+describe("03 설정 변경 (FR-PRJ-14)", () => {
+  it("바뀐 구역마다 이력을 남기고 version을 올린다. 낡은 version은 409, 같은 값은 이력 없이 그대로", async () => {
+    const detail = must(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", "kanban", "meeting"], basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } } }));
+    expect(detail).toMatchObject({ version: 1, visibility: "members", endDate: "2026-12-31", features: ["wbs", "kanban", "meeting"] });
+    expect(p1().features).toEqual(["wbs", "kanban", "meeting"]);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(409);
+    expect(must(await updateProjectSettings({ projectId: P1, input: { version: 1, features: ["wbs", "kanban", "meeting"] } })).version).toBe(1);
+    const histories = must(await fetchProjectSettingHistories({ projectId: P1 }));
+    expect(histories.items.map((h) => h.changeType).sort()).toEqual(["basicInfo", "features"]);
+  });
+
+  it("업무가 있으면 운영 방식 변경 409, 멤버가 있는 액터 해제 409, 시작일 > 종료일 400, GIT·PM 없는 액터 400", async () => {
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, methodology: "none" } }))).toBe(409);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["pm", "dev", "qa"] } }))).toBe(409);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, basicInfo: { startDate: "2026-12-01", endDate: "2026-11-01", departmentIds: [], visibility: "company" } } }))).toBe(400);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["git"] } }))).toBe(400);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["dev", "qa", "biz"] } }))).toBe(400);
+  });
+
+  it("모든 단계 게이트 승인자: PM이 아닌 멤버만, 해제(null)도 된다", async () => {
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u1") } } }))).toBe(400);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u9") } } }))).toBe(400);
+    must(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u4") } } }));
+    const phases = must(await fetchProjectPhases({ projectId: P1 }));
+    expect(phases.every((p) => p.gateApproverUserId === user("u4"))).toBe(true);
+    must(await updateProjectSettings({ projectId: P1, input: { version: 1, gateApprover: { userId: null } } }));
+    expect(must(await fetchProjectPhases({ projectId: P1 })).every((p) => p.gateApproverUserId === null)).toBe(true);
+  });
+
+  it("PM이 아니면 403", async () => {
+    as("u3");
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(403);
+  });
+});
+
+describe("14-4 제안: 단계별 게이트 승인자", () => {
+  it("단계마다 다른 승인자를 지정하고 이력을 남긴다. PM·멤버 아님은 400, 없는 단계는 404, PM 아님은 403", async () => {
+    expect(must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u4") }))).toEqual({ phaseId: 14, gateApproverUserId: user("u4"), gateApproverName: "정민재" });
+    // 같은 값을 다시 보내면 바뀌지 않고 이력도 남지 않는다
+    must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u4") }));
+    must(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: null }));
+    const phases = must(await fetchProjectPhases({ projectId: P1 }));
+    // 바꾼 단계만 바뀐다(나머지는 시드 값 그대로)
+    expect(phases[3].gateApproverUserId).toBe(user("u4"));
+    expect(phases[1].gateApproverUserId).toBeNull();
+    expect(p1().gateApprovers?.test).toBe("u4");
+    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u1") }))).toBe(400);
+    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u9") }))).toBe(400);
+    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 99, userId: null }))).toBe(404);
+    expect(must(await fetchProjectSettingHistories({ projectId: P1 })).items.filter((h) => h.changeType === "gateApprover")).toHaveLength(2);
+    as("u2");
+    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u4") }))).toBe(403);
+  });
+});
+
+describe("03 인력 편중 (FR-AIR-03, 120% 초과만)", () => {
+  it("PM은 담당자 전원, 개발자는 본인만, 경영진은 부서 단위, 현업 담당자는 403", async () => {
+    // u2에게 짧은 기간에 큰 공수를 몰아 편중을 만든다
+    state = {
+      ...state,
+      tasks: state.tasks.map((t) => (t.id === "t1213" ? { ...t, estimate: 30, startDate: "2026-11-09", endDate: "2026-11-13", status: "todo" } : t)),
+    };
+    const pm = must(await fetchRiskOverloads({ projectId: P1 }));
+    expect(pm.scope).toBe("assignees");
+    expect(pm.assignees.some((a) => a.userId === user("u2") && a.allocationPercent > 120)).toBe(true);
+    as("u5");
+    expect(must(await fetchRiskOverloads({ projectId: P1 })).assignees.every((a) => a.userId === user("u5"))).toBe(true);
+    as("u11");
+    const exec = must(await fetchRiskOverloads({ projectId: P1 }));
+    expect(exec.scope).toBe("departments");
+    expect(exec.departments.reduce((sum, d) => sum + d.overloadedCount, 0)).toBeGreaterThan(0);
+    as("u4");
+    expect(statusOf(await fetchRiskOverloads({ projectId: P1 }))).toBe(403);
+  });
+});
