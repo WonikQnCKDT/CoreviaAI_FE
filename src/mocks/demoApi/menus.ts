@@ -33,7 +33,7 @@ const seedRow = (id: number, parentId: number | null, menuKey: string, labelKey:
 /**
  * ERD 02 menus 시드. V24 주 메뉴 5행(admin만 SYSTEM_ADMIN, 나머지는 NULL = 로그인 전원) +
  * V36(SCRUM-192) 프로젝트 관리 상위 1행과 시스템 관리·프로젝트 관리 하위 9행(모두 SYSTEM_ADMIN).
- * 메뉴 키는 대문자로 둔다(팀 결정). 정렬 값은 V24가 1부터라 V36 값에 1을 더해 같은 순서를 유지한다.
+ * 메뉴 키는 대문자로 둔다(팀 결정). BE는 소문자 kebab(admin, project-admin, admin-users)이라 parentMenuKey 값도 다르다. 정렬 값은 V24가 1부터라 V36 값에 1을 더해 같은 순서를 유지한다.
  */
 export const demoMenuSeed: MenuSeed[] = [
   seedRow(1, null, "MY_WORK", "menu.nav.myWork", "/", 1, null),

@@ -23,6 +23,9 @@ const ROLE_TEXT: Record<MenuRequiredRole, () => string> = {
   USER: () => ADMIN_MENU_TEXT.roleUser,
 };
 
+/** 하위 메뉴 한 단계당 들여쓰기(rem). Tailwind pl-3과 같은 폭으로, 깊이만큼 늘린다 */
+const MENU_INDENT_REM_PER_DEPTH = 0.75;
+
 /**
  * api 모드 메뉴 관리(FR-ADM-08, SCRUM-177). 주 메뉴 문구를 언어별로 고친다.
  * 문구는 메뉴의 라벨에 저장돼 라벨 묶음으로 내려가므로 재배포 없이 반영된다. 이력은 그 라벨의 변경 이력으로 본다.
@@ -128,7 +131,11 @@ export default function ServerMenusPanel() {
                 <Fragment key={menu.id}>
                   <tr className={`align-top ${rowError ? "" : "border-b border-background-200 last:border-0"}`}>
                     <td className="td">
-                      <div className={depth > 0 ? "flex gap-1.5 pl-3" : undefined}>
+                      <div
+                        className={depth > 0 ? "flex gap-1.5" : undefined}
+                        style={depth > 0 ? { paddingLeft: `${depth * MENU_INDENT_REM_PER_DEPTH}rem` } : undefined}
+                        data-depth={depth}
+                      >
                         {depth > 0 && <i className="ri-corner-down-right-line text-xs text-foreground-400" aria-hidden="true" />}
                         <div className="min-w-0">
                           <p className="break-all font-mono text-xs text-foreground-950">{menu.menuKey}</p>

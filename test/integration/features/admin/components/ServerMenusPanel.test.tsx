@@ -77,6 +77,18 @@ describe("ServerMenusPanel 메뉴 관리 (FR-ADM-08, SCRUM-177)", () => {
     expect(within(rowOf("admin")).queryByText(formatLabel(ADMIN_MENU_TEXT.parentMenu, { key: "admin" }))).toBeNull();
   });
 
+  it("들여쓰기는 깊이만큼 늘고, 최상위 메뉴는 들여 쓰지 않는다", async () => {
+    const USERS = menuDto({ id: 7, menuKey: "admin-users", urlPath: "/admin/users", sortOrder: 5, parentId: 5, parentMenuKey: "admin" });
+    const DEEP = menuDto({ id: 9, menuKey: "admin-users-detail", urlPath: "/admin/users/detail", sortOrder: 6, parentId: 7, parentMenuKey: "admin-users" });
+    stubFetch({ "GET /api/admin/menus": () => jsonOk([DEEP, USERS, ADMIN_MENU]) });
+    renderPanel();
+    await screen.findByText("admin-users-detail");
+    const indentOf = (menuKey: string) => (rowOf(menuKey).querySelector("[data-depth]") as HTMLElement).style.paddingLeft;
+    expect(indentOf("admin")).toBe("");
+    expect(indentOf("admin-users")).toBe("0.75rem");
+    expect(indentOf("admin-users-detail")).toBe("1.5rem");
+  });
+
   it("칸을 눌러 고치고 Enter를 누르면 다듬은 값과 version을 PATCH로 보내고, 표를 바꾸며, '지금 화면에 적용'은 라벨 묶음을 다시 받는다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/menus": () => jsonOk([menuDto()]),

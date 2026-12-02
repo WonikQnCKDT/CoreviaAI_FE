@@ -14,7 +14,10 @@ interface AdminMenuDto {
   urlPath: string | null;
   sortOrder: number;
   parentId: number | null;
-  /** 상위 메뉴 키(SCRUM-192). admin = 시스템 관리, project-admin = 프로젝트 관리, 최상위는 null */
+  /**
+   * 상위 메뉴 키(SCRUM-192). BE 명세(02. 관리 API) 기준 admin = 시스템 관리, project-admin = 프로젝트 관리, 최상위는 null.
+   * 데모 시드는 팀 결정으로 대문자 키(ADMIN, PROJECT_ADMIN)를 쓴다. FE는 이 값을 표시에만 쓰고 판정에 쓰지 않는다.
+   */
   parentMenuKey?: string | null;
   requiredRole: string | null;
   active: boolean;
