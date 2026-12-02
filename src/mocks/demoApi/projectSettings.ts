@@ -348,16 +348,13 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     }
 
     if (body.features !== undefined) {
-      const hasPhases = next.method === "waterfall";
       if (!Array.isArray(body.features)) return fail(400, DEMO_TEXT.invalidRequest);
       const options = body.features as unknown[];
-      if (!options.every((f) => FEATURE_OPTIONS.some((o) => o.value === f && o.enabled && (!o.requiresPhases || hasPhases)))) return fail(400, DEMO_TEXT.invalidFeature);
+      if (!options.every((f) => typeof f === "string" && Object.hasOwn(FEATURE_FROM_DTO, f))) return fail(400, DEMO_TEXT.invalidRequest);
       const features = [...new Set(options as string[])].map((f) => FEATURE_FROM_DTO[f]);
       const current = effectiveFeatures(project);
-      if (!sameList(features, current)) {
-        next = { ...next, features };
-        changes.push({ changeType: "FEATURES", before: { features: current.map((f) => FEATURE_TO_DTO[f]) }, after: { features: features.map((f) => FEATURE_TO_DTO[f]) } });
-      }
+      // 생성 후 기능 추가는 거부하고 다른 설정·기존 데이터도 이 요청에서는 바꾸지 않는다(FR-PRJ-06).
+      if (!sameList(features, current)) return fail(409, DEMO_TEXT.featuresImmutable, "PROJECT_FEATURES_IMMUTABLE");
     }
 
     if (body.gateApprover !== undefined) {
