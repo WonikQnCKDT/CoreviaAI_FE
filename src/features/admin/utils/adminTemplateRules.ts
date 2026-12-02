@@ -20,7 +20,7 @@ const ACTORS_BY_DEPARTMENT: Record<"none" | DepartmentType, readonly ProjectActo
   sw: ["pm", "biz", "dev", "qa"],
   manufacturing: ["pm"],
 };
-export const TEMPLATE_FEATURES: readonly ProjectFeature[] = ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file"];
+export const TEMPLATE_FEATURES: readonly ProjectFeature[] = ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"];
 const FEATURES_NEEDING_PHASES: readonly ProjectFeature[] = ["deliverable"];
 
 export const MAX_TEMPLATE_NAME = 100;
