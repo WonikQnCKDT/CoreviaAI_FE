@@ -9,8 +9,8 @@ import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { renderApp, stubFetch } from "@test/support/appHarness";
 
 /**
- * 데모 '멤버·설정'의 사용 기능 카드(FR-PRJ-06·14). 데모도 api 화면(ServerFeaturesCard)을 쓰고 데모 API(03 설정 변경)가 답한다.
- * 켜고 끄면 저장 뒤 프로젝트 메뉴에 바로 반영되고, 끈 기능 데이터는 남는다. 첫 데모 사용자 u1이 p1의 PM이다.
+ * 데모 '멤버·설정'의 사용 기능 카드(FR-PRJ-06·14).
+ * 생성 후 기능 구성은 비활성이고, 켜진 기능만 메뉴에 나온다. 칸을 눌러도 저장 요청을 보내지 않는다.
  */
 
 const renderSettings = () => {
@@ -26,13 +26,6 @@ const renderSettings = () => {
 const nav = () => screen.getByRole("navigation", { name: PROJECT_MENU_TEXT.nav });
 const card = () => screen.findByRole("region", { name: DEMO_FEATURES_TEXT.title });
 const featureBox = async (name: string) => within(await card()).findByRole("checkbox", { name: new RegExp(`^${name}`) }) as Promise<HTMLInputElement>;
-/** 체크하면 저장(PATCH)하고, 응답 뒤 체크 상태가 바뀐다 */
-const toggle = async (name: string, checked: boolean) => {
-  const box = await featureBox(name);
-  await waitFor(() => expect(box.disabled).toBe(false));
-  fireEvent.click(box);
-  await waitFor(async () => expect((await featureBox(name)).checked).toBe(checked));
-};
 
 beforeEach(() => {
   localStorage.clear();
@@ -52,26 +45,21 @@ describe("데모 멤버·설정 사용 기능 카드 (데모 API)", () => {
     await waitFor(() => expect(within(region).getAllByRole("checkbox").length).toBeGreaterThanOrEqual(7));
     const boxes = within(region).getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.filter((box) => box.checked)).toHaveLength(7);
+    expect(boxes.every((box) => box.disabled)).toBe(true);
     expect(within(region).queryByRole("checkbox", { name: /^Git/, checked: true })).toBeNull();
+    expect(within(region).getByText(DEMO_FEATURES_TEXT.hint)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("이슈를 끄면 상단 '이슈·결함' 메뉴가 사라지고, 다시 켜면 돌아온다", async () => {
+  it("켜진 기능만 메뉴에 나오고, 칸을 눌러도 기능과 메뉴는 그대로다", async () => {
     renderSettings();
-    await card();
+    const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
+    expect(issue.checked).toBe(true);
+    expect(issue.disabled).toBe(true);
     expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy();
-    await toggle(PROJECT_FEATURE_LABEL.issue, false);
-    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeNull());
-    await toggle(PROJECT_FEATURE_LABEL.issue, true);
-    await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
-  });
-
-  it("WBS·칸반을 모두 끄면 '업무 계획' 메뉴가 사라지고, 칸반만 켜면 칸반으로 열린다", async () => {
-    renderSettings();
-    await toggle(PROJECT_FEATURE_LABEL.wbs, false);
-    await toggle(PROJECT_FEATURE_LABEL.kanban, false);
-    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeNull());
-    await toggle(PROJECT_FEATURE_LABEL.kanban, true);
-    await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan }).getAttribute("href")).toBe("/projects/p1/kanban"));
+    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeTruthy();
+    fireEvent.click(issue);
+    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
+    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy();
   });
 });

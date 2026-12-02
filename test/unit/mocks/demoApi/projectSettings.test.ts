@@ -138,21 +138,35 @@ describe("03 멤버 초대·역할 변경·제외", () => {
 });
 
 describe("03 설정 변경 (FR-PRJ-14)", () => {
-  it("바뀐 구역마다 이력을 남기고 version을 올린다. 낡은 version은 409, 같은 값은 이력 없이 그대로", async () => {
-    const detail = must(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", "kanban", "meeting"], basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } } }));
-    expect(detail).toMatchObject({ version: 1, visibility: "members", endDate: "2026-12-31", features: ["wbs", "kanban", "meeting"] });
-    expect(p1().features).toEqual(["wbs", "kanban", "meeting"]);
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(409);
-    expect(must(await updateProjectSettings({ projectId: P1, input: { version: 1, features: ["wbs", "kanban", "meeting"] } })).version).toBe(1);
+  it("기능 구성이 다르면 409로 요청 전체를 거부하고, 같은 목록과 다른 설정은 기능 이력 없이 저장한다", async () => {
+    const before = must(await fetchProjectDetail({ projectId: P1 }));
+    const denied = await updateProjectSettings({
+      projectId: P1,
+      input: { version: before.version, features: ["wbs", "kanban", "meeting"], basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } },
+    });
+    expect(denied.ok).toBe(false);
+    if (denied.ok === false && denied.failure.kind === "http") {
+      expect(denied.failure.status).toBe(409);
+      expect(denied.failure.code).toBe("PROJECT_FEATURES_IMMUTABLE");
+    }
+    const kept = must(await fetchProjectDetail({ projectId: P1 }));
+    expect(kept).toMatchObject({ version: before.version, visibility: before.visibility, features: before.features });
+
+    const detail = must(await updateProjectSettings({
+      projectId: P1,
+      input: { version: before.version, features: before.features, basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } },
+    }));
+    expect(detail).toMatchObject({ version: before.version + 1, visibility: "members", endDate: "2026-12-31", features: before.features });
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: before.version, features: ["wbs"] } }))).toBe(409);
     const histories = must(await fetchProjectSettingHistories({ projectId: P1 }));
-    expect(histories.items.map((h) => h.changeType).sort()).toEqual(["basicInfo", "features"]);
+    expect(histories.items.map((h) => h.changeType)).toEqual(["basicInfo"]);
   });
 
   it("업무가 있으면 운영 방식 변경 409, 멤버가 있는 액터 해제 409, 시작일 > 종료일 400, GIT·PM 없는 액터 400", async () => {
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, methodology: "none" } }))).toBe(409);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["pm", "dev", "qa"] } }))).toBe(409);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, basicInfo: { startDate: "2026-12-01", endDate: "2026-11-01", departmentIds: [], visibility: "company" } } }))).toBe(400);
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["git"] } }))).toBe(400);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["git"] } }))).toBe(409);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["dev", "qa", "biz"] } }))).toBe(400);
   });
 
