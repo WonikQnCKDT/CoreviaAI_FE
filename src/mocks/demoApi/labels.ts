@@ -25,12 +25,13 @@ import {
  * 데모 다국어 라벨 API (Confluence 02-4). 메뉴 문구(02 메뉴)도 라벨에 저장하므로 메뉴 데모 서버가 이 저장소를 함께 쓴다.
  * 데모 모드의 화면 문구(I18nProvider)도 공개 묶음 GET /i18n/labels로 이 저장소에서 받으므로, 관리 화면에서 고친 문구가 화면 전체에 반영된다.
  */
-export const DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v1";
+/** v2: V36 메뉴 라벨(menu.nav.projectAdmin)이 v1 저장값에 없어 새 시드로 시작한다(SCRUM-192) */
+export const DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v2";
 
 const SEED_AT = "2026-11-02T00:00:00Z";
 
 /**
- * i18n_labels 시드(ERD 02 관리). 앞쪽은 Flyway 시드 그대로: V9 공통 코드 라벨 18행 → V24 메뉴 라벨 5행.
+ * i18n_labels 시드(ERD 02 관리). 앞쪽은 Flyway 시드 그대로: V9 공통 코드 라벨 18행 → V24 메뉴 라벨 5행 → V36 메뉴 라벨 1행.
  * 그 뒤는 화면 라벨(V29~): text_ko는 화면 코드의 한국어 기본 문구, 번역은 데모 번역(i18nDemoTranslations)이 있을 때만 넣고 없으면 null(번역 누락).
  */
 export const demoLabelSeed = (): AdminLabelDto[] => {

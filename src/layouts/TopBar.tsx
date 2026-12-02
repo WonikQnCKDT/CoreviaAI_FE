@@ -15,6 +15,7 @@ import { COMMON_UI_TEXT, TOPBAR_TEXT } from "@/shared/i18n/catalog/common";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import LanguageMenu from "@/layouts/LanguageMenu";
+import { resolveAdminRoute } from "@/features/admin/adminSections";
 
 interface PageMeta {
   title: string;
@@ -28,7 +29,6 @@ const STATIC_TITLE: Record<string, () => string> = {
   "/knowledge": () => NAV_TEXT.knowledge,
   "/notes": () => NAV_TEXT.notes,
   "/portfolio": () => NAV_TEXT.portfolio,
-  "/admin": () => NAV_TEXT.admin,
   "/demo-settings": () => MENU_TEXT.demoSettings,
 };
 
@@ -45,6 +45,8 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const meta = useMemo<PageMeta>(() => {
     const staticTitle = STATIC_TITLE[location.pathname];
     if (staticTitle) return { title: staticTitle() };
+    const adminRoute = resolveAdminRoute(location.pathname);
+    if (adminRoute) return { title: adminRoute.section.title };
     const match = location.pathname.match(/^\/projects\/([^/]+)/);
     if (match) {
       const project = projects.find((p) => p.id === match[1]);

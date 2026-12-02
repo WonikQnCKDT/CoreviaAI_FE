@@ -94,15 +94,16 @@ describe("LoginPage 통합 테스트 (API 모드)", () => {
 });
 
 /** 데모 모드: 실제 AuthProvider + 데모 API(01 인증 명세). api 모드와 같은 로그인 화면이다(2026-12-01 결정) */
-const renderDemoLogin = () => {
+const renderDemoLogin = (from?: string) => {
   installTestDemoApi();
   return render(
     <DemoStoreProvider>
       <AuthProvider>
-        <MemoryRouter initialEntries={["/login"]}>
+        <MemoryRouter initialEntries={[{ pathname: "/login", state: from ? { from } : null }]}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/" element={<div>홈 화면</div>} />
+            <Route path="/admin/*" element={<div>관리 화면</div>} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>
@@ -128,6 +129,21 @@ describe("LoginPage 데모 모드 (데모 API, api 화면과 같음)", () => {
 
   it("대표 PM 계정으로 로그인하면 홈으로 이동한다", async () => {
     renderDemoLogin();
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("홈 화면")).toBeTruthy();
+  });
+
+  it("관리 하위 경로(/admin/projects/pm)로 돌아가려던 시스템 관리자는 그 경로로, 일반 사용자는 홈으로 간다(SCRUM-192)", async () => {
+    renderDemoLogin("/admin/projects/pm");
+    await screen.findByLabelText("아이디");
+    submit("junho.baek", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("관리 화면")).toBeTruthy();
+    cleanup();
+    localStorage.clear();
+    sessionStorage.clear();
+
+    renderDemoLogin("/admin/projects/pm");
     await screen.findByLabelText("아이디");
     submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
     expect(await screen.findByText("홈 화면")).toBeTruthy();

@@ -276,9 +276,9 @@ describe("데모 라벨 서버 — 저장소·요청 경계", () => {
 });
 
 describe("데모 라벨 시드", () => {
-  it("앞쪽은 ERD 시드(V9 공통 코드 라벨 18행 → V24 메뉴 라벨 5행) 그대로다", () => {
-    expect(i18nLabelSeeds).toHaveLength(23);
-    expect(seed().slice(0, 23).map(({ labelKey, textKo, textEn, textZhTw }) => ({ labelKey, textKo, textEn, textZhTw }))).toEqual(i18nLabelSeeds);
+  it("앞쪽은 ERD 시드(V9 공통 코드 라벨 18행 → V24 메뉴 라벨 5행 → V36 메뉴 라벨 1행) 그대로다", () => {
+    expect(i18nLabelSeeds).toHaveLength(24);
+    expect(seed().slice(0, 24).map(({ labelKey, textKo, textEn, textZhTw }) => ({ labelKey, textKo, textEn, textZhTw }))).toEqual(i18nLabelSeeds);
   });
 
   it("id·키가 겹치지 않고 키 형식을 지키며, 번역의 자리표시자는 한국어와 같다", () => {
