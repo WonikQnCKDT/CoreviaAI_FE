@@ -4,7 +4,6 @@ import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
 import { PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { apiRequest } from "@/shared/api/client";
-import { fromDemoNumber } from "@/shared/demo/demoIds";
 
 interface FileItem {
   id: number;
@@ -20,7 +19,7 @@ export default function ProjectFilesPage() {
   const { mode } = useAuth();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [failed, setFailed] = useState(false);
-  const serverId = mode === "api" ? Number(projectId) : fromDemoNumber("project", projectId);
+  const serverId = Number(projectId);
 
   useEffect(() => {
     if (mode !== "api" || !Number.isInteger(serverId)) return;
