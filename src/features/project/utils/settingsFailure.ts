@@ -16,6 +16,7 @@ export interface SettingsFailureView {
 
 const CODE_TEXT: Record<string, string> = {
   METHODOLOGY_CHANGE_NOT_ALLOWED: PROJECT_SETTINGS_EDIT_TEXT.methodologyLocked,
+  PROJECT_FEATURES_IMMUTABLE: PROJECT_SETTINGS_EDIT_TEXT.featuresImmutable,
   ACTOR_HAS_MEMBERS: "멤버가 있는 액터는 해제할 수 없습니다. 해당 역할의 멤버를 먼저 바꾸거나 제외해 주세요.",
   PM_ACTOR_REQUIRED: "PM은 필수 액터라 선택을 해제할 수 없습니다.",
   PM_TARGET_IS_GATE_APPROVER: "게이트 승인자는 PM이 될 수 없습니다. 승인자 지정을 먼저 해제해 주세요.",

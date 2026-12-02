@@ -26,6 +26,13 @@ describe("interpretSettingsFailure (FR-PRJ-14 설정 변경 오류)", () => {
     expect(interpretSettingsFailure(http(409, null)).stale).toBe(true);
   });
 
+  it("생성 후 기능 구성 변경은 고정 안내를 보여주고 화면을 다시 받지 않는다", () => {
+    expect(interpretSettingsFailure(http(409, "PROJECT_FEATURES_IMMUTABLE", "서버 메시지"))).toEqual({
+      message: PROJECT_SETTINGS_EDIT_TEXT.featuresImmutable,
+      stale: false,
+    });
+  });
+
   it("운영 방식 변경 불가는 안내 문구로 보여 주고 화면은 그대로 둔다", () => {
     expect(interpretSettingsFailure(http(409, "METHODOLOGY_CHANGE_NOT_ALLOWED", "서버 메시지"))).toEqual({
       message: PROJECT_SETTINGS_EDIT_TEXT.methodologyLocked,
