@@ -14,6 +14,8 @@ import IssuesPage from "@/pages/project-detail/issues";
 import MeetingsPage from "@/pages/project-detail/meetings";
 import BoardPage from "@/pages/project-detail/board";
 import DeliverablesPage from "@/pages/project-detail/deliverables";
+import ProjectFilesPage from "@/pages/project-detail/files";
+import ProjectNotesPage from "@/pages/project-detail/notes";
 import MissingPage from "@/pages/project-detail/missing";
 import RiskPage from "@/pages/project-detail/risk";
 import WbsDraftPage from "@/pages/project-detail/wbs-draft";
@@ -48,6 +50,8 @@ const routes: RouteObject[] = [
           { path: "collab/meeting", element: <MeetingsPage /> },
           { path: "collab/board", element: <BoardPage /> },
           { path: "collab/deliverables", element: <DeliverablesPage /> },
+          { path: "files", element: <ProjectFilesPage /> },
+          { path: "notes", element: <ProjectNotesPage /> },
           { path: "risk", element: <RiskPage /> },
           { path: "report", element: <ReportPage /> },
           { path: "settings", element: <ProjectSettingsPage /> },

@@ -11,7 +11,7 @@ export type RoleKey = "pm" | "biz" | "dev" | "qa";
 export type Visibility = "company" | "department" | "members";
 
 /** 프로젝트 기능 모듈(FR-PRJ-06). 서버 ProjectFeature와 같은 값 */
-export type ProjectFeatureKey = "wbs" | "kanban" | "board" | "meeting" | "deliverable" | "issue" | "file" | "git";
+export type ProjectFeatureKey = "wbs" | "kanban" | "board" | "meeting" | "deliverable" | "issue" | "file" | "note" | "calendar" | "git";
 
 /** 운영 방식. none = 단계 없음(업무 목록으로 운영), waterfall = 폭포수, agile = 애자일(MVP 선택 비활성) */
 export type MethodKey = "none" | "waterfall" | "agile";
