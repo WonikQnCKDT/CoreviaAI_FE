@@ -31,6 +31,8 @@ afterEach(() => installDemoTransport(null));
 
 /** 시드(ERD V9·V24 → 화면 라벨). 화면 라벨 수는 불러온 모듈에 따라 달라지므로 id는 키로 찾는다 */
 const seed = () => demoLabelSeed();
+/** 지난 버전 저장 키(SCRUM-192 전). 화면 코드는 이 키를 쓰지 않는다 */
+const LEGACY_KEY = "coreviaai-demo-api-labels-v1";
 const idOf = (labelKey: string) => {
   const row = seed().find((item) => item.labelKey === labelKey);
   if (!row) throw new Error(`시드에 없는 키: ${labelKey}`);
@@ -248,6 +250,50 @@ describe("데모 라벨 서버 — 저장소·요청 경계", () => {
       expect(result.ok && result.data.items[0], raw).toMatchObject({ labelKey: DONE, textEn: "Done", version: 0 });
     }
     expect(parseDemoLabelData(null)).toBeNull();
+  });
+
+  it("v1 저장값은 고친 문구·이력을 지킨 채 v2로 옮기고, 없던 시드 라벨(V36)만 새 id로 붙인 뒤 v1을 지운다(SCRUM-192)", async () => {
+    const legacySeed = seed().filter((label) => label.labelKey !== "menu.nav.projectAdmin");
+    const legacy = {
+      labels: legacySeed.map((label) => (label.labelKey === DONE ? { ...label, textEn: "Finished", version: 1 } : label)),
+      histories: [{ labelId: idOf(DONE), entry: { id: 1, action: "UPDATE", occurredAt: "2026-11-30T00:00:00Z" } }],
+    };
+    const storage = { ...memoryStorage(), removeItem: (key: string) => void storage.data.delete(key) };
+    storage.data.set(LEGACY_KEY, JSON.stringify(legacy));
+    setup(storage);
+
+    expect(storage.data.has(LEGACY_KEY)).toBe(false);
+    const moved = parseDemoLabelData(JSON.parse(storage.data.get(DEMO_ADMIN_LABELS_STORAGE_KEY) ?? "null"));
+    expect(moved?.histories).toEqual(legacy.histories);
+    expect(moved?.labels.find((label) => label.labelKey === DONE)).toMatchObject({ textEn: "Finished", version: 1 });
+    const added = moved?.labels.find((label) => label.labelKey === "menu.nav.projectAdmin");
+    expect(added?.id).toBe(Math.max(...legacySeed.map((label) => label.id)) + 1);
+    expect(new Set(moved?.labels.map((label) => label.id)).size).toBe(moved?.labels.length);
+  });
+
+  it("v2가 이미 있으면 v1은 옮기지 않고 지우며, v1이 깨졌으면 v2는 시드로 시작한다", async () => {
+    const withV2 = { ...memoryStorage(), removeItem: (key: string) => void withV2.data.delete(key) };
+    const v2 = JSON.stringify({ labels: seed(), histories: [] });
+    withV2.data.set(DEMO_ADMIN_LABELS_STORAGE_KEY, v2);
+    withV2.data.set(LEGACY_KEY, JSON.stringify({ labels: [], histories: [] }));
+    setup(withV2);
+    expect(withV2.data.get(DEMO_ADMIN_LABELS_STORAGE_KEY)).toBe(v2);
+    expect(withV2.data.has(LEGACY_KEY)).toBe(false);
+
+    const broken = { ...memoryStorage(), removeItem: (key: string) => void broken.data.delete(key) };
+    broken.data.set(LEGACY_KEY, "{broken");
+    setup(broken);
+    expect(broken.data.has(DEMO_ADMIN_LABELS_STORAGE_KEY)).toBe(false);
+    const result = await fetchAdminLabels({ keyword: DONE });
+    expect(result.ok && result.data.items[0]).toMatchObject({ labelKey: DONE, textEn: "Done", version: 0 });
+  });
+
+  it("removeItem이 없는 저장소도 v1을 옮기며 오류 없이 동작한다", () => {
+    const storage = memoryStorage();
+    storage.data.set(LEGACY_KEY, JSON.stringify({ labels: seed(), histories: [] }));
+    setup(storage);
+    expect(storage.data.has(DEMO_ADMIN_LABELS_STORAGE_KEY)).toBe(true);
+    expect(storage.data.has(LEGACY_KEY)).toBe(true);
   });
 
   it("저장 공간에 쓰지 못하면 500으로 알리고 값은 바뀌지 않는다", async () => {

@@ -25,8 +25,9 @@ import {
  * 데모 다국어 라벨 API (Confluence 02-4). 메뉴 문구(02 메뉴)도 라벨에 저장하므로 메뉴 데모 서버가 이 저장소를 함께 쓴다.
  * 데모 모드의 화면 문구(I18nProvider)도 공개 묶음 GET /i18n/labels로 이 저장소에서 받으므로, 관리 화면에서 고친 문구가 화면 전체에 반영된다.
  */
-/** v2: V36 메뉴 라벨(menu.nav.projectAdmin)이 v1 저장값에 없어 새 시드로 시작한다(SCRUM-192) */
+/** v2: V36 메뉴 라벨(menu.nav.projectAdmin)이 v1 저장값에 없다(SCRUM-192). v1 저장값은 migrateLegacyLabels가 옮긴다 */
 export const DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v2";
+const LEGACY_DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v1";
 
 const SEED_AT = "2026-11-02T00:00:00Z";
 
@@ -86,8 +87,34 @@ export const parseDemoLabelData = function (raw: unknown): DemoLabelData | null 
   return labels && histories ? { labels, histories } : null;
 };
 
-export const labelStore = (context: DemoContext) =>
-  storedData(context.storage, DEMO_ADMIN_LABELS_STORAGE_KEY, parseDemoLabelData, (): DemoLabelData => ({ labels: demoLabelSeed(), histories: [] }));
+/**
+ * v1 저장값을 v2로 옮긴다. 고친 문구와 이력은 그대로 두고 v1에 없는 시드 라벨(V36 등)만 뒤에 붙인 뒤 v1을 지운다.
+ * v2가 이미 있으면 v1만 지운다. 저장소를 쓸 수 없으면 v1을 그대로 두고 다음에 다시 시도한다.
+ */
+export const migrateLegacyLabels = function (storage: DemoContext["storage"]): void {
+  try {
+    const legacyRaw = storage.getItem(LEGACY_DEMO_ADMIN_LABELS_STORAGE_KEY);
+    if (legacyRaw === null) return;
+    if (storage.getItem(DEMO_ADMIN_LABELS_STORAGE_KEY) === null) {
+      const legacy = parseDemoLabelData(JSON.parse(legacyRaw));
+      if (legacy) {
+        const known = new Set(legacy.labels.map((label) => label.labelKey));
+        const added = demoLabelSeed().filter((label) => !known.has(label.labelKey));
+        const firstId = nextId(legacy.labels.map((label) => label.id));
+        const labels = [...legacy.labels, ...added.map((label, index) => ({ ...label, id: firstId + index }))];
+        storage.setItem(DEMO_ADMIN_LABELS_STORAGE_KEY, JSON.stringify({ labels, histories: legacy.histories }));
+      }
+    }
+    storage.removeItem?.(LEGACY_DEMO_ADMIN_LABELS_STORAGE_KEY);
+  } catch {
+    // v1이 깨졌거나 저장소를 쓸 수 없으면 옮기지 않는다. v2는 시드로 시작한다.
+  }
+};
+
+export const labelStore = (context: DemoContext) => {
+  migrateLegacyLabels(context.storage);
+  return storedData(context.storage, DEMO_ADMIN_LABELS_STORAGE_KEY, parseDemoLabelData, (): DemoLabelData => ({ labels: demoLabelSeed(), histories: [] }));
+};
 
 /** 서버처럼 앞뒤 공백을 지우고, 영어·번체가 비면 null(번역 누락)로 저장한다 */
 const normalize = (text: string | null) => {

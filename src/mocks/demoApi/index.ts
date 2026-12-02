@@ -69,7 +69,11 @@ export const createBrowserDemoApi = function (): DemoTransport {
   const admin = demoDirectorySeed().users.find((user) => user.systemRole === "SYSTEM_ADMIN");
   return createDemoApi({
     // 저장소 접근이 막힌 브라우저에서도 멈추지 않게, 접근은 각 데모 서버의 예외 처리 안에서 한다.
-    storage: { getItem: (key) => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) },
+    storage: {
+      getItem: (key) => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+      removeItem: (key) => window.localStorage.removeItem(key),
+    },
     now: () => new Date(),
     actor: () => ({ userId: admin?.id ?? null, name: admin?.name ?? null }),
   });
