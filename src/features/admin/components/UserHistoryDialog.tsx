@@ -4,6 +4,7 @@ import { fetchUserHistories, type AdminUser, type HistoryChange } from "@/featur
 import { useCursorList } from "@/features/admin/hooks/useCursorList";
 import type { DepartmentNode } from "@/features/admin/hooks/useDepartments";
 import {
+  ADDITIONAL_ROLE_TEXT,
   ADMIN_TEXT,
   HISTORY_ACTION_TEXT,
   HISTORY_FIELD_TEXT,
@@ -52,6 +53,10 @@ const describeValue = function ({
   if (value === null || value === undefined || value === "") return ADMIN_TEXT.none;
   if (field === "systemRole") return ROLE_VALUE_TEXT[String(value)] ?? String(value);
   if (field === "status") return STATUS_VALUE_TEXT[String(value)] ?? String(value);
+  // 추가 역할은 정렬된 역할 이름 목록이다(빈 목록 = 없음)
+  if (field === "additionalRoles" && Array.isArray(value)) {
+    return value.length === 0 ? ADMIN_TEXT.none : value.map((role) => ADDITIONAL_ROLE_TEXT[String(role)] ?? String(role)).join(", ");
+  }
   if (field === "departmentId") {
     const found = departments.find(({ department }) => department.id === Number(value));
     return found ? found.path : `#${String(value)}`;

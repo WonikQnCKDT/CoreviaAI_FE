@@ -3,10 +3,13 @@ import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
 import {
+  changeAdminUserAdditionalRoles,
   changeAdminUserRole,
   changeAdminUserStatus,
   fetchAdminUser,
   fetchAdminUsers,
+  isKnowledgeHubAdmin,
+  withKnowledgeHubAdmin,
   type AdminUser,
   type RecordStatus,
 } from "@/features/admin/api/adminApi";
@@ -18,7 +21,7 @@ import UserHistoryDialog from "@/features/admin/components/UserHistoryDialog";
 import PasswordResetDialog from "@/features/admin/components/PasswordResetDialog";
 import { ADMIN_NOTICE_TEXT, ADMIN_TEXT, STATUS_TEXT, SYSTEM_ROLE_TEXT } from "@/features/admin/i18n/ko";
 import { formatDateTime } from "@/features/admin/utils/adminFormat";
-import { interpretAccountChangeFailure } from "@/features/admin/utils/adminUserFailure";
+import { interpretAccountChangeFailure, interpretAdditionalRolesFailure } from "@/features/admin/utils/adminUserFailure";
 import type { SystemRole } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -56,6 +59,10 @@ const ServerUsersPanel = function () {
   const [confirmState, setConfirmState] = useState<ConfirmPhase>({ phase: "idle" });
   const [notice, setNotice] = useState<Notice>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  // 지식 허브 관리자 켜기·끄기(FR-ADM-13)는 확인 창 없이 줄마다 따로 저장한다. 저장 중인 줄은 다시 누를 수 없다
+  const [hubSaving, setHubSaving] = useState<ReadonlySet<number>>(() => new Set());
+  const [hubErrors, setHubErrors] = useState<Readonly<Record<number, string>>>({});
+  const hubControllersRef = useRef(new Map<number, AbortController>());
 
   // 입력이 멈춘 뒤에만 검색 요청을 보낸다.
   useEffect(() => {
@@ -63,7 +70,14 @@ const ServerUsersPanel = function () {
     return () => window.clearTimeout(timer);
   }, [keywordInput]);
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(() => {
+    const hubControllers = hubControllersRef.current;
+    return () => {
+      controllerRef.current?.abort();
+      hubControllers.forEach((controller) => controller.abort());
+      hubControllers.clear();
+    };
+  }, []);
 
   const query = useMemo(
     () => ({
@@ -78,6 +92,12 @@ const ServerUsersPanel = function () {
     ({ cursor, signal }: { cursor: string | null; signal: AbortSignal }) => fetchAdminUsers({ ...query, cursor, signal }),
     [query],
   );
+  // 조건이 바뀌어 목록을 새로 받으면 이전 목록 줄에 붙였던 지식 허브 관리자 오류는 지운다
+  const [hubErrorQuery, setHubErrorQuery] = useState(query);
+  if (hubErrorQuery !== query) {
+    setHubErrorQuery(query);
+    setHubErrors({});
+  }
   const { state, reload, loadMore, replaceItem, prependItem } = useCursorList({
     queryKey: JSON.stringify(query),
     fetchPage,
@@ -138,6 +158,51 @@ const ServerUsersPanel = function () {
     const { message, stale } = interpretAccountChangeFailure(result.failure);
     if (stale) refreshUser(user.id);
     setConfirmState({ phase: "failed", message });
+  };
+
+  /* ===== 지식 허브 관리자 (바로 저장, 다른 추가 역할은 그대로 둔다) ===== */
+
+  const markHubSaving = (userId: number, saving: boolean) =>
+    setHubSaving((current) => {
+      const next = new Set(current);
+      if (saving) next.add(userId);
+      else next.delete(userId);
+      return next;
+    });
+  const setHubError = (userId: number, message: string | null) =>
+    setHubErrors((current) => {
+      const { [userId]: _removed, ...rest } = current;
+      return message === null ? rest : { ...rest, [userId]: message };
+    });
+
+  const toggleHubAdmin = async (user: AdminUser) => {
+    if (hubControllersRef.current.has(user.id)) return;
+    const enabled = !isKnowledgeHubAdmin(user);
+    const controller = new AbortController();
+    hubControllersRef.current.set(user.id, controller);
+    markHubSaving(user.id, true);
+    setHubError(user.id, null);
+    const result = await changeAdminUserAdditionalRoles({
+      userId: user.id,
+      roles: withKnowledgeHubAdmin(user.additionalRoles, enabled),
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted) return;
+    hubControllersRef.current.delete(user.id);
+    markHubSaving(user.id, false);
+
+    if (result.ok === true) {
+      replaceItem(sameUser(user.id), result.data);
+      setNotice({
+        text: formatLabel(isKnowledgeHubAdmin(result.data) ? ADMIN_NOTICE_TEXT.hubAdminGranted : ADMIN_NOTICE_TEXT.hubAdminRevoked, {
+          name: result.data.name,
+        }),
+      });
+      return;
+    }
+    const { message, stale } = interpretAdditionalRolesFailure(result.failure);
+    setHubError(user.id, message);
+    if (stale) refreshUser(user.id);
   };
 
   const handleSaved = ({
@@ -211,13 +276,14 @@ const ServerUsersPanel = function () {
     return (
       <>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1060px] border-collapse">
+          <table className="w-full min-w-[1180px] border-collapse">
             <thead>
               <tr>
                 <th className="th">{ADMIN_TEXT.colUser}</th>
                 <th className="th w-40">{ADMIN_TEXT.colDepartment}</th>
                 <th className="th w-32">{ADMIN_TEXT.colJobTitle}</th>
                 <th className="th w-40">{ADMIN_TEXT.colSystemRole}</th>
+                <th className="th w-32">{ADMIN_TEXT.colHubAdmin}</th>
                 <th className="th w-20">{ADMIN_TEXT.colStatus}</th>
                 <th className="th w-36">{ADMIN_TEXT.colLastLogin}</th>
                 <th className="th w-80">{ADMIN_TEXT.colManage}</th>
@@ -228,6 +294,9 @@ const ServerUsersPanel = function () {
                 const { id, loginId, name, systemRole: role, status: userStatus, departmentName, jobTitle, lastLoginAt } = user;
                 const isSelf = account?.userId === id;
                 const active = userStatus === "active";
+                const hubAdmin = isKnowledgeHubAdmin(user);
+                const hubBusy = hubSaving.has(id);
+                const hubError = hubErrors[id];
                 return (
                   <tr key={id} className="border-b border-background-200 last:border-0">
                     <td className="td">
@@ -264,6 +333,34 @@ const ServerUsersPanel = function () {
                           </option>
                         ))}
                       </select>
+                    </td>
+                    <td className="td">
+                      {/* BE와 같이 모든 사용자(비활성·경영진·시스템 관리자·본인 포함)에게 켜고 끌 수 있다(2026-12-02 결정) */}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={hubAdmin}
+                        aria-label={formatLabel(ADMIN_TEXT.hubAdminAria, { name })}
+                        aria-busy={hubBusy}
+                        aria-describedby={hubError ? `hub-error-${id}` : undefined}
+                        disabled={hubBusy}
+                        onClick={() => toggleHubAdmin(user)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none ${
+                          hubAdmin ? "bg-primary-500" : "bg-background-300"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-5 w-5 rounded-full bg-background-50 shadow transition-transform motion-reduce:transition-none ${
+                            hubAdmin ? "translate-x-5" : "translate-x-0.5"
+                          }`}
+                        />
+                      </button>
+                      {hubError && (
+                        <p id={`hub-error-${id}`} role="alert" className="mt-1 text-xs text-rose-600">
+                          {hubError}
+                        </p>
+                      )}
                     </td>
                     <td className="td">
                       <span className="inline-flex items-center gap-1.5 text-xs text-foreground-700">
@@ -412,7 +509,7 @@ const ServerUsersPanel = function () {
         </div>
         {renderBody()}
         <div className="border-t border-background-200 bg-background-100 px-4 py-2.5 text-xs leading-5 text-foreground-500">
-          {ADMIN_TEXT.serverAppliedNote} {ADMIN_TEXT.deptFilterExcludesChildren}
+          {ADMIN_TEXT.serverAppliedNote} {ADMIN_TEXT.deptFilterExcludesChildren} {ADMIN_TEXT.hubAdminNote}
         </div>
       </section>
 
