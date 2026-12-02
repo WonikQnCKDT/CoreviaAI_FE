@@ -110,6 +110,8 @@ describe("fetchAdminUsers (GET /api/admin/users)", () => {
             departmentName: null,
             jobTitle: "백엔드 개발",
             lastLoginAt: null,
+            // 응답에 additionalRoles가 없으면(SCRUM-196 전 서버) 빈 목록
+            additionalRoles: [],
             updatedAt: "2026-11-12T03:00:00Z",
           },
         ],

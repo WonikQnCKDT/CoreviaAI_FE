@@ -84,6 +84,9 @@ export const ADMIN_TEXT = defineLabels("admin", {
   colLastLogin: "마지막 로그인",
   colManage: "관리",
   userRoleAria: "{name} 시스템 역할",
+  colHubAdmin: "지식 허브 관리자",
+  hubAdminAria: "{name} 지식 허브 관리자",
+  hubAdminNote: "지식 허브 관리자는 시스템 역할과 별도로 줄 수 있는 추가 역할이며, 켜고 끄면 바로 저장되고 이력에 남습니다.",
   inactiveSuffix: " (비활성)",
   deptFilterExcludesChildren: "부서 필터는 하위 부서를 포함하지 않습니다.",
   roleChangeConfirmLead: "{name}님의 시스템 역할을 {from}에서 {to}(으)로 바꿉니다.",
@@ -143,6 +146,8 @@ export const ADMIN_NOTICE_TEXT = defineLabels("admin.notice", {
   userSaved: "{name} 사용자 정보를 저장했습니다.",
   userRoleChanged: "{name} 사용자의 역할을 {role}(으)로 바꿨습니다. 대상 사용자는 다시 로그인해야 합니다.",
   userStatusChanged: "{name} 계정을 {status} 상태로 바꿨습니다.",
+  hubAdminGranted: "{name} 사용자를 지식 허브 관리자로 지정했습니다.",
+  hubAdminRevoked: "{name} 사용자의 지식 허브 관리자 지정을 해제했습니다.",
   departmentStatusChanged: "{name} 부서를 {status} 상태로 바꿨습니다.",
   departmentCreated: "{name} 부서를 추가했습니다.",
   departmentSaved: "{name} 부서를 저장했습니다.",
@@ -274,6 +279,7 @@ export const HISTORY_ACTION_TEXT: Record<string, string> = defineLabels("admin.h
   USER_CREATED: "계정 생성",
   USER_PROFILE_CHANGED: "정보 수정",
   USER_ROLE_CHANGED: "시스템 역할 변경",
+  USER_ADDITIONAL_ROLES_CHANGED: "추가 역할 변경",
   USER_ACTIVATED: "활성화",
   USER_DEACTIVATED: "비활성화",
   PASSWORD_RESET: "비밀번호 초기화",
@@ -291,10 +297,16 @@ export const HISTORY_FIELD_TEXT: Record<string, string> = defineLabels("admin.hi
   departmentName: "부서",
   jobTitle: "직무",
   systemRole: "시스템 역할",
+  additionalRoles: "추가 역할",
   status: "상태",
   /** 폐지 전 감사 로그의 details 표시용 */
   canCreateProject: "프로젝트 생성 권한",
   loginId: "아이디",
+});
+
+/** 추가 역할 값(서버 AdditionalRole, FR-ADM-13) → 문구. 모르는 값은 서버 값 그대로 보인다 */
+export const ADDITIONAL_ROLE_TEXT: Record<string, string> = defineLabels("admin.additionalRole", {
+  KNOWLEDGE_HUB_ADMIN: "지식 허브 관리자",
 });
 
 /** 메뉴 관리 (FR-ADM-08, SCRUM-177). 문구는 메뉴에 연결된 다국어 라벨에 저장된다 */
