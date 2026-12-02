@@ -273,9 +273,10 @@ describe("api 모드 프로젝트 설정 저장", () => {
   it("설정을 받지 못하면 다시 시도 버튼과 함께 실패를 보여 준다", async () => {
     render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
 
-    // 사용 기능 카드와 설정 칸이 같은 설정을 받으므로 둘 다 실패와 다시 시도를 보인다(게이트 승인자 칸도 단계를 받지 못해 다시 시도를 보인다)
-    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(3);
-    expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(2);
+    // 기능 카드는 상세만 본다. 단계 조회가 실패하면 설정 칸과 게이트 승인자 칸만 다시 시도를 보인다.
+    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(2);
+    expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(1);
+    expect(screen.getByRole("region", { name: DEMO_FEATURES_TEXT.title })).toBeTruthy();
   });
 
   it("설정 이력을 서버 목록으로 보여 준다", async () => {
@@ -343,35 +344,30 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
   };
   const nav = () => screen.getByRole("navigation", { name: PROJECT_MENU_TEXT.nav });
 
-  it("PM이 카드를 누르면 기능 목록만 version과 함께 바로 저장하고, 상단 메뉴에 반영한다", async () => {
+  it("PM이어도 기능 칸은 비활성이고, 눌러도 설정 변경을 보내지 않으며 켜진 메뉴는 유지된다", async () => {
     const { calls } = renderWithMenu();
-    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
+    const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
+    expect(issue.checked).toBe(true);
+    expect(issue.disabled).toBe(true);
     await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
+    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeTruthy();
+    expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.collab })).toBeNull();
 
-    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.issue));
-
-    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
-    expect(patchCalls(calls)[0]).toMatchObject({ path: "/api/projects/77/settings", body: { version: 4, features: ["WBS", "KANBAN"] } });
-    expect(await screen.findByText(DEMO_FEATURES_TEXT.saved)).toBeTruthy();
-    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeNull());
-
+    fireEvent.click(issue);
     fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
-    await waitFor(() => expect(patchCalls(calls)).toHaveLength(2));
-    expect(patchCalls(calls)[1]).toMatchObject({ body: { version: 5, features: ["WBS", "KANBAN", "BOARD"] } });
+
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
+    expect((await featureBox(PROJECT_FEATURE_LABEL.board)).checked).toBe(false);
+    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy();
   });
 
-  it("단계가 없으면 산출물은 켤 수 없고 이유를 보이며, PM이 아니면 카드를 바꿀 수 없다", async () => {
+  it("선택하지 않은 기능도 비활성으로 보이고, PM이 아니어도 같은 목록을 본다", async () => {
     renderWithMenu({ members: [PM_OTHER, DEV] });
     const deliverable = await featureBox(PROJECT_FEATURE_LABEL.deliverable);
+    expect(deliverable.checked).toBe(false);
     expect(deliverable.disabled).toBe(true);
-    expect(within(card()).getByText(PROJECT_SETTINGS_EDIT_TEXT.featureNeedsPhases)).toBeTruthy();
     expect((await featureBox(PROJECT_FEATURE_LABEL.wbs)).disabled).toBe(true);
-  });
-
-  it("다른 사람이 먼저 바꿨으면(409) 이유를 알리고 다시 받는다", async () => {
-    const { calls } = renderWithMenu({ patch: () => new Response(JSON.stringify({ success: false, response: null, error: { message: "x", status: 409 } }), { status: 409 }) });
-    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
-    expect(await within(card()).findByRole("alert")).toBeTruthy();
-    await waitFor(() => expect(calls.filter(({ method, path }) => method === "GET" && path === "/api/projects/77").length).toBeGreaterThanOrEqual(3));
+    expect(within(card()).getByText(DEMO_FEATURES_TEXT.hint)).toBeTruthy();
   });
 });
