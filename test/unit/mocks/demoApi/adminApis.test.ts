@@ -304,7 +304,7 @@ describe("데모 공통 코드 API (02-3)", () => {
 describe("데모 메뉴 API (02 FR-ADM-08)", () => {
   it("메뉴 키는 대문자이고, 문구를 바꾸면 연결된 라벨이 바뀌며 version이 다르면 409(같은 문구는 version과 무관하게 성공)", async () => {
     const menus = must(await fetchAdminMenus());
-    expect(menus.map((menu) => menu.menuKey)).toEqual(["MY_WORK", "PROJECTS", "KNOWLEDGE", "PORTFOLIO", "ADMIN"]);
+    expect(menus.slice(0, 5).map((menu) => menu.menuKey)).toEqual(["MY_WORK", "PROJECTS", "KNOWLEDGE", "PORTFOLIO", "ADMIN"]);
     const projects = menus[1];
     const saved = must(await updateAdminMenuText({ menuId: projects.id, version: projects.version, texts: { textKo: "프로젝트", textEn: "Project list", textZhTw: "專案" } }));
     expect(saved).toMatchObject({ textEn: "Project list", version: projects.version + 1 });
@@ -312,6 +312,31 @@ describe("데모 메뉴 API (02 FR-ADM-08)", () => {
     expect(statusOf(await updateAdminMenuText({ menuId: projects.id, version: projects.version, texts: { textKo: "프로젝트", textEn: "Other", textZhTw: "" } }))).toBe(409);
     expect((await updateAdminMenuText({ menuId: projects.id, version: 0, texts: { textKo: "프로젝트", textEn: "Project list", textZhTw: "專案" } })).ok).toBe(true);
     expect(failureOf(await updateAdminMenuText({ menuId: 99, version: 0, texts: { textKo: "x", textEn: "", textZhTw: "" } }))).toMatchObject({ status: 404, message: DEMO_TEXT.menuNotFound });
+  });
+});
+
+describe("데모 메뉴 API › 시스템 관리·프로젝트 관리 분리 (V36, SCRUM-192)", () => {
+  it("V36처럼 프로젝트 관리 상위 메뉴와 하위 9개를 sortOrder 순으로 주고, 하위는 상위 id·키를 가진다", async () => {
+    const menus = must(await fetchAdminMenus());
+    expect(menus).toHaveLength(15);
+    expect(menus.map((menu) => menu.sortOrder)).toEqual([...menus.map((menu) => menu.sortOrder)].sort((a, b) => a - b));
+    const admin = menus.find((menu) => menu.menuKey === "ADMIN");
+    const projectAdmin = menus.find((menu) => menu.menuKey === "PROJECT_ADMIN");
+    expect(projectAdmin).toMatchObject({ labelKey: "menu.nav.projectAdmin", urlPath: "/admin/projects", parentId: null, parentMenuKey: null, requiredRole: "SYSTEM_ADMIN", textEn: "Project administration" });
+    const childrenOf = (parentId: number | undefined) => menus.filter((menu) => menu.parentId === parentId).map((menu) => menu.urlPath);
+    expect(childrenOf(admin?.id)).toEqual(["/admin/users", "/admin/departments", "/admin/codes", "/admin/labels", "/admin/menus", "/admin/account-requests", "/admin/error-logs"]);
+    expect(childrenOf(projectAdmin?.id)).toEqual(["/admin/project-templates", "/admin/projects/pm"]);
+    menus.filter((menu) => menu.parentId !== null).forEach((menu) => {
+      expect(menu.requiredRole, menu.menuKey).toBe("SYSTEM_ADMIN");
+      expect(menu.parentMenuKey, menu.menuKey).toBe(menu.parentId === admin?.id ? "ADMIN" : "PROJECT_ADMIN");
+    });
+  });
+
+  it("하위 메뉴 문구를 고쳐도 상위 키는 그대로 돌려준다", async () => {
+    const pm = must(await fetchAdminMenus()).find((menu) => menu.menuKey === "PROJECT_PM");
+    if (!pm) throw new Error("PROJECT_PM 시드가 없다");
+    const saved = must(await updateAdminMenuText({ menuId: pm.id, version: pm.version, texts: { textKo: "PM 다시 지정", textEn: "", textZhTw: "" } }));
+    expect(saved).toMatchObject({ textKo: "PM 다시 지정", parentId: pm.parentId, parentMenuKey: "PROJECT_ADMIN" });
   });
 });
 

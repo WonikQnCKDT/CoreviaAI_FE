@@ -6,6 +6,7 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { canUseSystemAdmin, canViewPortfolio } from "@/utils/permission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
+import { ADMIN_SECTIONS, resolveAdminRoute } from "@/features/admin/adminSections";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -38,13 +39,17 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
     ...(canPortfolio ? [{ label: NAV_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
   ];
 
+  // 시스템 관리와 프로젝트 관리는 따로 둔다(SCRUM-192). 둘 다 시스템 관리자에게만 보인다
   const adminNav: NavEntry[] = isAdmin
-    ? [{ label: NAV_TEXT.admin, path: "/admin", icon: "ri-settings-3-line" }]
+    ? ADMIN_SECTIONS.map((section) => ({ label: section.title, path: section.path, icon: section.icon }))
     : [];
+  const adminSectionPath = resolveAdminRoute(location.pathname)?.section.path ?? null;
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
     if (path === "/projects") return location.pathname.startsWith("/projects");
+    // /admin/projects도 /admin으로 시작하므로 관리 메뉴는 경로가 속한 묶음으로 판정한다
+    if (adminNav.some((entry) => entry.path === path)) return adminSectionPath === path;
     return location.pathname.startsWith(path);
   };
 
