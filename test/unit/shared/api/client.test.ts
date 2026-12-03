@@ -174,3 +174,30 @@ describe("403 → 비밀번호 변경 강제 확인", () => {
     expect(events).toEqual([]);
   });
 });
+
+describe("파일 올리기·내려받기", () => {
+  it("FormData는 JSON으로 바꾸지 않고 Content-Type 없이 보내며, 재발급 뒤에도 같은 본문을 다시 보낸다", async () => {
+    const sent: Parameters<typeof fetch>[1][] = [];
+    const queue = [EXPIRED, () => ok(null), () => ok({ id: 1 })];
+    vi.stubGlobal("fetch", vi.fn(async (...[, init]: Parameters<typeof fetch>) => {
+      sent.push(init);
+      return (queue.shift() as () => Response)();
+    }));
+    const body = new FormData();
+    body.append("file", new File(["x"], "a.txt"));
+    expect(await apiRequest({ method: "POST", path: "/projects/1/files", body })).toEqual({ ok: true, data: { id: 1 } });
+    for (const init of [sent[0], sent[2]]) {
+      expect(init?.body).toBe(body);
+      expect(init?.headers).toEqual({ Accept: "application/json" });
+    }
+  });
+
+  it("responseType blob은 성공 본문을 바이트 그대로 돌려주고(JSON 파일 포함), 실패 본문은 JSON 오류로 읽는다", async () => {
+    const raw = JSON.stringify({ success: false, note: "JSON 파일의 내용" });
+    route({ "GET /api/projects/1/files/1/download": [() => new Response(raw), () => fail(404, "프로젝트 파일을 찾을 수 없습니다")] });
+    const request = () => apiRequest<Blob>({ path: "/projects/1/files/1/download", responseType: "blob" });
+    const result = await request();
+    expect(result.ok && (await result.data.text())).toBe(raw);
+    expect(await request()).toMatchObject({ ok: false, failure: { status: 404, message: "프로젝트 파일을 찾을 수 없습니다" } });
+  });
+});

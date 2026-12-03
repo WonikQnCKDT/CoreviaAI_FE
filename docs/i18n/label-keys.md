@@ -1513,6 +1513,50 @@
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |
 | `project.featureOff.title` | 이 프로젝트에서 사용하지 않는 기능입니다 | project.featureOff |
+| `project.file.cancelled` | 취소했습니다 | project.file |
+| `project.file.cancelUpload` | 올리기 취소 | project.file |
+| `project.file.close` | 닫기 | project.file |
+| `project.file.colCreatedAt` | 올린 일시 | project.file |
+| `project.file.colManage` | 관리 | project.file |
+| `project.file.colName` | 파일 이름 | project.file |
+| `project.file.colSize` | 크기 | project.file |
+| `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.delete` | 삭제 | project.file |
+| `project.file.deleteAria` | {name} 삭제 | project.file |
+| `project.file.deleteBody` | 모든 멤버의 목록에서 사라지고 되돌릴 수 없습니다. | project.file |
+| `project.file.deleted` | '{name}' 파일을 삭제했습니다. | project.file |
+| `project.file.deleteLead` | '{name}' 파일을 삭제할까요? | project.file |
+| `project.file.deleteTitle` | 파일 삭제 | project.file |
+| `project.file.description` | 프로젝트 멤버끼리 파일을 올리고 내려받습니다. 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
+| `project.file.download` | 내려받기 | project.file |
+| `project.file.downloadAria` | {name} 내려받기 | project.file |
+| `project.file.downloading` | 받는 중 | project.file |
+| `project.file.empty` | 올린 파일이 없습니다 | project.file |
+| `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
+| `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
+| `project.file.listAria` | 프로젝트 파일 목록 | project.file |
+| `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
+| `project.file.loading` | 파일 목록을 불러오는 중입니다 | project.file |
+| `project.file.loadingMore` | 불러오는 중 | project.file |
+| `project.file.memberOnly` | 프로젝트 멤버만 파일을 볼 수 있습니다 | project.file |
+| `project.file.memberOnlyHint` | 파일이 필요하면 PM에게 멤버 초대를 요청해 주세요. | project.file |
+| `project.file.more` | 더 보기 | project.file |
+| `project.file.notFound` | '{name}' 파일이 이미 삭제되었습니다. | project.file |
+| `project.file.resultUnknown` | 올라갔는지 확인하지 못했습니다. 목록에 없으면 다시 올려 주세요. | project.file |
+| `project.file.retry` | 다시 시도 | project.file |
+| `project.file.serverTooLarge` | 서버가 허용하는 파일 크기를 넘었습니다. | project.file |
+| `project.file.title` | 파일 | project.file |
+| `project.file.tooLarge` | 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
+| `project.file.unavailable` | 이 프로젝트에서는 파일을 사용할 수 없습니다 | project.file |
+| `project.file.unavailableHint` | 기능 구성에서 파일을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | project.file |
+| `project.file.unknownUploader` | 알 수 없는 사용자 | project.file |
+| `project.file.upload` | 파일 올리기 | project.file |
+| `project.file.uploaded` | 올렸습니다 | project.file |
+| `project.file.uploading` | 올리는 중 | project.file |
+| `project.file.uploadInput` | 올릴 파일 선택 | project.file |
+| `project.file.uploadsAria` | 올리기 진행 상황 | project.file |
+| `project.file.uploadsNote` | 올리는 중에 이 화면을 떠나면 남은 파일은 올라가지 않습니다. | project.file |
+| `project.file.waiting` | 대기 중 | project.file |
 | `project.gate.approver` | 게이트 승인자 | project.gate |
 | `project.gate.gateStatus` | 게이트 | project.gate |
 | `project.gate.loadFailed` | 단계를 불러오지 못했습니다. | project.gate |
