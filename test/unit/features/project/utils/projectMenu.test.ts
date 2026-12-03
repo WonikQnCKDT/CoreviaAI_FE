@@ -11,6 +11,7 @@ describe("featureOfPath", () => {
     expect(featureOfPath("collab/meeting")).toBe("meeting");
     expect(featureOfPath("collab/board")).toBe("board");
     expect(featureOfPath("collab/deliverables")).toBe("deliverable");
+    expect(featureOfPath("collab/files")).toBe("file");
   });
 
   it("앞뒤 '/'가 붙어도 같은 모듈로 본다", () => {

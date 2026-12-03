@@ -3,7 +3,7 @@ import type { ProjectFeatureKey } from "@/types";
 /**
  * 프로젝트 메뉴 경로 → 그 화면을 켜는 기능 모듈(FR-PRJ-06).
  * 여기에 없는 경로(개요·누락 업무·AI 리스크·리포트·설정)는 기능 구성과 상관없이 항상 보인다.
- * 파일·Git 연동은 아직 프로젝트 메뉴가 없어 연결할 경로가 없다.
+ * Git 연동은 아직 프로젝트 메뉴가 없어 연결할 경로가 없다.
  */
 const FEATURE_OF_PATH: Record<string, ProjectFeatureKey> = {
   wbs: "wbs",
@@ -14,6 +14,7 @@ const FEATURE_OF_PATH: Record<string, ProjectFeatureKey> = {
   "collab/meeting": "meeting",
   "collab/board": "board",
   "collab/deliverables": "deliverable",
+  "collab/files": "file",
 };
 
 /** 경로를 여는 데 필요한 기능 모듈. 기능과 무관한 경로면 null. 앞뒤 '/'는 무시한다(주소 끝 '/'로 우회하지 않게) */

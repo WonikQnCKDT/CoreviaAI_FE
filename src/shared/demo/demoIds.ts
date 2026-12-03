@@ -1,3 +1,5 @@
+import { clearDemoFiles } from "@/shared/demo/demoFileStorage";
+
 /**
  * 데모 저장소의 문자열 ID("p1", "t101", "u3")와 API 명세의 숫자 ID를 서로 바꾼다.
  * 데모 모드도 api 화면(숫자 ID)을 쓰므로, 데모 API 응답과 화면 링크(/projects/1 → 데모 프로젝트 p1)가 같은 규칙을 쓴다.
@@ -82,11 +84,12 @@ export const fromDemoNumber = function (kind: DemoIdKind, value: number): string
 };
 
 /**
- * 데모 초기화: 대응표와 데모 API 저장값(coreviaai-demo-api-*)을 지운다.
+ * 데모 초기화: 대응표와 데모 API 저장값(coreviaai-demo-api-*), 올린 파일 내용(IndexedDB)을 지운다.
  * 데모 저장소를 처음 상태로 되돌릴 때 데모 API 데이터(업무일지·관리 데이터 등)도 함께 처음으로 돌아가게 한다.
  */
 export const resetDemoIds = () => {
   memory = null;
+  clearDemoFiles();
   try {
     const storage = globalThis.localStorage;
     if (!storage) return;

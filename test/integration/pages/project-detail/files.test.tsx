@@ -1,0 +1,259 @@
+// @vitest-environment jsdom
+import { useEffect, useState, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
+import { MAX_FILE_BYTES } from "@/features/file/utils/projectFileRules";
+import type { ServerProjectDetail } from "@/features/project/api/projectApi";
+import ProjectFilesPage from "@/pages/project-detail/files";
+import { formatLabel } from "@/shared/i18n/store";
+import { useDemoStore } from "@/stores/DemoStore";
+import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+
+/** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
+const ME = 5;
+const FILES = "/api/projects/77/files";
+
+const detail: ServerProjectDetail = {
+  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: "itProject", methodology: "waterfall",
+  visibility: "company", departments: [], pms: [{ id: 1, name: "김피엠" }], startDate: null, endDate: null,
+  createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["file"], progress: 0, version: 0,
+};
+
+const SeedServerProject = ({ children }: { children: ReactNode }) => {
+  const { syncServerProjectDetail } = useDemoStore();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    syncServerProjectDetail({ detail, phases: [], members: [] });
+    setReady(true);
+    // 처음 한 번만 넣는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return ready ? <>{children}</> : null;
+};
+
+const fileDto = (overrides: Record<string, unknown> = {}) => ({
+  id: 10, originalName: "설계서.pdf", contentType: "application/pdf", sizeBytes: 1536, uploaderId: ME, createdAt: "2026-12-01T15:30:00Z", ...overrides,
+});
+const page = (items: unknown[], nextCursor: string | null = null) => jsonOk({ items, nextCursor, hasNext: nextCursor !== null });
+const membersOf = (myActor: string) =>
+  page([
+    { userId: ME, name: "홍길동", actor: myActor, assignedTaskCount: 0 },
+    { userId: 11, name: "이개발", actor: "DEVELOPER", assignedTaskCount: 0 },
+  ]);
+
+const ROUTES = [{ path: "/projects/:projectId/collab/files", element: <ProjectFilesPage /> }];
+const renderApi = (handlers: Parameters<typeof stubFetch>[0], myActor = "DEVELOPER") => {
+  const stub = stubFetch({ "GET /api/projects/77/members": () => membersOf(myActor), ...handlers });
+  const view = renderApp({ mode: "api", route: "/projects/77/collab/files", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
+  return { ...stub, ...view };
+};
+
+const named = (template: string, name: string) => formatLabel(template, { name });
+const rowOf = (name: string) => within(screen.getByRole("region", { name: PROJECT_FILE_TEXT.listAria })).getByText(name).closest("tr") as HTMLElement;
+const pick = (...files: File[]) => fireEvent.change(screen.getByLabelText(PROJECT_FILE_TEXT.uploadInput), { target: { files } });
+const uploads = () => within(screen.getByRole("region", { name: PROJECT_FILE_TEXT.uploadsAria }));
+const statusOf = (name: string) => uploads().getByText(name).closest("li")?.textContent;
+const textFile = (name: string) => new File(["내용"], name, { type: "text/plain" });
+const uploadedName = (body: unknown) => ((body as FormData).get("file") as File).name;
+
+let saved: { name: string; blob: Blob }[] = [];
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  saved = [];
+  // jsdom에는 blob 주소가 없다. 링크를 누를 때의 이름과 내용을 기록한다
+  let last: Blob | null = null;
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    last = blob;
+    return "blob:test";
+  }) as typeof URL.createObjectURL;
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    if (last) saved.push({ name: this.download, blob: last });
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("api 모드 프로젝트 파일 (FR-DOC-09, SCRUM-181)", () => {
+  it("이름(텍스트로만)·크기·올린 사람·올린 일시를 보이고, 멤버에서 빠진 사람은 알 수 없는 사용자로 보인다", async () => {
+    const name = "<img src=x onerror=alert(1)>.txt";
+    const { container } = renderApi({ [`GET ${FILES}`]: () => page([fileDto({ originalName: name }), fileDto({ id: 9, originalName: "옛 파일", uploaderId: 99 })]) });
+    await screen.findByText(name);
+    expect(container.querySelector("td img")).toBeNull();
+    const row = within(rowOf(name));
+    expect(row.getByText("1.5kB")).toBeTruthy();
+    expect(row.getByText("홍길동")).toBeTruthy();
+    expect(row.getByText("2026-12-02 00:30")).toBeTruthy();
+    expect(within(rowOf("옛 파일")).getByText(PROJECT_FILE_TEXT.unknownUploader)).toBeTruthy();
+  });
+
+  it("삭제 버튼은 올린 사람에게, PM에게는 모든 파일에 보인다", async () => {
+    const files = [fileDto(), fileDto({ id: 9, originalName: "남의 파일", uploaderId: 11 })];
+    renderApi({ [`GET ${FILES}`]: () => page(files) });
+    await screen.findByText("설계서.pdf");
+    expect(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "설계서.pdf") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "남의 파일") })).toBeNull();
+    cleanup();
+
+    renderApi({ [`GET ${FILES}`]: () => page(files) }, "PM");
+    expect(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "남의 파일") })).toBeTruthy();
+  });
+
+  it("멤버가 아니면(403)·기능이 꺼졌으면(404) 이유를 보이고, 서버 오류는 다시 시도할 수 있다", async () => {
+    renderApi({ [`GET ${FILES}`]: () => jsonFail(403, "멤버만"), "GET /api/auth/me": () => jsonOk({ mustChangePassword: false }) });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.memberOnly)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.upload })).toBeNull();
+    cleanup();
+
+    renderApi({ [`GET ${FILES}`]: () => jsonFail(404, "사용하지 않는 기능") });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.unavailable)).toBeTruthy();
+    cleanup();
+
+    let attempt = 0;
+    renderApi({ [`GET ${FILES}`]: () => (++attempt === 1 ? jsonFail(500, "서버 오류") : page([])) });
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.retry }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.empty)).toBeTruthy();
+  });
+
+  it("더 보기는 커서로 이어 받고 겹치는 파일은 한 번만 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: ({ url }) => (url.searchParams.get("cursor") ? page([fileDto(), fileDto({ id: 8, originalName: "마지막" })]) : page([fileDto()], "10")),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.more }));
+    await screen.findByText("마지막");
+    expect(screen.getAllByText("설계서.pdf")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.more })).toBeNull();
+    expect(calls.some((c) => c.path === `${FILES}?cursor=10`)).toBe(true);
+  });
+
+  it("여러 파일을 한 개씩 차례로 multipart로 올리고, 하나가 실패해도 이어서 올린다", async () => {
+    let active = 0;
+    let maxActive = 0;
+    let id = 20;
+    const { calls, fetchMock } = renderApi({
+      [`GET ${FILES}`]: () => page([]),
+      [`POST ${FILES}`]: async ({ body }) => {
+        maxActive = Math.max(maxActive, ++active);
+        await Promise.resolve();
+        active -= 1;
+        const name = uploadedName(body);
+        return name === "b.txt" ? jsonFail(500, "파일 저장소 처리 중 오류가 발생했습니다") : jsonOk(fileDto({ id: ++id, originalName: name }));
+      },
+    });
+    await screen.findByText(PROJECT_FILE_TEXT.empty);
+    pick(textFile("a.txt"), textFile("b.txt"), textFile("c.txt"));
+    await waitFor(() => expect(statusOf("c.txt")).toContain(PROJECT_FILE_TEXT.uploaded));
+    expect(statusOf("b.txt")).toContain("파일 저장소 처리 중 오류가 발생했습니다");
+    expect(maxActive).toBe(1);
+    const posts = calls.filter((c) => c.method === "POST");
+    expect(posts.map((c) => uploadedName(c.body))).toEqual(["a.txt", "b.txt", "c.txt"]);
+    // boundary는 브라우저가 붙이므로 Content-Type을 직접 보내지 않는다
+    const init = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")?.[1];
+    expect(init?.headers).toEqual({ Accept: "application/json" });
+    const rows = screen.getByRole("region", { name: PROJECT_FILE_TEXT.listAria }).querySelectorAll("tbody tr td:first-child p:first-child");
+    expect(Array.from(rows, (cell) => cell.textContent)).toEqual(["c.txt", "a.txt"]);
+
+    fireEvent.click(uploads().getByRole("button", { name: PROJECT_FILE_TEXT.close }));
+    expect(screen.queryByRole("region", { name: PROJECT_FILE_TEXT.uploadsAria })).toBeNull();
+  });
+
+  it("빈 파일과 20MiB 초과 파일은 보내지 않고 이유를 보인다", async () => {
+    const { calls } = renderApi({ [`GET ${FILES}`]: () => page([]) });
+    await screen.findByText(PROJECT_FILE_TEXT.empty);
+    const big = textFile("big.zip");
+    Object.defineProperty(big, "size", { value: MAX_FILE_BYTES + 1 });
+    pick(new File([], "empty.txt"), big);
+    await waitFor(() => expect(statusOf("big.zip")).toContain(formatLabel(PROJECT_FILE_TEXT.tooLarge, { size: "20MB" })));
+    expect(statusOf("empty.txt")).toContain(PROJECT_FILE_TEXT.emptyFile);
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("올리기를 취소하면 남은 파일을 보내지 않고, 저장됐을 수 있어 목록을 다시 받는다", async () => {
+    let listed = 0;
+    const { calls, fetchMock } = renderApi({ [`GET ${FILES}`]: () => (++listed === 1 ? page([]) : page([fileDto({ originalName: "서버에 남은 파일" })])) });
+    await screen.findByText(PROJECT_FILE_TEXT.empty);
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((input, init) =>
+      init?.method === "POST"
+        ? new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("취소", "AbortError"))))
+        : (base?.(input, init) as Promise<Response>),
+    );
+    pick(textFile("a.txt"), textFile("b.txt"));
+    await waitFor(() => expect(statusOf("a.txt")).toContain(PROJECT_FILE_TEXT.uploading));
+    expect(screen.getByRole("button", { name: PROJECT_FILE_TEXT.upload }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(uploads().getByRole("button", { name: PROJECT_FILE_TEXT.cancelUpload }));
+    await waitFor(() => expect(statusOf("b.txt")).toContain(PROJECT_FILE_TEXT.cancelled));
+    expect(await screen.findByText("서버에 남은 파일")).toBeTruthy();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(calls.filter((c) => c.method === "GET" && c.path === FILES)).toHaveLength(2);
+  });
+
+  it("내려받은 HTML도 실행되지 않게 octet-stream으로 원래 이름에 저장한다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto({ originalName: "page.html" })]),
+      [`GET ${FILES}/10/download`]: () => new Response("<script>1</script>", { headers: { "Content-Type": "text/html" } }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.downloadAria, "page.html") }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].name).toBe("page.html");
+    expect(saved[0].blob.type).toBe("application/octet-stream");
+    expect(saved[0].blob.size).toBe("<script>1</script>".length);
+  });
+
+  it("이미 삭제된 파일을 내려받으면(404) 저장하지 않고 알린 뒤 목록을 맞춘다", async () => {
+    let listed = 0;
+    renderApi({
+      [`GET ${FILES}`]: () => (++listed === 1 ? page([fileDto()]) : page([])),
+      [`GET ${FILES}/10/download`]: () => jsonFail(404, "프로젝트 파일을 찾을 수 없습니다"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.downloadAria, "설계서.pdf") }));
+    expect((await screen.findByRole("alert")).textContent).toContain(named(PROJECT_FILE_TEXT.notFound, "설계서.pdf"));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.empty)).toBeTruthy();
+    expect(saved).toEqual([]);
+  });
+
+  it("삭제는 확인한 뒤에만 보내고, 성공하면 목록에서 뺀다. 403이면 서버 메시지를 보이고 남겨 둔다", async () => {
+    let attempt = 0;
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`DELETE ${FILES}/10`]: () => (++attempt === 1 ? jsonFail(403, "파일은 올린 사람 또는 PM만 삭제할 수 있습니다") : jsonOk(null)),
+      "GET /api/auth/me": () => jsonOk({ mustChangePassword: false }),
+    });
+    const openDialog = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "설계서.pdf") }));
+      return within(await screen.findByRole("dialog", { name: PROJECT_FILE_TEXT.deleteTitle }));
+    };
+    const first = await openDialog();
+    expect(first.getByText(PROJECT_FILE_TEXT.deleteBody)).toBeTruthy();
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    fireEvent.click(first.getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect((await screen.findByRole("alert")).textContent).toContain("올린 사람 또는 PM만");
+    expect(screen.getByText("설계서.pdf")).toBeTruthy();
+
+    fireEvent.click((await openDialog()).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.deleted, "설계서.pdf"))).toBeTruthy();
+    expect(screen.queryByText("설계서.pdf")).toBeNull();
+  });
+});
+
+describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () => {
+  it("올린 파일을 그대로 내려받고 지울 수 있으며, 서버를 부르지 않는다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/collab/files", routes: ROUTES });
+    expect(await screen.findByText("업무_분담표.csv")).toBeTruthy();
+    pick(textFile("데모.txt"));
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.downloadAria, "데모.txt") }));
+    await waitFor(() => expect(saved.map((item) => [item.name, item.blob.size])).toEqual([["데모.txt", textFile("데모.txt").size]]));
+
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "데모.txt") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.deleted, "데모.txt"))).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
