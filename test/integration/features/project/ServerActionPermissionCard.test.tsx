@@ -59,7 +59,6 @@ describe("역할별 권한 카드", () => {
     expect(screen.queryByRole("rowheader", { name: "이슈 등록·수정" })).toBeNull();
     const member = screen.getByRole("rowheader", { name: "멤버 관리" }).closest("tr") as HTMLElement;
     expect(within(member).getByText("PM만 할 수 있는 작업입니다")).toBeTruthy();
-    expect(screen.getByText(TEXT.notApplied)).toBeTruthy();
     expect(button(TEXT.save).disabled).toBe(true);
   });
 

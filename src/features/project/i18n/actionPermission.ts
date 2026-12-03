@@ -6,7 +6,6 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 export const ACTION_PERMISSION_TEXT = defineLabels("project.actionPermission", {
   title: "역할별 권한",
   readOnlyNote: "읽기 전용 · 권한 변경은 PM만 할 수 있습니다",
-  notApplied: "지금은 설정만 저장됩니다. 아직 실제 기능에는 적용되지 않습니다.",
   hint: "전체는 모든 항목, 본인은 본인이 작성한 항목만 할 수 있습니다. 역할이 여러 개인 멤버는 가장 넓은 권한을 씁니다.",
   tableLabel: "역할별 권한 표",
   actionColumn: "작업",
