@@ -42,8 +42,12 @@ describe("interpretSettingsFailure (FR-PRJ-14 설정 변경 오류)", () => {
 
   it("액터에 멤버가 남아 있으면 해제 방법을 안내한다", () => {
     const view = interpretSettingsFailure(http(409, "ACTOR_HAS_MEMBERS", "서버 메시지"));
-    expect(view.message).toContain("멤버가 있는 액터");
+    expect(view.message).toContain("게이트 승인 역할");
     expect(view.stale).toBe(false);
+  });
+
+  it("승인 역할의 산출물 승인 권한을 낮출 수 없다는 것을 알려 준다", () => {
+    expect(interpretSettingsFailure(http(400, "GATE_APPROVER_REQUIRED", "서버 메시지")).message).toContain("'전체'");
   });
 
   it("화면이 정해 둔 문구가 없는 400은 서버 안내 메시지를 그대로 보여 준다", () => {

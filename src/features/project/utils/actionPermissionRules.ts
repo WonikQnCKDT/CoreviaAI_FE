@@ -11,7 +11,7 @@ const ACTOR_ORDER: ProjectActor[] = ["pm", "biz", "dev", "qa", "deptStaff", "cus
 /** 바꾼 칸의 새 값. 키는 permissionKey */
 export type PermissionDraft = Record<string, PermissionScope>;
 
-export type PermissionLock = "pmRequired" | "pmOnly" | "selfApproval";
+export type PermissionLock = "pmRequired" | "pmOnly" | "selfApproval" | "gateApprover";
 
 export interface PermissionRow {
   action: ProjectAction;
@@ -27,9 +27,10 @@ export interface PermissionTable {
 
 export const permissionKey = ({ actor, action }: Pick<ActionPermission, "actor" | "action">) => `${actor}:${action}`;
 
-/** 바꿀 수 없는 칸이면 이유, 바꿀 수 있으면 null */
-export const permissionLock = function ({ actor, action, pmRequired, pmOnly }: ActionPermission): PermissionLock | null {
-  if (actor !== "pm") return pmOnly ? "pmOnly" : null;
+/** 바꿀 수 없는 칸이면 이유, 바꿀 수 있으면 null. 게이트 승인 역할은 산출물 승인 권한이 '전체'여야 한다 */
+export const permissionLock = function ({ actor, action, pmRequired, pmOnly }: ActionPermission, gateApprover: ProjectActor | null = null): PermissionLock | null {
+  if (actor !== "pm" && pmOnly) return "pmOnly";
+  if (actor !== "pm") return actor === gateApprover && action === "deliverableReview" ? "gateApprover" : null;
   if (pmRequired) return "pmRequired";
   return action === "deliverableReview" ? "selfApproval" : null;
 };

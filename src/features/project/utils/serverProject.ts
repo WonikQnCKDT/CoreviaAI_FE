@@ -120,7 +120,7 @@ export const mergeServerSummary = function ({
     kanbanWip: DEFAULT_WIP,
     colorKey: projectColorKeyOf(id),
     description: "",
-    gateApprovers: {},
+    gateApproverRole: null,
   };
   // 서버 PM 목록에 맞춘다: 목록에 없는 사람의 PM 역할은 뺀다(새 역할은 멤버 API에서 받는다), 목록의 PM은 PM으로 둔다.
   const pmSet = new Set(pmIds);
@@ -149,7 +149,7 @@ export const mergeServerSummary = function ({
 };
 
 /**
- * 상세(액터)·멤버 목록·단계(진행 단계·게이트 승인자)까지 반영한다.
+ * 상세(액터)·멤버 목록·단계(진행 단계·게이트 승인 역할)까지 반영한다.
  * members가 null이면(받지 못함) 목록에서 만든 멤버를 그대로 둔다.
  */
 export const mergeServerDetail = function ({
@@ -182,10 +182,8 @@ export const mergeServerDetail = function ({
   const actors = detail.actors.filter(isRoleKey);
 
   const known = knownPhases(phases);
-  const gateApprovers: Partial<Record<StageKey, string>> = {};
-  known.forEach(({ stage, gateApproverUserId, gateApproverName }) => {
-    if (gateApproverUserId !== null) gateApprovers[stage] = toUserId(gateApproverUserId, gateApproverName ?? "");
-  });
+  // 승인 역할은 모든 단계에 같은 값이다. 화면이 모르는 역할이면 지정 전으로 본다
+  const approver = phases?.find(({ gateApproverActor }) => gateApproverActor !== null)?.gateApproverActor ?? null;
 
   return {
     users: nextUsers,
@@ -199,7 +197,7 @@ export const mergeServerDetail = function ({
       serverProgress: detail.progress,
       // 기능 구성도 상세에만 있다. 프로젝트 메뉴가 이 값으로 꺼진 모듈을 숨긴다(FR-PRJ-06)
       features: [...detail.features],
-      gateApprovers: phases ? gateApprovers : merged.project.gateApprovers,
+      gateApproverRole: phases ? (approver !== null && isRoleKey(approver) ? approver : null) : merged.project.gateApproverRole,
     },
   };
 };

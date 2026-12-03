@@ -17,18 +17,17 @@ import {
   addMember,
   applyTemplate,
   changeMemberRoles,
-  changeMethodology,
   featureChoices,
-  hasPhases,
   initialForm,
   interpretCreateFailure,
   lookupFailureMessage,
   memberRoleOptions,
+  needsGateApprover,
+  permissionsOf,
   plannedPhases,
   removeMember,
   requiredBlockers,
   selectableActors,
-  selectableMethodologies,
   toCreateInput,
   toggleActor,
   toggleDepartment,
@@ -38,8 +37,12 @@ import {
   type ServerCreateForm,
 } from "@/features/project/utils/serverCreate";
 import ServerDepartmentSelect from "@/features/project/components/create/ServerDepartmentSelect";
+import GateApproverRoleSelect from "@/features/project/components/create/GateApproverRoleSelect";
 import ServerMemberInvite from "@/features/project/components/create/ServerMemberInvite";
+import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
+import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import InfoTip from "@/components/ui/InfoTip";
+import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import {
   PROJECT_ACTOR_DESC,
   PROJECT_CREATE_TEXT,
@@ -48,12 +51,12 @@ import {
   PROJECT_TEMPLATE_DESC,
   PROJECT_TEMPLATE_LABEL,
 } from "@/features/project/i18n/ko";
-import { METHODOLOGY_LABEL, ROLE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
+import { ROLE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 import { clearUnsavedGuard, setUnsavedGuard } from "@/utils/navGuard";
 import { today } from "@/utils/date";
-import type { MethodKey, Visibility } from "@/types";
+import type { Visibility } from "@/types";
 
 /** 목록 화면이 생성 성공 안내를 띄우려고 받는 내비게이션 state */
 export interface ProjectCreatedState {
@@ -66,18 +69,18 @@ type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "faile
 
 const VISIBILITIES: Visibility[] = ["company", "department", "members"];
 
-type WizardStepId = 0 | 1 | 2 | 3 | 4;
+type WizardStepId = 0 | 1 | 2 | 3 | 4 | 5;
 
 const WIZARD_STEPS: { id: WizardStepId; readonly label: string; errorKeys: (keyof CreateErrors)[] }[] = [
   { id: 0, get label() { return PROJECT_CREATE_TEXT.stepBasic; }, errorKeys: ["name", "code", "period", "departments"] },
-  { id: 1, get label() { return PROJECT_CREATE_TEXT.stepStructure; }, errorKeys: [] },
-  { id: 2, get label() { return PROJECT_CREATE_TEXT.stepActors; }, errorKeys: ["actors"] },
-  { id: 3, get label() { return PROJECT_CREATE_TEXT.stepFeatures; }, errorKeys: [] },
-  // 게이트 승인자는 생성 단계에서 받지 않는다. 생성 후 '멤버·설정'에서 단계별로 지정한다(팀 결정, 명세 FR-PRJ-01 ⑥과 다름)
-  { id: 4, get label() { return PROJECT_CREATE_TEXT.stepMembers; }, errorKeys: ["members"] },
+  { id: 1, get label() { return PROJECT_CREATE_TEXT.stepTemplate; }, errorKeys: [] },
+  { id: 2, get label() { return PROJECT_CREATE_TEXT.stepFeatures; }, errorKeys: [] },
+  { id: 3, get label() { return PROJECT_CREATE_TEXT.stepActors; }, errorKeys: ["actors", "approver"] },
+  { id: 4, get label() { return PROJECT_CREATE_TEXT.stepPermissions; }, errorKeys: ["permissions"] },
+  { id: 5, get label() { return PROJECT_CREATE_TEXT.stepMembers; }, errorKeys: ["members"] },
 ];
 
-const LAST_STEP: WizardStepId = 4;
+const LAST_STEP: WizardStepId = 5;
 
 const stepForErrorField = (field: keyof CreateErrors): WizardStepId =>
   WIZARD_STEPS.find((s) => s.errorKeys.includes(field))?.id ?? 0;
@@ -90,7 +93,7 @@ const firstErrorStep = (found: CreateErrors): WizardStepId | null => {
 };
 
 const actorLabel = (actor: ProjectActor) => (actor in ROLE_LABEL ? ROLE_LABEL[actor as keyof typeof ROLE_LABEL] : actor);
-/** 템플릿·기능 카드 아이콘(Figma 생성 2·4단계) */
+/** 템플릿·기능 카드 아이콘 */
 const TEMPLATE_ICON: Record<ProjectTemplate, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
 const FEATURE_ICON: Record<ProjectFeature, string> = {
   wbs: "ri-node-tree",
@@ -118,7 +121,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 /**
  * api 모드 프로젝트 생성(FR-PRJ-01). 선택값은 서버 생성 선택지(GET /api/projects/creation-options)에서만 고르고,
  * 마지막에 POST /api/projects를 한 번 부른다. 서버가 성공을 돌려준 뒤에만 목록으로 가서 성공 안내를 띄운다.
- * 데모 모드는 기존 단계형 화면(ProjectCreateWizard)을 그대로 쓴다.
+ * 데모 모드는 같은 6단계의 DemoProjectCreateWizard를 쓴다.
  */
 
 const ServerProjectCreateWizard = function () {
@@ -316,9 +319,8 @@ const ServerProjectCreateWizard = function () {
       );
     }
     const actors = selectableActors(options);
-    const methodologies = selectableMethodologies(options);
-    const withPhases = hasPhases(form, options);
-    const features = featureChoices(options, withPhases);
+    const features = featureChoices(options, plannedPhases(form, options).length > 0);
+    const permissions = permissionsOf(form, options);
     const inUse = actorsInUse(form);
     const roleOptions = memberRoleOptions(form, options);
     const fieldError = (key: keyof CreateErrors) =>
@@ -509,7 +511,7 @@ const ServerProjectCreateWizard = function () {
                         disabled={submitting}
                         aria-labelledby={`server-create-template-${value}`}
                         aria-describedby={`server-create-template-${value}-desc`}
-                        onChange={() => change((prev) => applyTemplate(prev, value, options), ["members", "approver"])}
+                        onChange={() => change((prev) => applyTemplate(prev, value, options), ["members", "approver", "permissions"])}
                       />
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-primary-100 text-primary-700" : "bg-background-100 text-foreground-500"}`}
@@ -542,96 +544,10 @@ const ServerProjectCreateWizard = function () {
                 {plannedPhases(form, options).length > 0 ? plannedPhases(form, options).join(" · ") : PROJECT_CREATE_TEXT.phasesNone}
               </p>
             </div>
-
-            <fieldset>
-              <legend className="mb-2 text-[12px] font-medium text-foreground-800">{PROJECT_CREATE_TEXT.methodology}</legend>
-              <div className="flex flex-wrap gap-2">
-                {options.methodologies.map(({ value, enabled }) => {
-                  const selectable = enabled && methodologies.includes(value);
-                  const selected = form.methodology === value;
-                  return (
-                    <label
-                      key={value}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-medium transition focus-within:ring-2 focus-within:ring-primary-200 ${
-                        !selectable
-                          ? "cursor-not-allowed border-background-200 bg-background-100 text-foreground-400"
-                          : selected
-                            ? "cursor-pointer border-primary-500 bg-primary-50 text-primary-700"
-                            : "cursor-pointer border-background-300 bg-background-50 text-foreground-700 hover:border-background-400"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="server-create-methodology"
-                        className="sr-only"
-                        checked={selected}
-                        disabled={submitting || !selectable}
-                        onChange={() => change((prev) => changeMethodology(prev, value, options), ["approver"])}
-                      />
-                      {METHODOLOGY_LABEL[value]}
-                      {selected && <i className="ri-check-line" aria-hidden="true" />}
-                      {!selectable && <span className="text-[10.5px] font-normal text-foreground-400">{PROJECT_CREATE_TEXT.featureUnavailable}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
           </div>
         )}
 
         {step === 2 && (
-          <fieldset aria-describedby={errors.actors ? "server-create-actors-error" : undefined}>
-            <legend className="mb-2 flex items-center gap-1 text-[12px] font-medium text-foreground-800">
-              {PROJECT_CREATE_TEXT.actorsSection}
-            </legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {actors.map(({ value, required }) => {
-                const checked = form.actors.includes(value);
-                // PM(필수)과 멤버 역할로 쓰는 액터는 해제할 수 없다
-                const locked = checked && (required || inUse.has(value));
-                return (
-                  <label
-                    key={value}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition focus-within:ring-2 focus-within:ring-primary-200 ${
-                      checked ? "border-primary-400 bg-primary-50/60" : "border-background-300 bg-background-50 hover:border-primary-300"
-                    } ${locked ? "cursor-default" : "cursor-pointer"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-primary-600"
-                      checked={checked}
-                      disabled={locked || submitting}
-                      aria-labelledby={`server-create-actor-${value}`}
-                      aria-describedby={`server-create-actor-${value}-desc`}
-                      onChange={() => change((prev) => toggleActor(prev, value), ["actors", "members"])}
-                    />
-                    <span id={`server-create-actor-${value}`} className="text-[13px] font-medium text-foreground-900">
-                      {actorLabel(value)}
-                    </span>
-                    <span id={`server-create-actor-${value}-desc`} className="sr-only">
-                      {actorDescription(value)}
-                    </span>
-                    <InfoTip text={actorDescription(value)} label={actorLabel(value)} />
-                    {required && (
-                      <span className="ml-auto inline-flex items-center gap-1 rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10.5px] text-foreground-600">
-                        <i className="ri-lock-line" aria-hidden="true" />
-                        {PROJECT_CREATE_TEXT.actorAuto}
-                      </span>
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-            <p className="mt-3 flex items-center gap-1.5 text-[12px] text-foreground-600">
-              <i className="ri-user-star-line text-primary-500" aria-hidden="true" />
-              {formatLabel(PROJECT_CREATE_TEXT.pmAutoNote, { name: account?.name ?? "-" })}
-            </p>
-            {fieldError("actors")}
-            {!errors.actors && inUse.size > 0 && <p className="mt-1 text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.actorInUse}</p>}
-          </fieldset>
-        )}
-
-        {step === 3 && (
           <fieldset>
             <legend className="flex w-full items-center justify-between text-[12px] font-medium text-foreground-800">
               {PROJECT_CREATE_TEXT.featuresSection}
@@ -661,7 +577,12 @@ const ServerProjectCreateWizard = function () {
                       disabled={submitting || block !== null}
                       aria-labelledby={`server-create-feature-${feature}`}
                       aria-describedby={`server-create-feature-${feature}-desc`}
-                      onChange={() => update({ features: checked ? form.features.filter((item) => item !== feature) : [...form.features, feature] })}
+                      onChange={() =>
+                        change(
+                          (prev) => ({ ...prev, features: checked ? prev.features.filter((item) => item !== feature) : [...prev.features, feature] }),
+                          ["approver", "permissions"],
+                        )
+                      }
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
@@ -686,7 +607,87 @@ const ServerProjectCreateWizard = function () {
           </fieldset>
         )}
 
+        {step === 3 && (
+          <fieldset aria-describedby={errors.actors ? "server-create-actors-error" : undefined}>
+            <legend className="mb-2 flex items-center gap-1 text-[12px] font-medium text-foreground-800">
+              {PROJECT_CREATE_TEXT.actorsSection}
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {actors.map(({ value, required }) => {
+                const checked = form.actors.includes(value);
+                // PM(필수)과 멤버 역할로 쓰는 액터는 해제할 수 없다
+                const locked = checked && (required || inUse.has(value));
+                return (
+                  <label
+                    key={value}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition focus-within:ring-2 focus-within:ring-primary-200 ${
+                      checked ? "border-primary-400 bg-primary-50/60" : "border-background-300 bg-background-50 hover:border-primary-300"
+                    } ${locked ? "cursor-default" : "cursor-pointer"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-primary-600"
+                      checked={checked}
+                      disabled={locked || submitting}
+                      aria-labelledby={`server-create-actor-${value}`}
+                      aria-describedby={`server-create-actor-${value}-desc`}
+                      onChange={() => change((prev) => toggleActor(prev, value), ["actors", "approver", "members"])}
+                    />
+                    <span id={`server-create-actor-${value}`} className="text-[13px] font-medium text-foreground-900">
+                      {actorLabel(value)}
+                    </span>
+                    <span id={`server-create-actor-${value}-desc`} className="sr-only">
+                      {actorDescription(value)}
+                    </span>
+                    <InfoTip text={actorDescription(value)} label={actorLabel(value)} />
+                    {required && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10.5px] text-foreground-600">
+                        <i className="ri-lock-line" aria-hidden="true" />
+                        {PROJECT_CREATE_TEXT.actorAuto}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 text-[12px] text-foreground-600">
+              <i className="ri-user-star-line text-primary-500" aria-hidden="true" />
+              {formatLabel(PROJECT_CREATE_TEXT.pmAutoNote, { name: account?.name ?? "-" })}
+            </p>
+            {fieldError("actors")}
+            {!errors.actors && inUse.size > 0 && <p className="mt-1 text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.actorInUse}</p>}
+            {needsGateApprover(form, options) && (
+              <GateApproverRoleSelect
+                options={roleOptions}
+                value={form.gateApproverActor}
+                error={errors.approver}
+                disabled={submitting}
+                onChange={(actor) => change((prev) => ({ ...prev, gateApproverActor: actor }), ["approver", "permissions"])}
+              />
+            )}
+          </fieldset>
+        )}
+
         {step === 4 && (
+          <div className="space-y-2">
+            <p className="text-[11px] text-foreground-500">{ACTION_PERMISSION_TEXT.hint}</p>
+            <div className="overflow-hidden rounded-xl border border-background-200">
+              <ActionPermissionTable
+                table={permissions.table}
+                draft={permissions.draft}
+                editable
+                disabled={submitting}
+                gateApprover={needsGateApprover(form, options) ? form.gateApproverActor : null}
+                onChange={(cell, scope) =>
+                  change((prev) => ({ ...prev, permissionDraft: { ...prev.permissionDraft, [permissionKey(cell)]: scope } }), ["permissions"])
+                }
+              />
+            </div>
+            {fieldError("permissions")}
+          </div>
+        )}
+
+        {step === 5 && (
           <>
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -714,12 +715,11 @@ const ServerProjectCreateWizard = function () {
                     ["members"],
                   )
                 }
-                onRemove={(userId) => change((prev) => removeMember(prev, userId), ["members", "approver"])}
+                onRemove={(userId) => change((prev) => removeMember(prev, userId), ["members"])}
                 onChangeRoles={(userId, next) => change((prev) => changeMemberRoles(prev, userId, next, options), ["members"])}
               />
               {fieldError("members")}
             </section>
-            {withPhases && <p className="text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.approverLater}</p>}
           </>
         )}
 

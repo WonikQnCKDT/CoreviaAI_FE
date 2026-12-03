@@ -56,8 +56,6 @@ export const DEMO_TEXT = {
   pmReassignNotAllowed: "활성 PM이 남아 있거나 없는 프로젝트 코드입니다.",
   /** 400 INVALID_PROJECT_MEMBER */
   invalidProjectMember: "새 PM은 활성 일반 사용자여야 합니다.",
-  /** 400 PM_TARGET_IS_GATE_APPROVER */
-  pmTargetIsGateApprover: "게이트 승인자는 PM으로 지정할 수 없습니다. 승인자 지정을 먼저 해제해 주세요.",
   /** 404 ACCOUNT_REQUEST_NOT_FOUND */
   accountRequestNotFound: "계정 신청을 찾을 수 없습니다.",
   /** 409 ACCOUNT_REQUEST_ALREADY_REVIEWED */
@@ -247,8 +245,6 @@ export const DEMO_TEXT = {
   memberNotFound: "프로젝트 멤버를 찾을 수 없습니다",
   /** 409 LAST_PM_REQUIRED */
   lastPmRequired: "프로젝트에는 PM이 한 명 이상 있어야 합니다",
-  /** 409 게이트 승인자는 제외할 수 없음 */
-  approverInUse: "게이트 승인자로 지정된 멤버는 제외할 수 없습니다. 승인자를 먼저 바꿔 주세요",
   /** 409 PROJECT_MEMBER_HAS_TASKS */
   memberHasTasks: "미완료 담당 업무가 있어 제외할 수 없습니다. 업무를 다른 멤버에게 재배정해 주세요",
   /** 409 운영 방식 변경 불가(업무 있음) */
@@ -260,10 +256,9 @@ export const DEMO_TEXT = {
   /** 409 PROJECT_FEATURES_IMMUTABLE */
   featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
   /** 400 게이트 승인자 */
-  approverMustBeMember: "게이트 승인자는 프로젝트 멤버만 지정할 수 있습니다",
+  gateApproverRequired: "게이트 승인 액터를 지정해 주세요",
+  gateApproverNotAvailable: "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다",
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
-  /** 404 PROJECT_PHASE_NOT_FOUND */
-  phaseNotFound: "프로젝트 단계를 찾을 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
   /** 인력 편중 부서 이름이 없을 때 */

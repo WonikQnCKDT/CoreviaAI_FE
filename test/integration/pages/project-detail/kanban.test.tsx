@@ -54,8 +54,8 @@ const members = (myActor: string) => ({
 });
 
 const phases = [
-  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverUserId: null },
-  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverUserId: null },
+  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverActor: null },
+  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverActor: null },
 ];
 
 const handlers = (myActor: string, boardBody: unknown = board(), phaseList: unknown = phases) => ({

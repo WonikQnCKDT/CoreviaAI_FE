@@ -1,4 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
+import { ACTION_TO_DTO, SCOPE_TO_DTO, type PermissionScope, type ProjectAction } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 
 /**
@@ -66,8 +67,7 @@ interface ProjectPhaseDto {
   progress: number;
   status: PhaseStatusDto;
   gateStatus: GateStatusDto;
-  gateApproverUserId: number | null;
-  gateApproverName: string | null;
+  gateApproverActor: ActorDto | null;
 }
 
 interface OptionDto<T extends string> {
@@ -190,8 +190,8 @@ export interface ServerProjectPhase {
   progress: number;
   status: PhaseStatus;
   gateStatus: GateStatus;
-  gateApproverUserId: number | null;
-  gateApproverName: string | null;
+  /** 이 단계 산출물을 승인하는 역할. 지정 전이면 null */
+  gateApproverActor: ProjectActor | null;
 }
 
 export interface ServerProjectMember {
@@ -386,7 +386,7 @@ const toDetail = function (dto: ProjectDetailDto): ServerProjectDetail {
 };
 
 const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
-  const { id, name, phaseOrder, progress, status, gateStatus, gateApproverUserId, gateApproverName } = dto;
+  const { id, name, phaseOrder, progress, status, gateStatus, gateApproverActor } = dto;
   const trimmed = (name ?? "").trim();
   return {
     id,
@@ -396,8 +396,7 @@ const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
     progress: Number.isFinite(progress) ? progress : 0,
     status: has(PHASE_STATUS_FROM_DTO, status) ? PHASE_STATUS_FROM_DTO[status] : "notStarted",
     gateStatus: has(GATE_STATUS_FROM_DTO, gateStatus) ? GATE_STATUS_FROM_DTO[gateStatus] : "pending",
-    gateApproverUserId: gateApproverUserId ?? null,
-    gateApproverName: gateApproverName ?? null,
+    gateApproverActor: has(ACTOR_FROM_DTO, gateApproverActor) ? ACTOR_FROM_DTO[gateApproverActor] : null,
   };
 };
 
@@ -602,6 +601,16 @@ export const checkProjectCode = async function ({ code, signal }: { code: string
   return mapResult(result, ({ code: normalized, available }) => ({ code: normalized, available: Boolean(available) }));
 };
 
+/** 역할별 권한 한 칸의 새 값 */
+export interface ActionScopeInput {
+  actor: ProjectActor;
+  action: ProjectAction;
+  scope: PermissionScope;
+}
+
+export const toActionPermissionDtos = (changes: readonly ActionScopeInput[]) =>
+  changes.map(({ actor, action, scope }) => ({ actor: ACTOR_TO_DTO[actor], action: ACTION_TO_DTO[action], scope: SCOPE_TO_DTO[scope] }));
+
 export interface NewProjectInput {
   name: string;
   code: string;
@@ -617,14 +626,17 @@ export interface NewProjectInput {
   actors: ProjectActor[];
   features: ProjectFeature[];
   members: MemberActorsInput[];
-  gateApproverUserId: number | null;
+  /** 게이트 승인 역할. 산출물 기능을 켜면 필수, 끄면 null */
+  gateApproverActor: ProjectActor | null;
+  /** 기본값에서 바꾼 역할별 권한만. 보내지 않은 칸은 서버 기본값이다 */
+  permissions: ActionScopeInput[];
   /** 생략하면 템플릿 기본 단계, 빈 배열이면 단계 없음, 문자열 배열이면 사용자 정의 단계(최대 20개) */
   phases?: string[];
 }
 
 /** POST /api/projects — 단계형 화면의 입력을 모아 마지막에 한 번 호출한다. 코드 중복이면 409 */
 export const createProject = async function ({ input, signal }: { input: NewProjectInput; signal?: AbortSignal }) {
-  const { name, code, startDate, endDate, departmentIds, visibility, template, methodology, departmentType, actors, features, members, gateApproverUserId, phases } =
+  const { name, code, startDate, endDate, departmentIds, visibility, template, methodology, departmentType, actors, features, members, gateApproverActor, permissions, phases } =
     input;
   const result = await apiRequest<ProjectDetailDto>({
     method: "POST",
@@ -642,7 +654,8 @@ export const createProject = async function ({ input, signal }: { input: NewProj
       actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]),
       features: [...new Set(features)].map((feature) => FEATURE_TO_DTO[feature]),
       members: members.map((member) => ({ userId: member.userId, actors: toActorDtos(member.actors) })),
-      gateApproverUserId,
+      gateApproverActor: gateApproverActor === null ? null : ACTOR_TO_DTO[gateApproverActor],
+      permissions: toActionPermissionDtos(permissions),
       ...(phases === undefined ? {} : { phases: phases.map((phase) => phase.trim()) }),
     },
     signal,
@@ -817,7 +830,7 @@ const SETTING_CHANGE_FROM_DTO: Record<SettingChangeTypeDto, ProjectSettingChange
   GATE_APPROVER: "gateApprover",
 };
 
-/** 요청에 넣은 구역만 바꾼다. 게이트 승인자를 비우려면 userId: null */
+/** 요청에 넣은 구역만 바꾼다 */
 export interface ProjectSettingsInput {
   /** 낙관적 잠금 버전. 화면이 마지막으로 받은 값을 그대로 보낸다. 다르면 409 CONCURRENT_MODIFICATION */
   version: number;
@@ -833,7 +846,8 @@ export interface ProjectSettingsInput {
   /** PM을 포함해야 한다 */
   actors?: ProjectActor[];
   features?: ProjectFeature[];
-  gateApprover?: { userId: number | null };
+  /** 모든 단계에 적용할 승인 역할. 바꾸기만 하고 비울 수는 없다 */
+  gateApprover?: { actor: ProjectActor };
 }
 
 /** 이력의 변경 전·후 값. 변경 종류에 있는 항목만 채워진다. */
@@ -845,6 +859,8 @@ export interface ProjectSettingSnapshot {
   methodology?: MethodKey;
   actors?: ProjectActor[];
   features?: ProjectFeature[];
+  gateApproverActor?: ProjectActor | null;
+  /** 승인자를 사람으로 지정하던 때의 이력 */
   gateApproverUserId?: number | null;
 }
 
@@ -870,7 +886,7 @@ interface SettingHistoryDto {
 
 const toSnapshot = function (raw: Record<string, unknown> | null | undefined): ProjectSettingSnapshot | null {
   if (!raw || typeof raw !== "object") return null;
-  const { startDate, endDate, departmentIds, visibility, methodology, actors, features, userId } = raw as Record<string, unknown>;
+  const { startDate, endDate, departmentIds, visibility, methodology, actors, features, actor, userId } = raw as Record<string, unknown>;
   const snapshot: ProjectSettingSnapshot = {};
   const dateOf = (value: unknown): string | null | undefined => (typeof value === "string" ? value : value === null ? null : undefined);
   const start = dateOf(startDate);
@@ -882,6 +898,8 @@ const toSnapshot = function (raw: Record<string, unknown> | null | undefined): P
   if (has(METHOD_FROM_DTO, methodology)) snapshot.methodology = METHOD_FROM_DTO[methodology];
   if (Array.isArray(actors)) snapshot.actors = toActors(actors as ActorDto[]);
   if (Array.isArray(features)) snapshot.features = toFeatures(features as FeatureDto[]);
+  if (actor === null) snapshot.gateApproverActor = null;
+  else if (has(ACTOR_FROM_DTO, actor)) snapshot.gateApproverActor = ACTOR_FROM_DTO[actor];
   if (userId === null) snapshot.gateApproverUserId = null;
   else if (typeof userId === "number") snapshot.gateApproverUserId = userId;
   return snapshot;
@@ -932,7 +950,7 @@ export const updateProjectSettings = async function ({
       ...(methodology === undefined ? {} : { methodology: METHOD_TO_DTO[methodology] }),
       ...(actors === undefined ? {} : { actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]) }),
       ...(features === undefined ? {} : { features: [...new Set(features)].map((feature) => FEATURE_TO_DTO[feature]) }),
-      ...(gateApprover === undefined ? {} : { gateApprover: { userId: gateApprover.userId } }),
+      ...(gateApprover === undefined ? {} : { gateApprover: { actor: ACTOR_TO_DTO[gateApprover.actor] } }),
     },
     signal,
   });
@@ -956,30 +974,4 @@ export const fetchProjectSettingHistories = async function ({
     signal,
   });
   return mapResult(result, (page) => toPage(page, toSettingHistory));
-};
-
-/* =====================================================================
- * 서버 API 없음 — 단계별 게이트 승인자(docs/backend-requests.md 14-4 제안). 지금은 데모 API만 답한다.
- * api 모드 화면은 이 함수를 부르지 않고 단계별 선택을 비활성으로 둔다(모든 단계 한 번에 지정은 설정 변경 API).
- * ===================================================================== */
-
-/** PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver — PM만. userId가 null이면 승인자 해제 */
-export const setPhaseGateApprover = async function ({
-  projectId,
-  phaseId,
-  userId,
-  signal,
-}: {
-  projectId: number;
-  phaseId: number;
-  userId: number | null;
-  signal?: AbortSignal;
-}) {
-  const result = await apiRequest<{ phaseId: number; gateApproverUserId: number | null; gateApproverName: string | null }>({
-    method: "PUT",
-    path: `${phasePath(projectId, phaseId)}/gate-approver`,
-    body: { userId },
-    signal,
-  });
-  return mapResult(result, (dto) => ({ phaseId: dto.phaseId, gateApproverUserId: dto.gateApproverUserId ?? null, gateApproverName: dto.gateApproverName ?? null }));
 };

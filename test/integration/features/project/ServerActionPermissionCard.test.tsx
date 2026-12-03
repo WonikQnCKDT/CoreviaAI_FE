@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ServerActionPermissionCard from "@/features/project/components/settings/ServerActionPermissionCard";
 import { ACTION_PERMISSION_TEXT as TEXT } from "@/features/project/i18n/actionPermission";
+import type { ProjectActor } from "@/features/project/api/projectApi";
 import ProjectSettingsPage from "@/pages/project-detail/settings";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
@@ -28,11 +29,11 @@ const detail = (actors: string[]) => ({ id: 77, code: "P", name: "프로젝트",
 
 const withScope = (rows: Row[], actor: string, action: string, scope: string) => rows.map((r) => (r.actor === actor && r.action === action ? { ...r, scope } : r));
 
-const setup = function ({ editable = true, handlers = {}, actors = ["PM", "DEVELOPER"] }: { editable?: boolean; handlers?: Parameters<typeof stubFetch>[0]; actors?: string[] } = {}) {
+const setup = function ({ editable = true, handlers = {}, actors = ["PM", "DEVELOPER"], gateApprover = null }: { editable?: boolean; handlers?: Parameters<typeof stubFetch>[0]; actors?: string[]; gateApprover?: ProjectActor | null } = {}) {
   const stub = stubFetch({ [`GET ${PATH}`]: () => jsonOk(ROWS), "GET /api/projects/77": () => jsonOk(detail(actors)), ...handlers });
   const onSaved = vi.fn();
-  const view = render(<ServerActionPermissionCard projectId={77} editable={editable} refreshKey={0} onSaved={onSaved} />);
-  const refresh = () => view.rerender(<ServerActionPermissionCard projectId={77} editable={editable} refreshKey={1} onSaved={onSaved} />);
+  const view = render(<ServerActionPermissionCard projectId={77} editable={editable} gateApprover={gateApprover} refreshKey={0} onSaved={onSaved} />);
+  const refresh = () => view.rerender(<ServerActionPermissionCard projectId={77} editable={editable} gateApprover={gateApprover} refreshKey={1} onSaved={onSaved} />);
   return { ...stub, onSaved, refresh };
 };
 
@@ -60,6 +61,18 @@ describe("역할별 권한 카드", () => {
     const member = screen.getByRole("rowheader", { name: "멤버 관리" }).closest("tr") as HTMLElement;
     expect(within(member).getByText("PM만 할 수 있는 작업입니다")).toBeTruthy();
     expect(button(TEXT.save).disabled).toBe(true);
+  });
+
+  it("게이트 승인 역할의 산출물 승인 권한만 잠근다", async () => {
+    const review = [row("DEVELOPER", "DELIVERABLE_REVIEW", "DELIVERABLE", "ALL"), row("QA", "DELIVERABLE_REVIEW", "DELIVERABLE", "ALL")];
+    setup({
+      actors: ["PM", "DEVELOPER", "QA"],
+      gateApprover: "qa",
+      handlers: { [`GET ${PATH}`]: () => jsonOk(review), "GET /api/projects/77": () => jsonOk({ ...detail(["PM", "DEVELOPER", "QA"]), features: ["DELIVERABLE"] }) },
+    });
+    expect((await select("산출물 승인·반려", "개발자")).value).toBe("all");
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getByText("게이트 승인 역할이라 바꿀 수 없습니다")).toBeTruthy();
   });
 
   it("여러 칸을 바꿔 한 번에 저장하고, 저장 중에는 다시 누를 수 없다", async () => {

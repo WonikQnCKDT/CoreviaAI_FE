@@ -18,8 +18,8 @@ export default function ApprovalTab() {
   const { projects, deliverables, users, currentUser } = useDemoStore();
 
   const requests = useMemo(
-    () => approvalRequestsForUser(projects, deliverables, currentUser.id),
-    [projects, deliverables, currentUser.id],
+    () => approvalRequestsForUser(projects, deliverables, currentUser),
+    [projects, deliverables, currentUser],
   );
 
   const projectCount = new Set(requests.map((item) => item.project.id)).size;

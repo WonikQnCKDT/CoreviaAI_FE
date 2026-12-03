@@ -1347,9 +1347,10 @@
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
 | `project.create.actorsSection` | 액터 | project.create |
-| `project.create.approverLater` | 게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다. | project.create |
-| `project.create.approverNoPhases` | 단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다. | project.create |
-| `project.create.approverNotMember` | 게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다. | project.create |
+| `project.create.approver` | 게이트 승인 역할 | project.create |
+| `project.create.approverNeedsActor` | PM 외 참여 역할을 먼저 골라 주세요. | project.create |
+| `project.create.approverPlaceholder` | 산출물을 승인할 역할을 골라 주세요 | project.create |
+| `project.create.approverRequired` | 게이트 승인 역할을 골라 주세요. | project.create |
 | `project.create.blockedTitle` | 다음 필수 항목을 선택할 수 없어 만들 수 없습니다 | project.create |
 | `project.create.cancel` | 취소 | project.create |
 | `project.create.checkCode` | 중복 확인 | project.create |
@@ -1374,7 +1375,7 @@
 | `project.create.departmentsSelected` | {count}개 선택 (최대 20개) | project.create |
 | `project.create.endDate` | 종료일 (선택) | project.create |
 | `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
-| `project.create.featureNeedsPhasesHint` | 폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featureNeedsPhasesHint` | 단계가 있는 템플릿에서만 쓸 수 있는 기능입니다. | project.create |
 | `project.create.featuresSection` | 사용 기능 | project.create |
 | `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |
@@ -1390,7 +1391,6 @@
 | `project.create.membersNeedActor` | PM 외 액터를 하나 이상 지정해야 멤버를 초대할 수 있습니다. | project.create |
 | `project.create.membersSearch` | 초대할 사용자 찾기 | project.create |
 | `project.create.membersSection` | 멤버 초대 (선택) | project.create |
-| `project.create.methodology` | 운영 방식 | project.create |
 | `project.create.name` | 프로젝트명 | project.create |
 | `project.create.namePlaceholder` | 예) 사내 업무포털 고도화 | project.create |
 | `project.create.nameRequired` | 프로젝트명을 입력해 주세요. | project.create |
@@ -1399,7 +1399,7 @@
 | `project.create.noAccessDescription` | 프로젝트는 활성 상태의 일반 사용자라면 누구나 만들 수 있습니다. 경영진은 프로젝트를 조회만 하고, 시스템 관리자는 프로젝트 데이터에 접근하지 않습니다. | project.create |
 | `project.create.noAccessTitle` | 프로젝트를 만들 수 없는 계정입니다 | project.create |
 | `project.create.noDepartmentType` | 부서 유형 — SW 부서 유형이 활성 상태가 아닙니다. | project.create |
-| `project.create.noMethodology` | 운영 방식 — 고를 수 있는(활성) 운영 방식이 없습니다. | project.create |
+| `project.create.noMethodology` | 운영 방식 — 쓸 수 있는(활성) 운영 방식이 없습니다. | project.create |
 | `project.create.noPmActor` | 액터 — 필수 PM 액터를 고를 수 없습니다. | project.create |
 | `project.create.noTemplate` | 템플릿 — 서버가 고를 수 있는 템플릿을 주지 않았습니다. | project.create |
 | `project.create.openCreated` | 프로젝트 열기 | project.create |
@@ -1420,9 +1420,10 @@
 | `project.create.stepBasic` | 기본 정보 | project.create |
 | `project.create.stepFeatures` | 사용 기능 | project.create |
 | `project.create.stepMembers` | 멤버 초대 | project.create |
+| `project.create.stepPermissions` | 역할별 권한 | project.create |
 | `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
-| `project.create.stepStructure` | 템플릿·운영 방식 | project.create |
+| `project.create.stepTemplate` | 템플릿 | project.create |
 | `project.create.submit` | 프로젝트 만들기 | project.create |
 | `project.create.submitting` | 만드는 중 | project.create |
 | `project.create.template` | 템플릿 | project.create |
@@ -1436,9 +1437,8 @@
 | `project.delegate.myNextRole` | 위임 후 내 역할 | project.delegate |
 | `project.delegate.noOtherRole` | PM 말고 고를 역할이 없어 위임할 수 없습니다. 프로젝트 설정에서 역할(액터)을 추가해 주세요. | project.delegate |
 | `project.delegate.partial` | {name}님을 PM으로 추가했지만 내 PM 해제는 하지 못했습니다({reason}). 아래 멤버 목록에서 내 역할을 바꿔 주세요. | project.delegate |
-| `project.delegate.targetIsApprover` | 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. 승인자를 먼저 바꿔 주세요. | project.delegate |
 | `project.demoCreate.actors` | 참여 역할 | project.demoCreate |
-| `project.demoCreate.actorsInfo` | 5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요. | project.demoCreate |
+| `project.demoCreate.actorsInfo` | 6단계에서 초대한 멤버에게 부여할 역할을 미리 정해요. | project.demoCreate |
 | `project.demoCreate.apply` | 적용 | project.demoCreate |
 | `project.demoCreate.auto` | 자동 | project.demoCreate |
 | `project.demoCreate.cancel` | 취소 | project.demoCreate |
@@ -1470,12 +1470,8 @@
 | `project.demoCreate.memberSearchAria` | 멤버 이름 검색 | project.demoCreate |
 | `project.demoCreate.membersInfo` | 이름으로 검색해 멤버를 추가하고 역할을 지정해요. | project.demoCreate |
 | `project.demoCreate.membersInvited` | 초대 {count}명 | project.demoCreate |
-| `project.demoCreate.membersNeedRole` | 3단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요. | project.demoCreate |
+| `project.demoCreate.membersNeedRole` | 4단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요. | project.demoCreate |
 | `project.demoCreate.memberUninvite` | {name} 초대 해제 | project.demoCreate |
-| `project.demoCreate.methodAgile` | 애자일 | project.demoCreate |
-| `project.demoCreate.methodNone` | 운영 방식 미지정 | project.demoCreate |
-| `project.demoCreate.methodology` | 운영 방식 | project.demoCreate |
-| `project.demoCreate.methodWaterfall` | 폭포수 | project.demoCreate |
 | `project.demoCreate.name` | 프로젝트명 | project.demoCreate |
 | `project.demoCreate.namePlaceholder` | 구매 발주 시스템 구축 | project.demoCreate |
 | `project.demoCreate.nameRequired` | 프로젝트명을 입력해 주세요. | project.demoCreate |
@@ -1504,7 +1500,8 @@
 | `project.demoCreate.stepBasic` | 기본 정보 | project.demoCreate |
 | `project.demoCreate.stepFeatures` | 사용 기능 | project.demoCreate |
 | `project.demoCreate.stepMembers` | 멤버 초대 | project.demoCreate |
-| `project.demoCreate.stepTemplate` | 템플릿·운영 방식 | project.demoCreate |
+| `project.demoCreate.stepPermissions` | 역할별 권한 | project.demoCreate |
+| `project.demoCreate.stepTemplate` | 템플릿 | project.demoCreate |
 | `project.demoCreate.template` | 템플릿 | project.demoCreate |
 | `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |
 | `project.demoCreate.templateDefault` | 기본 초안 | project.demoCreate |
@@ -1591,22 +1588,22 @@
 | `project.file.uploadsAria` | 올리기 진행 상황 | project.file |
 | `project.file.uploadsNote` | 올리는 중에 이 화면을 떠나면 남은 파일은 올라가지 않습니다. | project.file |
 | `project.file.waiting` | 대기 중 | project.file |
-| `project.gate.approver` | 게이트 승인자 | project.gate |
+| `project.gate.approver` | 승인 역할 | project.gate |
+| `project.gate.featureOff` | 산출물·게이트 기능을 쓰지 않는 프로젝트입니다. | project.gate |
 | `project.gate.gateStatus` | 게이트 | project.gate |
-| `project.gate.loadFailed` | 단계를 불러오지 못했습니다. | project.gate |
+| `project.gate.loadFailed` | 게이트 승인 역할을 불러오지 못했습니다. | project.gate |
 | `project.gate.loading` | 단계를 불러오는 중입니다 | project.gate |
 | `project.gate.none` | 미지정 | project.gate |
-| `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인자를 쓰지 않습니다. | project.gate |
+| `project.gate.noOptions` | 산출물 승인 권한이 있는 역할이 없습니다 | project.gate |
+| `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인을 쓰지 않습니다. | project.gate |
 | `project.gate.passed` | 통과 | project.gate |
 | `project.gate.pending` | 검수 전 | project.gate |
 | `project.gate.phase` | 단계 | project.gate |
-| `project.gate.pmOnly` | 승인자 변경은 PM만 할 수 있습니다. | project.gate |
 | `project.gate.rejected` | 반려 | project.gate |
 | `project.gate.retry` | 다시 시도 | project.gate |
-| `project.gate.saved` | {phase} 단계 승인자를 바꿨습니다. | project.gate |
-| `project.gate.saveFailed` | 승인자를 바꾸지 못했습니다. 최신 상태를 다시 불러왔습니다. | project.gate |
-| `project.gate.selectLabel` | {phase} 단계 승인자 | project.gate |
-| `project.gate.serverPending` | 단계마다 다른 승인자 지정은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. 모든 단계에 같은 승인자는 아래 '프로젝트 설정'에서 지정하세요. | project.gate |
+| `project.gate.save` | 저장 | project.gate |
+| `project.gate.saved` | 모든 단계의 승인 역할을 {actor}(으)로 바꿨습니다. | project.gate |
+| `project.gate.saving` | 저장 중 | project.gate |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
 | `project.list.allRisks` | 리스크 전체 | project.list |
@@ -1646,8 +1643,6 @@
 | `project.member.actor.customerLiaison` | 고객 담당자 | project.member.actor |
 | `project.member.actor.deptStaff` | 부서 담당자 | project.member.actor |
 | `project.member.alreadyMember` | 이미 프로젝트 멤버인 사용자가 있어 아무도 초대하지 않았습니다. 멤버 목록을 다시 불러왔으니 확인 후 다시 시도해 주세요. | project.member |
-| `project.member.approver` | 승인자 | project.member |
-| `project.member.approverHint` | 게이트 승인자는 PM이 될 수 없고 멤버에서 제외할 수 없습니다. 승인자를 먼저 변경해 주세요. | project.member |
 | `project.member.assignedTasks` | 담당 업무 {count}건 | project.member |
 | `project.member.cancel` | 취소 | project.member |
 | `project.member.change.invited` | 초대 | project.member.change |
@@ -1693,18 +1688,18 @@
 | `project.member.me` | 나 | project.member |
 | `project.member.memberGone` | 이미 제외되었거나 없는 멤버입니다. 목록을 다시 불러왔습니다. | project.member |
 | `project.member.noActor` | 없음 | project.member |
-| `project.member.pmAddNote` | PM으로 추가합니다. PM이 되면 멤버·단계·업무를 편집할 수 있습니다. 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. | project.member |
+| `project.member.pmAddNote` | PM으로 추가합니다. PM이 되면 멤버·단계·업무를 편집할 수 있습니다. | project.member |
 | `project.member.pmCount` | PM {count}명 | project.member |
 | `project.member.pmGuide` | PM 추가·해제는 아래 멤버 목록에서 '역할 변경'을 눌러 PM을 켜거나 꺼서 합니다. PM은 1명 이상 남아야 합니다. 활성 PM이 모두 없어진 프로젝트는 시스템 관리자가 PM을 재지정합니다. | project.member |
 | `project.member.pmGuideReadOnly` | PM 추가·해제는 현재 PM만 할 수 있습니다. 활성 PM이 모두 없어진 프로젝트는 시스템 관리자가 PM을 재지정합니다. | project.member |
 | `project.member.pmOnly` | PM 권한이 없어 처리하지 못했습니다. 다른 PM이 먼저 역할을 바꿨을 수 있어 목록을 다시 불러왔습니다. | project.member |
 | `project.member.pmReleaseNote` | PM을 해제합니다. 이 멤버는 PM만 할 수 있는 일을 더 이상 할 수 없습니다. | project.member |
 | `project.member.pmReleaseSelfNote` | 본인의 PM을 해제하면 이 프로젝트의 PM 권한이 바로 사라집니다. | project.member |
-| `project.member.pmTargetRejected` | 이 멤버는 PM으로 지정할 수 없습니다. 게이트 승인자이거나 비활성 계정인지 확인해 주세요. | project.member |
+| `project.member.pmTargetRejected` | 이 멤버는 PM으로 지정할 수 없습니다. 비활성 계정인지 확인해 주세요. | project.member |
 | `project.member.readOnly` | 읽기 전용 · 역할 변경과 제외는 PM만 할 수 있습니다 | project.member |
 | `project.member.remove` | 제외 | project.member |
 | `project.member.removeAria` | {name}을(를) 멤버에서 제외 | project.member |
-| `project.member.removeConflict` | 마지막 PM이거나 게이트 승인자라 제외할 수 없습니다. 다른 PM을 먼저 추가하거나 승인자를 먼저 변경해 주세요. | project.member |
+| `project.member.removeConflict` | 마지막 PM은 제외할 수 없습니다. 다른 PM을 먼저 추가해 주세요. | project.member |
 | `project.member.removed` | {name}을(를) 멤버에서 제외했습니다. | project.member |
 | `project.member.retry` | 다시 시도 | project.member |
 | `project.member.roleChanged` | {name}의 역할을 {after}(으)로 바꿨습니다. | project.member |
@@ -1716,41 +1711,36 @@
 | `project.member.submitting` | 처리 중 | project.member |
 | `project.member.title` | 현재 멤버 ({count}명) | project.member |
 | `project.member.unknownName` | (이름 없음) | project.member |
+| `project.permissionLock.gateApprover` | 게이트 승인 역할이라 바꿀 수 없습니다 | project.permissionLock |
 | `project.permissionLock.pmOnly` | PM만 할 수 있는 작업입니다 | project.permissionLock |
 | `project.permissionLock.pmRequired` | PM 필수 권한이라 바꿀 수 없습니다 | project.permissionLock |
 | `project.permissionLock.selfApproval` | PM은 산출물을 승인할 수 없습니다 | project.permissionLock |
 | `project.permissionScope.all` | 전체 | project.permissionScope |
 | `project.permissionScope.none` | 없음 | project.permissionScope |
 | `project.permissionScope.own` | 본인 | project.permissionScope |
-| `project.settings.approverBadge` | 승인자 | project.settings |
-| `project.settings.approverCandidatesHint` | 승인자 후보는 이 중 PM을 제외한 멤버입니다. | project.settings |
-| `project.settings.approverNoAutoAssign` | · 승인자로 지정해도 업무 담당자로 자동 배정되지 않습니다. | project.settings |
-| `project.settings.approverNotConnected` | 서버 프로젝트의 게이트 승인자는 아래 '프로젝트 설정'에서 모든 단계에 한 번에 지정합니다. 단계별 지정은 서버 API가 없어 이 화면에서 바꿀 수 없습니다. | project.settings |
-| `project.settings.approverRoleDesc` | · 게이트 승인자: 산출물 검수와 단계 전환을 판정하는 사람 (승인 요청에 표시) | project.settings |
+| `project.settings.approverNoAutoAssign` | · 승인 역할을 맡아도 업무 담당자로 자동 배정되지 않습니다. | project.settings |
+| `project.settings.approverRoleDesc` | · 게이트 승인 역할: 이 역할을 맡은 멤버가 산출물을 검수 (승인 요청에 표시) | project.settings |
 | `project.settings.assigneeRoleDesc` | · 업무 담당자: 업무를 수행하는 사람 (내 업무·업무 목록에 표시) | project.settings |
 | `project.settings.assigneeVsApproverTitle` | 업무 담당자와 승인자는 다릅니다 | project.settings |
 | `project.settings.badgeCurrentPm` | 현재 PM | project.settings |
 | `project.settings.badgeNoPermission` | 권한 없음 | project.settings |
-| `project.settings.currentMembersTitle` | 현재 멤버 ({count}명) | project.settings |
-| `project.settings.delegateBlockedNote` | 위임 대상이 게이트 승인자로 지정되어 있으면 위임이 차단됩니다. 이 경우 승인자 지정을 먼저 해제한 후 다시 시도해 주세요. 승인자 지정은 자동으로 해제되지 않습니다. | project.settings |
 | `project.settings.delegateModalDescription` | 위임이 완료되면 프로젝트의 PM 표시와 PM 권한이 함께 바뀝니다. | project.settings |
 | `project.settings.delegateModalTitle` | PM을 위임하시겠습니까? | project.settings |
-| `project.settings.description` | 게이트 승인자는 프로젝트 멤버 중에서 PM이 직접 지정합니다. 단계마다 서로 다른 승인자를 둘 수 있습니다. | project.settings |
-| `project.settings.gateCandidatesCount` | 5단계 · 승인자 {count}명 후보 | project.settings |
-| `project.settings.gateSectionTitle` | 게이트별 승인자 · 승인 상태 | project.settings |
+| `project.settings.description` | 멤버와 역할, 게이트 승인 역할, 역할별 권한을 관리합니다. | project.settings |
+| `project.settings.gateSectionTitle` | 게이트 승인 역할 · 승인 상태 | project.settings |
 | `project.settings.inviteTitle` | 멤버 초대 | project.settings |
 | `project.settings.newPm` | 새 PM | project.settings |
 | `project.settings.noPmCandidates` | 위임할 수 있는 다른 활성 멤버가 없습니다. PM이 아닌 프로젝트 멤버만 위임 대상이 될 수 있습니다. | project.settings |
 | `project.settings.notFoundDescription` | 삭제되었거나 접근 권한이 없는 프로젝트입니다. 프로젝트 목록에서 다시 확인해 주세요. | project.settings |
 | `project.settings.notFoundTitle` | 프로젝트를 찾을 수 없습니다 | project.settings |
-| `project.settings.pmCannotBeApprover` | 현재 PM은 게이트 승인자로 지정할 수 없습니다. 아래 PM 위임 절차를 사용해 주세요. | project.settings |
+| `project.settings.pmCannotBeApprover` | PM은 산출물을 승인할 수 없습니다. | project.settings |
 | `project.settings.pmCardTitle` | 프로젝트 PM | project.settings |
 | `project.settings.pmChangePermissionNote` | PM 변경은 현재 PM 또는 시스템 관리자만 수행할 수 있습니다. | project.settings |
 | `project.settings.pmChangeTitle` | PM 변경·위임 | project.settings |
 | `project.settings.pmDelegateGuide` | 위임 전에 기존 PM과 새 PM을 확인합니다. 일반 멤버는 PM을 변경할 수 없습니다. | project.settings |
 | `project.settings.pmOnlyInvite` | 멤버 초대는 프로젝트 PM만 할 수 있습니다. | project.settings |
 | `project.settings.previousPm` | 기존 PM | project.settings |
-| `project.settings.readOnlyPmOnly` | 읽기 전용 · 승인자 변경은 PM만 가능 | project.settings |
+| `project.settings.readOnlyPmOnly` | 읽기 전용 · 설정 변경은 PM만 가능 | project.settings |
 | `project.settings.selectNewPm` | 새 PM 선택 | project.settings |
 | `project.settings.selectNewPmRequired` | 새 PM으로 위임할 멤버를 선택해 주세요. | project.settings |
 | `project.settings.serverMembers` | 서버 멤버 목록 기준 | project.settings |
@@ -1763,10 +1753,6 @@
 | `project.settingsEdit.featureRemoveNote` | 기능을 끄면 기존 데이터는 지워지지 않습니다. | project.settingsEdit |
 | `project.settingsEdit.featuresImmutable` | 프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다 | project.settingsEdit |
 | `project.settingsEdit.featuresTitle` | 기능 모듈 | project.settingsEdit |
-| `project.settingsEdit.gateHint` | 승인자는 PM을 제외한 멤버 중에서 지정합니다. 모든 단계에 같은 승인자가 지정됩니다. | project.settingsEdit |
-| `project.settingsEdit.gateNone` | 지정 안 함 | project.settingsEdit |
-| `project.settingsEdit.gateNoPhases` | 단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다. | project.settingsEdit |
-| `project.settingsEdit.gateTitle` | 게이트 승인자 (전체 단계) | project.settingsEdit |
 | `project.settingsEdit.loadFailed` | 설정을 불러오지 못했습니다 | project.settingsEdit |
 | `project.settingsEdit.loading` | 설정을 불러오는 중입니다 | project.settingsEdit |
 | `project.settingsEdit.methodologyLocked` | 업무가 있는 프로젝트의 운영 방식은 바꿀 수 없습니다. 업무를 모두 지운 뒤 다시 시도해 주세요. | project.settingsEdit |
@@ -1785,13 +1771,14 @@
 | `project.settingsEdit.title` | 프로젝트 설정 | project.settingsEdit |
 | `project.settingsEdit.visibility` | 공개 범위 | project.settingsEdit |
 | `project.settingsHistory.by` | 처리자 {name} | project.settingsHistory |
-| `project.settingsHistory.description` | 기본 정보·운영 방식·액터·기능·게이트 승인자 변경 전후 값과 처리자, 일시를 보여 줍니다. | project.settingsHistory |
+| `project.settingsHistory.description` | 기본 정보·운영 방식·액터·기능·게이트 승인 역할 변경 전후 값과 처리자, 일시를 보여 줍니다. | project.settingsHistory |
 | `project.settingsHistory.empty` | 아직 설정 변경 이력이 없습니다 | project.settingsHistory |
 | `project.settingsHistory.failed` | 설정 변경 이력을 불러오지 못했습니다 | project.settingsHistory |
 | `project.settingsHistory.loading` | 이력을 불러오는 중입니다 | project.settingsHistory |
 | `project.settingsHistory.loadingMore` | 불러오는 중 | project.settingsHistory |
 | `project.settingsHistory.loadMore` | 더 보기 | project.settingsHistory |
 | `project.settingsHistory.noValue` | 없음 | project.settingsHistory |
+| `project.settingsHistory.personApprover` | 사람으로 지정(이전 방식) | project.settingsHistory |
 | `project.settingsHistory.retry` | 다시 시도 | project.settingsHistory |
 | `project.settingsHistory.title` | 설정 변경 이력 | project.settingsHistory |
 | `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
@@ -1997,11 +1984,8 @@
 | `screen.demo.message.bihwalseonghwadoenGyejeongipnidaSiseutem` | 비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요. | screen.demo.message |
 | `screen.demo.message.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok` | 비밀번호를 {p1}회 연속 잘못 입력하여 계정이 잠겼습니다. | screen.demo.message |
 | `screen.demo.message.demostoreprovidergaPilyohapnida` | DemoStoreProvider가 필요합니다. | screen.demo.message |
-| `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ` | 게이트 승인자가 지정되지 않아 단계 전환을 진행할 수 없습니다. 멤버·설정에서 승인자를 먼저 지정해 주세요. | screen.demo.message |
-| `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhassseupn` | 게이트 승인자가 지정되지 않았습니다 | screen.demo.message |
-| `screen.demo.message.geiteuSeunginjaneunHyeonjaePmmanJijeongh` | 게이트 승인자는 현재 PM만 지정할 수 있습니다. | screen.demo.message |
-| `screen.demo.message.geiteuSeunginjaroJijeongdoeeossseupnida` | 게이트 승인자로 지정되었습니다 | screen.demo.message |
-| `screen.demo.message.geiteuSeunginjaroJijeongdoenMembeoipnida` | 게이트 승인자로 지정된 멤버입니다. 해당 멤버의 게이트 승인자 지정을 먼저 해제한 후 PM을 위임해 주세요. | screen.demo.message |
+| `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ` | 게이트 승인 역할이 지정되지 않아 단계 전환을 진행할 수 없습니다. 멤버·설정에서 승인 역할을 먼저 지정해 주세요. | screen.demo.message |
+| `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhassseupn` | 게이트 승인 역할이 지정되지 않았습니다 | screen.demo.message |
 | `screen.demo.message.gongdongDamdangEopmuroBaejeongdoeeossseu` | 공동 담당 업무로 배정되었습니다 | screen.demo.message |
 | `screen.demo.message.gongdongDamdangP1Myeong` |  공동 담당 {p1}명. | screen.demo.message |
 | `screen.demo.message.hyeonjaeBimilbeonhogaIlchihajiAnhseupnid` | 현재 비밀번호가 일치하지 않습니다. | screen.demo.message |
@@ -2010,16 +1994,11 @@
 | `screen.demo.message.injeungSeobeogaYeongyeoldoejiAnhaBimilbe` | 인증 서버가 연결되지 않아 비밀번호는 변경되지 않았습니다. 실제 인증 연동 후 사용할 수 있습니다. | screen.demo.message |
 | `screen.demo.message.ipryeokhanGyejeongeulChateulSuEopsseupni` | 입력한 계정을 찾을 수 없습니다. 계정을 다시 확인해 주세요. | screen.demo.message |
 | `screen.demo.message.modeunDangyegaWanryodoeeoPeurojekteureul` | 모든 단계가 완료되어 프로젝트를 완료 처리했습니다. | screen.demo.message |
-| `screen.demo.message.modeunGeiteuSeunginjaJijeongeulHaejehaes` | 모든 게이트 승인자 지정을 해제했습니다. 승인자가 없으면 자동 승인되지 않습니다. | screen.demo.message |
-| `screen.demo.message.modeunGeiteuSeunginjareulDongilhageJijeo` | 모든 게이트 승인자를 동일하게 지정했습니다. | screen.demo.message |
-| `screen.demo.message.p1DangyeGeiteuSeunginjareulJijeonghaesss` | {p1} 단계 게이트 승인자를 지정했습니다. | screen.demo.message |
 | `screen.demo.message.p1DangyeroJeonhwanhaessseupnida` | {p1} 단계로 전환했습니다. | screen.demo.message |
-| `screen.demo.message.p1DangyeSeunginjaJijeongeulHaejehaessseu` | {p1} 단계 승인자 지정을 해제했습니다. 승인자가 없으면 검수와 단계 전환이 진행되지 않습니다. | screen.demo.message |
 | `screen.demo.message.p1HoeuiAeksyeonaitemeseoSaengseongdoeeos` | {p1} 회의 액션아이템에서 생성되었습니다. | screen.demo.message |
 | `screen.demo.message.p1P2EopmuuiDamdangjaroBaejeongdoeeossseu` | {p1}{p2} 업무의 담당자로 배정되었습니다.{p3} | screen.demo.message |
 | `screen.demo.message.p1P2P3GeomsugaYocheongdoeeossseupnidaGeo` | {p1} · {p2} {p3} 검수가 요청되었습니다. 검수 의견을 입력해 승인 또는 반려해 주세요. | screen.demo.message |
-| `screen.demo.message.p1P2P3IJechuldoeeossjimanSeunginjagaEops` | {p1} · {p2} {p3} 이 제출되었지만 승인자가 없어 검수를 진행할 수 없습니다. 승인자 미지정은 자동 승인으로 처리되지 않습니다. | screen.demo.message |
-| `screen.demo.message.p1PeurojekteuuiModeunDangyeGeiteuSeungin` | {p1} 프로젝트의 모든 단계 게이트 승인자로 지정되었습니다. 승인 요청이 발생하면 알림으로 안내합니다. | screen.demo.message |
+| `screen.demo.message.p1P2P3IJechuldoeeossjimanSeunginjagaEops` | {p1} · {p2} {p3} 이 제출되었지만 승인 역할이 없어 검수를 진행할 수 없습니다. 승인 역할 미지정은 자동 승인으로 처리되지 않습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmeuroJijeongdoeeossseupn` | {p1} 프로젝트의 PM으로 지정되었습니다. PM 권한이 함께 부여되었습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo` | {p1} 프로젝트의 PM이 {p2} 님으로 변경되어 PM 권한이 종료되었습니다. | screen.demo.message |
 | `screen.demo.message.peurojekteugaSaengseongdoeeossseupnida5d` | 프로젝트가 생성되었습니다. 5단계 WBS 기본 업무를 확인하고 담당자를 지정해 주세요. | screen.demo.message |
@@ -2033,29 +2012,18 @@
 | `screen.demo.message.saeBimilbeonhoreulIpryeokhaeJuseyo` | 새 비밀번호를 입력해 주세요. | screen.demo.message |
 | `screen.demo.message.sanchulmulSeunginYocheongiDochakhaessseu` | 산출물 승인 요청이 도착했습니다 | screen.demo.message |
 | `screen.demo.message.wiimDaesangSayongjareulChateulSuEopsseup` | 위임 대상 사용자를 찾을 수 없습니다. | screen.demo.message |
-| `screen.gate.gateApproverPanel.banryeo` | · 반려 | screen.gate.gateApproverPanel |
 | `screen.gate.gateApproverPanel.dangye` | 단계 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.geiteuSeunginja` | 게이트 승인자 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.geomsuDaegi` | · 검수 대기 | screen.gate.gateApproverPanel |
 | `screen.gate.gateApproverPanel.hyeonjaeDangye` | 현재 단계 | screen.gate.gateApproverPanel |
+| `screen.gate.gateApproverPanel.members` | 승인할 멤버 | screen.gate.gateApproverPanel |
 | `screen.gate.gateApproverPanel.mijijeong` | 미지정 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.modeunGeiteueDongilSeunginjaJeokyong` | 모든 게이트에 동일 승인자 적용 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.p1DangyeGeiteuSeunginja` | {p1} 단계 게이트 승인자 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.p1P2GeonSeungin` | {p1} / {p2}건 승인 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.pilsuSanchulmulEopseum` | 필수 산출물 없음 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.pilsuSanchulmulSeungin` | 필수 산출물 승인 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.seunginjaMijijeong` | 승인자 미지정 | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.seunginjaneunJikmuwaMugwanhagePeurojekte` | 승인자는 직무와 무관하게 프로젝트 멤버 중에서 지정합니다. 현재 PM은 승인자가 될 수 없고, 승인자 미지정 상태는 자동 승인으로 처리되지 않습니다. | screen.gate.gateApproverPanel |
-| `screen.gate.gateApproverPanel.seunginjaSeontaek` | 승인자 선택 | screen.gate.gateApproverPanel |
+| `screen.gate.gateApproverPanel.noMembers` | 이 역할을 맡은 멤버가 없습니다 | screen.gate.gateApproverPanel |
+| `screen.gate.gateApproverPanel.role` | 승인 역할 | screen.gate.gateApproverPanel |
 | `screen.gate.gateApproverPanel.seunginSangtae` | 승인 상태 | screen.gate.gateApproverPanel |
 | `screen.gate.text.banryeoP1Geon` | 반려 {p1}건 | screen.gate.text |
-| `screen.gate.text.bihwalseonghwadoenGyejeongeunGeiteuSeung` | 비활성화된 계정은 게이트 승인자로 지정할 수 없습니다. | screen.gate.text |
 | `screen.gate.text.geomsuDaegiP1Geon` | 검수 대기 {p1}건 | screen.gate.text |
-| `screen.gate.text.hyeonjaePmeunGeiteuSeunginjaroJijeonghal` | 현재 PM은 게이트 승인자로 지정할 수 없습니다. 다른 프로젝트 멤버를 선택해 주세요. | screen.gate.text |
 | `screen.gate.text.jeonhwanGaneung` | 전환 가능 | screen.gate.text |
 | `screen.gate.text.jinhaengJung` | 진행 중 | screen.gate.text |
-| `screen.gate.text.peurojekteuMembeomanGeiteuSeunginjaroJij` | 프로젝트 멤버만 게이트 승인자로 지정할 수 있습니다. | screen.gate.text |
-| `screen.gate.text.seunginjaMijijeong` | 승인자 미지정 | screen.gate.text |
+| `screen.gate.text.seunginjaMijijeong` | 승인 역할 미지정 | screen.gate.text |
 | `screen.gate.text.seunginWanryo` | 승인 완료 | screen.gate.text |
 | `screen.issue.text.gyeolhamGeomjeungeunQamanSuhaenghalSuIss` | 결함 검증은 QA만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.gyeolhamJonggyeoleunQamanSuhaenghalSuIss` | 결함 종결은 QA만 수행할 수 있습니다. | screen.issue.text |
@@ -2227,14 +2195,14 @@
 | `screen.mywork.approvalTab.geomsuDaegiSeunginYocheong` | 검수 대기 승인 요청 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geomsuhagi` | 검수하기 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geon` | 건 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.naegaGeiteuSeunginjaroJijeongdoenSanchul` | 내가 게이트 승인자로 지정된 산출물만 표시됩니다. 업무 담당자 배정과는 별개입니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.naegeJijeongdoenSeunginYocheongiEopsseup` | 나에게 지정된 승인 요청이 없습니다 | screen.mywork.approvalTab |
+| `screen.mywork.approvalTab.naegaGeiteuSeunginjaroJijeongdoenSanchul` | 내가 게이트 승인 역할을 맡은 프로젝트의 산출물만 표시됩니다. 업무 담당자 배정과는 별개입니다. | screen.mywork.approvalTab |
+| `screen.mywork.approvalTab.naegeJijeongdoenSeunginYocheongiEopsseup` | 나에게 온 승인 요청이 없습니다 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.peurojekteu` | 프로젝트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.peurojekteuPmiGeiteuSeunginjaroJijeongha` | 프로젝트 PM이 게이트 승인자로 지정하고 산출물이 제출되면 이곳에 요청이 표시됩니다. 승인자 미지정 상태는 자동으로 승인되지 않습니다. | screen.mywork.approvalTab |
+| `screen.mywork.approvalTab.peurojekteuPmiGeiteuSeunginjaroJijeongha` | 게이트 승인 역할을 맡은 프로젝트에 산출물이 제출되면 이곳에 표시됩니다. 본인이 제출한 산출물은 나오지 않습니다. | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.pilsu` | 필수 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.sanchulmul` | 산출물 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.sangtae` | 상태 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheonggwaEopmuDamdangjaneunSeor` | 승인 요청과 업무 담당자는 서로 다른 개념입니다. 승인자로 지정되어도 해당 업무가 내 업무 목록에 자동으로 추가되지는 않습니다. 승인자 미지정 상태는 자동 승인으로 처리되지 않으며, PM이 승인자를 지정해야 검수를 진행할 수 있습니다. | screen.mywork.approvalTab |
+| `screen.mywork.approvalTab.seunginYocheonggwaEopmuDamdangjaneunSeor` | 승인 요청과 업무 담당자는 서로 다른 개념입니다. 승인 역할을 맡아도 해당 업무가 내 업무 목록에 자동으로 추가되지는 않습니다. 승인 역할 미지정 상태는 자동 승인으로 처리되지 않으며, PM이 승인 역할을 지정해야 검수를 진행할 수 있습니다. | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
@@ -2273,7 +2241,7 @@
 | `screen.project.projectDetailDeliverables.dangyebyeolPilsuSanchulmuliModuSeungindo` | 단계별 필수 산출물이 모두 승인되어야 다음 단계로 전환할 수 있습니다. | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.dangyeJeonhwaneunPeurojekteuPmmanSuhaeng` | 단계 전환은 프로젝트 PM만 수행할 수 있습니다. | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.geiteuGyeolgwaGirok` | 게이트 결과 기록 | screen.project.projectDetailDeliverables |
-| `screen.project.projectDetailDeliverables.geiteuSeunginja` | 게이트 승인자 | screen.project.projectDetailDeliverables |
+| `screen.project.projectDetailDeliverables.geiteuSeunginja` | 게이트 승인 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.geomsu` | 검수 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.geomsuGyeolgwawaSayureulIpryeokhaseyo` | 검수 결과와 사유를 입력하세요 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.geomsuja` | 검수자 | screen.project.projectDetailDeliverables |
@@ -2299,7 +2267,6 @@
 | `screen.project.projectDetailDeliverables.paileulSeontaekhamyeonPailmyeongiGirokdo` | 파일을 선택하면 파일명이 기록됩니다 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.pailSeontaekRokeolDemo` | 파일 선택 (로컬 데모) | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.pilsu` | 필수 | screen.project.projectDetailDeliverables |
-| `screen.project.projectDetailDeliverables.pmiDangyebyeolroJijeong` | PM이 단계별로 지정 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.rokeolDemo` | 로컬 데모 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.rokeolDemoPailmyeongeulIpryeokhageonaPai` | 로컬 데모 파일명을 입력하거나 파일을 선택해 주세요. | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.saeBeojeoneulJechulhaessseupnidaIjeonBeo` | 새 버전을 제출했습니다. 이전 버전 이력은 그대로 유지됩니다. 로컬 데모이므로 실제 파일은 업로드되지 않았습니다. | screen.project.projectDetailDeliverables |

@@ -34,6 +34,7 @@ export const PERMISSION_LOCK_LABEL: Record<PermissionLock, string> = defineLabel
   pmRequired: "PM 필수 권한이라 바꿀 수 없습니다",
   pmOnly: "PM만 할 수 있는 작업입니다",
   selfApproval: "PM은 산출물을 승인할 수 없습니다",
+  gateApprover: "게이트 승인 역할이라 바꿀 수 없습니다",
 });
 
 export const PROJECT_ACTION_LABEL: Record<ProjectAction, string> = defineLabels("project.action", {

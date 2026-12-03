@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const renderPanel = (props: { viewerUserId: number | null; viewerIsExecutive: boolean; approverUserIds?: number[]; onChanged?: () => void }) =>
+const renderPanel = (props: { viewerUserId: number | null; viewerIsExecutive: boolean; onChanged?: () => void }) =>
   render(<ServerMemberPanel projectId={77} actors={["pm", "dev", "qa"]} onChanged={props.onChanged ?? vi.fn()} {...props} />);
 
 describe("ServerMemberPanel 권한", () => {
@@ -42,24 +42,6 @@ describe("ServerMemberPanel 권한", () => {
 
     expect(await screen.findByText(PROJECT_MEMBER_TEXT.empty)).toBeTruthy();
     expect(screen.getByText(formatLabel(PROJECT_MEMBER_TEXT.pmCount, { count: 0 }))).toBeTruthy();
-  });
-});
-
-describe("ServerMemberPanel 게이트 승인자", () => {
-  it("화면이 아는 승인자는 PM으로 고를 수 없고 제외 버튼도 막는다", async () => {
-    stubFetch({ "GET /api/projects/77/members": () => jsonOk({ items: MEMBERS, nextCursor: null, hasNext: false }) });
-    renderPanel({ viewerUserId: 5, viewerIsExecutive: false, approverUserIds: [11] });
-
-    fireEvent.click(await screen.findByRole("button", { name: formatLabel(PROJECT_MEMBER_TEXT.roleEditAria, { name: "이개발" }) }));
-    const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByRole("checkbox", { name: "PM" })).toMatchObject({ checked: false, disabled: true });
-    expect(dialog.getByRole("checkbox", { name: "QA" })).toMatchObject({ checked: false, disabled: false });
-    expect(dialog.getByText(PROJECT_MEMBER_TEXT.approverHint)).toBeTruthy();
-    fireEvent.click(dialog.getByRole("button", { name: PROJECT_MEMBER_TEXT.cancel }));
-    expect(screen.getByText(PROJECT_MEMBER_TEXT.approver)).toBeTruthy();
-    expect(screen.getByText(PROJECT_MEMBER_TEXT.approverHint)).toBeTruthy();
-    const remove = screen.getByRole("button", { name: new RegExp(formatLabel(PROJECT_MEMBER_TEXT.removeAria, { name: "이개발" }).replace(/[()]/g, "\\$&")) });
-    expect(remove).toHaveProperty("disabled", true);
   });
 });
 

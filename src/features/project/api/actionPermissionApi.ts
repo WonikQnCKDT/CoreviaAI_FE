@@ -1,41 +1,28 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
-import { ACTOR_FROM_DTO, ACTOR_TO_DTO, FEATURE_FROM_DTO, type ActorDto, type FeatureDto, type ProjectActor, type ProjectFeature } from "@/features/project/api/projectApi";
+import {
+  ACTION_FROM_DTO,
+  SCOPE_FROM_DTO,
+  type ActionDto,
+  type PermissionScope,
+  type ProjectAction,
+  type ScopeDto,
+} from "@/features/project/api/actionScopeCodes";
+import {
+  ACTOR_FROM_DTO,
+  FEATURE_FROM_DTO,
+  toActionPermissionDtos,
+  type ActorDto,
+  type FeatureDto,
+  type ProjectActor,
+  type ProjectFeature,
+} from "@/features/project/api/projectApi";
 
 /**
  * 프로젝트 액터별 행위 권한 API (FR-PRJ-15, BE PR #77).
- * 조회는 프로젝트를 볼 수 있는 사용자, 변경은 PM만 한다(403). 서버는 값을 저장만 하고 아직 실제 기능의 판정에는 쓰지 않는다.
+ * 조회는 프로젝트를 볼 수 있는 사용자, 변경은 PM만 한다(403). 실제 기능의 허용 여부는 서버가 이 표로 판정한다.
  */
 
-type ScopeDto = "ALL" | "OWN" | "NONE";
-
-/** all 모든 항목, own 본인이 작성한 항목, none 할 수 없음 */
-export type PermissionScope = "all" | "own" | "none";
-
-const SCOPE_FROM_DTO: Record<ScopeDto, PermissionScope> = { ALL: "all", OWN: "own", NONE: "none" };
-const SCOPE_TO_DTO: Record<PermissionScope, ScopeDto> = { all: "ALL", own: "OWN", none: "NONE" };
-
-const ACTION_FROM_DTO = {
-  PERMISSION_MANAGE: "permissionManage",
-  MEMBER_MANAGE: "memberManage",
-  PROJECT_SETTINGS: "projectSettings",
-  WBS_EDIT: "wbsEdit",
-  MILESTONE_EDIT: "milestoneEdit",
-  TASK_EDIT: "taskEdit",
-  ISSUE_WORKFLOW: "issueWorkflow",
-  KANBAN_MOVE: "kanbanMove",
-  COMMENT_WRITE: "commentWrite",
-  MEETING_EDIT: "meetingEdit",
-  BOARD_POST: "boardPost",
-  DELIVERABLE_SUBMIT: "deliverableSubmit",
-  DELIVERABLE_REVIEW: "deliverableReview",
-  ISSUE_EDIT: "issueEdit",
-  FILE_UPLOAD: "fileUpload",
-} as const;
-
-type ActionDto = keyof typeof ACTION_FROM_DTO;
-export type ProjectAction = (typeof ACTION_FROM_DTO)[ActionDto];
-
-const ACTION_TO_DTO = Object.fromEntries(Object.entries(ACTION_FROM_DTO).map(([dto, action]) => [action, dto])) as Record<ProjectAction, ActionDto>;
+export type { PermissionScope, ProjectAction };
 
 interface ActionPermissionDto {
   actor: ActorDto;
@@ -105,7 +92,7 @@ export const updateActionPermissions = async function ({
     await apiRequest<ActionPermissionDto[]>({
       method: "PATCH",
       path: permissionPath(projectId),
-      body: { changes: changes.map(({ actor, action, scope }) => ({ actor: ACTOR_TO_DTO[actor], action: ACTION_TO_DTO[action], scope: SCOPE_TO_DTO[scope] })) },
+      body: { changes: toActionPermissionDtos(changes) },
       signal,
     }),
   );

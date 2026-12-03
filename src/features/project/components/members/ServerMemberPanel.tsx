@@ -44,11 +44,6 @@ interface ServerMemberPanelProps {
   /** 로그인한 사용자의 서버 사용자 ID. 서버 멤버 목록에서 PM인지 판단한다 */
   viewerUserId: number | null;
   viewerIsExecutive: boolean;
-  /**
-   * 화면이 아는 게이트 승인자의 서버 사용자 ID. 승인자는 PM이 될 수 없고 제외할 수 없어 미리 막는다.
-   * 고정 단계 이름이 아닌 단계의 승인자는 모를 수 있으므로 최종 판정은 서버(400·409)가 한다.
-   */
-  approverUserIds?: number[];
   /** 값이 바뀌면 목록을 다시 받는다(멤버 초대 직후 등) */
   refreshKey?: number;
   /** 역할·멤버가 바뀐 뒤(이력·화면 프로젝트를 다시 받도록) 알린다 */
@@ -66,7 +61,6 @@ const ServerMemberPanel = function ({
   actors,
   viewerUserId,
   viewerIsExecutive,
-  approverUserIds = [],
   refreshKey = 0,
   onChanged,
 }: ServerMemberPanelProps) {
@@ -79,7 +73,6 @@ const ServerMemberPanel = function ({
   const submittingRef = useRef(false);
   const titleId = useId();
   const lastPmHintId = useId();
-  const approverHintId = useId();
 
   const reload = useCallback(() => {
     loadRef.current?.abort();
@@ -187,7 +180,6 @@ const ServerMemberPanel = function ({
     finish({ tone: "ok", text: formatLabel(PROJECT_MEMBER_TEXT.removed, { name }), tasks: [] }, { stale: false, changed: true });
   };
 
-  const isGateApprover = (member: ServerProjectMember) => member.actor !== "pm" && approverUserIds.includes(member.userId);
   const pendingKind = pending?.kind === "role" ? roleChangeKind(pending.member.actors, pending.after) : null;
   const roleReady = pending?.kind === "role" && pending.after.length > 0 && !sameActors(pending.member.actors, pending.after);
 
@@ -235,8 +227,7 @@ const ServerMemberPanel = function ({
             const name = member.name || PROJECT_MEMBER_TEXT.unknownName;
             const locked = isLastPm(member, pmCount);
             const isMe = member.userId === viewerUserId;
-            const isApprover = isGateApprover(member);
-            const describedBy = locked ? lastPmHintId : isApprover ? approverHintId : undefined;
+            const describedBy = locked ? lastPmHintId : undefined;
             return (
               <li
                 key={member.userId}
@@ -250,7 +241,6 @@ const ServerMemberPanel = function ({
                       <span className="truncate text-[12.5px] font-medium text-foreground-900">{name}</span>
                       {isMe && <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_MEMBER_TEXT.me}</Badge>}
                       {member.actor === "pm" && <Badge className="border-primary-200 bg-primary-50 text-primary-700">{actorLabel("pm")}</Badge>}
-                      {isApprover && <Badge className="border-accent-200 bg-accent-50 text-accent-800">{PROJECT_MEMBER_TEXT.approver}</Badge>}
                     </span>
                     <span className="block truncate text-[10.5px] text-foreground-500">
                       {actorsLabel(member.actors)} · {formatLabel(PROJECT_MEMBER_TEXT.assignedTasks, { count: member.assignedTaskCount })}
@@ -277,7 +267,7 @@ const ServerMemberPanel = function ({
                       className="btn-outline whitespace-nowrap px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-60"
                       aria-label={formatLabel(PROJECT_MEMBER_TEXT.removeAria, { name })}
                       aria-describedby={describedBy}
-                      disabled={submitting || locked || isApprover}
+                      disabled={submitting || locked}
                       onClick={() => {
                         setNotice(null);
                         setPending({ kind: "remove", member });
@@ -296,12 +286,6 @@ const ServerMemberPanel = function ({
       {canManage && pmCount <= 1 && (
         <p id={lastPmHintId} className="px-4 pb-3 text-[10.5px] leading-4 text-foreground-500">
           {PROJECT_MEMBER_TEXT.lastPmHint}
-        </p>
-      )}
-
-      {canManage && members.some(isGateApprover) && (
-        <p id={approverHintId} className="px-4 pb-3 text-[10.5px] leading-4 text-foreground-500">
-          {PROJECT_MEMBER_TEXT.approverHint}
         </p>
       )}
 
@@ -326,11 +310,10 @@ const ServerMemberPanel = function ({
               options={actors}
               value={pending.after}
               disabled={submitting}
-              lockedActors={isLastPm(pending.member, pmCount) || isGateApprover(pending.member) ? ["pm"] : []}
+              lockedActors={isLastPm(pending.member, pmCount) ? ["pm"] : []}
               onChange={(after) => setPending({ ...pending, after })}
             />
             {isLastPm(pending.member, pmCount) && <p className="text-[11px] text-foreground-600">{PROJECT_MEMBER_TEXT.lastPmHint}</p>}
-            {isGateApprover(pending.member) && <p className="text-[11px] text-foreground-600">{PROJECT_MEMBER_TEXT.approverHint}</p>}
             {roleReady && (
               <p className="font-medium text-foreground-900">
                 {formatLabel(PROJECT_MEMBER_TEXT.confirmRoleBody, { before: actorsLabel(pending.member.actors), after: actorsLabel(pending.after) })}
