@@ -238,12 +238,11 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
 
 /** 전체 현황(포트폴리오) 화면 문구 */
 export const PORTFOLIO_TEXT = defineLabels("portfolio", {
-  noAccessTitle: "전체 현황은 PM과 경영진만 볼 수 있습니다",
-  noAccessDescription: "현재 계정에는 전체 현황 열람 권한이 없습니다. 프로젝트 PM 또는 시스템 관리자에게 권한을 요청해 주세요.",
-  requiredRole: "프로젝트 PM 또는 경영진",
+  noAccessTitle: "시스템 관리자는 전체 현황을 볼 수 없습니다",
+  noAccessDescription: "시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다.",
+  requiredRole: "일반 사용자 또는 경영진",
   readOnly: "읽기 전용",
-  scopeExec: "경영진 · 소속 부서 범위",
-  scopePm: "PM · 참여 프로젝트",
+  scopeViewable: "볼 수 있는 프로젝트",
   summaryDescription: "여러 프로젝트의 진척률·마감일·지연·리스크를 한 화면에서 비교합니다. 개인별 성과 비교는 제공하지 않습니다.",
   metricsAria: "프로젝트 요약 지표",
   hintAll: "조회 범위 기준",
@@ -260,8 +259,7 @@ export const PORTFOLIO_TEXT = defineLabels("portfolio", {
   lateBadge: "지연",
   endDateSuffix: "{date} 종료",
   deptProgressTitle: "부서별 진척률",
-  deptScopeExec: "소속 범위 부서 단위 집계",
-  deptScopePm: "프로젝트 주관 부서 단위 집계",
+  deptScope: "프로젝트 주관 부서 단위 집계",
   noIndividualMetric: "개인별 지표 없음",
   emptyDeptData: "부서 데이터가 없습니다.",
   deptItemCount: "{projects}개 · 미완료 {openTasks}건",
