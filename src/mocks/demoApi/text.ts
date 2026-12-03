@@ -96,6 +96,18 @@ export const DEMO_TEXT = {
   notificationNotFound: "알림을 찾을 수 없습니다",
   /** 404 FEATURE_DISABLED */
   featureDisabled: "이 프로젝트에서 사용하지 않는 기능입니다",
+  /** 400 ACTOR_NOT_AVAILABLE */
+  actorNotAvailable: "선택할 수 없는 액터입니다",
+  /** 400 ACTION_FEATURE_DISABLED */
+  actionFeatureDisabled: "사용하지 않는 기능의 행위 권한은 설정할 수 없습니다",
+  /** 400 PM_REQUIRED_PERMISSION_LOCKED */
+  pmRequiredPermissionLocked: "PM 필수 권한은 PM에게 ALL로 고정되어 있어 낮출 수 없습니다",
+  /** 400 PM_ONLY_PERMISSION */
+  pmOnlyPermission: "PM 전용 권한은 PM 외 액터에게 줄 수 없습니다",
+  /** 400 PM_CANNOT_REVIEW_DELIVERABLE */
+  pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
+  /** 400 DUPLICATE_ACTION_PERMISSION */
+  duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
   /** 400 INVALID_WBS_HIERARCHY */

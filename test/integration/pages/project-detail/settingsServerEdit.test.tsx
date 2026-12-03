@@ -109,6 +109,7 @@ const render = function ({
     "GET /api/projects/creation-options": () => jsonOk(creationOptionsDto()),
     "GET /api/projects/77/members/histories": () => jsonOk(page([])),
     "GET /api/projects/77/setting-histories": () => jsonOk(page([])),
+    "GET /api/projects/77/action-permissions": () => jsonOk([]),
     ...handlers,
   });
   renderApp({
@@ -326,6 +327,7 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
       "GET /api/projects/creation-options": () => jsonOk(creationOptionsDto()),
       "GET /api/projects/77/members/histories": () => jsonOk(page([])),
       "GET /api/projects/77/setting-histories": () => jsonOk(page([])),
+      "GET /api/projects/77/action-permissions": () => jsonOk([]),
       "PATCH /api/projects/77/settings": ({ body }) => {
         const request = body as { version: number; features: string[] };
         if (patch) return patch(request);
