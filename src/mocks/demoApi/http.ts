@@ -12,10 +12,14 @@ export interface DemoRequest {
   url: URL;
   /** JSON 객체 본문. 없거나 객체가 아니면 null */
   body: Record<string, unknown> | null;
+  /** multipart 본문(파일 올리기). 아니면 null */
+  form: FormData | null;
 }
 
 /** 요청을 처리하면 결과, 자기 경로가 아니면 null */
 export type DemoHandler = (request: DemoRequest) => DemoResult | null;
+/** 저장소가 비동기인 데모 API(파일 내용은 IndexedDB) */
+export type DemoAsyncHandler = (request: DemoRequest) => DemoResult | Promise<DemoResult> | null;
 
 export interface DemoContext {
   /** removeItem은 지난 버전 저장값을 정리할 때만 쓴다(없으면 남겨 둔다) */

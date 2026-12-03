@@ -92,7 +92,8 @@ export const stubFetch = function (handlers: Record<string, Handler>) {
   const fetchMock = vi.fn(async (...[input, init]: Parameters<typeof fetch>) => {
     const url = new URL(String(input), "http://localhost");
     const method = init?.method ?? "GET";
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    // 파일 올리기(multipart)는 FormData 그대로 넘긴다
+    const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path: url.pathname + url.search, body });
     const handler = handlers[`${method} ${url.pathname}`];
     if (!handler) {
