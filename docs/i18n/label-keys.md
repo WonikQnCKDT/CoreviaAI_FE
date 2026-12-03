@@ -1331,7 +1331,6 @@
 | `project.actionPermission.loadFailed` | 역할별 권한을 불러오지 못했습니다 | project.actionPermission |
 | `project.actionPermission.loading` | 역할별 권한을 불러오는 중입니다 | project.actionPermission |
 | `project.actionPermission.noCell` | 설정 없음 | project.actionPermission |
-| `project.actionPermission.notApplied` | 지금은 설정만 저장됩니다. 아직 실제 기능에는 적용되지 않습니다. | project.actionPermission |
 | `project.actionPermission.pending` | 저장하지 않은 변경 {count}건 | project.actionPermission |
 | `project.actionPermission.readOnlyNote` | 읽기 전용 · 권한 변경은 PM만 할 수 있습니다 | project.actionPermission |
 | `project.actionPermission.retry` | 다시 시도 | project.actionPermission |
