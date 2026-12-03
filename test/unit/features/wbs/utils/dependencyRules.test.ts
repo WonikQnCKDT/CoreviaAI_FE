@@ -47,11 +47,11 @@ const predecessor = (overrides: Partial<Predecessor> = {}): Predecessor => ({
   ...overrides,
 });
 
-const PM: WbsViewer = { userId: 5, actor: "pm" };
-const DEV: WbsViewer = { userId: 5, actor: "dev" };
-const QA: WbsViewer = { userId: 5, actor: "qa" };
-const BIZ: WbsViewer = { userId: 5, actor: "biz" };
-const OUTSIDER: WbsViewer = { userId: 5, actor: null };
+const PM: WbsViewer = { userId: 5, actors: ["pm"] };
+const DEV: WbsViewer = { userId: 5, actors: ["dev"] };
+const QA: WbsViewer = { userId: 5, actors: ["qa"] };
+const BIZ: WbsViewer = { userId: 5, actors: ["biz"] };
+const OUTSIDER: WbsViewer = { userId: 5, actors: [] };
 
 const http = (status: number, message = ""): ApiFailure => ({ kind: "http", status, message }) as ApiFailure;
 

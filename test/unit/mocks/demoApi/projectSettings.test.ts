@@ -260,5 +260,10 @@ describe("03 인력 편중 (FR-AIR-03, 120% 초과만)", () => {
     expect(exec.departments.reduce((sum, d) => sum + d.overloadedCount, 0)).toBeGreaterThan(0);
     as("u4");
     expect(statusOf(await fetchRiskOverloads({ projectId: P1 }))).toBe(403);
+    // 현업 담당자가 QA도 맡으면 본인 편중을 볼 수 있다(권한은 합집합)
+    as("u1");
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u4"), actors: ["biz", "qa"] }));
+    as("u4");
+    expect(must(await fetchRiskOverloads({ projectId: P1 })).assignees.every((a) => a.userId === user("u4"))).toBe(true);
   });
 });

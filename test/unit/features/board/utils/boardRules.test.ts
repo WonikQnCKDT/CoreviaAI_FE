@@ -35,19 +35,27 @@ const col = (overrides: Partial<BoardColumn> = {}): BoardColumn => ({
 describe("권한 표시 (3.3 TSK-02)", () => {
   const mine = { assignee: { id: 11, name: "" } };
   it("PM은 모든 카드, 개발자·QA는 본인 카드만, 현업 담당자는 담당이어도 못 옮긴다", () => {
-    expect(canMoveCard({ userId: 5, actor: "pm" }, { assignee: null })).toBe(true);
-    expect(canMoveCard({ userId: 11, actor: "dev" }, mine)).toBe(true);
-    expect(canMoveCard({ userId: 11, actor: "qa" }, mine)).toBe(true);
-    expect(canMoveCard({ userId: 12, actor: "dev" }, mine)).toBe(false);
-    expect(canMoveCard({ userId: 11, actor: "biz" }, mine)).toBe(false);
-    expect(canMoveCard({ userId: 11, actor: null }, mine)).toBe(false);
+    expect(canMoveCard({ userId: 5, actors: ["pm"] }, { assignee: null })).toBe(true);
+    expect(canMoveCard({ userId: 11, actors: ["dev"] }, mine)).toBe(true);
+    expect(canMoveCard({ userId: 11, actors: ["qa"] }, mine)).toBe(true);
+    expect(canMoveCard({ userId: 12, actors: ["dev"] }, mine)).toBe(false);
+    expect(canMoveCard({ userId: 11, actors: ["biz"] }, mine)).toBe(false);
+    expect(canMoveCard({ userId: 11, actors: [] }, mine)).toBe(false);
+  });
+
+  it("현업 담당자와 개발자·QA를 함께 맡으면 본인 카드를 옮길 수 있다(권한은 합집합)", () => {
+    for (const actors of [["biz", "dev"], ["biz", "qa"], ["biz", "dev", "qa"]] as const) {
+      expect(canMoveCard({ userId: 11, actors }, mine)).toBe(true);
+      expect(canMoveCard({ userId: 12, actors }, mine)).toBe(false);
+      expect(boardViewerNote({ userId: 11, actors })).toBe(BOARD_TEXT.memberNote);
+    }
   });
 
   it("담당자가 여러 명이면 그중 한 명인 개발자·QA도 옮길 수 있다", () => {
     const shared = { assignee: { id: 12, name: "" }, assignees: [{ id: 12, name: "" }, { id: 11, name: "" }] };
-    expect(canMoveCard({ userId: 11, actor: "dev" }, shared)).toBe(true);
-    expect(canMoveCard({ userId: 13, actor: "dev" }, shared)).toBe(false);
-    expect(canMoveCard({ userId: 11, actor: "dev" }, { assignee: null, assignees: [] })).toBe(false);
+    expect(canMoveCard({ userId: 11, actors: ["dev"] }, shared)).toBe(true);
+    expect(canMoveCard({ userId: 13, actors: ["dev"] }, shared)).toBe(false);
+    expect(canMoveCard({ userId: 11, actors: ["dev"] }, { assignee: null, assignees: [] })).toBe(false);
   });
 
   it("담당자 이름은 여러 명 모두, 없으면 assignee 한 명, 이름이 비면 #ID", () => {
@@ -57,11 +65,11 @@ describe("권한 표시 (3.3 TSK-02)", () => {
   });
 
   it("컬럼 관리는 PM만, 안내 문구는 역할별", () => {
-    expect(canManageColumns({ userId: 5, actor: "pm" })).toBe(true);
-    expect(canManageColumns({ userId: 11, actor: "dev" })).toBe(false);
-    expect(boardViewerNote({ userId: 5, actor: "pm" })).toBeNull();
-    expect(boardViewerNote({ userId: 11, actor: "dev" })).toBe(BOARD_TEXT.memberNote);
-    expect(boardViewerNote({ userId: 11, actor: "biz" })).toBe(BOARD_TEXT.viewerNote);
+    expect(canManageColumns({ userId: 5, actors: ["pm"] })).toBe(true);
+    expect(canManageColumns({ userId: 11, actors: ["dev"] })).toBe(false);
+    expect(boardViewerNote({ userId: 5, actors: ["pm"] })).toBeNull();
+    expect(boardViewerNote({ userId: 11, actors: ["dev"] })).toBe(BOARD_TEXT.memberNote);
+    expect(boardViewerNote({ userId: 11, actors: ["biz"] })).toBe(BOARD_TEXT.viewerNote);
   });
 });
 

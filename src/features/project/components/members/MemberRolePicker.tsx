@@ -1,7 +1,6 @@
 import type { ProjectActor } from "@/features/project/api/projectApi";
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 import { actorLabel, sortActors } from "@/features/project/utils/memberRules";
-import { formatLabel } from "@/shared/i18n/store";
 
 interface MemberRolePickerProps<T extends ProjectActor> {
   /** 누구의 역할인지(스크린 리더용 묶음 이름) */
@@ -41,9 +40,6 @@ export default function MemberRolePicker<T extends ProjectActor>({ label, option
         <p role="alert" className="mt-1 text-[11px] text-rose-700">
           {PROJECT_MEMBER_TEXT.roleRequired}
         </p>
-      )}
-      {value.length > 1 && (
-        <p className="mt-1 text-[11px] text-foreground-600">{formatLabel(PROJECT_MEMBER_TEXT.primaryRole, { role: actorLabel(sortActors(value)[0]) })}</p>
       )}
     </fieldset>
   );
