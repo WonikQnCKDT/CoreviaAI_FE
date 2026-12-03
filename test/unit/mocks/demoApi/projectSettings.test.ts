@@ -95,24 +95,24 @@ describe("03 상세·생성 선택지·디렉터리", () => {
 
 describe("03 멤버 초대·역할 변경·제외", () => {
   it("PM이 일반 사용자를 지정한 액터로 초대하고 이력을 남긴다. 이미 멤버면 409, 경영진·지정하지 않은 액터는 400", async () => {
-    const invited = must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }));
-    expect(invited).toEqual([{ userId: user("u9"), name: "서지혜", actor: "qa", assignedTaskCount: 0 }]);
-    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "dev" }] }))).toBe(409);
-    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u11"), actor: "dev" }] }))).toBe(400);
+    const invited = must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: ["qa"] }] }));
+    expect(invited).toEqual([{ userId: user("u9"), name: "서지혜", actor: "qa", actors: ["qa"], assignedTaskCount: 0 }]);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: ["dev"] }] }))).toBe(409);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u11"), actors: ["dev"] }] }))).toBe(400);
     const histories = must(await fetchMemberHistories({ projectId: P1 }));
     expect(histories.items[0]).toMatchObject({ userId: user("u9"), changeType: "invited", afterActor: "qa" });
   });
 
   it("PM이 아니면 변경은 403", async () => {
     as("u2");
-    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }))).toBe(403);
-    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u5"), actor: "qa" }))).toBe(403);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: ["qa"] }] }))).toBe(403);
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u5"), actors: ["qa"] }))).toBe(403);
   });
 
   it("PM 추가·해제(위임): 상대를 PM으로 올린 뒤 나를 해제하면 대표 PM이 바뀌고, 마지막 PM 해제는 409", async () => {
-    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actor: "dev" }))).toBe(409);
-    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actor: "pm" }))?.actor).toBe("pm");
-    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actor: "biz" }))?.actor).toBe("biz");
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actors: ["dev"] }))).toBe(409);
+    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["pm"] }))?.actor).toBe("pm");
+    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actors: ["biz"] }))?.actor).toBe("biz");
     expect(p1().pmId).toBe("u2");
     const members = must(await fetchAllProjectMembers({ projectId: P1 }));
     expect(members.filter((m) => m.actor === "pm").map((m) => m.userId)).toEqual([user("u2")]);
@@ -120,9 +120,45 @@ describe("03 멤버 초대·역할 변경·제외", () => {
     expect(types.slice(0, 2)).toEqual(["pmReleased", "pmAdded"]);
   });
 
+  it("복수 역할: 대표 역할은 서버 순서로 정하고 다시 조회해도 남는다. 같은 묶음은 이력을 남기지 않는다", async () => {
+    const changed = must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["qa", "dev"] }));
+    expect(changed).toMatchObject({ actor: "dev", actors: ["dev", "qa"] });
+    const listed = must(await fetchAllProjectMembers({ projectId: P1 })).find((m) => m.userId === user("u2"));
+    expect(listed).toMatchObject({ actor: "dev", actors: ["dev", "qa"] });
+    const count = must(await fetchMemberHistories({ projectId: P1 })).items.length;
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["dev", "qa"] }));
+    const histories = must(await fetchMemberHistories({ projectId: P1 })).items;
+    expect(histories).toHaveLength(count);
+    expect(histories[0]).toMatchObject({ changeType: "roleChanged", beforeActor: "dev", afterActor: "dev" });
+  });
+
+  it("마지막 PM도 PM을 유지하면 다른 역할을 함께 맡을 수 있고, PM을 빼면 409", async () => {
+    expect(must(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actors: ["pm", "dev"] }))).toMatchObject({ actor: "pm", actors: ["pm", "dev"] });
+    expect(p1().pmId).toBe("u1");
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u1"), actors: ["dev"] }))).toBe(409);
+  });
+
+  it("역할이 비었거나 PM으로 초대하면 400이고 아무도 추가하지 않는다", async () => {
+    const before = p1().members.length;
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: [] }))).toBe(400);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: [] }] }))).toBe(400);
+    expect(statusOf(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: ["dev", "pm"] }] }))).toBe(400);
+    expect(p1().members).toHaveLength(before);
+  });
+
+  it("함께 맡은 역할도 쓰는 중이면 프로젝트 액터에서 뺄 수 없다(409)", async () => {
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actors: ["dev"] }));
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["dev", "qa"] }));
+    const { version } = must(await fetchProjectDetail({ projectId: P1 }));
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version, actors: ["pm", "biz", "dev"] } }))).toBe(409);
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["dev"] }));
+    must(await updateProjectSettings({ projectId: P1, input: { version, actors: ["pm", "biz", "dev"] } }));
+    expect(p1().actors).toEqual(["pm", "biz", "dev"]);
+  });
+
   it("게이트 승인자는 PM으로 바꿀 수 없고(400) 제외할 수 없다(409)", async () => {
     must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u3") }));
-    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actor: "pm" }))).toBe(400);
+    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actors: ["pm"] }))).toBe(400);
     expect(statusOf(await removeProjectMember({ projectId: P1, userId: user("u3") }))).toBe(409);
   });
 
@@ -130,7 +166,7 @@ describe("03 멤버 초대·역할 변경·제외", () => {
     const blocked = await removeProjectMember({ projectId: P1, userId: user("u2") });
     expect(statusOf(blocked)).toBe(409);
     if (blocked.ok === false) expect(assignedTasksOf(blocked.failure).length).toBeGreaterThan(0);
-    must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actor: "qa" }] }));
+    must(await inviteProjectMembers({ projectId: P1, members: [{ userId: user("u9"), actors: ["qa"] }] }));
     must(await removeProjectMember({ projectId: P1, userId: user("u9") }));
     expect(p1().members.some((m) => m.userId === "u9")).toBe(false);
     expect(statusOf(await removeProjectMember({ projectId: P1, userId: user("u9") }))).toBe(404);
@@ -224,5 +260,10 @@ describe("03 인력 편중 (FR-AIR-03, 120% 초과만)", () => {
     expect(exec.departments.reduce((sum, d) => sum + d.overloadedCount, 0)).toBeGreaterThan(0);
     as("u4");
     expect(statusOf(await fetchRiskOverloads({ projectId: P1 }))).toBe(403);
+    // 현업 담당자가 QA도 맡으면 본인 편중을 볼 수 있다(권한은 합집합)
+    as("u1");
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u4"), actors: ["biz", "qa"] }));
+    as("u4");
+    expect(must(await fetchRiskOverloads({ projectId: P1 })).assignees.every((a) => a.userId === user("u4"))).toBe(true);
   });
 });

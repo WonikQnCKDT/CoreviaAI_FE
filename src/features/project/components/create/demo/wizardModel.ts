@@ -16,7 +16,8 @@ export type FeatureKey = ProjectFeatureKey;
 
 export interface ProjectMemberDraft {
   userId: string;
-  role: RoleKey;
+  /** 맡을 역할(PM 제외, 만들 때 하나 이상) */
+  roles: RoleKey[];
 }
 
 export interface ProjectFormState {

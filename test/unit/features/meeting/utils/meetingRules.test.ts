@@ -30,13 +30,13 @@ const meeting = (overrides: Partial<MeetingDetail> = {}): MeetingDetail => ({
 
 describe("권한 표시", () => {
   it("작성은 멤버, 수정·삭제는 작성자 또는 PM", () => {
-    expect(canCreateMeeting({ userId: 5, actor: "biz" })).toBe(true);
-    expect(canCreateMeeting({ userId: 5, actor: null })).toBe(false);
-    expect(canEditMeeting({ userId: 11, actor: "dev" }, meeting())).toBe(true);
-    expect(canEditMeeting({ userId: 5, actor: "pm" }, meeting())).toBe(true);
-    expect(canEditMeeting({ userId: 12, actor: "qa" }, meeting())).toBe(false);
+    expect(canCreateMeeting({ userId: 5, actors: ["biz"] })).toBe(true);
+    expect(canCreateMeeting({ userId: 5, actors: [] })).toBe(false);
+    expect(canEditMeeting({ userId: 11, actors: ["dev"] }, meeting())).toBe(true);
+    expect(canEditMeeting({ userId: 5, actors: ["pm"] }, meeting())).toBe(true);
+    expect(canEditMeeting({ userId: 12, actors: ["qa"] }, meeting())).toBe(false);
     // 작성자라도 멤버가 아니게 됐으면 못 고친다
-    expect(canEditMeeting({ userId: 11, actor: null }, meeting())).toBe(false);
+    expect(canEditMeeting({ userId: 11, actors: [] }, meeting())).toBe(false);
   });
 
   it("AI 결정사항·AI/전환/제외 액션아이템이 있으면 보호", () => {
@@ -168,10 +168,10 @@ describe("AI 회의록 정리 (FR-DOC-02)", () => {
 
 describe("액션아이템 → 업무·지식 허브 저장", () => {
   it("업무 승인은 PM만, 지식 허브 저장은 멤버만", () => {
-    expect(canConvertActionItem({ userId: 5, actor: "pm" })).toBe(true);
-    expect(canConvertActionItem({ userId: 5, actor: "dev" })).toBe(false);
-    expect(canSaveKnowledge({ userId: 5, actor: "biz" })).toBe(true);
-    expect(canSaveKnowledge({ userId: 5, actor: null })).toBe(false);
+    expect(canConvertActionItem({ userId: 5, actors: ["pm"] })).toBe(true);
+    expect(canConvertActionItem({ userId: 5, actors: ["dev"] })).toBe(false);
+    expect(canSaveKnowledge({ userId: 5, actors: ["biz"] })).toBe(true);
+    expect(canSaveKnowledge({ userId: 5, actors: [] })).toBe(false);
   });
 
   it("기한은 필수, 예상 공수는 비우거나 0.1 이상(소수 첫째 자리로 반올림)", () => {

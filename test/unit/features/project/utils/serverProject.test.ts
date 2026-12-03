@@ -104,15 +104,15 @@ describe("mergeServerDetail", () => {
       detail: detail(),
       phases: [],
       members: [
-        { userId: 5, name: "홍길동", actor: "pm", assignedTaskCount: 0 },
-        { userId: 11, name: "이개발", actor: "dev", assignedTaskCount: 3 },
-        { userId: 40, name: "제조 담당", actor: "deptStaff", assignedTaskCount: 0 },
+        { userId: 5, name: "홍길동", actor: "pm", actors: ["pm"], assignedTaskCount: 0 },
+        { userId: 11, name: "이개발", actor: "biz", actors: ["biz", "dev"], assignedTaskCount: 3 },
+        { userId: 40, name: "제조 담당", actor: "deptStaff", actors: ["deptStaff"], assignedTaskCount: 0 },
       ],
       users,
     });
     expect(project.members).toEqual([
-      { userId: "server-5", role: "pm" },
-      { userId: "server-11", role: "dev" },
+      { userId: "server-5", role: "pm", roles: ["pm"] },
+      { userId: "server-11", role: "biz", roles: ["biz", "dev"] },
     ]);
     expect(project.actors).toEqual(["pm", "biz", "dev"]);
   });

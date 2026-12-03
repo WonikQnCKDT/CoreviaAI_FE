@@ -239,6 +239,8 @@ export const DEMO_TEXT = {
   /* ----- 03 프로젝트 멤버·설정 ----- */
   /** 400 프로젝트에 지정하지 않은 액터 */
   actorNotInProject: "프로젝트에 지정한 역할(액터)만 고를 수 있습니다",
+  /** 400 PM_ROLE_NOT_INVITABLE */
+  pmNotInvitable: "PM은 초대로 지정할 수 없습니다. 멤버로 초대한 뒤 역할을 PM으로 바꿔 주세요",
   /** 409 ALREADY_PROJECT_MEMBER */
   alreadyMember: "이미 프로젝트 멤버입니다",
   /** 404 PROJECT_MEMBER_NOT_FOUND */

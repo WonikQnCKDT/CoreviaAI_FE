@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canCreateProject, canEditProject, canViewPortfolio, canViewProject, isPortfolioProject } from "@/utils/permission";
+import { canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isPortfolioProject } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -136,5 +136,15 @@ describe("포트폴리오 (DSH-02)", () => {
   it("경영진은 소속 범위 전체(멤버 전용 포함, 범위 밖 전사 공개는 제외), PM은 본인이 PM인 프로젝트만", () => {
     expect(projects.filter((p) => isPortfolioProject(p, exec)).map((p) => p.id)).toEqual(["a", "b", "d"]);
     expect(projects.filter((p) => isPortfolioProject(p, pmUser)).map((p) => p.id)).toEqual(["a"]);
+  });
+});
+
+describe("hasProjectRole (FR-PRJ-04 허용 권한 합집합)", () => {
+  it("맡은 역할 중 하나라도 해당하면 참, roles가 없으면 role 하나만 본다", () => {
+    const target = project({ members: [{ userId: "u2", role: "biz", roles: ["biz", "dev"] }, { userId: "u3", role: "biz" }] });
+    expect(hasProjectRole(target, "u2", ["dev", "qa"])).toBe(true);
+    expect(hasProjectRole(target, "u2", ["qa"])).toBe(false);
+    expect(hasProjectRole(target, "u3", ["dev", "qa"])).toBe(false);
+    expect(hasProjectRole(target, "u9", ["biz"])).toBe(false);
   });
 });

@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
+import MemberRolePicker from "@/features/project/components/members/MemberRolePicker";
 import UserSearchPicker from "@/features/project/components/UserSearchPicker";
 import type { DirectoryUser } from "@/features/project/api/directoryApi";
 import { inviteProjectMembers, type ProjectActor } from "@/features/project/api/projectApi";
 import { PROJECT_SETTINGS_TEXT, USER_SEARCH_TEXT } from "@/features/project/i18n/ko";
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
-import { actorLabel, inviteRoleOptions, MAX_INVITE_MEMBERS } from "@/features/project/utils/memberRules";
+import { inviteRoleOptions, MAX_INVITE_MEMBERS } from "@/features/project/utils/memberRules";
 import { interpretInviteFailure } from "@/features/project/utils/memberFailure";
 import { formatLabel } from "@/shared/i18n/store";
 
 interface Candidate {
   user: DirectoryUser;
-  actor: ProjectActor;
+  actors: ProjectActor[];
 }
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
@@ -71,12 +72,14 @@ const ServerMemberInvitePanel = function ({ projectId, actors, memberUserIds, ca
     if (!firstRole) return;
     setNotice(null);
     setCandidates((prev) =>
-      prev.length >= MAX_INVITE_MEMBERS || prev.some((item) => item.user.id === user.id) ? prev : [...prev, { user, actor: firstRole }],
+      prev.length >= MAX_INVITE_MEMBERS || prev.some((item) => item.user.id === user.id) ? prev : [...prev, { user, actors: [firstRole] }],
     );
   };
 
+  const ready = candidates.length > 0 && candidates.every((item) => item.actors.length > 0);
+
   const submit = async () => {
-    if (submittingRef.current || candidates.length === 0) return;
+    if (submittingRef.current || !ready) return;
     submittingRef.current = true;
     setSubmitting(true);
     setNotice(null);
@@ -85,7 +88,7 @@ const ServerMemberInvitePanel = function ({ projectId, actors, memberUserIds, ca
     controllerRef.current = controller;
     const result = await inviteProjectMembers({
       projectId,
-      members: candidates.map(({ user, actor }) => ({ userId: user.id, actor })),
+      members: candidates.map((item) => ({ userId: item.user.id, actors: item.actors })),
       signal: controller.signal,
     });
     if (controller.signal.aborted) return;
@@ -128,7 +131,7 @@ const ServerMemberInvitePanel = function ({ projectId, actors, memberUserIds, ca
         <p className="text-[11.5px] text-foreground-500">{PROJECT_MEMBER_TEXT.inviteEmpty}</p>
       ) : (
         <ul className="divide-y divide-background-200 rounded-lg border border-background-300" aria-label={PROJECT_SETTINGS_TEXT.inviteTitle}>
-          {candidates.map(({ user, actor }) => (
+          {candidates.map(({ user, actors: selected }) => (
             <li key={user.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-medium text-foreground-900">{user.name}</span>
@@ -136,22 +139,13 @@ const ServerMemberInvitePanel = function ({ projectId, actors, memberUserIds, ca
                   {[user.departmentName ?? USER_SEARCH_TEXT.noDepartment, user.jobTitle].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <select
-                className="field w-auto text-[12px]"
-                aria-label={formatLabel(PROJECT_MEMBER_TEXT.inviteRole, { name: user.name })}
-                value={actor}
+              <MemberRolePicker
+                label={formatLabel(PROJECT_MEMBER_TEXT.inviteRole, { name: user.name })}
+                options={roleOptions}
+                value={selected}
                 disabled={submitting}
-                onChange={(event) => {
-                  const next = event.target.value as ProjectActor;
-                  setCandidates((prev) => prev.map((item) => (item.user.id === user.id ? { ...item, actor: next } : item)));
-                }}
-              >
-                {roleOptions.map((role) => (
-                  <option key={role} value={role}>
-                    {actorLabel(role)}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setCandidates((prev) => prev.map((item) => (item.user.id === user.id ? { ...item, actors: next } : item)))}
+              />
               <button
                 type="button"
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-foreground-500 hover:bg-background-200 hover:text-foreground-900"
@@ -178,7 +172,7 @@ const ServerMemberInvitePanel = function ({ projectId, actors, memberUserIds, ca
       )}
 
       <div className="flex justify-end">
-        <button type="button" className="btn-primary whitespace-nowrap" onClick={submit} disabled={submitting || candidates.length === 0}>
+        <button type="button" className="btn-primary whitespace-nowrap" onClick={submit} disabled={submitting || !ready}>
           {submitting ? (
             <>
               <i className="ri-loader-4-line animate-spin motion-reduce:animate-none" aria-hidden="true" />
