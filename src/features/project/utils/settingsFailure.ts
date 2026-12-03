@@ -17,9 +17,10 @@ export interface SettingsFailureView {
 const CODE_TEXT: Record<string, string> = {
   METHODOLOGY_CHANGE_NOT_ALLOWED: PROJECT_SETTINGS_EDIT_TEXT.methodologyLocked,
   PROJECT_FEATURES_IMMUTABLE: PROJECT_SETTINGS_EDIT_TEXT.featuresImmutable,
-  ACTOR_HAS_MEMBERS: "멤버가 있는 액터는 해제할 수 없습니다. 해당 역할의 멤버를 먼저 바꾸거나 제외해 주세요.",
+  ACTOR_HAS_MEMBERS: "멤버가 맡고 있거나 게이트 승인 역할인 액터는 해제할 수 없습니다. 멤버의 역할이나 게이트 승인 역할을 먼저 바꿔 주세요.",
   PM_ACTOR_REQUIRED: "PM은 필수 액터라 선택을 해제할 수 없습니다.",
-  PM_TARGET_IS_GATE_APPROVER: "게이트 승인자는 PM이 될 수 없습니다. 승인자 지정을 먼저 해제해 주세요.",
+  // 화면은 빈 승인 역할을 보내지 않으므로, 이 코드는 승인 역할의 산출물 승인 권한을 낮추려 할 때만 온다
+  GATE_APPROVER_REQUIRED: "게이트 승인 역할의 산출물 승인 권한은 '전체'여야 합니다. 승인 역할을 먼저 바꿔 주세요.",
 };
 
 const STALE_TEXT = "다른 사용자가 먼저 수정했습니다. 새로고침한 뒤 다시 시도해 주세요.";

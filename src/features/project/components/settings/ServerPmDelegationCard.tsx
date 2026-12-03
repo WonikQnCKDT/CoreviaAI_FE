@@ -16,8 +16,6 @@ interface Props {
   viewerUserId: number | null;
   /** 이 사용자가 PM이고 경영진이 아니면 위임할 수 있다(최종 판정은 서버) */
   canDelegate: boolean;
-  /** 게이트 승인자(서버 사용자 ID). PM이 될 수 없어 위임 대상에서 미리 막는다 */
-  approverUserIds: number[];
   refreshKey: number;
   onChanged: () => void;
 }
@@ -28,7 +26,7 @@ type Notice = { tone: "ok" | "error"; text: string } | null;
  * PM 위임(FR-PRJ-04). 서버에는 위임 API가 없고 PM은 여러 명일 수 있어, 역할 변경 API로
  * ① 상대를 PM으로 추가하고 ② 내 PM을 고른 역할로 해제한다. ②가 실패하면 상대는 PM으로 남고 그 사실을 알린다.
  */
-export default function ServerPmDelegationCard({ projectId, actors, viewerUserId, canDelegate, approverUserIds, refreshKey, onChanged }: Props) {
+export default function ServerPmDelegationCard({ projectId, actors, viewerUserId, canDelegate, refreshKey, onChanged }: Props) {
   const [members, setMembers] = useState<ServerProjectMember[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [targetId, setTargetId] = useState("");
@@ -70,10 +68,6 @@ export default function ServerPmDelegationCard({ projectId, actors, viewerUserId
     setNotice(null);
     if (!target) {
       setNotice({ tone: "error", text: PROJECT_SETTINGS_TEXT.selectNewPmRequired });
-      return;
-    }
-    if (approverUserIds.includes(target.userId)) {
-      setNotice({ tone: "error", text: PROJECT_DELEGATE_TEXT.targetIsApprover });
       return;
     }
     setConfirmOpen(true);

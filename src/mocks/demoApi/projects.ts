@@ -959,7 +959,6 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
         const weight = (t: Task) => (t.estimate > 0 ? t.estimate : 1);
         const total = stageTasks.reduce((sum, t) => sum + weight(t), 0);
         const progress = total > 0 ? Math.round(stageTasks.reduce((sum, t) => sum + rollup(t, childrenOf(state, t)).progress * weight(t), 0) / total) : 0;
-        const approver = project.gateApprovers?.[stage];
         return {
           id: phaseIdOf(project, stage),
           name: STAGE_NAME[stage],
@@ -967,8 +966,10 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
           progress,
           status: index < current ? "COMPLETED" : index === current ? "IN_PROGRESS" : "NOT_STARTED",
           gateStatus: index < current ? "PASSED" : "PENDING",
-          gateApproverUserId: approver ? toDemoNumber("user", approver) : null,
-          gateApproverName: approver ? state.users.find((u) => u.id === approver)?.name ?? null : null,
+          // 승인자를 사람으로 지정하던 필드. 서버처럼 항상 비운다
+          gateApproverUserId: null,
+          gateApproverName: null,
+          gateApproverActor: project.gateApproverRole ? ACTOR[project.gateApproverRole] : null,
         };
       }),
     );

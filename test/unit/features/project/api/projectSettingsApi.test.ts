@@ -84,12 +84,12 @@ describe("updateProjectSettings (PATCH /settings)", () => {
     });
   });
 
-  it("게이트 승인자를 비우면 userId: null을 보낸다(생략과 다르다)", async () => {
+  it("게이트 승인 역할은 서버 액터 코드로 보낸다", async () => {
     fetchMock.mockResolvedValueOnce(ok(detailDto()));
 
-    await updateProjectSettings({ projectId: 77, input: { version: 4, gateApprover: { userId: null } } });
+    await updateProjectSettings({ projectId: 77, input: { version: 4, gateApprover: { actor: "qa" } } });
 
-    expect(lastRequest().body).toEqual({ version: 4, gateApprover: { userId: null } });
+    expect(lastRequest().body).toEqual({ version: 4, gateApprover: { actor: "QA" } });
   });
 
   it("실패하면 서버 error.code를 담은 failure를 돌려준다", async () => {

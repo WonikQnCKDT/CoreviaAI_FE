@@ -257,10 +257,9 @@ describe("데모 PM 재지정 API (02 PUT /admin/projects/pm)", () => {
     expect(must(await reassignProjectPm({ projectCode: "PRT-2026-007", newPmUserId: 5 })).pms).toEqual([{ id: 5, name: "최유진" }]);
   });
 
-  it("새 PM이 활성 일반 사용자가 아니면 400, 게이트 승인자면 400, 코드 형식이 틀리면 400", async () => {
+  it("새 PM이 활성 일반 사용자가 아니면 400, 코드 형식이 틀리면 400", async () => {
     expect(failureOf(await reassignProjectPm({ projectCode: "PRT-2026-004", newPmUserId: 11 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidProjectMember });
     expect(statusOf(await reassignProjectPm({ projectCode: "PRT-2026-004", newPmUserId: 15 }))).toBe(400);
-    expect(failureOf(await reassignProjectPm({ projectCode: "PRT-2026-004", newPmUserId: 6 }))).toMatchObject({ status: 400, message: DEMO_TEXT.pmTargetIsGateApprover });
     for (const projectCode of ["P", "-PRT", "PRT_2026", "A".repeat(21)]) {
       expect(statusOf(await transport({ method: "PUT", path: "/admin/projects/pm", body: { projectCode, newPmUserId: 2 } })), projectCode).toBe(400);
     }

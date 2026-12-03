@@ -42,8 +42,8 @@ import type {
 import { mergeServerDetail, mergeServerSummary } from "@/features/project/utils/serverProject";
 import { assigneeIdsOf, assigneeNameText, settleAssignees } from "@/utils/assignee";
 import { clearLoginNotices } from "@/features/notification/utils/notificationNotice";
-import { isSystemAdmin } from "@/utils/permission";
-import { gateApproverId, validateGateApprover, type GateAssignResult } from "@/features/gate/utils/gate";
+import { canReviewDeliverable, isSystemAdmin } from "@/utils/permission";
+import { gateApproverRole, submitterOf } from "@/features/gate/utils/gate";
 import { DEMO_MESSAGE_TEXT } from "@/stores/i18n/demoMessages";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -69,7 +69,6 @@ export function createInitialState(): DemoState {
       milestones: p.milestones.map((m) => ({ ...m })),
       actors: [...p.actors],
       kanbanWip: { ...p.kanbanWip },
-      gateApprovers: { ...(p.gateApprovers || {}) },
     })),
     tasks: mockTasks.map((t) => ({
       ...t,
@@ -121,32 +120,10 @@ function loadState(): DemoState {
         if (!sessionUser || !sessionUser.active) merged.authUserId = null;
         // 이전 버전에 저장된 데이터도 복수 담당자 형태로 맞춰 줍니다.
         merged.tasks = merged.tasks.map((t) => ({ ...t, ...settleAssignees(assigneeIdsOf(t)) }));
-        // 이전에 역할 기준으로 자동 지정되던 승인자 값을 정리합니다. PM·비멤버는 승인자가 될 수 없습니다.
-        merged.projects = merged.projects.map((p) => {
-          const approvers: Partial<Record<StageKey, string>> = {};
-          Object.entries(p.gateApprovers || {}).forEach(([key, value]) => {
-            const stage = key as StageKey;
-            if (value && value !== p.pmId && p.members.some((m) => m.userId === value)) approvers[stage] = value;
-          });
-          return { ...p, gateApprovers: approvers };
-        });
-        // 단계 승인자가 비어 있으면 기존 산출물의 승인자에서 복원합니다. (PM·비멤버 제외)
-        merged.projects = merged.projects.map((p) => {
-          const approvers: Partial<Record<StageKey, string>> = { ...(p.gateApprovers || {}) };
-          merged.deliverables.forEach((d) => {
-            if (d.projectId !== p.id || approvers[d.stage]) return;
-            const id = d.gateApproverId;
-            if (id && id !== p.pmId && p.members.some((m) => m.userId === id)) approvers[d.stage] = id;
-          });
-          return { ...p, gateApprovers: approvers };
-        });
-        merged.deliverables = merged.deliverables.map((d) => {
-          const project = merged.projects.find((p) => p.id === d.projectId);
-          if (!project) return d;
-          const stageApprover = project.gateApprovers?.[d.stage] || null;
-          const fallback = d.gateApproverId && d.gateApproverId !== project.pmId ? d.gateApproverId : null;
-          return { ...d, gateApproverId: stageApprover || fallback };
-        });
+        // 승인자를 사람으로 지정하던 때의 저장 데이터에는 승인 역할이 없다. 샘플 프로젝트는 샘플 값을, 직접 만든 프로젝트는 미지정으로 둔다
+        merged.projects = merged.projects.map((p) =>
+          p.gateApproverRole === undefined ? { ...p, gateApproverRole: base.projects.find(({ id }) => id === p.id)?.gateApproverRole ?? null } : p,
+        );
         return merged;
       }
     }
@@ -190,8 +167,10 @@ export interface NewProjectInput {
   visibility: Visibility;
   actors: RoleKey[];
   members: ProjectMember[];
-  /** 생성 시 지정하는 게이트 승인자. 지정하면 모든 게이트에 동일하게 적용됩니다. */
-  gateApproverId?: string | null;
+  /** 게이트 승인 역할. 산출물 기능을 쓰면 생성 화면이 꼭 받는다 */
+  gateApproverRole?: RoleKey | null;
+  /** 기본값과 다르게 고른 역할별 권한("DEVELOPER:TASK_EDIT" → "ALL") */
+  actionScopes?: Record<string, string>;
   /** 생성 화면에서 고른 사용 기능(FR-PRJ-06). 비우면(undefined) 모든 기능을 쓰는 것으로 본다 */
   features?: ProjectFeatureKey[];
 }
@@ -267,8 +246,6 @@ interface DemoStoreValue extends DemoState {
   togglePinPost: (postId: string) => void;
   addDeliverableVersion: (deliverableId: string, input: { note: string; fileName: string }) => void;
   reviewDeliverable: (deliverableId: string, decision: "approved" | "rejected", comment: string) => void;
-  setGateApprover: (projectId: string, stage: StageKey, approverId: string | null) => GateAssignResult;
-  setAllGateApprovers: (projectId: string, approverId: string | null) => GateAssignResult;
   advanceProjectStage: (projectId: string) => { ok: boolean; message: string };
   addKnowledgeDoc: (input: KnowledgeDocInput) => string;
   updateKnowledgeDoc: (docId: string, input: KnowledgeDocInput, note: string) => void;
@@ -663,19 +640,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         if (!members.some((existing) => existing.userId === m.userId)) members.push(m);
       });
 
-      // 생성 시 승인자를 지정하면 모든 게이트에 동일하게 적용합니다.
-      // 지정하지 않아도 생성할 수 있으며, 이 경우 승인자 미지정 상태로 남습니다(자동 승인 없음).
-      const gateApprovers: Partial<Record<StageKey, string>> = {};
-      const requestedApprover =
-        input.gateApproverId && input.gateApproverId !== input.pmId && members.some((m) => m.userId === input.gateApproverId)
-          ? input.gateApproverId
-          : null;
-      if (requestedApprover) {
-        STAGES.forEach((stage) => {
-          gateApprovers[stage.key] = requestedApprover;
-        });
-      }
-
       const project: Project = {
         id,
         name: input.name,
@@ -705,31 +669,15 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         description:
           input.description?.trim() ||
           DEMO_MESSAGE_TEXT.peurojekteuSaengseongSiJadongeuroMandeul,
-        gateApprovers,
+        gateApproverRole: input.gateApproverRole ?? null,
+        ...(input.actionScopes ? { initialActionScopes: { ...input.actionScopes } } : {}),
         ...(input.features ? { features: [...input.features] } : {}),
       };
-
-      const approverNotifications: NotificationItem[] = requestedApprover
-        ? [
-            {
-              id: uid("n"),
-              get title() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoeeossseupnida; },
-              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiModeunDangyeGeiteuSeungin, { p1: project.name }),
-              createdAt: isoNow(),
-              read: false,
-              projectId: id,
-              type: "deliverable" as const,
-              targetPath: `/projects/${id}/settings`,
-              evidence: "프로젝트 생성 시 지정 · 전 단계 적용",
-            },
-          ]
-        : [];
 
       return {
         ...prev,
         projects: [project, ...prev.projects],
         tasks: [...prev.tasks, ...newTasks],
-        notifications: [...approverNotifications, ...prev.notifications],
         history: [makeHistory("", prev.currentUserId, "프로젝트 생성", "-", `${project.name} (${project.code})`), ...prev.history],
       };
     });
@@ -904,14 +852,12 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const target = prev.deliverables.find((d) => d.id === deliverableId);
       if (!target) return prev;
       const project = prev.projects.find((p) => p.id === target.projectId) || null;
-      const approverId = gateApproverId(project, target.stage);
       const submitter = prev.users.find((u) => u.id === prev.currentUserId);
       const version = bumpVersion(target.currentVersion);
 
-      // 승인 요청은 지정된 승인자에게만 알림으로 전달합니다.
-      // 승인자가 없으면 요청은 보내지 않고, 자동 승인도 일어나지 않습니다.
+      // 승인 역할이 없으면 요청은 보내지 않고, 자동 승인도 일어나지 않습니다.
       const requestNotifications: NotificationItem[] = [];
-      if (project && approverId) {
+      if (project && gateApproverRole(project)) {
         requestNotifications.push({
           id: uid("n"),
           get title() { return DEMO_MESSAGE_TEXT.sanchulmulSeunginYocheongiDochakhaessseu; },
@@ -933,7 +879,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           projectId: project.id,
           type: "deliverable" as const,
           targetPath: `/projects/${project.id}/settings`,
-          evidence: "승인자 미지정 · 자동 승인 없음",
+          evidence: "승인 역할 미지정 · 자동 승인 없음",
         });
       }
 
@@ -947,7 +893,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
             currentVersion: version,
             status: "submitted",
             actualDate: null,
-            gateApproverId: approverId,
             reviewComment: "",
             reviewedBy: null,
             reviewedAt: null,
@@ -973,7 +918,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       deliverables: prev.deliverables.map((d) =>
-        d.id === deliverableId
+        d.id === deliverableId && canReviewDeliverable(prev.projects.find((p) => p.id === d.projectId), prev.users.find((u) => u.id === prev.currentUserId), submitterOf(d))
           ? {
               ...d,
               status: decision,
@@ -987,91 +932,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const setGateApprover = useCallback(
-    (projectId: string, stage: StageKey, approverId: string | null): GateAssignResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      if (project.pmId !== state.currentUserId) {
-        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
-      }
-      if (approverId) {
-        const validation = validateGateApprover(project, state.users, approverId);
-        if (!validation.ok) return validation;
-      }
-
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const nextApprovers = { ...(current.gateApprovers || {}) };
-        if (approverId) nextApprovers[stage] = approverId;
-        else delete nextApprovers[stage];
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, gateApprovers: nextApprovers } : p)),
-          deliverables: prev.deliverables.map((d) =>
-            d.projectId === projectId && d.stage === stage ? { ...d, gateApproverId: approverId } : d,
-          ),
-        };
-      });
-
-      return {
-        ok: true,
-        message: approverId
-          ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeGeiteuSeunginjareulJijeonghaesss, { p1: STAGE_LABEL[stage] })
-          : formatLabel(DEMO_MESSAGE_TEXT.p1DangyeSeunginjaJijeongeulHaejehaessseu, { p1: STAGE_LABEL[stage] }),
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
-
-  /** 모든 게이트에 같은 승인자를 적용하거나 전체 해제합니다. */
-  const setAllGateApprovers = useCallback(
-    (projectId: string, approverId: string | null): GateAssignResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      if (project.pmId !== state.currentUserId) {
-        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
-      }
-      if (approverId) {
-        const validation = validateGateApprover(project, state.users, approverId);
-        if (!validation.ok) return validation;
-      }
-
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const nextApprovers: Partial<Record<StageKey, string>> = {};
-        if (approverId) STAGES.forEach((stage) => {
-          nextApprovers[stage.key] = approverId;
-        });
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, gateApprovers: nextApprovers } : p)),
-          deliverables: prev.deliverables.map((d) =>
-            d.projectId === projectId ? { ...d, gateApproverId: approverId } : d,
-          ),
-        };
-      });
-
-      return {
-        ok: true,
-        message: approverId
-          ? DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjareulDongilhageJijeo
-          : DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjaJijeongeulHaejehaes,
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
-
-
   const advanceProjectStage = useCallback(
     (projectId: string) => {
       const project = state.projects.find((p) => p.id === projectId);
       if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       const blockers = blockingDeliverables(projectId, project.stage, state.deliverables);
-      // 승인자 미지정 상태를 자동 승인으로 처리하지 않습니다.
-      const approverId = gateApproverId(project, project.stage);
-      if (!approverId) {
+      // 승인 역할 미지정 상태를 자동 승인으로 처리하지 않습니다.
+      const approverRole = gateApproverRole(project);
+      if (!approverRole) {
         return {
           ok: false,
           get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ; },
@@ -1084,7 +952,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           projectId,
           stage: project.stage,
           decision: "blocked",
-          approverId,
+          approverRole,
           decidedAt: isoNow(),
           comment: `필수 산출물 미승인: ${names}`,
         };
@@ -1097,7 +965,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         projectId,
         stage: project.stage,
         decision: "approved",
-        approverId,
+        approverRole,
         decidedAt: isoNow(),
         comment: next ? `${STAGE_LABEL[next]} 단계로 전환` : "프로젝트 완료 처리",
       };
@@ -1463,8 +1331,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     togglePinPost,
     addDeliverableVersion,
     reviewDeliverable,
-    setGateApprover,
-    setAllGateApprovers,
     setTaskAssignees,
     advanceProjectStage,
     addKnowledgeDoc,

@@ -120,28 +120,23 @@ export function canApproveRisk(project: Project | undefined | null, user: User |
   return canEditProject(project, user) && !isExecutive(user);
 }
 
+/** 게이트 승인 역할을 맡은 멤버인지. PM은 다른 역할을 함께 맡아도 승인할 수 없다 */
+export function isGateApprover(project: Project | undefined | null, userId: string | undefined): boolean {
+  if (!project?.gateApproverRole || !userId || project.pmId === userId) return false;
+  return hasProjectRole(project, userId, [project.gateApproverRole]) && !hasProjectRole(project, userId, ["pm"]);
+}
+
 /**
- * 산출물 승인·반려는 해당 게이트에 지정된 승인자만 가능합니다.
- * 직무(현업 담당자 등)를 이유로 자동 부여하지 않으며,
- * 승인자 미지정 상태에서는 누구도 승인할 수 없습니다(자동 승인 없음).
+ * 산출물 승인·반려는 게이트 승인 역할을 맡은 멤버만 가능하고, 본인이 제출한 것은 승인할 수 없습니다.
+ * 승인 역할이 지정되지 않으면 누구도 승인할 수 없습니다(자동 승인 없음).
  */
 export function canReviewDeliverable(
   project: Project | undefined | null,
   user: User | undefined | null,
-  gateApproverId?: string | null,
+  submitterId: string | null,
 ): boolean {
-  if (!project || !user || isExecutive(user)) return false;
-  if (!gateApproverId) return false;
-  if (gateApproverId === project.pmId) return false;
-  return gateApproverId === user.id;
-}
-
-/** 게이트 승인자 지정·변경은 현재 PM만 수행합니다. */
-export function canAssignGateApprover(
-  project: Project | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  return canEditProject(project, user);
+  if (!user || !user.active || isExecutive(user)) return false;
+  return isGateApprover(project, user.id) && submitterId !== user.id;
 }
 
 /** 단계 전환(게이트 실행)은 PM만 가능합니다. */

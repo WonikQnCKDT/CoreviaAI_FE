@@ -1,5 +1,6 @@
 import InfoTip from "@/components/ui/InfoTip";
 import { ACTOR_ROLES } from "@/features/project/components/create/demo/wizardModel";
+import GateApproverRoleSelect from "@/features/project/components/create/GateApproverRoleSelect";
 import type { RoleKey } from "@/types";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { formatLabel } from "@/shared/i18n/store";
@@ -8,9 +9,14 @@ interface StepActorsProps {
   actors: RoleKey[];
   pmName: string;
   onToggle: (role: RoleKey) => void;
+  /** 산출물 기능을 켜서 게이트 승인 역할이 필요한지 */
+  needsApprover: boolean;
+  approver: RoleKey | null;
+  approverError?: string;
+  onApproverChange: (role: RoleKey | null) => void;
 }
 
-export default function StepActors({ actors, pmName, onToggle }: StepActorsProps) {
+export default function StepActors({ actors, pmName, onToggle, needsApprover, approver, approverError, onApproverChange }: StepActorsProps) {
   return (
     <div>
       <div className="mb-1.5 flex items-center gap-1.5">
@@ -69,6 +75,15 @@ export default function StepActors({ actors, pmName, onToggle }: StepActorsProps
         <i className="ri-user-star-line text-primary-500" aria-hidden="true" />
         {formatLabel(T.pmAutoNote, { name: pmName })}
       </p>
+
+      {needsApprover && (
+        <GateApproverRoleSelect
+          options={ACTOR_ROLES.map(({ key }) => key).filter((key) => key !== "pm" && actors.includes(key))}
+          value={approver}
+          error={approverError}
+          onChange={onApproverChange}
+        />
+      )}
     </div>
   );
 }

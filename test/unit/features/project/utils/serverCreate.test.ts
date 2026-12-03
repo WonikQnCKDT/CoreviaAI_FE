@@ -2,23 +2,24 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { CreationOptions, ProjectActor } from "@/features/project/api/projectApi";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
+import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import {
   actorsInUse,
   addMember,
   applyTemplate,
   changeMemberRoles,
-  changeMethodology,
   featureChoices,
   hasPhases,
   initialForm,
   interpretCreateFailure,
   memberRoleOptions,
+  needsGateApprover,
+  permissionsOf,
   plannedPhases,
   removeMember,
   requiredBlockers,
   selectableFeatures,
-  setGateApprover,
   toCreateInput,
   toggleActor,
   toggleDepartment,
@@ -89,16 +90,6 @@ describe("initialForm·applyTemplate", () => {
   it("템플릿 기본 운영 방식이 비활성이면 첫 활성 운영 방식을 쓴다", () => {
     const opts = options({ methodologies: [{ value: "none", enabled: true }, { value: "waterfall", enabled: false }] });
     expect(initialForm(opts, "X1").methodology).toBe("none");
-  });
-
-  it("운영 방식을 단계 없음으로 바꾸면 단계가 필요한 기능(산출물)을 선택 해제한다", () => {
-    const form = changeMethodology(initialForm(options(), "X1"), "none", options());
-    expect(form.features).toEqual(["wbs", "kanban"]);
-  });
-
-  it("단계 없음 → 폭포수로 되돌려도 해제한 기능을 임의로 다시 켜지 않는다", () => {
-    const none = changeMethodology(initialForm(options(), "X1"), "none", options());
-    expect(changeMethodology(none, "waterfall", options()).features).toEqual(["wbs", "kanban"]);
   });
 
   it("단계가 없는 템플릿 기본값에 단계가 필요한 기능이 있으면 자동 체크하지 않는다", () => {
@@ -173,7 +164,7 @@ const member = (userId: number, actor: ProjectActor = "dev"): CreateMember => ({
 });
 const user = (userId: number) => ({ userId, name: `사용자${userId}`, departmentName: null, jobTitle: null });
 
-describe("주관 부서·멤버·게이트 승인자", () => {
+describe("주관 부서·멤버·게이트 승인 역할", () => {
   const base = () => initialForm(options(), "X1");
 
   it("주관 부서는 0~20개, 다시 누르면 해제, 21번째는 추가하지 않는다", () => {
@@ -229,26 +220,31 @@ describe("주관 부서·멤버·게이트 승인자", () => {
     expect(applyTemplate(form, "empty", options()).actors).toEqual(["pm", "dev"]);
   });
 
-  it("게이트 승인자는 단계가 있을 때 초대 멤버 중에서만, null이면 지정 안 함", () => {
-    const form = addMember(base(), user(11), options());
-    expect(setGateApprover(form, 11, options()).gateApproverUserId).toBe(11);
-    expect(setGateApprover(form, 99, options()).gateApproverUserId).toBeNull();
-    expect(setGateApprover({ ...form, gateApproverUserId: 11 }, null, options()).gateApproverUserId).toBeNull();
-    expect(setGateApprover({ ...form, methodology: "none" }, 11, options()).gateApproverUserId).toBeNull();
+  it("승인 역할은 산출물 기능이 실제로 켜질 때만 필요하다", () => {
+    const form = base();
+    expect(needsGateApprover(form, options())).toBe(true);
+    expect(needsGateApprover({ ...form, features: ["wbs"] }, options())).toBe(false);
+    // 단계가 없으면 산출물은 켤 수 없어 승인 역할도 필요 없다
+    expect(needsGateApprover({ ...form, methodology: "none" }, options())).toBe(false);
   });
 
-  it("단계가 없어지면(운영 방식·템플릿 변경) 승인자를 지우고, 승인자를 멤버에서 빼도 지운다", () => {
-    const form = setGateApprover(addMember(base(), user(11), options()), 11, options());
-    expect(changeMethodology(form, "none", options()).gateApproverUserId).toBeNull();
-    expect(changeMethodology(form, "waterfall", options()).gateApproverUserId).toBe(11);
-    expect(applyTemplate(form, "empty", options()).gateApproverUserId).toBeNull();
-    expect(removeMember(form, 11)).toMatchObject({ members: [], gateApproverUserId: null });
-    expect(removeMember(form, 99).gateApproverUserId).toBe(11);
+  it("승인 역할이 참여 역할에서 빠지면 지우고, 다른 역할이 빠지면 그대로 둔다", () => {
+    const form = { ...base(), gateApproverActor: "biz" as const };
+    expect(toggleActor(form, "biz").gateApproverActor).toBeNull();
+    expect(toggleActor(form, "dev").gateApproverActor).toBe("biz");
+    expect(applyTemplate(form, "empty", options()).gateApproverActor).toBeNull();
+    expect(applyTemplate(form, "itProject", options()).gateApproverActor).toBe("biz");
+  });
+
+  it("멤버를 빼면 그 사람만 빠지고, 없는 사람을 빼면 그대로다", () => {
+    const form = addMember(base(), user(11), options());
+    expect(removeMember(form, 11).members).toEqual([]);
+    expect(removeMember(form, 99).members).toHaveLength(1);
   });
 });
 
 describe("validateCreateForm", () => {
-  const valid = () => ({ ...initialForm(options(), "PRT-2026-001"), name: "구매 발주" });
+  const valid = () => ({ ...initialForm(options(), "PRT-2026-001"), name: "구매 발주", gateApproverActor: "biz" as ProjectActor | null });
 
   it("이름·코드가 있으면 통과하고 기간·주관 부서·멤버는 비워도 된다", () => {
     expect(validateCreateForm(valid(), options())).toEqual({});
@@ -263,15 +259,22 @@ describe("validateCreateForm", () => {
     [{ code: "A".repeat(21) }, "code", PROJECT_CREATE_TEXT.codeFormat],
     [{ code: "AB 12" }, "code", PROJECT_CREATE_TEXT.codeFormat],
     [{ startDate: "2026-12-02", endDate: "2026-12-01" }, "period", PROJECT_CREATE_TEXT.periodInvalid],
-    [{ actors: ["dev" as const] }, "actors", PROJECT_CREATE_TEXT.actorsRequired],
+    [{ actors: ["dev" as const], gateApproverActor: "dev" as const }, "actors", PROJECT_CREATE_TEXT.actorsRequired],
     [{ departmentIds: Array.from({ length: 21 }, (_, i) => i + 1) }, "departments", PROJECT_CREATE_TEXT.departmentsLimit],
     [{ members: [member(11, "qa")] }, "members", PROJECT_CREATE_TEXT.memberRoleInvalid],
     [{ members: [member(11, "pm")] }, "members", PROJECT_CREATE_TEXT.memberRoleInvalid],
     [{ members: Array.from({ length: 101 }, (_, i) => member(i + 1)) }, "members", PROJECT_CREATE_TEXT.membersLimit],
-    [{ gateApproverUserId: 99 }, "approver", PROJECT_CREATE_TEXT.approverNotMember],
-    [{ methodology: "none" as const, members: [member(11)], gateApproverUserId: 11 }, "approver", PROJECT_CREATE_TEXT.approverNoPhases],
+    [{ gateApproverActor: null }, "approver", PROJECT_CREATE_TEXT.approverRequired],
+    [{ gateApproverActor: "pm" as const }, "approver", PROJECT_CREATE_TEXT.approverRequired],
+    [{ gateApproverActor: "qa" as const }, "approver", PROJECT_CREATE_TEXT.approverRequired],
+    [{ actors: ["pm" as const], gateApproverActor: null }, "approver", PROJECT_CREATE_TEXT.approverNeedsActor],
   ])("%j → %s 오류", (patch, field, message) => {
     expect(validateCreateForm({ ...valid(), ...patch }, options())).toEqual({ [field]: message });
+  });
+
+  it("산출물 기능을 끄면 승인 역할이 없어도 된다", () => {
+    expect(validateCreateForm({ ...valid(), gateApproverActor: null, features: ["wbs"] }, options())).toEqual({});
+    expect(validateCreateForm({ ...valid(), gateApproverActor: null, methodology: "none" }, options())).toEqual({});
   });
 
   it("코드 경계값 2자·20자, 같은 날 시작·종료는 허용한다", () => {
@@ -282,7 +285,7 @@ describe("validateCreateForm", () => {
 });
 
 describe("toCreateInput", () => {
-  it("부서·멤버·승인자는 항상 비워 샘플 ID를 서버로 보내지 않는다", () => {
+  it("부서·멤버·권한은 고르기 전까지 비워 샘플 ID를 서버로 보내지 않는다", () => {
     const input = toCreateInput({ ...initialForm(options(), "PRT-2026-001"), name: "구매 발주", startDate: "2026-12-01" }, options());
     expect(input).toEqual({
       name: "구매 발주",
@@ -297,7 +300,8 @@ describe("toCreateInput", () => {
       actors: ["pm", "biz", "dev"],
       features: ["wbs", "kanban", "deliverable"],
       members: [],
-      gateApproverUserId: null,
+      gateApproverActor: null,
+      permissions: [],
       phases: ["분석", "설계", "개발", "테스트", "이행"],
     });
   });
@@ -311,19 +315,28 @@ describe("toCreateInput", () => {
     expect(toCreateInput({ ...initialForm(options(), "X1"), name: "a", features: [] }, options())?.features).toEqual([]);
   });
 
-  it("주관 부서·멤버(userId·actors만)·승인자를 BE CreateProjectRequest 형식으로 담는다", () => {
-    const form = setGateApprover(addMember({ ...initialForm(options(), "X1"), name: "a", departmentIds: [3, 4] }, user(11), options()), 11, options());
+  it("주관 부서·멤버(userId·actors만)·승인 역할을 BE CreateProjectRequest 형식으로 담는다", () => {
+    const form = { ...addMember({ ...initialForm(options(), "X1"), name: "a", departmentIds: [3, 4] }, user(11), options()), gateApproverActor: "biz" as const };
     expect(toCreateInput(form, options())).toMatchObject({
       departmentIds: [3, 4],
       members: [{ userId: 11, actors: ["biz"] }],
-      gateApproverUserId: 11,
+      gateApproverActor: "biz",
     });
   });
 
-  it("단계가 없거나 승인자가 멤버가 아니면 승인자를 보내지 않는다", () => {
-    const form = { ...addMember({ ...initialForm(options(), "X1"), name: "a" }, user(11), options()), gateApproverUserId: 11 };
-    expect(toCreateInput({ ...form, methodology: "none" }, options())?.gateApproverUserId).toBeNull();
-    expect(toCreateInput({ ...form, gateApproverUserId: 99 }, options())?.gateApproverUserId).toBeNull();
+  it("산출물을 끄면 남아 있는 승인 역할과 산출물 권한은 보내지 않는다", () => {
+    const form = { ...initialForm(options(), "X1"), name: "a", gateApproverActor: "dev" as const };
+    expect(toCreateInput(form, options())?.permissions).toEqual([{ actor: "dev", action: "deliverableReview", scope: "all" }]);
+    expect(toCreateInput({ ...form, features: ["wbs"] }, options())).toMatchObject({ gateApproverActor: null, permissions: [] });
+    expect(toCreateInput({ ...form, methodology: "none" }, options())).toMatchObject({ gateApproverActor: null, permissions: [] });
+  });
+
+  it("권한은 기본값과 다른 칸만, 고른 역할과 켠 기능만 보낸다", () => {
+    const permissionDraft = { [permissionKey({ actor: "dev", action: "wbsEdit" })]: "all", [permissionKey({ actor: "biz", action: "wbsEdit" })]: "none" } as const;
+    const form = { ...initialForm(options(), "X1"), name: "a", gateApproverActor: "biz" as const, permissionDraft };
+    expect(permissionsOf(form, options()).changes).toEqual([{ actor: "dev", action: "wbsEdit", scope: "all" }]);
+    expect(toCreateInput(toggleActor(form, "dev"), options())?.permissions).toEqual([]);
+    expect(toCreateInput({ ...form, features: ["kanban", "deliverable"] }, options())?.permissions).toEqual([]);
   });
 
   it("템플릿·운영 방식을 고르지 못했으면 요청을 만들지 않는다", () => {
@@ -344,18 +357,22 @@ describe("interpretCreateFailure", () => {
     expect(interpretCreateFailure(http(403, "x"))).toEqual({ message: PROJECT_CREATE_TEXT.forbidden, field: null });
   });
 
-  it("400 멤버 역할·주관 부서 거부는 해당 칸에, 그 밖의 400(승인자 포함)은 칸 없이 서버 메시지", () => {
+  it("400 멤버 역할·주관 부서 거부는 해당 칸에, 그 밖의 400은 칸 없이 서버 메시지", () => {
     expect(interpretCreateFailure(http(400, "주관 부서로 지정할 수 없는 부서입니다"))).toEqual({ message: "주관 부서로 지정할 수 없는 부서입니다", field: "departments" });
     expect(interpretCreateFailure(http(400, "같은 주관 부서를 두 번 지정할 수 없습니다")).field).toBe("departments");
     expect(interpretCreateFailure(http(400, "프로젝트에 지정하지 않은 액터는 멤버 역할로 선택할 수 없습니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "프로젝트 멤버로 초대할 수 없는 사용자입니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "같은 사용자를 멤버로 두 번 초대할 수 없습니다")).field).toBe("members");
     expect(interpretCreateFailure(http(400, "생성자는 PM으로 자동 등록되어 멤버로 다시 초대할 수 없습니다")).field).toBe("members");
-    // 생성 화면에 승인자 칸이 없으므로 화면 아래 공통 오류로 보인다
-    expect(interpretCreateFailure(http(400, "게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다")).field).toBeNull();
-    expect(interpretCreateFailure(http(400, "PM은 게이트 승인자로 지정할 수 없습니다")).field).toBeNull();
-    expect(interpretCreateFailure(http(400, "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다")).field).toBeNull();
     expect(interpretCreateFailure(http(400, "선택할 수 없는 액터입니다"))).toEqual({ message: "선택할 수 없는 액터입니다", field: null });
+  });
+
+  it("승인 역할·권한 거부는 오류 코드로 해당 칸에 붙인다", () => {
+    const coded = (code: string): ApiFailure => ({ kind: "http", status: 400, code, message: "서버 메시지" });
+    expect(interpretCreateFailure(coded("GATE_APPROVER_REQUIRED"))).toEqual({ message: "서버 메시지", field: "approver" });
+    expect(interpretCreateFailure(coded("GATE_APPROVER_CANNOT_BE_PM")).field).toBe("approver");
+    expect(interpretCreateFailure(coded("ACTION_FEATURE_DISABLED")).field).toBe("permissions");
+    expect(interpretCreateFailure(coded("constructor")).field).toBeNull();
   });
 
   it("메시지가 없으면 공통 문구", () => {

@@ -61,12 +61,15 @@ export const applyActionPermissions = function ({
   changes,
   actors,
   features,
+  gateApprover,
 }: {
   saved: DemoActionScopes;
   changes: unknown;
   /** 프로젝트에 지정한 액터·켜진 기능(서버 enum 이름) */
   actors: string[];
   features: string[];
+  /** 게이트 승인 액터. 이 액터의 산출물 승인 권한은 낮출 수 없다 */
+  gateApprover: string | null;
 }): ActionPermissionUpdate {
   const reject = (message: string, code: string | null = null): ActionPermissionUpdate => ({ ok: false, message, code });
   if (!Array.isArray(changes) || changes.length === 0) return reject(DEMO_TEXT.invalidRequest);
@@ -92,6 +95,7 @@ export const applyActionPermissions = function ({
     if (row.pmRequired && isPm && scope !== "ALL") return reject(DEMO_TEXT.pmRequiredPermissionLocked, "PM_REQUIRED_PERMISSION_LOCKED");
     if (row.pmOnly && !isPm && scope !== "NONE") return reject(DEMO_TEXT.pmOnlyPermission, "PM_ONLY_PERMISSION");
     if (row.action === "DELIVERABLE_REVIEW" && isPm && scope !== "NONE") return reject(DEMO_TEXT.pmCannotReviewDeliverable, "PM_CANNOT_REVIEW_DELIVERABLE");
+    if (row.action === "DELIVERABLE_REVIEW" && row.actor === gateApprover && scope !== "ALL") return reject(DEMO_TEXT.gateApproverRequired, "GATE_APPROVER_REQUIRED");
     if (row.scope === scope) continue;
     next[key] = scope;
     changed = true;

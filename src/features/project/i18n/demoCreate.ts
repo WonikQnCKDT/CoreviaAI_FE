@@ -1,7 +1,7 @@
 import { defineLabels } from "@/shared/i18n/defineLabels";
 
 /**
- * 데모 모드 프로젝트 생성 창 문구 (Figma '프로젝트 생성' 5단계). {name}·{count} 등은 FE가 값을 넣는 자리.
+ * 데모 모드 프로젝트 생성 창 문구 (6단계). {name}·{count} 등은 FE가 값을 넣는 자리.
  * 역할·기능·템플릿 설명은 api 생성 창과 같은 라벨(PROJECT_ACTOR_DESC 등)을 쓴다.
  */
 export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
@@ -14,9 +14,10 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   create: "프로젝트 생성",
   checkRequired: "필수 항목을 확인해 주세요.",
   stepBasic: "기본 정보",
-  stepTemplate: "템플릿·운영 방식",
-  stepActors: "참여 역할",
+  stepTemplate: "템플릿",
   stepFeatures: "사용 기능",
+  stepActors: "참여 역할",
+  stepPermissions: "역할별 권한",
   stepMembers: "멤버 초대",
   progressOf: "/ {total} 단계",
   progressAria: "프로젝트 생성 진행 {current} / {total} 단계",
@@ -65,13 +66,9 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   phaseAdd: "단계 추가",
   phasesEmpty: "등록된 단계가 없습니다.",
   apply: "적용",
-  methodology: "운영 방식",
-  methodNone: "운영 방식 미지정",
-  methodWaterfall: "폭포수",
-  methodAgile: "애자일",
   soon: "준비 중",
   actors: "참여 역할",
-  actorsInfo: "5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요.",
+  actorsInfo: "6단계에서 초대한 멤버에게 부여할 역할을 미리 정해요.",
   auto: "자동",
   pmAutoNote: "PM은 {name} 님으로 자동 지정됩니다.",
   features: "사용 기능",
@@ -82,7 +79,7 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   members: "멤버 초대",
   membersInfo: "이름으로 검색해 멤버를 추가하고 역할을 지정해요.",
   membersInvited: "초대 {count}명",
-  membersNeedRole: "3단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요.",
+  membersNeedRole: "4단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요.",
   memberSearch: "이름으로 검색",
   memberSearchAria: "멤버 이름 검색",
   creatorPm: "생성자 · PM",

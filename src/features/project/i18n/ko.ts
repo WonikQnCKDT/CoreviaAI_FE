@@ -20,7 +20,6 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   periodHint: "기간은 비워 두고 만든 뒤 입력할 수 있습니다.",
   visibility: "공개 범위",
   template: "템플릿",
-  methodology: "운영 방식",
   actorsSection: "액터",
   featuresSection: "사용 기능",
   featuresSelected: "선택 {count}개",
@@ -31,7 +30,7 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   pmAutoNote: "PM은 {name} 님으로 자동 지정됩니다.",
   featureUnavailable: "준비 중",
   featureNeedsPhases: "폭포수 전용",
-  featureNeedsPhasesHint: "폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다.",
+  featureNeedsPhasesHint: "단계가 있는 템플릿에서만 쓸 수 있는 기능입니다.",
   pmSection: "PM",
   pmSelf: "{name} (나) — 만든 사람이 첫 PM이 됩니다.",
   actorInUse: "멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요.",
@@ -57,9 +56,10 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   removeMember: "{name} 멤버 제외",
   memberRoleRequired: "역할을 고르지 않은 멤버가 있습니다. 멤버마다 역할을 하나 이상 골라 주세요.",
   memberRoleInvalid: "지정하지 않은 액터를 역할로 가진 멤버가 있습니다. 역할을 다시 골라 주세요.",
-  approverLater: "게이트 승인자는 프로젝트를 만든 뒤 '멤버·설정'에서 지정합니다.",
-  approverNoPhases: "단계가 없는 운영 방식이라 게이트 승인자를 지정하지 않습니다.",
-  approverNotMember: "게이트 승인자는 초대한 멤버 중에서만 지정할 수 있습니다.",
+  approver: "게이트 승인 역할",
+  approverPlaceholder: "산출물을 승인할 역할을 골라 주세요",
+  approverRequired: "게이트 승인 역할을 골라 주세요.",
+  approverNeedsActor: "PM 외 참여 역할을 먼저 골라 주세요.",
   submit: "프로젝트 만들기",
   submitting: "만드는 중",
   cancel: "취소",
@@ -71,7 +71,7 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   periodInvalid: "시작일은 종료일보다 늦을 수 없습니다.",
   actorsRequired: "PM 액터는 반드시 포함되어야 합니다.",
   noTemplate: "템플릿 — 서버가 고를 수 있는 템플릿을 주지 않았습니다.",
-  noMethodology: "운영 방식 — 고를 수 있는(활성) 운영 방식이 없습니다.",
+  noMethodology: "운영 방식 — 쓸 수 있는(활성) 운영 방식이 없습니다.",
   noDepartmentType: "부서 유형 — SW 부서 유형이 활성 상태가 아닙니다.",
   noPmActor: "액터 — 필수 PM 액터를 고를 수 없습니다.",
   created: "{name} 프로젝트를 만들었습니다.",
@@ -81,9 +81,10 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   stepsNavAria: "프로젝트 생성 단계",
   stepProgress: "{current} / {total} 단계",
   stepBasic: "기본 정보",
-  stepStructure: "템플릿·운영 방식",
+  stepTemplate: "템플릿",
   stepActors: "참여 역할",
   stepFeatures: "사용 기능",
+  stepPermissions: "역할별 권한",
   stepMembers: "멤버 초대",
   prevStep: "이전",
   nextStep: "다음 단계",
@@ -98,13 +99,13 @@ export const PROJECT_TEMPLATE_LABEL = defineLabels("project.template", {
   itProject: "IT 프로젝트 템플릿",
 });
 
-/** 템플릿 카드 설명 (Figma 생성 2단계) */
+/** 템플릿 카드 설명 */
 export const PROJECT_TEMPLATE_DESC = defineLabels("project.templateDesc", {
   empty: "단계와 기능을 비워두고, 필요한 것만 직접 추가해요.",
   itProject: "분석·설계·개발·테스트·이행의 5단계로 시작해요.",
 });
 
-/** 참여 역할 카드 설명 (Figma 생성 3단계) */
+/** 참여 역할 카드 설명 */
 export const PROJECT_ACTOR_DESC = defineLabels("project.actorDesc", {
   pm: "일정과 진척, 리스크를 관리하는 역할이에요.",
   biz: "요구사항과 완료 조건을 확인하는 역할이에요.",
@@ -126,7 +127,7 @@ export const PROJECT_FEATURE_LABEL = defineLabels("project.feature", {
   git: "Git 연동",
 });
 
-/** 사용 기능 카드 설명 (Figma 생성 4단계) */
+/** 사용 기능 카드 설명 */
 export const PROJECT_FEATURE_DESC = defineLabels("project.featureDesc", {
   wbs: "업무를 계층으로 나눠 일정과 담당자를 관리해요.",
   kanban: "업무를 상태별 보드로 옮기며 진행을 확인해요.",
@@ -155,14 +156,13 @@ export const USER_SEARCH_TEXT = defineLabels("project.userSearch", {
 /** api 모드 멤버·설정 화면 문구 */
 export const PROJECT_SETTINGS_TEXT = defineLabels("project.settings", {
   title: "멤버·설정",
-  description: "게이트 승인자는 프로젝트 멤버 중에서 PM이 직접 지정합니다. 단계마다 서로 다른 승인자를 둘 수 있습니다.",
-  readOnlyPmOnly: "읽기 전용 · 승인자 변경은 PM만 가능",
+  description: "멤버와 역할, 게이트 승인 역할, 역할별 권한을 관리합니다.",
+  readOnlyPmOnly: "읽기 전용 · 설정 변경은 PM만 가능",
   notFoundTitle: "프로젝트를 찾을 수 없습니다",
   notFoundDescription: "삭제되었거나 접근 권한이 없는 프로젝트입니다. 프로젝트 목록에서 다시 확인해 주세요.",
-  gateSectionTitle: "게이트별 승인자 · 승인 상태",
-  gateCandidatesCount: "5단계 · 승인자 {count}명 후보",
+  gateSectionTitle: "게이트 승인 역할 · 승인 상태",
   pmCardTitle: "프로젝트 PM",
-  pmCannotBeApprover: "현재 PM은 게이트 승인자로 지정할 수 없습니다. 아래 PM 위임 절차를 사용해 주세요.",
+  pmCannotBeApprover: "PM은 산출물을 승인할 수 없습니다.",
   pmChangeTitle: "PM 변경·위임",
   badgeCurrentPm: "현재 PM",
   badgeNoPermission: "권한 없음",
@@ -173,20 +173,14 @@ export const PROJECT_SETTINGS_TEXT = defineLabels("project.settings", {
   pmChangePermissionNote: "PM 변경은 현재 PM 또는 시스템 관리자만 수행할 수 있습니다.",
   assigneeVsApproverTitle: "업무 담당자와 승인자는 다릅니다",
   assigneeRoleDesc: "· 업무 담당자: 업무를 수행하는 사람 (내 업무·업무 목록에 표시)",
-  approverRoleDesc: "· 게이트 승인자: 산출물 검수와 단계 전환을 판정하는 사람 (승인 요청에 표시)",
-  approverNoAutoAssign: "· 승인자로 지정해도 업무 담당자로 자동 배정되지 않습니다.",
-  currentMembersTitle: "현재 멤버 ({count}명)",
-  approverCandidatesHint: "승인자 후보는 이 중 PM을 제외한 멤버입니다.",
-  approverBadge: "승인자",
+  approverRoleDesc: "· 게이트 승인 역할: 이 역할을 맡은 멤버가 산출물을 검수 (승인 요청에 표시)",
+  approverNoAutoAssign: "· 승인 역할을 맡아도 업무 담당자로 자동 배정되지 않습니다.",
   delegateModalTitle: "PM을 위임하시겠습니까?",
   delegateModalDescription: "위임이 완료되면 프로젝트의 PM 표시와 PM 권한이 함께 바뀝니다.",
   previousPm: "기존 PM",
   newPm: "새 PM",
-  delegateBlockedNote:
-    "위임 대상이 게이트 승인자로 지정되어 있으면 위임이 차단됩니다. 이 경우 승인자 지정을 먼저 해제한 후 다시 시도해 주세요. 승인자 지정은 자동으로 해제되지 않습니다.",
   inviteTitle: "멤버 초대",
   pmOnlyInvite: "멤버 초대는 프로젝트 PM만 할 수 있습니다.",
-  approverNotConnected: "서버 프로젝트의 게이트 승인자는 아래 '프로젝트 설정'에서 모든 단계에 한 번에 지정합니다. 단계별 지정은 서버 API가 없어 이 화면에서 바꿀 수 없습니다.",
   serverMembers: "서버 멤버 목록 기준",
 });
 
