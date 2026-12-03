@@ -179,10 +179,6 @@ const ServerActionPermissionCard = function ({ projectId, editable, refreshKey, 
           {!editable && <span className="text-[10.5px] text-foreground-500">{ACTION_PERMISSION_TEXT.readOnlyNote}</span>}
         </div>
         <p className="mt-1 text-[11px] leading-4 text-foreground-600">{ACTION_PERMISSION_TEXT.hint}</p>
-        <p className="mt-2 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-4 text-amber-900">
-          <i className="ri-information-line" aria-hidden="true" />
-          {ACTION_PERMISSION_TEXT.notApplied}
-        </p>
       </div>
 
       {table.groups.length === 0 ? (
