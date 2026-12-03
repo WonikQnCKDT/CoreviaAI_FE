@@ -44,3 +44,13 @@ export const interpretAccountChangeFailure = function (failure: ApiFailure): Use
   const message = adminErrorMessage(failure, { byStatus: { 503: ADMIN_ERROR_TEXT.sessionRevokeFailed } });
   return { message, field: null, stale: status === 404 || status === 409 };
 };
+
+/**
+ * PATCH /api/admin/users/{userId}/additional-roles (FR-ADM-13)
+ * 404는 USER_NOT_FOUND(대상이 없어짐) 또는 NOT_FOUND(요청한 관리자 권한이 사라짐)라 목록 값을 다시 받는다.
+ * 400은 역할 값 검증 실패로 서버 메시지를 그대로 보여 준다. 세션을 끊지 않아 503 분기는 없다.
+ */
+export const interpretAdditionalRolesFailure = function (failure: ApiFailure): UserFailureView {
+  const status = failureStatus(failure);
+  return { message: adminErrorMessage(failure), field: null, stale: status === 404 };
+};
