@@ -94,7 +94,10 @@ const ServerActionPermissionCard = function ({ projectId, editable, gateApprover
     );
   }
 
-  const changes = permissionChanges(table, draft);
+  // 고른 뒤 승인 역할이 바뀌어 잠긴 칸의 값은 버린다. 남겨 두면 바꿀 수도 저장할 수도 없다
+  const lockedKey = gateApprover === null ? null : permissionKey({ actor: gateApprover, action: "deliverableReview" });
+  const activeDraft = Object.fromEntries(Object.entries(draft).filter(([key]) => key !== lockedKey));
+  const changes = permissionChanges(table, activeDraft);
 
   const change = (cell: ActionPermission, scope: PermissionScope) => {
     setDraft((prev) => ({ ...prev, [permissionKey(cell)]: scope }));
@@ -141,7 +144,7 @@ const ServerActionPermissionCard = function ({ projectId, editable, gateApprover
         <p className="mt-1 text-[11px] leading-4 text-foreground-600">{ACTION_PERMISSION_TEXT.hint}</p>
       </div>
 
-      <ActionPermissionTable table={table} draft={draft} editable={editable} disabled={saving} gateApprover={gateApprover} onChange={change} />
+      <ActionPermissionTable table={table} draft={activeDraft} editable={editable} disabled={saving} gateApprover={gateApprover} onChange={change} />
 
       {notice && (
         <p
