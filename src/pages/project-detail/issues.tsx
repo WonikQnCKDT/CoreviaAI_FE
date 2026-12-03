@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, StageKey } from "@/types";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
-import { STAGES, STAGE_LABEL } from "@/utils/ui";
+import { projectStages, stageLabelIn } from "@/utils/stages";
 import { canContributeToProject } from "@/utils/permission";
 import {
   ISSUE_FLOW,
@@ -144,6 +144,7 @@ export default function IssuesPage() {
   };
 
   if (!project) return null;
+  const stages = projectStages(project);
 
   return (
     <div className="space-y-3">
@@ -269,7 +270,7 @@ export default function IssuesPage() {
                       <td className="td">
                         <span className="block max-w-[420px] truncate font-medium text-foreground-900">{issue.title}</span>
                         <span className="mt-0.5 block text-[10.5px] text-foreground-500">
-                          {STAGE_LABEL[issue.stage]} {PROJECT_PROJECTDETAILISSUES_TEXT.deungrok}{formatDate(issue.createdAt)}
+                          {stageLabelIn(project, issue.stage) && `${stageLabelIn(project, issue.stage)} · `}{PROJECT_PROJECTDETAILISSUES_TEXT.deungrok}{formatDate(issue.createdAt)}
                         </span>
                       </td>
                       <td className="td">
@@ -367,12 +368,12 @@ export default function IssuesPage() {
                 {projectTasks.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}
               </select>
             </label>
-            <label className="block min-w-0">
+            {stages.length > 0 && <label className="block min-w-0">
               <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span>
               <select className="field text-[12.5px]" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as StageKey })}>
-                {STAGES.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}
+                {stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}
               </select>
-            </label>
+            </label>}
           </div>
           {form.kind === "defect" && (
             <>
@@ -437,7 +438,7 @@ export default function IssuesPage() {
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.damdangja}</span><span className="font-medium text-foreground-900">{users.find((u) => u.id === selected.assigneeId)?.name || PROJECT_PROJECTDETAILISSUES_TEXT.mijijeong}</span></p>
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.deungrokja}</span><span className="font-medium text-foreground-900">{users.find((u) => u.id === selected.reporterId)?.name || "-"}</span></p>
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.jochiGihan}</span><span className="font-medium text-foreground-900">{formatDate(selected.dueDate)}</span></p>
-              <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span><span className="font-medium text-foreground-900">{STAGE_LABEL[selected.stage]}</span></p>
+              {stages.length > 0 && <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span><span className="font-medium text-foreground-900">{stageLabelIn(project, selected.stage)}</span></p>}
               <p className="sm:col-span-2">
                 <span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.gwanryeonJakeop}</span>
                 {selected.relatedTaskId ? (

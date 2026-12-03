@@ -197,7 +197,7 @@ export const DEMO_TEXT = {
   draftNeedsRequirements: "요구사항 문서가 없어 일반적인 단계별 작업으로 제안했습니다. 주요 기능 목록을 알려 주시겠어요?",
   draftStageReason: "{stage} 단계 기본 작업 틀",
   draftMilestoneReason: "{stage} 단계 종료 확인",
-  draftPeriodAssumption: "{start} ~ {end} 기간을 다섯 단계로 나눴습니다.",
+  draftPeriodAssumption: "{start} ~ {end} 기간을 {count}개 단계로 나눴습니다.",
 
   /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
   fileNotFound: "프로젝트 파일을 찾을 수 없습니다",

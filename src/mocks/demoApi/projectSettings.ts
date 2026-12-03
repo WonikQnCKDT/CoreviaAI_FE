@@ -3,13 +3,14 @@ import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { stagesOf } from "@/mocks/demoApi/phases";
 import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { readDemoTemplates } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
-import type { DemoState, MethodKey, Project, ProjectFeatureKey, RoleKey, StageKey, Task, Visibility } from "@/types";
+import type { DemoState, MethodKey, Project, ProjectFeatureKey, RoleKey, Task, Visibility } from "@/types";
 import { TODAY } from "@/utils/date";
 import { projectDepts } from "@/utils/permission";
 
@@ -21,7 +22,6 @@ import { projectDepts } from "@/utils/permission";
  */
 
 const STORAGE_KEY = "coreviaai-demo-api-project-v1";
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 const ACTOR_TO_DTO: Record<RoleKey, string> = { pm: "PM", biz: "BUSINESS_OWNER", dev: "DEVELOPER", qa: "QA" };
 const ACTOR_FROM_DTO: Record<string, RoleKey> = { PM: "pm", BUSINESS_OWNER: "biz", DEVELOPER: "dev", QA: "qa" };
 const VISIBILITY_TO_DTO: Record<Visibility, string> = { company: "COMPANY", department: "DEPARTMENT", members: "MEMBERS_ONLY" };
@@ -334,7 +334,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       const features = [...new Set(body.features as string[])];
       const current = effectiveFeatures(project).map((f) => FEATURE_TO_DTO[f]);
       if (!sameList(features, current)) {
-        const selectable = FEATURE_OPTIONS.filter((o) => o.enabled && (!o.requiresPhases || project.method === "waterfall")).map((o) => o.value);
+        const selectable = FEATURE_OPTIONS.filter((o) => o.enabled && (!o.requiresPhases || stagesOf(project).length > 0)).map((o) => o.value);
         if (!features.every((f) => selectable.includes(f))) return fail(400, DEMO_TEXT.invalidFeature, "FEATURE_NOT_AVAILABLE");
         next = { ...next, features: features.map((f) => FEATURE_FROM_DTO[f]) };
         changes.push({ changeType: "FEATURES", before: { features: current }, after: { features } });

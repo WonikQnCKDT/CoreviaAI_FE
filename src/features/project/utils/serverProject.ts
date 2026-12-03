@@ -1,4 +1,5 @@
 import type { Health, Project, ProjectMember, RoleKey, StageKey, User } from "@/types";
+import { customStage } from "@/utils/stages";
 import { projectColorKeyOf } from "@/utils/ui";
 import type {
   NamedRef,
@@ -67,17 +68,12 @@ const healthFrom = function ({ status }: ServerProjectSummary, existing?: Projec
   return "normal";
 };
 
-/** 고정 단계로 볼 수 있는(기본 폭포수 이름의) 단계만 쓴다. 사용자 정의 단계는 화면의 고정 단계 표시에 쓰지 않는다. */
-const knownPhases = (phases: ServerProjectPhase[] | null) =>
-  (phases ?? []).filter((phase): phase is ServerProjectPhase & { stage: StageKey } => phase.stage !== null);
+const stageOf = ({ stage, name }: ServerProjectPhase): StageKey => stage ?? customStage(name);
 
-const stageFrom = function (phases: ServerProjectPhase[] | null, existing?: Project): StageKey {
-  const known = knownPhases(phases);
-  if (known.length === 0) return existing?.stage ?? "analysis";
-  const current = known.find(({ status }) => status === "inProgress");
-  if (current) return current.stage;
-  const next = known.find(({ status }) => status === "notStarted");
-  return next ? next.stage : known[known.length - 1].stage;
+/** 현재 단계: 진행 중 → 시작 전 → 마지막 순서로 고른다 */
+const stageFrom = function (phases: ServerProjectPhase[], existing?: Project): StageKey {
+  const current = phases.find(({ status }) => status === "inProgress") ?? phases.find(({ status }) => status === "notStarted") ?? phases[phases.length - 1];
+  return current ? stageOf(current) : existing?.stage ?? "analysis";
 };
 
 /** 목록·상세 공통 정보로 화면 프로젝트를 만들거나 갱신한다. */
@@ -181,7 +177,6 @@ export const mergeServerDetail = function ({
           .map(({ userId, name, actor, actors }) => ({ userId: toUserId(userId, name), role: actor as RoleKey, roles: actors.filter(isRoleKey) }));
   const actors = detail.actors.filter(isRoleKey);
 
-  const known = knownPhases(phases);
   // 승인 역할은 모든 단계에 같은 값이다. 화면이 모르는 역할이면 지정 전으로 본다
   const approver = phases?.find(({ gateApproverActor }) => gateApproverActor !== null)?.gateApproverActor ?? null;
 
@@ -191,8 +186,9 @@ export const mergeServerDetail = function ({
       ...merged.project,
       actors: actors.length > 0 ? actors : merged.project.actors,
       members: serverMembers,
-      stage: stageFrom(phases, existing),
-      serverStageKnown: known.length > 0,
+      stage: stageFrom(phases ?? [], existing),
+      ...(phases ? { stages: [...new Set(phases.map(stageOf))] } : {}),
+      serverStageKnown: Boolean(phases?.length),
       // 진척률은 상세에만 있다. 목록 갱신(mergeServerSummary)은 기존 값을 그대로 이어받는다
       serverProgress: detail.progress,
       // 기능 구성도 상세에만 있다. 프로젝트 메뉴가 이 값으로 꺼진 모듈을 숨긴다(FR-PRJ-06)

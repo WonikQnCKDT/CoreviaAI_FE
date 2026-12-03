@@ -55,10 +55,15 @@ const createdDetail = (name: string) => ({
 /** 데모 생성 뒤 이동한 프로젝트 화면 자리. 저장소에 생긴 프로젝트 이름을 보여 준다. */
 const CreatedDemoProject = () => {
   const { projectId } = useParams();
-  const { projects } = useDemoStore();
+  const { projects, tasks, advanceProjectStage } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
   return (
     <>
+      <p>단계: {JSON.stringify({ method: project?.method, stage: project?.stage, stages: project?.stages })}</p>
+      <p>마일스톤: {project?.milestones.map(({ name }) => name).join(", ")}</p>
+      <p>예시 업무: {tasks.filter((t) => t.projectId === projectId).length}건</p>
+      <p>기간 밖 일정: {tasks.filter((t) => t.projectId === projectId && (t.startDate > t.endDate || t.endDate > (project?.endDate ?? ""))).length + (project?.milestones.filter(({ date }) => date > project.endDate).length ?? 0)}건</p>
+      <button type="button" onClick={() => advanceProjectStage(projectId ?? "")}>단계 넘기기</button>
       <p>데모 프로젝트 생성됨: {project?.name}</p>
       <p>멤버 역할: {JSON.stringify(project?.members.slice(1).map(({ role, roles }) => ({ role, roles })))}</p>
       <Link to="/portfolio">전체 현황</Link>
@@ -689,7 +694,69 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
     fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
-    expect(within(row as HTMLElement).getByRole("cell", { name: "-" })).toBeTruthy();
+    // 주관 부서와 현재 단계(기본 초안은 단계가 없다)
+    expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(2);
+  });
+
+  it("[단계 설정]에서 정한 단계로 만들고 그 순서대로 넘긴다. 같은 이름은 적용할 수 없다(SCRUM-188)", async () => {
+    stubFetch({});
+    renderDemo();
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "단계 지정" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-STAGE" } });
+    // 짧은 기간(3일)이어도 예시 일정이 프로젝트 기간을 넘지 않는다
+    fireEvent.change(screen.getByLabelText(new RegExp(DEMO_CREATE_TEXT.startDate)), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(DEMO_CREATE_TEXT.endDate)), { target: { value: "2026-12-03" } });
+    next();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.phasesSetting) }));
+    const dialog = within(screen.getByRole("dialog", { name: DEMO_CREATE_TEXT.phasesSetting }));
+    const rename = (n: number, value: string) => fireEvent.change(dialog.getByLabelText(formatLabel(DEMO_CREATE_TEXT.phaseNameAria, { n })), { target: { value } });
+    const apply = dialog.getByRole("button", { name: DEMO_CREATE_TEXT.apply }) as HTMLButtonElement;
+    fireEvent.click(dialog.getByRole("button", { name: DEMO_CREATE_TEXT.phaseAdd }));
+    fireEvent.click(dialog.getByRole("button", { name: DEMO_CREATE_TEXT.phaseAdd }));
+    rename(1, "기획");
+    rename(2, "기획 ");
+    expect(dialog.getByRole("alert").textContent).toBe(DEMO_CREATE_TEXT.phaseDuplicate);
+    expect(apply.disabled).toBe(true);
+    rename(2, "개발");
+    fireEvent.click(apply);
+
+    // 단계가 생겨 산출물 기능을 켤 수 있다
+    next();
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(PROJECT_FEATURE_LABEL.deliverable) }));
+    next();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "qa" } });
+    next();
+    next();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
+    const stages = ["custom:기획", "dev"];
+    expect(await screen.findByText(`단계: ${JSON.stringify({ method: "waterfall", stage: stages[0], stages })}`)).toBeTruthy();
+    expect(screen.getByText("마일스톤: 기획 완료, 개발 완료")).toBeTruthy();
+    expect(screen.getByText("예시 업무: 2건")).toBeTruthy();
+    expect(screen.getByText("기간 밖 일정: 0건")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "단계 넘기기" }));
+    expect(screen.getByText(`단계: ${JSON.stringify({ method: "waterfall", stage: "dev", stages })}`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
+    const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-STAGE"));
+    expect(within(row as HTMLElement).getByText("개발")).toBeTruthy();
+  });
+
+  it("단계를 모두 지우면 산출물 기능이 빠지고 단계 없는 프로젝트로 만든다(SCRUM-188)", async () => {
+    stubFetch({});
+    renderDemo();
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "단계 없음" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-NOSTAGE" } });
+    next();
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(DEMO_CREATE_TEXT.templateWaterfall) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.phasesSetting) }));
+    const dialog = within(screen.getByRole("dialog", { name: DEMO_CREATE_TEXT.phasesSetting }));
+    for (let n = 0; n < 5; n += 1) fireEvent.click(dialog.getAllByRole("button", { name: DEMO_CREATE_TEXT.phaseDelete })[0]);
+    fireEvent.click(dialog.getByRole("button", { name: DEMO_CREATE_TEXT.apply }));
+    next();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 6 }))).toBeTruthy();
+    for (let step = 3; step < 6; step += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
+    expect(await screen.findByText(`단계: ${JSON.stringify({ method: "none", stage: "analysis" })}`)).toBeTruthy();
+    expect(screen.getByText("예시 업무: 0건")).toBeTruthy();
   });
 
   it("멤버에게 여러 역할을 주고, 역할을 모두 끄면 만들지 않는다", async () => {

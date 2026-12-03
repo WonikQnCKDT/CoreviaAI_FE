@@ -1,4 +1,4 @@
-import type { Journal, Meeting, Project, Task, User, Visibility } from "@/types";
+import type { Journal, Meeting, Project, StageKey, Task, User, Visibility } from "@/types";
 import { addDays, diffDays, parseDate, TODAY } from "@/utils/date";import { SHARED_BUSINESS_TEXT } from "@/shared/i18n/literal/business";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -48,7 +48,7 @@ export interface MissingItem {
   dueDate: string;
   taskId?: string;
   meetingId?: string;
-  stage: string | null;
+  stage: StageKey | null;
 }
 
 export const MISSING_LABEL: Record<MissingType, string> = {

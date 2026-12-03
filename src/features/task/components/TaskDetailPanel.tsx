@@ -3,7 +3,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { DEADLINE_TONE_CLASS, deadlineInfo, formatDate, TODAY } from "@/utils/date";
-import { ROLE_LABEL, STAGE_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/utils/ui";
+import { stageLabel } from "@/utils/stages";
+import { ROLE_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/utils/ui";
 import { childrenOf, isLateTask, rollupMap } from "@/features/task/utils/taskTree";
 import Avatar from "@/components/ui/Avatar";
 import AssigneeMultiSelect from "@/features/task/components/AssigneeMultiSelect";
@@ -280,7 +281,7 @@ export default function TaskDetailPanel() {
               {task.stage && (
                 <>
                   <i className="ri-arrow-right-s-line text-foreground-300" />
-                  <span>{STAGE_LABEL[task.stage]}</span>
+                  <span>{stageLabel(task.stage)}</span>
                 </>
               )}
               {late && (
