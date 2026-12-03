@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
-import { updateAdminTemplate, type AdminProjectTemplate, type TemplateInput } from "@/features/admin/api/adminTemplateApi";
+import { createAdminTemplate, updateAdminTemplate, type AdminProjectTemplate, type TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import {
   actorsFor,
   featureNeedsPhases,
   hasTemplateErrors,
+  interpretTemplateCreateFailure,
   interpretTemplateFailure,
   MAX_DELIVERABLES,
   MAX_PHASE_NAME,
+  MAX_TEMPLATE_KEY,
   MAX_TEMPLATE_NAME,
   MAX_TEMPLATE_PHASES,
   TEMPLATE_DEPARTMENT_TYPES,
   TEMPLATE_FEATURES,
   TEMPLATE_METHODOLOGIES,
+  templateKeyError,
   validateTemplate,
   type TemplateErrors,
 } from "@/features/admin/utils/adminTemplateRules";
@@ -26,9 +29,12 @@ import type { MethodKey, RoleKey } from "@/types";
 
 type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "failed"; message: string };
 
+export type TemplateFormMode = { kind: "create" } | { kind: "edit"; template: AdminProjectTemplate };
+
+/** 새 템플릿은 폭포수로 시작한다. "단계 없음"이면 넣은 단계가 프로젝트 생성에 쓰이지 않는다 */
 const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
   name: template?.name ?? "",
-  methodology: template?.methodology ?? "none",
+  methodology: template?.methodology ?? "waterfall",
   departmentType: template?.departmentType ?? null,
   phases: template?.phases ?? [],
   actors: template?.actors ?? ["pm"],
@@ -40,7 +46,8 @@ const departmentLabel = (type: DepartmentType | null) => (type === "sw" ? ADMIN_
 const actorLabel = (actor: ProjectActor) => (Object.hasOwn(ROLE_LABEL, actor) ? ROLE_LABEL[actor as RoleKey] : actor);
 
 interface Props {
-  template: AdminProjectTemplate | null;
+  /** null이면 닫힌 상태 */
+  mode: TemplateFormMode | null;
   onClose: () => void;
   onSaved: (template: AdminProjectTemplate) => void;
   /** 동시 수정(409)·없는 템플릿(404)처럼 목록이 낡았을 때 */
@@ -48,22 +55,38 @@ interface Props {
 }
 
 /**
- * 템플릿 기본값 수정. 서버와 같은 규칙으로 먼저 확인하고(PM 필수, 고를 수 있는 액터·기능, 단계·산출물 중복 금지),
+ * 템플릿 등록·기본값 수정. 키는 등록할 때만 입력한다. 서버와 같은 규칙으로 먼저 확인하고(PM 필수, 고를 수 있는 액터·기능, 단계·산출물 중복 금지),
  * 최종 판정은 서버가 한다. 입력은 글자 그대로 다루며 HTML로 해석하지 않는다.
  */
-export default function TemplateFormDialog({ template, onClose, onSaved, onStale }: Props) {
+export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: Props) {
+  const template = mode?.kind === "edit" ? mode.template : null;
+  const creating = mode?.kind === "create";
+  const [templateKey, setTemplateKey] = useState("");
   const [input, setInput] = useState<TemplateInput>(inputOf(template));
   const [errors, setErrors] = useState<TemplateErrors>({});
   const [submit, setSubmit] = useState<SubmitState>({ phase: "idle" });
   const controllerRef = useRef<AbortController | null>(null);
+  const keyRef = useRef<HTMLInputElement>(null);
+  const failureRef = useRef<HTMLParagraphElement>(null);
   const submitting = submit.phase === "submitting";
 
   useEffect(() => {
     controllerRef.current?.abort();
-    setInput(inputOf(template));
+    setTemplateKey("");
+    setInput(inputOf(mode?.kind === "edit" ? mode.template : null));
     setErrors({});
     setSubmit({ phase: "idle" });
-  }, [template]);
+  }, [mode]);
+
+  // 창이 길어 저장을 누른 자리에서는 맨 위 키 칸의 오류가 안 보일 수 있다
+  useEffect(() => {
+    if (errors.templateKey) keyRef.current?.focus();
+  }, [errors.templateKey]);
+
+  // 저장 실패 안내는 긴 창의 맨 아래에 있어 보이는 곳까지 내린다(jsdom에는 scrollIntoView가 없다)
+  useEffect(() => {
+    if (submit.phase === "failed") failureRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [submit]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
@@ -106,8 +129,9 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!template || submitting) return;
-    const found = validateTemplate(input, template?.templateKey);
+    if (!mode || submitting) return;
+    const keyError = creating ? templateKeyError(templateKey) : null;
+    const found: TemplateErrors = { ...validateTemplate(input, template?.templateKey), ...(keyError ? { templateKey: keyError } : {}) };
     setErrors(found);
     if (hasTemplateErrors(found)) return;
 
@@ -115,11 +139,20 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
     const controller = new AbortController();
     controllerRef.current = controller;
     setSubmit({ phase: "submitting" });
-    const result = await updateAdminTemplate({ templateKey: template.templateKey, input, version: template.version, signal: controller.signal });
+    const result =
+      mode.kind === "create"
+        ? await createAdminTemplate({ templateKey, input, signal: controller.signal })
+        : await updateAdminTemplate({ templateKey: mode.template.templateKey, input, version: mode.template.version, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (result.ok === true) {
       setSubmit({ phase: "idle" });
       onSaved(result.data);
+      return;
+    }
+    if (mode.kind === "create") {
+      const { message, keyTaken } = interpretTemplateCreateFailure(result.failure);
+      if (keyTaken) setErrors({ templateKey: message });
+      setSubmit(keyTaken ? { phase: "idle" } : { phase: "failed", message });
       return;
     }
     const { message, stale } = interpretTemplateFailure(result.failure);
@@ -140,8 +173,8 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
 
   return (
     <Modal
-      open={Boolean(template)}
-      title={ADMIN_TEMPLATE_TEXT.edit}
+      open={Boolean(mode)}
+      title={creating ? ADMIN_TEMPLATE_TEXT.create : ADMIN_TEMPLATE_TEXT.edit}
       description={ADMIN_TEMPLATE_TEXT.description}
       width="max-w-2xl"
       onClose={() => {
@@ -153,12 +186,40 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
             {BUTTON_TEXT.cancel}
           </button>
           <button type="submit" form="admin-template-form" className="btn-primary" disabled={submitting}>
-            {submitting ? ADMIN_TEXT.saving : BUTTON_TEXT.save}
+            {submitting ? ADMIN_TEXT.saving : creating ? BUTTON_TEXT.register : BUTTON_TEXT.save}
           </button>
         </>
       }
     >
       <form id="admin-template-form" className="space-y-4" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
+        {creating && (
+          <div>
+            <label htmlFor="template-key" className={sectionTitle}>
+              {ADMIN_TEMPLATE_TEXT.key}
+            </label>
+            <input
+              ref={keyRef}
+              id="template-key"
+              className={`field font-mono text-sm ${errors.templateKey ? "border-rose-300" : ""}`}
+              value={templateKey}
+              maxLength={MAX_TEMPLATE_KEY}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={submitting}
+              onChange={(e) => {
+                setTemplateKey(e.target.value.toUpperCase());
+                update({});
+              }}
+              aria-invalid={Boolean(errors.templateKey)}
+              aria-describedby={errors.templateKey ? "template-key-hint template-key-error" : "template-key-hint"}
+            />
+            <p id="template-key-hint" className="mt-1 text-[11px] text-foreground-500">
+              {ADMIN_TEMPLATE_TEXT.keyHint}
+            </p>
+            {alertText(errors.templateKey, "template-key-error")}
+          </div>
+        )}
+
         <div>
           <label htmlFor="template-name" className={sectionTitle}>
             {ADMIN_TEMPLATE_TEXT.name}
@@ -342,7 +403,7 @@ export default function TemplateFormDialog({ template, onClose, onSaved, onStale
         </fieldset>
 
         {submit.phase === "failed" && (
-          <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700">
+          <p ref={failureRef} role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700">
             {submit.message}
           </p>
         )}

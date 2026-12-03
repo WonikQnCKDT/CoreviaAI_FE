@@ -8,6 +8,7 @@ import PortfolioPage from "@/pages/portfolio/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
+import { createAdminTemplate } from "@/features/admin/api/adminTemplateApi";
 import { findTemplate } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -258,6 +259,33 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
       methodology: "NONE",
       phases: [],
       features: ["KANBAN", "MEETING", "ISSUE", "FILE", "NOTE"],
+    });
+  });
+
+  it("관리자가 등록한 템플릿은 서버 이름으로 보이고, 고르면 설정이 채워져 그 키로 만든다(SCRUM-188)", async () => {
+    const registered = {
+      value: "EDU", name: "교육 과정", defaultMethodology: "WATERFALL", defaultDepartmentType: "SW", defaultPhases: ["기획", "운영"],
+      defaultActors: ["PM", "DEVELOPER"], defaultFeatures: ["WBS", "BOARD"], requiredDeliverables: [],
+    };
+    const { calls } = stubFetch({
+      "GET /api/projects/creation-options": () => jsonOk({ ...CREATION_OPTIONS, templates: [...CREATION_OPTIONS.templates, registered] }),
+      "GET /api/departments": () => jsonOk(DEPARTMENTS),
+      "POST /api/projects": ({ body }) => jsonOk({ ...createdDetail((body as { name: string }).name), template: "EDU" }),
+      "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "GET /api/codes/RISK_LEVEL": () => jsonOk(RISK_LEVEL_CODES),
+    });
+    renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
+    fireEvent.change(await screen.findByLabelText(new RegExp(PROJECT_CREATE_TEXT.name)), { target: { value: "신입 교육" } });
+    goStep("템플릿");
+    const card = screen.getByRole("radio", { name: "교육 과정" });
+    expect(card.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(card);
+    expect(screen.getByText("기획 · 운영")).toBeTruthy();
+    goStep("멤버");
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
+    await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "신입 교육" }));
+    expect(calls.find(({ method, path }) => method === "POST" && path === "/api/projects")?.body).toMatchObject({
+      template: "EDU", methodology: "WATERFALL", phases: ["기획", "운영"], actors: ["PM", "DEVELOPER"], features: ["WBS", "BOARD"],
     });
   });
 
@@ -520,18 +548,46 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
 });
 
 describe("데모 모드 프로젝트 생성 (6단계)", () => {
-  const renderDemo = () =>
+  const renderDemo = (route = "/projects/new") =>
     renderApp({
       mode: "demo",
-      route: "/projects/new",
+      route,
       routes: [
         { path: "/projects/new", element: <ProjectCreatePage /> },
         { path: "/projects/:projectId", element: <CreatedDemoProject /> },
-        { path: "/projects", element: <p>프로젝트 목록</p> },
+        { path: "/projects", element: <><p>프로젝트 목록</p><Link to="/projects/new">새 프로젝트</Link></> },
         { path: "/portfolio", element: <PortfolioPage /> },
       ],
     });
   const next = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) }));
+
+  it("관리자가 등록한 템플릿도 카드로 보이고, 고르면 단계·기능·참여 역할이 채워진다. 기본 카드로 되돌릴 수 있다(SCRUM-188)", async () => {
+    stubFetch({});
+    renderDemo("/projects");
+    await createAdminTemplate({
+      templateKey: "EDU",
+      input: { name: "교육 과정", methodology: "waterfall", departmentType: "sw", phases: ["기획", "운영"], actors: ["pm", "dev"], features: ["wbs", "deliverable"], requiredDeliverables: [] },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "신입 교육" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "EDU-1" } });
+    next();
+    fireEvent.click(await screen.findByRole("radio", { name: /교육 과정/ }));
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.getByText("운영")).toBeTruthy();
+    next();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 2 }))).toBeTruthy();
+    next();
+    // 참여 역할은 템플릿대로 개발자뿐이라 승인 역할로 고를 수 있는 것도 하나다
+    const approver = screen.getByRole("combobox") as HTMLSelectElement;
+    expect([...approver.options].map(({ value }) => value).filter(Boolean)).toEqual(["dev"]);
+
+    goStep(DEMO_CREATE_TEXT.previous);
+    goStep(DEMO_CREATE_TEXT.previous);
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(DEMO_CREATE_TEXT.templateFree) }));
+    expect(screen.queryByText("운영")).toBeNull();
+    expect(screen.getByText(DEMO_CREATE_TEXT.phasesNone)).toBeTruthy();
+  });
 
   it("기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 역할별 권한 → 멤버 초대 순서로 만들고, 고른 기능을 저장하며 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});

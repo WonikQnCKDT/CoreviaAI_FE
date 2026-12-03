@@ -3,21 +3,26 @@ import InfoTip from "@/components/ui/InfoTip";
 import StageEditorModal from "@/features/project/components/create/demo/StageEditorModal";
 import {
   STAGE_LIMIT,
-  TEMPLATES,
   type ProjectFormState,
   type TemplateKey,
+  type TemplateMeta,
 } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { formatLabel } from "@/shared/i18n/store";
 
 interface StepTemplateProps {
   form: ProjectFormState;
+  templates: TemplateMeta[];
+  /** 등록된 템플릿을 불러오지 못한 이유 */
+  templatesError: string | null;
   onSelectTemplate: (key: TemplateKey) => void;
   onStagesChange: (stages: string[]) => void;
 }
 
 export default function StepTemplate({
   form,
+  templates,
+  templatesError,
   onSelectTemplate,
   onStagesChange,
 }: StepTemplateProps) {
@@ -28,7 +33,7 @@ export default function StepTemplate({
       <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{T.template}</span>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label={T.templateAria}>
-        {TEMPLATES.map((template) => {
+        {templates.map((template) => {
           const selected = form.template === template.key;
           return (
             <div
@@ -59,15 +64,18 @@ export default function StepTemplate({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1">
                   <span
+                    title={template.title}
                     className={`truncate text-[13px] font-semibold ${
                       selected ? "text-primary-800" : "text-foreground-900"
                     }`}
                   >
                     {template.title}
                   </span>
-                  <span onClick={(event) => event.stopPropagation()}>
-                    <InfoTip label={formatLabel(T.infoAbout, { name: template.title })} text={template.tip} />
-                  </span>
+                  {template.tip && (
+                    <span onClick={(event) => event.stopPropagation()}>
+                      <InfoTip label={formatLabel(T.infoAbout, { name: template.title })} text={template.tip} />
+                    </span>
+                  )}
                 </span>
               </span>
               {selected && (
@@ -79,6 +87,12 @@ export default function StepTemplate({
           );
         })}
       </div>
+
+      {templatesError && (
+        <p role="alert" className="mt-2 text-[11.5px] text-rose-600">
+          {templatesError}
+        </p>
+      )}
 
       <div className="mt-3 rounded-xl border border-background-200 bg-background-100 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

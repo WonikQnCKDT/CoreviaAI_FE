@@ -23,6 +23,11 @@ const openEdit = async (name: string) => {
   fireEvent.click(await screen.findByRole("button", { name: formatLabel(ADMIN_TEMPLATE_TEXT.editAria, { name }) }));
   return screen.getByRole("dialog");
 };
+const openCreate = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: ADMIN_TEMPLATE_TEXT.create }));
+  return screen.getByRole("dialog");
+};
+const register = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.register }));
 const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.save }));
 
 afterEach(() => {
@@ -144,6 +149,50 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     save(dialog);
     expect(await within(dialog).findByText(ADMIN_TEMPLATE_TEXT.concurrent)).toBeTruthy();
     await waitFor(() => expect(lists).toBe(2));
+  });
+
+  it("등록: 키·이름·단계를 채워 보내고 목록에 더한다. 수정 창에는 키 칸이 없다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]),
+      "POST /api/admin/project-templates": ({ body }) => jsonOk({ ...(body as object), id: 3, status: "ACTIVE", version: 0 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openCreate();
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.key), { target: { value: "edu_1" } });
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: "교육 과정" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(ADMIN_TEMPLATE_TEXT.addPhase) }));
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.phaseName, { index: 1 })), { target: { value: "기획" } });
+    register(dialog);
+    const card = await screen.findByRole("region", { name: "교육 과정" });
+    expect(within(card).getByText("EDU_1")).toBeTruthy();
+    expect(screen.getAllByRole("region")).toHaveLength(3);
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+      templateKey: "EDU_1", name: "교육 과정", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: [], requiredDeliverables: [],
+    });
+    expect(within(await openEdit("교육 과정")).queryByLabelText(ADMIN_TEMPLATE_TEXT.key)).toBeNull();
+  });
+
+  it("등록: 키가 비었거나 형식이 틀리면 보내지 않고, 이미 있는 키(409)는 입력을 남긴 채 키 칸에 알린다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY]),
+      "POST /api/admin/project-templates": () => jsonFail(409, "이미 사용 중인 템플릿 키입니다"),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openCreate();
+    const key = within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.key) as HTMLInputElement;
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: "새 템플릿" } });
+    register(dialog);
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.keyRequired)).toBeTruthy();
+    fireEvent.change(key, { target: { value: "1A" } });
+    register(dialog);
+    expect(within(dialog).getByText(ADMIN_TEMPLATE_TEXT.keyInvalid)).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.change(key, { target: { value: "EMPTY" } });
+    register(dialog);
+    expect(await within(dialog).findByText(ADMIN_TEMPLATE_TEXT.keyDuplicate)).toBeTruthy();
+    expect(key.value).toBe("EMPTY");
+    expect(document.activeElement).toBe(key);
+    expect((within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name) as HTMLInputElement).value).toBe("새 템플릿");
   });
 
   it("목록 조회 실패(관리자 아님 404 등)는 안내와 다시 시도", async () => {

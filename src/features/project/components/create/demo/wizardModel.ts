@@ -1,4 +1,5 @@
 import type { ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
+import { isBuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
 import type { PermissionDraft } from "@/features/project/utils/actionPermissionRules";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { PROJECT_ACTOR_DESC, PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
@@ -9,7 +10,8 @@ import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog
  * 문구는 읽을 때마다 현재 언어로 바꾸도록 getter로 둔다(모듈을 불러올 때 고정하지 않는다).
  */
 
-export type TemplateKey = "free" | "default" | "waterfall";
+/** 기본 카드 셋(free·default·waterfall) 또는 관리자가 등록한 템플릿 키(영문 대문자) */
+export type TemplateKey = string;
 
 export type MethodOption = "none" | "waterfall";
 
@@ -68,11 +70,16 @@ export interface TemplateMeta {
   key: TemplateKey;
   readonly title: string;
   icon: string;
-  readonly tip: string;
+  /** 관리자가 등록한 템플릿은 설명이 없다 */
+  readonly tip: string | null;
   readonly stages: string[];
   features: FeatureKey[];
+  /** PM 외 참여 역할 */
+  actors: RoleKey[];
   method: MethodOption;
 }
+
+const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
 
 const WATERFALL_STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
@@ -84,6 +91,7 @@ export const TEMPLATES: TemplateMeta[] = [
     get tip() { return DEMO_CREATE_TEXT.templateFreeTip; },
     get stages() { return []; },
     features: [],
+    actors: ALL_ACTORS,
     method: "none",
   },
   {
@@ -93,6 +101,7 @@ export const TEMPLATES: TemplateMeta[] = [
     get tip() { return DEMO_CREATE_TEXT.templateDefaultTip; },
     get stages() { return []; },
     features: ["kanban", "board", "meeting", "issue", "file"],
+    actors: ALL_ACTORS,
     method: "none",
   },
   {
@@ -102,13 +111,33 @@ export const TEMPLATES: TemplateMeta[] = [
     get tip() { return DEMO_CREATE_TEXT.templateWaterfallTip; },
     get stages() { return WATERFALL_STAGES.map((stage) => STAGE_LABEL[stage]); },
     features: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file"],
+    actors: ALL_ACTORS,
     method: "waterfall",
   },
 ];
 
-export function findTemplate(key: TemplateKey): TemplateMeta {
-  return TEMPLATES.find((template) => template.key === key) || TEMPLATES[0];
+export function findTemplate(key: TemplateKey, templates: TemplateMeta[] = TEMPLATES): TemplateMeta {
+  return templates.find((template) => template.key === key) || TEMPLATES[0];
 }
+
+/** 관리자가 등록한 템플릿(기본 템플릿 둘 제외)을 카드로 바꾼다. 단계는 api 모드처럼 운영 방식이 "단계 없음"이면 쓰지 않는다 */
+export const registeredTemplates = (options: CreationOptions): TemplateMeta[] =>
+  options.templates
+    .filter(({ value }) => !isBuiltInTemplate(value))
+    .map(({ value, name, defaultMethodology, defaultPhases, defaultActors, defaultFeatures }) => {
+      const stages = defaultMethodology === "none" ? [] : defaultPhases;
+      const hasStages = stages.length > 0;
+      return {
+        key: value,
+        title: name,
+        icon: "ri-file-copy-2-line",
+        tip: null,
+        stages,
+        features: defaultFeatures.filter((key) => FEATURES.some((item) => item.key === key && !item.locked && (hasStages || !item.waterfallOnly))),
+        actors: ALL_ACTORS.filter((role) => defaultActors.includes(role)),
+        method: hasStages ? "waterfall" : "none",
+      };
+    });
 
 export interface FeatureMeta {
   key: FeatureKey;
