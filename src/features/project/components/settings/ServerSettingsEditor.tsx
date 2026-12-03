@@ -13,7 +13,7 @@ import type { MethodKey, Visibility } from "@/types";
 import { PROJECT_SETTINGS_EDIT_TEXT } from "@/features/project/i18n/settings";
 import { actorLabel } from "@/features/project/utils/memberRules";
 import { interpretSettingsFailure } from "@/features/project/utils/settingsFailure";
-import { FEATURE_LABEL, METHOD_LABEL, VISIBILITY_LABEL } from "@/features/project/utils/settingRules";
+import { METHOD_LABEL, VISIBILITY_LABEL } from "@/features/project/utils/settingRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { buildSettingsInput, draftFrom, type SettingsDraft } from "@/features/project/utils/settingsDraft";
 

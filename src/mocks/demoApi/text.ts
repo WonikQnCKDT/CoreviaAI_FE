@@ -253,8 +253,6 @@ export const DEMO_TEXT = {
   actorInUse: "그 역할의 멤버가 있어 해제할 수 없습니다. 멤버 역할을 먼저 바꿔 주세요",
   /** 400 고를 수 없는 기능 */
   invalidFeature: "고를 수 없는 기능입니다. 산출물·게이트는 단계가 있는 프로젝트에서만 쓸 수 있습니다",
-  /** 409 PROJECT_FEATURES_IMMUTABLE */
-  featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
   /** 400 게이트 승인자 */
   gateApproverRequired: "게이트 승인 액터를 지정해 주세요",
   gateApproverNotAvailable: "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다",

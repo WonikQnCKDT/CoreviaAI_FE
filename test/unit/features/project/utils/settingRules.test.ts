@@ -40,7 +40,7 @@ describe("describeSettingChange", () => {
     expect(describeSettingChange(history({ changeType: "features", before: { features: [] }, after: { features: ["wbs", "git"] } }), NONE)).toMatchObject({
       label: "기능 모듈",
       before: "없음",
-      after: "WBS, Git",
+      after: "WBS·간트, Git 연동",
     });
   });
 
