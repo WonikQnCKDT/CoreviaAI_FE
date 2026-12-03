@@ -1638,7 +1638,7 @@
 | `project.member.historyEmpty` | 아직 멤버 변경 이력이 없습니다 | project.member |
 | `project.member.historyFailed` | 변경 이력을 불러오지 못했습니다 | project.member |
 | `project.member.historyLoading` | 변경 이력을 불러오는 중입니다 | project.member |
-| `project.member.historySubRoles` | 대표 역할 {role} 유지 · 함께 맡은 역할 변경 | project.member |
+| `project.member.historySubRoles` | 함께 맡은 역할 변경 | project.member |
 | `project.member.historyTitle` | 멤버·역할 변경 이력 | project.member |
 | `project.member.invited` | {count}명을 초대했습니다. | project.member |
 | `project.member.inviteEmpty` | 아직 고른 사용자가 없습니다. | project.member |
@@ -1668,7 +1668,6 @@
 | `project.member.pmReleaseNote` | PM을 해제합니다. 이 멤버는 PM만 할 수 있는 일을 더 이상 할 수 없습니다. | project.member |
 | `project.member.pmReleaseSelfNote` | 본인의 PM을 해제하면 이 프로젝트의 PM 권한이 바로 사라집니다. | project.member |
 | `project.member.pmTargetRejected` | 이 멤버는 PM으로 지정할 수 없습니다. 게이트 승인자이거나 비활성 계정인지 확인해 주세요. | project.member |
-| `project.member.primaryRole` | 대표 역할은 {role}입니다. 권한은 대표 역할 기준으로 적용됩니다. | project.member |
 | `project.member.readOnly` | 읽기 전용 · 역할 변경과 제외는 PM만 할 수 있습니다 | project.member |
 | `project.member.remove` | 제외 | project.member |
 | `project.member.removeAria` | {name}을(를) 멤버에서 제외 | project.member |

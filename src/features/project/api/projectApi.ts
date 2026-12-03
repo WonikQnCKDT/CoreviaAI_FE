@@ -197,9 +197,9 @@ export interface ServerProjectPhase {
 export interface ServerProjectMember {
   userId: number;
   name: string;
-  /** 대표 역할. 서버가 권한을 대표 역할로 판정하므로 화면 권한도 이 값으로 정한다 */
+  /** 맡은 역할 중 첫 번째(PM이 있으면 항상 PM). PM 여부 판단에만 쓰고, 그 밖의 권한은 actors 전체로 정한다 */
   actor: ProjectActor;
-  /** 맡은 역할 전체(1개 이상, 대표 역할 포함) */
+  /** 맡은 역할 전체(1개 이상). 허용 권한은 이 역할들의 합집합이다(FR-PRJ-04) */
   actors: ProjectActor[];
   /** 담당 업무 수 */
   assignedTaskCount: number;
@@ -409,11 +409,11 @@ export interface MemberActorsInput {
 
 const toActorDtos = (actors: ProjectActor[]) => [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]);
 
-/** 대표 역할이 화면이 모르는 액터(새 부서 유형 등)인 멤버는 권한을 판단할 수 없어 목록에서 뺀다. */
+/** 맡은 역할이 모두 화면이 모르는 액터(새 부서 유형 등)인 멤버는 권한을 판단할 수 없어 목록에서 뺀다. */
 const toMember = function ({ userId, name, actor, actors, assignedTaskCount }: ProjectMemberDto): ServerProjectMember | null {
-  const primary = toActor(actor);
-  if (!primary) return null;
   const all = toActors(actors);
+  const primary = toActor(actor) ?? all[0];
+  if (!primary) return null;
   return { userId, name, actor: primary, actors: all.length > 0 ? all : [primary], assignedTaskCount: Number(assignedTaskCount) || 0 };
 };
 

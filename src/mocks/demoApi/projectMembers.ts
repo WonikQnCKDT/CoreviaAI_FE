@@ -12,3 +12,6 @@ export const demoMemberRoles = function (project: Project, userId: string): Role
   const roles = sortActors(member.roles && member.roles.length > 0 ? member.roles : [member.role]);
   return isMainPm && !roles.includes("pm") ? ["pm"] : roles;
 };
+
+/** 본인 담당 업무를 고칠 수 있는 역할(개발자·QA)을 하나라도 맡았는지. 역할이 여러 개면 허용 권한은 합집합이다(FR-PRJ-04) */
+export const hasDemoOwnTaskRole = (project: Project, userId: string) => demoMemberRoles(project, userId).some((role) => role === "dev" || role === "qa");

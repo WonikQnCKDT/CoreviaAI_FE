@@ -385,6 +385,11 @@ describe("멤버", () => {
       const single = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["biz"] });
       expect(single.ok === true && single.data).toMatchObject({ actor: "biz", actors: ["biz"] });
     }
+
+    // 첫 번째 역할을 몰라도 아는 역할이 있으면 그 역할로 본다
+    fetchMock.mockImplementation(async () => ok({ ...member, actor: "FUTURE_ACTOR", actors: ["FUTURE_ACTOR", "DEVELOPER"] }));
+    const known = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["dev"] });
+    expect(known.ok === true && known.data).toMatchObject({ actor: "dev", actors: ["dev"] });
   });
 
   it("마지막 PM 해제는 409", async () => {

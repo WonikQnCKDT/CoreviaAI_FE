@@ -75,7 +75,7 @@ describe("ServerMemberPanel 복수 역할", () => {
     const dialog = within(await screen.findByRole("dialog"));
     const submit = dialog.getByRole("button", { name: PROJECT_MEMBER_TEXT.confirmChange });
     expect(submit).toHaveProperty("disabled", true);
-    expect(dialog.getByText(formatLabel(PROJECT_MEMBER_TEXT.primaryRole, { role: "개발자" }))).toBeTruthy();
+    expect(dialog.queryByText(/대표 역할/)).toBeNull();
     fireEvent.click(dialog.getByRole("checkbox", { name: "개발자" }));
     expect(submit).toHaveProperty("disabled", false);
     fireEvent.click(dialog.getByRole("checkbox", { name: "QA" }));

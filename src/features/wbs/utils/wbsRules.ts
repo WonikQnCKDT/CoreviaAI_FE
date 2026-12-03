@@ -1,5 +1,5 @@
 import type { ApiFailure } from "@/shared/api/client";
-import type { ProjectActor } from "@/features/project/api/projectApi";
+import type { ProjectActor, ServerProjectMember } from "@/features/project/api/projectApi";
 import type {
   ApplyDraftBody,
   DraftInput,
@@ -24,17 +24,24 @@ import type { TaskStatus } from "@/types";
 export interface WbsViewer {
   /** 서버 사용자 ID */
   userId: number | null;
-  /** 이 프로젝트에서의 역할. 멤버가 아니면 null */
-  actor: ProjectActor | null;
+  /** 이 프로젝트에서 맡은 역할 전체. 멤버가 아니면 빈 배열. 허용 권한은 역할들의 합집합이다(FR-PRJ-04) */
+  actors: readonly ProjectActor[];
 }
+
+export const wbsViewerOf = (members: readonly ServerProjectMember[], userId: number | null): WbsViewer => ({
+  userId,
+  actors: members.find((m) => m.userId === userId)?.actors ?? [],
+});
 
 const OWN_TASK_EDITORS: ProjectActor[] = ["dev", "qa"];
 
-export const isWbsPm = (viewer: WbsViewer) => viewer.actor === "pm";
+export const isWbsPm = (viewer: WbsViewer) => viewer.actors.includes("pm");
+
+/** 본인 담당 업무를 고칠 수 있는 역할(개발자·QA)을 하나라도 맡았는지 */
+export const hasOwnTaskRole = (viewer: WbsViewer) => viewer.actors.some((actor) => OWN_TASK_EDITORS.includes(actor));
 
 const isOwnTaskEditor = (viewer: WbsViewer, item: WbsItem) =>
-  viewer.actor !== null &&
-  OWN_TASK_EDITORS.includes(viewer.actor) &&
+  hasOwnTaskRole(viewer) &&
   viewer.userId !== null &&
   (item.assignees.some((a) => a.id === viewer.userId) || item.assignee?.id === viewer.userId);
 
@@ -69,7 +76,7 @@ export const firstColumnOfStatus = function (
 /** 개발자·QA가 볼 안내. 현업 담당자·경영진·멤버 아닌 열람자는 조회만 */
 export const viewerNote = function (viewer: WbsViewer): string | null {
   if (isWbsPm(viewer)) return null;
-  if (viewer.actor !== null && OWN_TASK_EDITORS.includes(viewer.actor)) return WBS_TEXT.memberNote;
+  if (hasOwnTaskRole(viewer)) return WBS_TEXT.memberNote;
   return WBS_TEXT.viewerNote;
 };
 
