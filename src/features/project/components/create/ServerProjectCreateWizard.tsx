@@ -168,7 +168,7 @@ const ServerProjectCreateWizard = function () {
   }, [loadOptions]);
 
   const dirty = Boolean(
-    form && (form.name.trim() || form.startDate || form.endDate || form.departmentIds.length > 0 || form.members.length > 0),
+    form && (step > 0 || form.name.trim() || form.startDate || form.endDate || form.departmentIds.length > 0 || form.members.length > 0),
   );
   const unsavedMessage = PROJECT_CREATE_TEXT.unsavedMessage;
   useEffect(() => {

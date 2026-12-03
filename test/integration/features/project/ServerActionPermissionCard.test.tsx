@@ -34,7 +34,8 @@ const setup = function ({ editable = true, handlers = {}, actors = ["PM", "DEVEL
   const onSaved = vi.fn();
   const view = render(<ServerActionPermissionCard projectId={77} editable={editable} gateApprover={gateApprover} refreshKey={0} onSaved={onSaved} />);
   const refresh = () => view.rerender(<ServerActionPermissionCard projectId={77} editable={editable} gateApprover={gateApprover} refreshKey={1} onSaved={onSaved} />);
-  return { ...stub, onSaved, refresh };
+  const becomeApprover = (actor: ProjectActor) => view.rerender(<ServerActionPermissionCard projectId={77} editable={editable} gateApprover={actor} refreshKey={0} onSaved={onSaved} />);
+  return { ...stub, onSaved, refresh, becomeApprover };
 };
 
 const select = (action: string, actor: string) => screen.findByRole("combobox", { name: formatLabel(TEXT.cellLabel, { action, actor }) }) as Promise<HTMLSelectElement>;
@@ -73,6 +74,20 @@ describe("역할별 권한 카드", () => {
     expect((await select("산출물 승인·반려", "개발자")).value).toBe("all");
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
     expect(screen.getByText("게이트 승인 역할이라 바꿀 수 없습니다")).toBeTruthy();
+  });
+
+  it("고른 뒤 승인 역할이 되어 잠긴 칸은 서버 값으로 돌아가고 저장할 변경에서 빠진다", async () => {
+    const review = [row("DEVELOPER", "DELIVERABLE_REVIEW", "DELIVERABLE", "ALL"), row("QA", "DELIVERABLE_REVIEW", "DELIVERABLE", "ALL")];
+    const { becomeApprover } = setup({
+      actors: ["PM", "DEVELOPER", "QA"],
+      handlers: { [`GET ${PATH}`]: () => jsonOk(review), "GET /api/projects/77": () => jsonOk({ ...detail(["PM", "DEVELOPER", "QA"]), features: ["DELIVERABLE"] }) },
+    });
+    fireEvent.change(await select("산출물 승인·반려", "QA"), { target: { value: "none" } });
+    expect(button(TEXT.save).disabled).toBe(false);
+    becomeApprover("qa");
+    const cells = within(screen.getByRole("rowheader", { name: "산출물 승인·반려" }).closest("tr") as HTMLElement).getAllByRole("cell");
+    expect(cells[cells.length - 1].textContent).toContain("전체");
+    expect(button(TEXT.save).disabled).toBe(true);
   });
 
   it("여러 칸을 바꿔 한 번에 저장하고, 저장 중에는 다시 누를 수 없다", async () => {
