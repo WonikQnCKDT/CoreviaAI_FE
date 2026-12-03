@@ -11,7 +11,7 @@ import Avatar from "@/components/ui/Avatar";
 import { formatDate, TODAY, diffDays } from "@/utils/date";
 import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canViewPortfolio, isExecutive, isPortfolioProject } from "@/utils/permission";
+import { canViewPortfolio, canViewProject } from "@/utils/permission";
 import { NO_DEPARTMENT } from "@/features/project/utils/serverProject";
 import type { Health, Project, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -62,14 +62,13 @@ export default function PortfolioPage() {
   const [focus, setFocus] = useState<FocusKey>("all");
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  const exec = isExecutive(currentUser);
-  const allowed = canViewPortfolio(projects, currentUser);
+  const allowed = canViewPortfolio(currentUser);
 
   const scoped = useMemo(() => {
     if (!allowed) return [];
     // 주관 부서 없이 만든 데모 프로젝트도 서버 프로젝트처럼 '-'로 보인다
     return projects
-      .filter((project) => isPortfolioProject(project, currentUser))
+      .filter((project) => canViewProject(project, currentUser))
       .map((project) => (project.dept ? project : { ...project, dept: NO_DEPARTMENT }));
   }, [allowed, projects, currentUser]);
 
@@ -154,7 +153,16 @@ export default function PortfolioPage() {
     [scoped],
   );
 
-  // 목록을 받기 전에는 권한(PM 여부)을 판단할 수 없어 '권한 없음'보다 먼저 확인한다
+  if (!allowed) {
+    return (
+      <NoAccess
+        title={PORTFOLIO_TEXT.noAccessTitle}
+        description={PORTFOLIO_TEXT.noAccessDescription}
+        requiredRole={PORTFOLIO_TEXT.requiredRole}
+      />
+    );
+  }
+
   if (listState.phase === "loading") {
     return (
       <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
@@ -171,21 +179,6 @@ export default function PortfolioPage() {
           {PROJECT_TEXT.retry}
         </button>
       </div>
-    );
-  }
-
-  if (!allowed) {
-    return (
-      <NoAccess
-        title={PORTFOLIO_TEXT.noAccessTitle}
-        description={PORTFOLIO_TEXT.noAccessDescription}
-        requiredRole={PORTFOLIO_TEXT.requiredRole}
-        action={
-          <Link to="/projects" className="btn-outline">
-            {COMMON_UI_TEXT.goToProjectsBack}
-          </Link>
-        }
-      />
     );
   }
 
@@ -220,7 +213,7 @@ export default function PortfolioPage() {
             <span className="inline-flex items-center gap-1 rounded border border-background-300 bg-background-50 px-1.5 py-[1px] text-[10px] font-medium text-foreground-600">
               <i className="ri-eye-line" /> {PORTFOLIO_TEXT.readOnly}
             </span>
-            {exec ? PORTFOLIO_TEXT.scopeExec : PORTFOLIO_TEXT.scopePm} {scoped.length}{COMMON_UI_TEXT.countUnit}
+            {PORTFOLIO_TEXT.scopeViewable} {scoped.length}{COMMON_UI_TEXT.countUnit}
           </p>
           <p className="text-[12px] text-foreground-500">
             {PORTFOLIO_TEXT.summaryDescription}
@@ -336,7 +329,7 @@ export default function PortfolioPage() {
           <div className="border-b border-background-200 px-4 py-3">
             <h3 className="text-[13.5px] font-semibold text-foreground-950">{PORTFOLIO_TEXT.deptProgressTitle}</h3>
             <p className="mt-0.5 text-[11px] text-foreground-500">
-              {exec ? PORTFOLIO_TEXT.deptScopeExec : PORTFOLIO_TEXT.deptScopePm} · {PORTFOLIO_TEXT.noIndividualMetric}
+              {PORTFOLIO_TEXT.deptScope} · {PORTFOLIO_TEXT.noIndividualMetric}
             </p>
           </div>
           <ul className="space-y-3 px-4 py-3.5">

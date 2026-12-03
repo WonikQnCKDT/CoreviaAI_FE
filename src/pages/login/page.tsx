@@ -30,7 +30,7 @@ function resolveAccessPath(path: string | null, user: User, projects: Project[])
   if (path === "/demo-settings") return path;
   if (path === "/admin" || path.startsWith("/admin/")) return isSystemAdmin(user) ? path : "/";
   if (path === "/portfolio" || path.startsWith("/portfolio/")) {
-    return canViewPortfolio(projects, user) ? path : "/";
+    return canViewPortfolio(user) ? path : "/";
   }
   if (path === "/projects/new" || path.startsWith("/projects/new/")) {
     return canCreateProject(user) ? path : "/projects";

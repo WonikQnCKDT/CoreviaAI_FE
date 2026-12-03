@@ -6,6 +6,8 @@ import PortfolioPage from "@/pages/portfolio/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { PORTFOLIO_TEXT } from "@/features/project/i18n/ko";
+import { projects as demoProjects } from "@/mocks/projects";
+import type { SystemRole } from "@/types";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다. PM은 서버 사용자 5(로그인한 사람) */
@@ -19,11 +21,11 @@ const detailDto = (id: number, name: string, progress: number) => ({
 const listPage = (items: unknown[]) => ({ items, nextCursor: null, hasNext: false });
 
 /** 서버 계정(5)을 화면 사용자로 연결한 뒤 화면을 그린다(실제 앱의 로그인 직후 상태) */
-const SignedIn = ({ children }: { children: ReactNode }) => {
+const SignedIn = ({ systemRole, loginId = "hong.gd", children }: { systemRole: SystemRole; loginId?: string; children: ReactNode }) => {
   const { signInWithAccount } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    signInWithAccount({ userId: 5, loginId: "hong.gd", name: "홍길동", systemRole: "user", mustChangePassword: false });
+    signInWithAccount({ userId: 5, loginId, name: "홍길동", systemRole, mustChangePassword: false });
     setReady(true);
     // 처음 한 번만 연결한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,7 +34,8 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
 };
 
 const ROUTES = [{ path: "/portfolio", element: <PortfolioPage /> }];
-const renderApi = () => renderApp({ mode: "api", route: "/portfolio", routes: ROUTES, wrap: (tree) => <SignedIn>{tree}</SignedIn> });
+const renderApi = (systemRole: SystemRole = "user") =>
+  renderApp({ mode: "api", route: "/portfolio", routes: ROUTES, wrap: (tree) => <SignedIn systemRole={systemRole}>{tree}</SignedIn> });
 
 beforeEach(() => {
   localStorage.clear();
@@ -58,7 +61,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
     expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
     expect(calls.some((c) => c.path.startsWith("/api/projects?"))).toBe(true);
     // 데모 프로젝트는 섞지 않는다(서버 프로젝트 2건만)
-    expect(screen.getByText(/PM · 참여 프로젝트 2건/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`${PORTFOLIO_TEXT.scopeViewable} 2건`))).toBeTruthy();
   });
 
   it("상세를 받지 못한 프로젝트는 '-'이고 부서 평균에서 빠진다(0%로 계산하지 않는다)", async () => {
@@ -88,9 +91,27 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
     await waitFor(() => expect(screen.getAllByText("70%").length).toBeGreaterThan(0));
   });
 
-  it("볼 수 있는 서버 프로젝트가 없으면(PM이 아님) 권한 없음 안내를 보인다", async () => {
+  it("PM이 아니어도 서버가 준 프로젝트를 모두 보인다", async () => {
+    const other = (dto: object) => ({ ...dto, pms: [{ id: 9, name: "다른피엠" }] });
+    stubFetch({
+      "GET /api/projects": () => jsonOk(listPage([other(summaryDto(77, "구매 발주"))])),
+      "GET /api/projects/77": () => jsonOk(other(detailDto(77, "구매 발주", 70))),
+    });
+    renderApi();
+    expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(PORTFOLIO_TEXT.noAccessTitle)).toBeNull();
+  });
+
+  it("볼 수 있는 프로젝트가 없으면 '권한 없음' 대신 빈 화면을 보인다", async () => {
     stubFetch({ "GET /api/projects": () => jsonOk(listPage([])) });
     renderApi();
+    expect((await screen.findAllByText(PORTFOLIO_TEXT.emptyProjectsTitle)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(PORTFOLIO_TEXT.noAccessTitle)).toBeNull();
+  });
+
+  it("시스템 관리자에게는 권한 없음 안내를 보인다", async () => {
+    stubFetch({ "GET /api/projects": () => jsonFail(404, "없음") });
+    renderApi("admin");
     expect(await screen.findByText(PORTFOLIO_TEXT.noAccessTitle)).toBeTruthy();
   });
 
@@ -99,5 +120,17 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
     renderApp({ mode: "demo", route: "/portfolio", routes: ROUTES });
     await screen.findByRole("heading", { name: PORTFOLIO_TEXT.deptProgressTitle });
     expect(calls).toHaveLength(0);
+  });
+
+  it("데모 모드: 일반 사용자는 멤버·전사 공개·소속 부서 공개 프로젝트를 보고, 남의 멤버 전용은 못 본다", async () => {
+    // 서지혜(DX기획팀): p1은 멤버가 아니지만 전사 공개, p3는 멤버 전용
+    renderApp({
+      mode: "demo", route: "/portfolio", routes: ROUTES,
+      wrap: (tree) => <SignedIn systemRole="user" loginId="jihye.seo">{tree}</SignedIn>,
+    });
+    expect((await screen.findAllByText("사내 업무포털 고도화")).length).toBeGreaterThan(0);
+    const hidden = demoProjects.find((project) => project.id === "p3");
+    expect(hidden?.visibility).toBe("members");
+    expect(screen.queryByText(hidden?.name ?? "")).toBeNull();
   });
 });
