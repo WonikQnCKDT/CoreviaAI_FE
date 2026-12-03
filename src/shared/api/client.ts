@@ -29,7 +29,10 @@ type AuthScope = "session" | "public";
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
+  /** FormData면 multipart로(파일 올리기), 그 밖은 JSON으로 보낸다 */
   body?: unknown;
+  /** "blob"이면 성공 응답 본문을 JSON으로 풀지 않고 Blob 그대로 돌려준다(파일 내려받기). 실패 본문은 항상 JSON으로 읽는다 */
+  responseType?: "json" | "blob";
   signal?: AbortSignal;
   timeoutMs?: number;
   scope?: AuthScope;
@@ -59,6 +62,7 @@ const send = async function <T>({
   method = "GET",
   path,
   body,
+  responseType = "json",
   signal,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: RequestOptions): Promise<ApiResult<T>> {
@@ -73,15 +77,18 @@ const send = async function <T>({
   signal?.addEventListener("abort", forwardAbort);
 
   try {
-    const hasBody = body !== undefined;
+    const isForm = body instanceof FormData;
+    // multipart의 Content-Type(boundary 포함)은 브라우저가 붙이므로 직접 정하지 않는다
+    const isJson = body !== undefined && !isForm;
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: "include",
       cache: "no-store",
-      headers: hasBody ? { Accept: "application/json", "Content-Type": "application/json" } : { Accept: "application/json" },
-      body: hasBody ? JSON.stringify(body) : undefined,
+      headers: isJson ? { Accept: "application/json", "Content-Type": "application/json" } : { Accept: "application/json" },
+      body: isForm ? body : isJson ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    if (response.ok && responseType === "blob") return { ok: true, data: (await response.blob()) as T };
     const envelope = await readEnvelope<T>(response);
     if (response.ok && envelope?.success !== false) {
       return { ok: true, data: (envelope?.response ?? null) as T };
