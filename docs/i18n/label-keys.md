@@ -881,6 +881,7 @@
 | `menu.project.board` | 게시판 | menu.project |
 | `menu.project.collab` | 협업 문서 | menu.project |
 | `menu.project.deliverables` | 산출물·검수 | menu.project |
+| `menu.project.files` | 파일 | menu.project |
 | `menu.project.gantt` | 간트 | menu.project |
 | `menu.project.issues` | 이슈·결함 | menu.project |
 | `menu.project.kanban` | 칸반 | menu.project |
@@ -888,6 +889,7 @@
 | `menu.project.missing` | 누락 의심 업무 | menu.project |
 | `menu.project.nav` | 프로젝트 메뉴 | menu.project |
 | `menu.project.overview` | 개요 | menu.project |
+| `menu.project.projectNotes` | 노트 | menu.project |
 | `menu.project.report` | 주간 리포트 | menu.project |
 | `menu.project.risk` | AI 리스크 | menu.project |
 | `menu.project.settings` | 멤버·설정 | menu.project |
@@ -1489,20 +1491,24 @@
 | `project.demoFeatures.keepData` | 선택하지 않은 기능은 메뉴에 나오지 않습니다. 이미 입력한 데이터는 그대로 둡니다. | project.demoFeatures |
 | `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
+| `project.feature.calendar` | 캘린더 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |
 | `project.feature.git` | Git 연동 | project.feature |
 | `project.feature.issue` | 이슈 | project.feature |
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
+| `project.feature.note` | 노트 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
 | `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
+| `project.featureDesc.calendar` | 프로젝트 캘린더는 다음 버전에서 지원할 예정이에요. | project.featureDesc |
 | `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
 | `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
 | `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
 | `project.featureDesc.issue` | 이슈와 결함을 등록하고 처리 상태를 관리해요. | project.featureDesc |
 | `project.featureDesc.kanban` | 업무를 상태별 보드로 옮기며 진행을 확인해요. | project.featureDesc |
 | `project.featureDesc.meeting` | 회의록과 액션아이템을 남기고 업무로 연결해요. | project.featureDesc |
+| `project.featureDesc.note` | 프로젝트 노트를 이 프로젝트에서만 엽니다. | project.featureDesc |
 | `project.featureDesc.wbs` | 업무를 계층으로 나눠 일정과 담당자를 관리해요. | project.featureDesc |
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |

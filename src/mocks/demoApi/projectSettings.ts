@@ -25,7 +25,7 @@ const VISIBILITY_FROM_DTO: Record<string, Visibility> = { COMPANY: "company", DE
 const METHOD_TO_DTO: Record<MethodKey, string> = { none: "NONE", waterfall: "WATERFALL", agile: "AGILE" };
 const METHOD_FROM_DTO: Record<string, MethodKey> = { NONE: "none", WATERFALL: "waterfall" };
 const FEATURE_TO_DTO: Record<ProjectFeatureKey, string> = {
-  wbs: "WBS", kanban: "KANBAN", board: "BOARD", meeting: "MEETING", deliverable: "DELIVERABLE", issue: "ISSUE", file: "FILE", git: "GIT",
+  wbs: "WBS", kanban: "KANBAN", board: "BOARD", meeting: "MEETING", deliverable: "DELIVERABLE", issue: "ISSUE", file: "FILE", note: "NOTE", calendar: "CALENDAR", git: "GIT",
 };
 /** BE ProjectFeature(enabled, requiresPhases). GIT은 아직 고를 수 없다 */
 const FEATURE_OPTIONS: { value: string; enabled: boolean; requiresPhases: boolean }[] = [
@@ -36,6 +36,8 @@ const FEATURE_OPTIONS: { value: string; enabled: boolean; requiresPhases: boolea
   { value: "DELIVERABLE", enabled: true, requiresPhases: true },
   { value: "ISSUE", enabled: true, requiresPhases: false },
   { value: "FILE", enabled: true, requiresPhases: false },
+  { value: "NOTE", enabled: true, requiresPhases: false },
+  { value: "CALENDAR", enabled: false, requiresPhases: false },
   { value: "GIT", enabled: false, requiresPhases: false },
 ];
 const FEATURE_FROM_DTO = Object.fromEntries(Object.entries(FEATURE_TO_DTO).map(([key, value]) => [value, key])) as Record<string, ProjectFeatureKey>;
@@ -358,6 +360,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     }
 
     if (body.gateApprover !== undefined) {
+      if (!effectiveFeatures(project).includes("deliverable")) return fail(404, DEMO_TEXT.featureDisabled, "FEATURE_DISABLED");
       if (!isRecord(body.gateApprover) || !("userId" in body.gateApprover)) return fail(400, DEMO_TEXT.invalidRequest);
       const raw = body.gateApprover.userId;
       if (next.method !== "waterfall") return fail(400, DEMO_TEXT.invalidRequest);
@@ -513,7 +516,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const creationOptions = (): DemoResult =>
     ok({
       templates: [
-        { value: "EMPTY", name: "빈 템플릿", defaultMethodology: "NONE", defaultDepartmentType: null, defaultPhases: [], defaultActors: ["PM"], defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE"], requiredDeliverables: [] },
+        { value: "EMPTY", name: "빈 템플릿", defaultMethodology: "NONE", defaultDepartmentType: null, defaultPhases: [], defaultActors: ["PM"], defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"], requiredDeliverables: [] },
         {
           value: "IT_PROJECT",
           name: "IT 프로젝트",
@@ -521,7 +524,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
           defaultDepartmentType: "SW",
           defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
           defaultActors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
-          defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE"],
+          defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE", "NOTE"],
           requiredDeliverables: [],
         },
       ],

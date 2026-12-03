@@ -124,7 +124,8 @@ export const FEATURES: FeatureMeta[] = [
   feature("deliverable", "ri-file-check-line", { waterfallOnly: true }),
   feature("issue", "ri-bug-line"),
   feature("file", "ri-folder-3-line"),
-  // 저장소 연동은 다음 버전에서 지원한다
+  feature("note", "ri-sticky-note-line"),
+  feature("calendar", "ri-calendar-line", { locked: true }),
   feature("git", "ri-git-branch-line", { locked: true }),
 ];
 

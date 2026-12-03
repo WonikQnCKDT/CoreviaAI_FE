@@ -264,12 +264,12 @@ describe("생성", () => {
     expect(lastRequest().url.pathname).toBe("/api/projects/creation-options");
     expect(result.ok === true && result.data).toEqual({
       templates: [
-        { value: "empty", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file"], defaultPhases: [] },
+        { value: "empty", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
         {
           value: "itProject",
           defaultMethodology: "waterfall",
           defaultActors: ["pm", "biz", "dev", "qa"],
-          defaultFeatures: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file"],
+          defaultFeatures: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"],
           defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
         },
       ],
@@ -307,6 +307,8 @@ describe("생성", () => {
         { value: "deliverable", enabled: true, requiresPhases: true },
         { value: "issue", enabled: true, requiresPhases: false },
         { value: "file", enabled: true, requiresPhases: false },
+        { value: "note", enabled: true, requiresPhases: false },
+        { value: "calendar", enabled: false, requiresPhases: false },
         { value: "git", enabled: false, requiresPhases: false },
       ],
     });
