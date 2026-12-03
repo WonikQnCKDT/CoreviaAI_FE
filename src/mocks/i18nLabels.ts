@@ -1,5 +1,5 @@
 /**
- * 데모 i18n_labels 시드 중 번역이 들어 있는 행(ERD 02. 관리 · BE Flyway V9 공통 코드 라벨 18행, V24 메뉴 라벨 5행과 같은 값).
+ * 데모 i18n_labels 시드 중 번역이 들어 있는 행(ERD 02. 관리 · BE Flyway V9 공통 코드 라벨 18행, V24 메뉴 라벨 5행, V36 메뉴 라벨 1행과 같은 값).
  * 그 밖의 FE 라벨(V29~V32)은 text_en·text_zh_tw가 NULL이라 여기에 두지 않는다(비어 있으면 한국어로 보인다).
  * 화면 코드의 한국어 기본 문구가 text_ko와 같으므로 데모는 영어·번체만 시드로 넣는다.
  */
@@ -36,4 +36,6 @@ export const i18nLabelSeeds: I18nLabelSeed[] = [
   { labelKey: "menu.nav.knowledge", textKo: "지식 허브", textEn: "Knowledge", textZhTw: "知識中心" },
   { labelKey: "menu.nav.portfolio", textKo: "전체 현황", textEn: "Portfolio", textZhTw: "整體現況" },
   { labelKey: "menu.nav.admin", textKo: "시스템 관리", textEn: "Administration", textZhTw: "系統管理" },
+  // V36: 프로젝트 관리 메뉴 라벨(SCRUM-192)
+  { labelKey: "menu.nav.projectAdmin", textKo: "프로젝트 관리", textEn: "Project administration", textZhTw: "專案管理" },
 ];

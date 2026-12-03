@@ -14,6 +14,11 @@ interface AdminMenuDto {
   urlPath: string | null;
   sortOrder: number;
   parentId: number | null;
+  /**
+   * 상위 메뉴 키(SCRUM-192). BE 명세(02. 관리 API) 기준 admin = 시스템 관리, project-admin = 프로젝트 관리, 최상위는 null.
+   * 데모 시드는 팀 결정으로 대문자 키(ADMIN, PROJECT_ADMIN)를 쓴다. FE는 이 값을 표시에만 쓰고 판정에 쓰지 않는다.
+   */
+  parentMenuKey?: string | null;
   requiredRole: string | null;
   active: boolean;
   textKo: string;
@@ -31,6 +36,8 @@ export interface AdminMenu {
   urlPath: string;
   sortOrder: number;
   parentId: number | null;
+  /** 상위 메뉴 키. 최상위이거나 상위를 찾지 못하면 null */
+  parentMenuKey: string | null;
   /** null이면 로그인한 전원 */
   requiredRole: MenuRequiredRole | null;
   active: boolean;
@@ -55,6 +62,7 @@ export const toAdminMenu = (dto: AdminMenuDto): AdminMenu | null =>
         urlPath: text(dto.urlPath),
         sortOrder: Number.isInteger(dto.sortOrder) ? dto.sortOrder : 0,
         parentId: typeof dto.parentId === "number" ? dto.parentId : null,
+        parentMenuKey: typeof dto.parentMenuKey === "string" && dto.parentMenuKey !== "" ? dto.parentMenuKey : null,
         requiredRole: ROLES.includes(dto.requiredRole as MenuRequiredRole) ? (dto.requiredRole as MenuRequiredRole) : null,
         active: dto.active === true,
         textKo: text(dto.textKo),
@@ -64,7 +72,7 @@ export const toAdminMenu = (dto: AdminMenuDto): AdminMenu | null =>
       }
     : null;
 
-/** GET /api/admin/menus — 전체 메뉴(비활성 포함), sortOrder·id 오름차순. 페이지 없음 */
+/** GET /api/admin/menus — 전체 메뉴(비활성 포함), sortOrder·id 오름차순. 페이지 없음. 상위·하위 관계는 parentId·parentMenuKey */
 export const fetchAdminMenus = async function ({ signal }: { signal?: AbortSignal } = {}): Promise<ApiResult<AdminMenu[]>> {
   const result = await apiRequest<AdminMenuDto[]>({ path: "/admin/menus", signal });
   if (result.ok === false) return result;

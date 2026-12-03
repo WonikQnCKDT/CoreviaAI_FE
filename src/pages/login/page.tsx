@@ -28,7 +28,7 @@ const PASSWORD_INPUT_MAX_LENGTH = 128;
 function resolveAccessPath(path: string | null, user: User, projects: Project[]): string {
   if (!path || !path.startsWith("/") || path.startsWith("/login")) return "/";
   if (path === "/demo-settings") return path;
-  if (path === "/admin") return isSystemAdmin(user) ? path : "/";
+  if (path === "/admin" || path.startsWith("/admin/")) return isSystemAdmin(user) ? path : "/";
   if (path === "/portfolio" || path.startsWith("/portfolio/")) {
     return canViewPortfolio(projects, user) ? path : "/";
   }

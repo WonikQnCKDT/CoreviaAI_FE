@@ -8,6 +8,7 @@ import RowTextCell from "@/features/admin/components/RowTextCell";
 import { useRowTextEditor } from "@/features/admin/hooks/useRowTextEditor";
 import { ADMIN_LABEL_TEXT, ADMIN_MENU_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage } from "@/features/admin/utils/adminFormat";
+import { orderMenusAsTree } from "@/features/admin/utils/menuTree";
 import { TEXT_COLUMNS } from "@/features/admin/utils/labelTextColumns";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -22,10 +23,14 @@ const ROLE_TEXT: Record<MenuRequiredRole, () => string> = {
   USER: () => ADMIN_MENU_TEXT.roleUser,
 };
 
+/** 하위 메뉴 한 단계당 들여쓰기(rem). Tailwind pl-3과 같은 폭으로, 깊이만큼 늘린다 */
+const MENU_INDENT_REM_PER_DEPTH = 0.75;
+
 /**
  * api 모드 메뉴 관리(FR-ADM-08, SCRUM-177). 주 메뉴 문구를 언어별로 고친다.
  * 문구는 메뉴의 라벨에 저장돼 라벨 묶음으로 내려가므로 재배포 없이 반영된다. 이력은 그 라벨의 변경 이력으로 본다.
  * 문구는 [수정]이나 칸을 눌러 그 줄을 그 자리에서 고치고 Enter·[저장]으로 저장한다(검증·실패 해석은 다국어 라벨과 같은 규칙).
+ * 하위 메뉴(시스템 관리·프로젝트 관리 아래, SCRUM-192)는 상위 메뉴 바로 아래에 들여 써서 보인다.
  */
 export default function ServerMenusPanel() {
   const { reloadLabels } = useI18n();
@@ -119,15 +124,29 @@ export default function ServerMenusPanel() {
             </tr>
           </thead>
           <tbody>
-            {state.menus.map((menu) => {
+            {orderMenusAsTree(state.menus).map(({ menu, depth }) => {
               const editing = editor.editing?.id === menu.id ? editor.editing : null;
               const rowError = editing ? editor.error : null;
               return (
                 <Fragment key={menu.id}>
                   <tr className={`align-top ${rowError ? "" : "border-b border-background-200 last:border-0"}`}>
                     <td className="td">
-                      <p className="break-all font-mono text-xs text-foreground-950">{menu.menuKey}</p>
-                      <p className="break-all font-mono text-[11px] text-foreground-500">{menu.urlPath || "-"}</p>
+                      <div
+                        className={depth > 0 ? "flex gap-1.5" : undefined}
+                        style={depth > 0 ? { paddingLeft: `${depth * MENU_INDENT_REM_PER_DEPTH}rem` } : undefined}
+                        data-depth={depth}
+                      >
+                        {depth > 0 && <i className="ri-corner-down-right-line text-xs text-foreground-400" aria-hidden="true" />}
+                        <div className="min-w-0">
+                          <p className="break-all font-mono text-xs text-foreground-950">{menu.menuKey}</p>
+                          <p className="break-all font-mono text-[11px] text-foreground-500">{menu.urlPath || "-"}</p>
+                          {depth > 0 && menu.parentMenuKey && (
+                            <p className="text-[11px] text-foreground-500">
+                              {formatLabel(ADMIN_MENU_TEXT.parentMenu, { key: menu.parentMenuKey })}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     {TEXT_COLUMNS.map(({ field, lang, name }) => {
                       const names = { key: menu.menuKey, language: name() };

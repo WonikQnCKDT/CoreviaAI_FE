@@ -18,7 +18,8 @@ export interface DemoRequest {
 export type DemoHandler = (request: DemoRequest) => DemoResult | null;
 
 export interface DemoContext {
-  storage: Pick<Storage, "getItem" | "setItem">;
+  /** removeItem은 지난 버전 저장값을 정리할 때만 쓴다(없으면 남겨 둔다) */
+  storage: Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "removeItem">>;
   /** 현재 시각. 테스트에서 고정한다 */
   now: () => Date;
   /** 변경 이력에 남길 사람 */

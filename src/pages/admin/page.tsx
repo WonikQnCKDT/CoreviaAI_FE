@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { ReactElement } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import NoAccess from "@/components/ui/NoAccess";
 import AdminRiskSettings from "@/features/admin/components/AdminRiskSettings";
@@ -12,54 +13,39 @@ import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
 import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
+import { resolveAdminRoute, type AdminTabKey } from "@/features/admin/adminSections";
 import { useAuth } from "@/features/auth/authContext";
 import { canUseSystemAdmin } from "@/utils/permission";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
 
-type TabKey = "users" | "departments" | "codes" | "labels" | "menus" | "templates" | "errorLogs" | "pmReassign" | "accountRequests" | "risk" | "audit";
-
-interface TabItem {
-  key: TabKey;
-  readonly label: string;
-  icon: string;
-}
-
-type AdminTabName = keyof typeof ADMIN_TAB_TEXT;
-
-/** 탭 항목. 문구는 읽을 때마다 현재 언어로 바꾼다(모듈을 불러올 때 고정하지 않는다). */
-const tabItem = (key: TabKey, label: AdminTabName, icon: string): TabItem => ({
-  key,
-  icon,
-  get label() {
-    return ADMIN_TAB_TEXT[label];
-  },
-});
+const PANELS: Record<AdminTabKey, () => ReactElement> = {
+  users: () => <ServerUsersPanel />,
+  departments: () => <ServerDepartmentsPanel />,
+  codes: () => <ServerCodesPanel />,
+  labels: () => <ServerLabelsPanel />,
+  menus: () => <ServerMenusPanel />,
+  accountRequests: () => <ServerAccountRequestsPanel />,
+  errorLogs: () => <ServerErrorLogsPanel />,
+  audit: () => <AdminAudit />,
+  templates: () => <ServerTemplatesPanel />,
+  pmReassign: () => <ServerPmReassignPanel />,
+  risk: () => <AdminRiskSettings />,
+};
 
 /**
- * 시스템 관리 탭(Confluence 02. 관리 API 명세의 기능 단위). 데모·api 모드가 같은 화면을 쓴다.
+ * 시스템 관리(/admin/…)와 프로젝트 관리(/admin/projects/…) 화면(SCRUM-192). 묶음과 탭은 경로로 정해지며(adminSections),
+ * 탭을 누르면 그 탭 경로로 이동해 주소로 바로 들어올 수 있다. 데모·api 모드가 같은 화면을 쓴다.
  * 데모 모드는 같은 API 요청을 데모 API(main.tsx에서 설치, src/mocks/demoApi)가 받아 명세·ERD 형식으로 답한다.
  * AI·리스크 설정과 보안·접속 로그는 아직 API가 없어 두 모드 모두 데모 데이터 화면이다.
  */
-const TABS: TabItem[] = [
-  tabItem("users", "users", "ri-team-line"),
-  tabItem("departments", "departments", "ri-organization-chart"),
-  tabItem("codes", "codes", "ri-list-settings-line"),
-  tabItem("labels", "labels", "ri-translate-2"),
-  tabItem("menus", "menus", "ri-menu-line"),
-  tabItem("templates", "templates", "ri-layout-2-line"),
-  tabItem("errorLogs", "errorLogs", "ri-bug-line"),
-  tabItem("pmReassign", "pmReassign", "ri-user-star-line"),
-  tabItem("accountRequests", "accountRequests", "ri-user-add-line"),
-  tabItem("risk", "risk", "ri-equalizer-line"),
-  tabItem("audit", "audit", "ri-file-shield-2-line"),
-];
-
 export default function AdminPage() {
   const { currentUser } = useDemoStore();
   const { mode } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const isApi = mode === "api";
-  const [tab, setTab] = useState<TabKey>("users");
+  const route = resolveAdminRoute(location.pathname);
 
   if (!canUseSystemAdmin(currentUser)) {
     return (
@@ -70,6 +56,10 @@ export default function AdminPage() {
       />
     );
   }
+  // 라우터에 등록된 경로만 이 화면으로 오지만, 다른 경로로 붙여도 시스템 관리 첫 화면으로 보낸다
+  if (!route) return <Navigate to="/admin" replace />;
+
+  const { section, tab } = route;
 
   return (
     <div className="space-y-4">
@@ -85,36 +75,33 @@ export default function AdminPage() {
         </span>
       </div>
 
-      <div role="tablist" aria-label={ADMIN_TAB_TEXT.nav} className="flex flex-wrap items-center gap-1 border-b border-background-300">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-            className={`relative flex cursor-pointer items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
-              tab === item.key ? "text-primary-700" : "text-foreground-600 hover:text-foreground-900"
-            }`}
-          >
-            <i className={`${item.icon} text-[15px]`} aria-hidden="true" />
-            {item.label}
-            {tab === item.key && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary-500" />}
-          </button>
-        ))}
+      <div role="tablist" aria-label={section.title} className="flex flex-wrap items-center gap-1 border-b border-background-300">
+        {section.tabs.map((item) => {
+          const selected = tab.key === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                if (!selected) navigate(item.path);
+              }}
+              className={`relative flex cursor-pointer items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
+                selected ? "text-primary-700" : "text-foreground-600 hover:text-foreground-900"
+              }`}
+            >
+              <i className={`${item.icon} text-[15px]`} aria-hidden="true" />
+              {item.label}
+              {selected && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary-500" />}
+            </button>
+          );
+        })}
       </div>
 
-      {tab === "users" && <ServerUsersPanel />}
-      {tab === "departments" && <ServerDepartmentsPanel />}
-      {tab === "codes" && <ServerCodesPanel />}
-      {tab === "labels" && <ServerLabelsPanel />}
-      {tab === "menus" && <ServerMenusPanel />}
-      {tab === "templates" && <ServerTemplatesPanel />}
-      {tab === "errorLogs" && <ServerErrorLogsPanel />}
-      {tab === "pmReassign" && <ServerPmReassignPanel />}
-      {tab === "accountRequests" && <ServerAccountRequestsPanel />}
-      {tab === "risk" && <AdminRiskSettings />}
-      {tab === "audit" && <AdminAudit />}
+      <div role="tabpanel" aria-label={tab.label}>
+        {PANELS[tab.key]()}
+      </div>
     </div>
   );
 }

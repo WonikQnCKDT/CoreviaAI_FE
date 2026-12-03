@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import AdminPage from "@/pages/admin/page";
+import { ADMIN_PATHS } from "@/features/admin/adminSections";
 import { useDemoStore } from "@/stores/DemoStore";
 import { ADMIN_PM_TEXT } from "@/features/admin/i18n/pmReassign";
 import { ADMIN_TAB_TEXT } from "@/shared/i18n/catalog/menu";
@@ -36,14 +37,16 @@ const AsSystemAdmin = ({ children, admin }: { children: ReactNode; admin: boolea
   return ready ? <>{children}</> : null;
 };
 
-const ROUTES = [{ path: "/admin", element: <AdminPage /> }];
+const ROUTES = ADMIN_PATHS.map((path) => ({ path, element: <AdminPage /> }));
 
+/** PM 재지정은 프로젝트 관리 묶음에 있다(SCRUM-192). 묶음 첫 화면(템플릿)으로 들어와 탭을 누른다 */
 const render = (handlers: Parameters<typeof stubFetch>[0], admin = true) => {
   const stub = stubFetch({
     "GET /api/admin/users": () => jsonOk({ items: [USER], nextCursor: null, hasNext: false }),
+    "GET /api/admin/project-templates": () => jsonOk([]),
     ...handlers,
   });
-  renderApp({ mode: "api", route: "/admin", routes: ROUTES, wrap: (tree) => <AsSystemAdmin admin={admin}>{tree}</AsSystemAdmin> });
+  renderApp({ mode: "api", route: "/admin/projects", routes: ROUTES, wrap: (tree) => <AsSystemAdmin admin={admin}>{tree}</AsSystemAdmin> });
   return stub;
 };
 
@@ -65,7 +68,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("시스템 관리 › PM 재지정 (api 모드)", () => {
+describe("프로젝트 관리 › PM 재지정 (api 모드)", () => {
   it("활성 일반 사용자만 후보로 찾고, 확인 후 코드·새 PM으로 재지정한다", async () => {
     const { calls } = render({
       "PUT /api/admin/projects/pm": () => jsonOk({ projectId: 77, projectCode: "PRT-2026-001", pms: [{ id: 21, name: "김새피엠" }] }),
@@ -79,7 +82,7 @@ describe("시스템 관리 › PM 재지정 (api 모드)", () => {
 
     expect(await screen.findByText(formatLabel(ADMIN_PM_TEXT.done, { code: "PRT-2026-001", names: "김새피엠" }))).toBeTruthy();
     expect(calls.find(({ method }) => method === "PUT")?.body).toEqual({ projectCode: "PRT-2026-001", newPmUserId: 21 });
-    // 첫 탭(사용자)도 같은 API를 부르므로 재지정 후보 검색만 고른다
+    // 재지정 후보 검색 요청만 고른다
     expect(
       calls.some(({ path }) => path.startsWith("/api/admin/users?") && path.includes("status=ACTIVE") && path.includes("systemRole=USER")),
     ).toBe(true);
@@ -124,7 +127,7 @@ describe("시스템 관리 › PM 재지정 (api 모드)", () => {
     expect(await screen.findByText(new RegExp(ADMIN_PM_TEXT.userFailed))).toBeTruthy();
   });
 
-  it("시스템 관리자가 아니면 화면과 탭을 보여 주지 않고 요청도 보내지 않는다", async () => {
+  it("시스템 관리자가 아니면 프로젝트 관리 화면과 탭을 보여 주지 않고 요청도 보내지 않는다", async () => {
     const { fetchMock } = render({}, false);
 
     await waitFor(() => expect(screen.queryByRole("tab", { name: new RegExp(ADMIN_TAB_TEXT.pmReassign) })).toBeNull());
