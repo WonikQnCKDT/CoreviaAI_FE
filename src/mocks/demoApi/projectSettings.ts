@@ -1,7 +1,9 @@
+import { sameActors, sortActors } from "@/features/project/utils/memberRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -168,7 +170,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const memberDto = (state: DemoState, project: Project, userId: string) => ({
     userId: toDemoNumber("user", userId),
     name: state.users.find((u) => u.id === userId)?.name ?? "",
-    actor: ACTOR_TO_DTO[roleOf(project, userId) ?? "dev"],
+    actor: ACTOR_TO_DTO[demoMemberRoles(project, userId)[0]],
+    actors: demoMemberRoles(project, userId).map((role) => ACTOR_TO_DTO[role]),
     assignedTaskCount: projectTasks(state, project).filter((t) => t.status !== "done" && assigneesOf(t).includes(userId)).length,
   });
 
@@ -207,27 +210,35 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     return userId && scope.project.members.some((m) => m.userId === userId) ? userId : null;
   };
 
+  /** 요청의 역할 목록(1개 이상, 중복 제거). 형식이 틀리거나 프로젝트에 지정하지 않은 액터면 400 */
+  const requestedRoles = (scope: Scope, raw: unknown): RoleKey[] | DemoResult => {
+    if (!Array.isArray(raw) || raw.length === 0 || !raw.every((a) => has(ACTOR_FROM_DTO, a))) return fail(400, DEMO_TEXT.invalidRequest);
+    const roles = sortActors((raw as string[]).map((a) => ACTOR_FROM_DTO[a]));
+    return roles.every((role) => scope.project.actors.includes(role)) ? roles : fail(400, DEMO_TEXT.actorNotInProject);
+  };
+
   const invite = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
     const list = body?.members;
     if (!Array.isArray(list) || list.length < 1 || list.length > MAX_INVITE) return fail(400, DEMO_TEXT.invalidRequest);
-    const adds: { userId: string; role: RoleKey }[] = [];
+    const adds: { userId: string; role: RoleKey; roles: RoleKey[] }[] = [];
     for (const raw of list as unknown[]) {
-      if (!isRecord(raw) || !Number.isInteger(raw.userId) || !has(ACTOR_FROM_DTO, raw.actor)) return fail(400, DEMO_TEXT.invalidRequest);
-      const role = ACTOR_FROM_DTO[raw.actor];
-      if (!scope.project.actors.includes(role)) return fail(400, DEMO_TEXT.actorNotInProject);
+      if (!isRecord(raw) || !Number.isInteger(raw.userId)) return fail(400, DEMO_TEXT.invalidRequest);
+      const roles = requestedRoles(scope, raw.actors);
+      if (!Array.isArray(roles)) return roles;
+      if (roles.includes("pm")) return fail(400, DEMO_TEXT.pmNotInvitable);
       const userId = fromDemoNumber("user", raw.userId as number);
       const user = userId ? scope.state.users.find((u) => u.id === userId) : undefined;
       // 초대할 수 있는 사람: 활성 일반 사용자(경영진·시스템 관리자 제외)
       if (!user || !user.active || user.systemRole !== "user") return fail(400, DEMO_TEXT.invalidProjectMember);
       if (adds.some((a) => a.userId === user.id)) return fail(400, DEMO_TEXT.invalidRequest);
       if (scope.project.members.some((m) => m.userId === user.id)) return fail(409, DEMO_TEXT.alreadyMember);
-      adds.push({ userId: user.id, role });
+      adds.push({ userId: user.id, role: roles[0], roles });
     }
     const meta = store.read();
     const state = saveMembers(scope, [...scope.project.members, ...adds]);
     const project = state.projects.find((p) => p.id === scope.project.id) as Project;
-    adds.forEach((a) => addHistory(meta, scope, a.userId, a.role === "pm" ? "PM_ADDED" : "INVITED", null, a.role));
+    adds.forEach((a) => addHistory(meta, scope, a.userId, "INVITED", null, a.role));
     if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
     return ok(adds.map((a) => memberDto(state, project, a.userId)).sort((a, b) => a.userId - b.userId));
   };
@@ -236,17 +247,19 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
     const userId = memberUser(scope, rawUserId);
     if (!userId) return fail(404, DEMO_TEXT.memberNotFound);
-    if (!has(ACTOR_FROM_DTO, body?.actor)) return fail(400, DEMO_TEXT.invalidRequest);
-    const next = ACTOR_FROM_DTO[body?.actor as string];
-    if (!scope.project.actors.includes(next)) return fail(400, DEMO_TEXT.actorNotInProject);
-    const before = roleOf(scope.project, userId) as RoleKey;
-    if (before === next) return ok(memberDto(scope.state, scope.project, userId));
+    const before = demoMemberRoles(scope.project, userId);
+    const next = requestedRoles(scope, body?.actors);
+    if (!Array.isArray(next)) return next;
+    const wasPm = before.includes("pm");
+    const becomesPm = next.includes("pm");
+    if (sameActors(before, next)) return ok(memberDto(scope.state, scope.project, userId));
     // 게이트 승인자는 PM이 될 수 없고(400), 마지막 PM은 해제할 수 없다(409 LAST_PM_REQUIRED)
-    if (next === "pm" && approversOf(scope.project).has(userId)) return fail(400, DEMO_TEXT.pmTargetIsGateApprover);
-    if (before === "pm" && pmsOf(scope.project).length <= 1) return fail(409, DEMO_TEXT.lastPmRequired);
+    if (!wasPm && becomesPm && approversOf(scope.project).has(userId)) return fail(400, DEMO_TEXT.pmTargetIsGateApprover);
+    if (wasPm && !becomesPm && pmsOf(scope.project).length <= 1) return fail(409, DEMO_TEXT.lastPmRequired);
     const meta = store.read();
-    const state = saveMembers(scope, scope.project.members.map((m) => (m.userId === userId ? { ...m, role: next } : m)));
-    addHistory(meta, scope, userId, next === "pm" ? "PM_ADDED" : before === "pm" ? "PM_RELEASED" : "ROLE_CHANGED", before, next);
+    const state = saveMembers(scope, scope.project.members.map((m) => (m.userId === userId ? { ...m, role: next[0], roles: next } : m)));
+    // 서버처럼 이력에는 대표 역할만 남긴다
+    addHistory(meta, scope, userId, wasPm === becomesPm ? "ROLE_CHANGED" : becomesPm ? "PM_ADDED" : "PM_RELEASED", before[0], next[0]);
     if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
     return ok(memberDto(state, state.projects.find((p) => p.id === scope.project.id) as Project, userId));
   };
@@ -345,7 +358,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       const actors = [...new Set((body.actors as string[]).map((a) => ACTOR_FROM_DTO[a]))];
       if (!actors.includes("pm")) return fail(400, DEMO_TEXT.invalidRequest);
       // 그 역할의 멤버가 있는 액터는 해제할 수 없다(역할 변경 후 해제)
-      if (project.members.some((m) => !actors.includes(m.role))) return fail(409, DEMO_TEXT.actorInUse);
+      if (project.members.some((m) => demoMemberRoles(project, m.userId).some((role) => !actors.includes(role)))) return fail(409, DEMO_TEXT.actorInUse);
       if (!sameList(actors, project.actors)) {
         next = { ...next, actors };
         changes.push({ changeType: "ACTORS", before: { actors: project.actors.map((a) => ACTOR_TO_DTO[a]) }, after: { actors: actors.map((a) => ACTOR_TO_DTO[a]) } });
@@ -498,7 +511,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const overloads = (scope: Scope): DemoResult => {
     const me = scope.state.users.find((u) => u.id === scope.me);
     const executive = me?.systemRole === "exec";
-    if (!executive && scope.role !== "pm" && scope.role !== "dev" && scope.role !== "qa") return fail(403, DEMO_TEXT.overloadForbidden);
+    if (!executive && scope.role !== "pm" && !hasDemoOwnTaskRole(scope.project, scope.me)) return fail(403, DEMO_TEXT.overloadForbidden);
     const tasks = projectTasks(scope.state, scope.project);
     const parents = new Set(tasks.map((t) => t.parentId).filter(Boolean));
     // 대상: 미완료 리프 업무, 확정 예상 공수 > 0, 기간 있음. 담당자가 여럿이면 각자에게 센다(14-5 결정 전 데모 규칙)

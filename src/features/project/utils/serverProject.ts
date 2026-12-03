@@ -178,7 +178,7 @@ export const mergeServerDetail = function ({
       ? merged.project.members
       : members
           .filter(({ actor }) => isRoleKey(actor))
-          .map(({ userId, name, actor }) => ({ userId: toUserId(userId, name), role: actor as RoleKey }));
+          .map(({ userId, name, actor, actors }) => ({ userId: toUserId(userId, name), role: actor as RoleKey, roles: actors.filter(isRoleKey) }));
   const actors = detail.actors.filter(isRoleKey);
 
   const known = knownPhases(phases);

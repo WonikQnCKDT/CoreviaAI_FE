@@ -19,6 +19,17 @@ export const actorLabel = function (actor: ProjectActor | null): string {
   return MEMBER_EXTRA_ACTOR_LABEL[actor as keyof typeof MEMBER_EXTRA_ACTOR_LABEL] ?? actor;
 };
 
+/** BE ProjectActor 순서. 대표 역할은 이 순서에서 가장 앞이다(PM이 있으면 PM) */
+const ACTOR_ORDER: readonly ProjectActor[] = ["pm", "biz", "dev", "qa", "deptStaff", "customerLiaison"];
+
+/** 중복을 빼고 서버와 같은 순서로 맞춘다. 첫 번째가 대표 역할이다. */
+export const sortActors = <T extends ProjectActor>(actors: readonly T[]): T[] =>
+  [...new Set(actors)].sort((a, b) => ACTOR_ORDER.indexOf(a) - ACTOR_ORDER.indexOf(b));
+
+export const actorsLabel = (actors: readonly ProjectActor[]) => sortActors(actors).map(actorLabel).join(", ");
+
+export const sameActors = (a: readonly ProjectActor[], b: readonly ProjectActor[]) => sortActors(a).join() === sortActors(b).join();
+
 /** 모르는 변경 유형은 서버 값을 그대로 보여 준다. */
 export const changeTypeLabel = (changeType: string) => MEMBER_CHANGE_LABEL[changeType] ?? changeType;
 
@@ -45,20 +56,20 @@ export const canManageServerMembers = function ({
 export const isLastPm = (member: ServerProjectMember, pmCount: number) => member.actor === "pm" && pmCount <= MIN_PM_COUNT;
 
 /**
- * 고를 수 있는 역할: 프로젝트에 지정한 액터만, 중복 없이 지정 순서대로.
- * 현재 역할은 목록에 없더라도(지정이 바뀐 경우) 선택 상태를 보여 주려고 맨 앞에 둔다.
+ * 멤버가 맡은 역할 중 프로젝트에 지정된 것만. 지정에서 빠진 역할을 함께 보내면 서버가 변경 전체를 거부하므로(400),
+ * 역할을 바꿀 때는 이 값에서 시작한다.
  */
-export const roleOptionsFor = function (member: ServerProjectMember, actors: ProjectActor[]): ProjectActor[] {
-  const unique = [...new Set(actors)];
-  return unique.includes(member.actor) ? unique : [member.actor, ...unique];
-};
+export const assignedActorsOf = (member: ServerProjectMember, projectActors: readonly ProjectActor[]) =>
+  member.actors.filter((actor) => projectActors.includes(actor));
 
 export type RoleChangeKind = "pmAdd" | "pmRelease" | "role";
 
-export const roleChangeKind = function (before: ProjectActor, after: ProjectActor): RoleChangeKind {
-  if (after === "pm") return "pmAdd";
-  if (before === "pm") return "pmRelease";
-  return "role";
+/** PM이 새로 들어오면 PM 추가, 빠지면 PM 해제, PM은 그대로면 역할 변경(BE ProjectMemberService.changeTypeOf) */
+export const roleChangeKind = function (before: readonly ProjectActor[], after: readonly ProjectActor[]): RoleChangeKind {
+  const wasPm = before.includes("pm");
+  const becomesPm = after.includes("pm");
+  if (wasPm === becomesPm) return "role";
+  return becomesPm ? "pmAdd" : "pmRelease";
 };
 
 const pageLocale = function () {

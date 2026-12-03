@@ -12,7 +12,7 @@ const renderPanel = (focusId?: number | null) =>
   renderApp({
     mode: "api",
     route: "/",
-    routes: [{ path: "/", element: <ServerMilestonePanel projectId={77} tree={[]} viewer={{ userId: 1, actor: null }} focusId={focusId} /> }],
+    routes: [{ path: "/", element: <ServerMilestonePanel projectId={77} tree={[]} viewer={{ userId: 1, actors: [] }} focusId={focusId} /> }],
   });
 
 beforeEach(() => {

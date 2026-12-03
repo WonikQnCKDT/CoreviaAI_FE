@@ -1,5 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
@@ -214,7 +215,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     // 최상위 작업은 PM만, 하위작업은 PM 또는 상위 작업 담당 개발자·QA(담당자는 비우거나 본인)
     if (scope.role !== "pm") {
       if (!parent) return fail(403, DEMO_TEXT.pmOnly);
-      if (!(scope.role === "dev" || scope.role === "qa") || !assigneesOf(parent).includes(scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
+      if (!hasDemoOwnTaskRole(scope.project, scope.me) || !assigneesOf(parent).includes(scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
       if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
     }
     if (!withinProject(scope.project, body.startDate as string, body.endDate as string)) return fail(400, DEMO_TEXT.invalidSchedule);
@@ -261,7 +262,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     const assignees = readAssignees(scope, body);
     if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
     const isPm = scope.role === "pm";
-    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
     if (!isPm && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const sameAssignees = JSON.stringify([...assignees].sort()) === JSON.stringify([...assigneesOf(task)].sort());
     if (!isPm && !sameAssignees) return fail(403, DEMO_TEXT.pmOnly);
@@ -359,7 +360,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   const updateProgress = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
     const progress = body?.progress;
     if (!Number.isInteger(progress) || (progress as number) < 0 || (progress as number) > 100 || !Number.isInteger(body?.version)) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
     if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     if (childrenOf(scope.state, task).length > 0) return fail(400, DEMO_TEXT.progressNotEditable);
     if (task.status === "done" && progress !== 100) return fail(400, DEMO_TEXT.progressDoneMustBeFull);
@@ -400,7 +401,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   const replacePredecessors = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
     const raw = body?.predecessorTaskIds;
     if (!Array.isArray(raw) || raw.length > LINK_LIMIT || !raw.every((v) => Number.isInteger(v) && v > 0)) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
     if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const ids = [...new Set(raw.map((n) => fromDemoNumber("task", n as number)))];
     const tasks = projectTasks(scope.state, scope.project);
@@ -553,8 +554,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     const input = readDraftInput(body);
     if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
     const members = [
-      { userNo: toDemoNumber("user", scope.project.pmId), role: "pm" as RoleKey },
-      ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), role: m.role })),
+      { userNo: toDemoNumber("user", scope.project.pmId), roles: demoMemberRoles(scope.project, scope.project.pmId) },
+      ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), roles: demoMemberRoles(scope.project, m.userId) })),
     ];
     const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input);
     const meta = metaStore.read();
@@ -733,7 +734,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!body || (body.taskType !== "TASK" && body.taskType !== "DEFECT") || !Object.hasOwn(PRIORITY_FROM_DTO, String(body.priority)) || !optionalText(body.completionCriteria) || !Number.isInteger(body.version)) {
       return fail(400, DEMO_TEXT.invalidRequest);
     }
-    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
     if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const next = { type: body.taskType === "DEFECT" ? ("defect" as const) : ("task" as const), priority: PRIORITY_FROM_DTO[String(body.priority)], doneCondition: textOrEmpty(body.completionCriteria) };
     const meta = metaStore.read();
@@ -867,7 +868,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
   const moveCard = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
     if (!body || !Number.isInteger(body.columnId) || (body.columnId as number) < 1 || !Number.isInteger(body.version) || (body.version as number) < 0) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = (scope.role === "dev" || scope.role === "qa") && assigneesOf(task).includes(scope.me);
+    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
     if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const meta = metaStore.read();
     const columns = columnsOf(meta, scope.project);
@@ -990,7 +991,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
           ? {
               userId: toDemoNumber("user", user.id),
               name: user.name,
-              actor: ACTOR[m.userId === project.pmId ? "pm" : m.role],
+              actor: ACTOR[demoMemberRoles(project, m.userId)[0]],
+              actors: demoMemberRoles(project, m.userId).map((role) => ACTOR[role]),
               assignedTaskCount: projectTasks(state, project).filter((t) => t.status !== "done" && assigneesOf(t).includes(user.id)).length,
             }
           : null;

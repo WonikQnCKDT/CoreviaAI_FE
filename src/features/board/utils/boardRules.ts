@@ -3,7 +3,7 @@ import { translate } from "@/shared/i18n/store";
 import { TASK_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import type { BoardCard, BoardColumn, HistoryActivity, TaskPriority, TaskType } from "@/features/board/api/boardApi";
 import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
-import { isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { hasOwnTaskRole, isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 
 /* =====================================================================
  * 권한 (요구사항 명세서 3.3 TSK-01·TSK-02, BE WbsEditor)
@@ -14,11 +14,11 @@ type AssignedTo = Pick<BoardCard, "assignee"> & { assignees?: readonly { id: num
 
 /** 담당자 여러 명 중 한 명이면 본인 담당이다 */
 const isOwnTaskEditor = (viewer: WbsViewer, task: AssignedTo) =>
-  (viewer.actor === "dev" || viewer.actor === "qa") &&
+  hasOwnTaskRole(viewer) &&
   viewer.userId !== null &&
   (task.assignee?.id === viewer.userId || (task.assignees ?? []).some((a) => a.id === viewer.userId));
 
-/** 카드 이동: PM 전체, 개발자·QA는 본인 담당 카드만(현업 담당자는 담당이어도 조회만) */
+/** 카드 이동: PM 전체, 개발자·QA는 본인 담당 카드만(현업 담당자만 맡았으면 담당이어도 조회만) */
 export const canMoveCard = (viewer: WbsViewer, card: AssignedTo) => isWbsPm(viewer) || isOwnTaskEditor(viewer, card);
 
 /** 담당자 이름 목록(없으면 빈 목록). 이름이 비면 #ID */
@@ -33,7 +33,7 @@ export const canManageColumns = isWbsPm;
 
 export const boardViewerNote = function (viewer: WbsViewer): string | null {
   if (isWbsPm(viewer)) return null;
-  if (viewer.actor === "dev" || viewer.actor === "qa") return BOARD_TEXT.memberNote;
+  if (hasOwnTaskRole(viewer)) return BOARD_TEXT.memberNote;
   return BOARD_TEXT.viewerNote;
 };
 

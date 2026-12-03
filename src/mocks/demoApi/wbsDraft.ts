@@ -65,8 +65,8 @@ export interface DraftContext {
   /** 오늘(데모 기준일) */
   today: string;
   phaseIdOf: (stage: StageKey) => number | null;
-  /** 프로젝트 멤버(숫자 사용자 ID, 역할) */
-  members: { userNo: number; role: RoleKey }[];
+  /** 프로젝트 멤버(숫자 사용자 ID, 맡은 역할 전체) */
+  members: { userNo: number; roles: RoleKey[] }[];
 }
 
 /** 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 다섯 단계로 나눈다 */
@@ -78,7 +78,7 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
   const total = Math.max(diffDays(start, end), 20);
   const segment = Math.max(Math.floor(total / STAGES.length), 4);
   const lastDay = (offset: number) => (addDays(start, offset) > end ? end : addDays(start, offset));
-  const suggest = (stage: StageKey) => context.members.find((m) => m.role === STAGE_ROLE[stage])?.userNo ?? null;
+  const suggest = (stage: StageKey) => context.members.find((m) => m.roles.includes(STAGE_ROLE[stage]))?.userNo ?? null;
 
   let seq = 0;
   let previousLast: string | null = null;

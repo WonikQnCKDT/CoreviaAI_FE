@@ -9,6 +9,8 @@ interface MemberConfirmDialogProps {
   confirmLabel: string;
   tone?: "default" | "danger";
   submitting: boolean;
+  /** 아직 확인할 수 없을 때(고른 역할이 없거나 바뀐 것이 없음) */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -21,6 +23,7 @@ const MemberConfirmDialog = function ({
   confirmLabel,
   tone = "default",
   submitting,
+  confirmDisabled = false,
   onConfirm,
   onClose,
 }: MemberConfirmDialogProps) {
@@ -41,7 +44,7 @@ const MemberConfirmDialog = function ({
             type="button"
             className={`whitespace-nowrap ${tone === "danger" ? "btn-primary border-rose-600 bg-rose-600 hover:bg-rose-700" : "btn-primary"}`}
             onClick={onConfirm}
-            disabled={submitting}
+            disabled={submitting || confirmDisabled}
           >
             {submitting ? (
               <>
