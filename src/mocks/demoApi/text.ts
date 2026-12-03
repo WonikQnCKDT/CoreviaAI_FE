@@ -110,6 +110,8 @@ export const DEMO_TEXT = {
   pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
   /** 400 DUPLICATE_ACTION_PERMISSION */
   duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
+  /** 403 PROJECT_ACTION_FORBIDDEN */
+  actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
   /** 400 INVALID_WBS_HIERARCHY */

@@ -8,6 +8,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, StageKey } from "@/types";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
 import { projectStages, stageLabelIn } from "@/utils/stages";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { canDo } from "@/features/project/utils/actionScopes";
 import { canContributeToProject } from "@/utils/permission";
 import {
   ISSUE_FLOW,
@@ -18,6 +21,7 @@ import {
   ISSUE_STATUS_CLASS,
   ISSUE_STATUS_LABEL,
   canMoveIssue,
+  canProcessIssue,
   canReopenIssue,
   nextIssueStatus,
 } from "@/features/issue/utils/issue";
@@ -42,7 +46,11 @@ export default function IssuesPage() {
   const { projectId } = useParams();
   const { projects, issues, tasks, users, currentUser, addIssue, moveIssueStatus, reopenIssue, saveIssueToKnowledge, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  const canWrite = canContributeToProject(project, currentUser);
+  const participant = canContributeToProject(project, currentUser);
+  const access = useActionScopes(project);
+  const canCreate = canDo(access.scopes, "issueEdit");
+  const member = project?.members.find(({ userId }) => userId === currentUser.id);
+  const viewer = { userId: currentUser.id, roles: member ? [member.role, ...(member.roles ?? [])] : [], scopes: access.scopes };
   const projectIssues = useMemo(
     () => issues.filter((i) => i.projectId === projectId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     [issues, projectId],
@@ -81,8 +89,8 @@ export default function IssuesPage() {
   };
 
   const submit = () => {
-    // 등록 창을 연 뒤 프로젝트에서 빠졌을 수 있어 저장할 때도 확인한다
-    if (!canWrite) return;
+    // 등록 창을 연 뒤 프로젝트에서 빠지거나 권한이 바뀌었을 수 있어 저장할 때도 확인한다
+    if (!canCreate) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILISSUES_TEXT.jemokeulIpryeokhaeJuseyo;
     if (!form.kind) nextErrors.kind = PROJECT_PROJECTDETAILISSUES_TEXT.yuhyeongeulSeontaekhaeJuseyo;
@@ -112,8 +120,7 @@ export default function IssuesPage() {
   };
 
   const handleMove = (issue: Issue) => {
-    if (!canWrite) return;
-    const check = canMoveIssue(issue, currentUser);
+    const check = canMoveIssue(issue, viewer);
     if (!check.allowed) {
       setNotice(check.reason);
       return;
@@ -124,8 +131,7 @@ export default function IssuesPage() {
   };
 
   const handleReopen = (issue: Issue) => {
-    if (!canWrite) return;
-    if (!canReopenIssue(issue, currentUser)) {
+    if (!canReopenIssue(issue, viewer)) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.jaeopeunGwonhaniEopsseupnidaGyeolhameunQ);
       return;
     }
@@ -134,7 +140,7 @@ export default function IssuesPage() {
   };
 
   const handleKb = (issue: Issue) => {
-    if (!canWrite) return;
+    if (!participant) return;
     if (issue.kbDocId) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.imiJisikHeobeueJeojangdoenIsyuipnida);
       return;
@@ -148,6 +154,7 @@ export default function IssuesPage() {
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       {notice && (
         <div className="flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-[12px] text-primary-800">
           <i className="ri-information-line mt-0.5" />
@@ -210,7 +217,7 @@ export default function IssuesPage() {
               />
             </div>
           </div>
-          {canWrite && (
+          {canCreate && (
             <button type="button" className="btn-primary ml-auto py-1.5" onClick={() => { resetForm(); setFormOpen(true); }}>
               <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
             </button>
@@ -221,10 +228,10 @@ export default function IssuesPage() {
           <EmptyState
             icon="ri-bug-line"
             title={projectIssues.length === 0 ? PROJECT_PROJECTDETAILISSUES_TEXT.deungrokdoenIsyugaEopsseupnida : PROJECT_PROJECTDETAILISSUES_TEXT.jogeoneMatneunIsyugaEopsseupnida}
-            description={projectIssues.length === 0 ? (canWrite ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined) : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
+            description={projectIssues.length === 0 ? (canCreate ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined) : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
             action={
               projectIssues.length === 0 ? (
-                canWrite && (
+                canCreate && (
                   <button type="button" className="btn-primary" onClick={() => { resetForm(); setFormOpen(true); }}>
                     <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
                   </button>
@@ -408,10 +415,10 @@ export default function IssuesPage() {
               <button type="button" className="btn-outline" onClick={() => setSelectedId(null)}>{BUTTON_TEXT.close}</button>
               {selected.kbDocId ? (
                 <Link to={`/knowledge?doc=${selected.kbDocId}`} className="btn-outline"><i className="ri-book-read-line" /> {PROJECT_PROJECTDETAILISSUES_TEXT.kbMunseoBogi}</Link>
-              ) : canWrite && selected.status === "closed" ? (
+              ) : participant && selected.status === "closed" ? (
                 <button type="button" className="btn-outline" onClick={() => handleKb(selected)}><i className="ri-bookmark-line" /> {BUTTON_TEXT.saveToKb}</button>
               ) : null}
-              {!canWrite ? null : selected.status === "closed" ? (
+              {!canProcessIssue(viewer, selected) ? null : selected.status === "closed" ? (
                 <button type="button" className="btn-primary" onClick={() => handleReopen(selected)}><i className="ri-restart-line" /> {BUTTON_TEXT.reopen}</button>
               ) : (
                 <button type="button" className="btn-primary" onClick={() => handleMove(selected)}>
@@ -479,9 +486,9 @@ export default function IssuesPage() {
                 })}
               </ol>
               <p className="mt-2 text-[11px] text-foreground-500">
-                {canMoveIssue(selected, currentUser).allowed
+                {canMoveIssue(selected, viewer).allowed
                   ? PROJECT_PROJECTDETAILISSUES_TEXT.daeumSangtaeroJinhaenghalSuIssseupnidaJo
-                  : canMoveIssue(selected, currentUser).reason}
+                  : canMoveIssue(selected, viewer).reason}
               </p>
             </div>
 

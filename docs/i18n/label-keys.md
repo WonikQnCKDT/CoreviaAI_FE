@@ -829,6 +829,7 @@
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
+| `meeting.server.viewerNote` | 현재 역할로는 회의록을 조회만 할 수 있습니다. | meeting.server |
 | `meeting.task.alreadyConverted` | 이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다. | meeting.task |
 | `meeting.task.assignee` | 담당자 | meeting.task |
 | `meeting.task.cancel` | 취소 | meeting.task |
@@ -1067,7 +1068,7 @@
 | `mywork.worklog.loading` | 업무일지를 불러오는 중입니다 | mywork.worklog |
 | `mywork.worklog.minutesInvalid` | 소요 시간은 0~1440분 사이의 정수로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.nextDay` | 다음 날 | mywork.worklog |
-| `mywork.worklog.notAssignee` | 본인이 담당한 업무만 기록할 수 있습니다. 담당이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
+| `mywork.worklog.notAssignee` | 이 업무를 기록할 권한이 없습니다. 담당이나 권한이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
 | `mywork.worklog.noteHint` | Markdown으로 기록할 수 있습니다. 본인만 볼 수 있습니다. | mywork.worklog |
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
@@ -1327,6 +1328,8 @@
 | `project.action.projectSettings` | 프로젝트 설정 변경 | project.action |
 | `project.action.taskEdit` | 업무 편집 | project.action |
 | `project.action.wbsEdit` | WBS 편집 | project.action |
+| `project.actionAccess.failed` | 내 권한을 확인하지 못해 지금은 조회만 할 수 있습니다. | project.actionAccess |
+| `project.actionAccess.retry` | 다시 시도 | project.actionAccess |
 | `project.actionPermission.actionColumn` | 작업 | project.actionPermission |
 | `project.actionPermission.cancel` | 변경 취소 | project.actionPermission |
 | `project.actionPermission.cellLabel` | {action} · {actor} | project.actionPermission |
@@ -2033,6 +2036,7 @@
 | `screen.issue.text.gyeolhamJonggyeoleunQamanSuhaenghalSuIss` | 결함 종결은 QA만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen` | 일반 이슈·요청 종결은 PM만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.imiJonggyeoldoenIsyuipnida` | 이미 종결된 이슈입니다. | screen.issue.text |
+| `screen.issue.text.noWorkflow` | 이 이슈의 상태를 바꿀 권한이 없습니다. | screen.issue.text |
 | `screen.knowledge.aiChatChatComposer.enterJeonsongShiftEnterJulbakkum` | Enter 전송 · Shift+Enter 줄바꿈 | screen.knowledge.aiChatChatComposer |
 | `screen.knowledge.aiChatChatComposer.gyuchikGibanDemoSiljeAiModelMiyeongyeol` | 규칙 기반 데모 · 실제 AI 모델 미연결 | screen.knowledge.aiChatChatComposer |
 | `screen.knowledge.aiChatChatComposer.jisikHeobeueJilmunhaeBoseyoYeMembeoJeony` | 지식 허브에 질문해 보세요. 예: 멤버 전용 프로젝트 권한 정책은? | screen.knowledge.aiChatChatComposer |
