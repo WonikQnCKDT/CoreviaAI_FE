@@ -1350,8 +1350,9 @@
 | `project.create.loadingOptions` | 생성 선택지를 불러오는 중입니다 | project.create |
 | `project.create.memberRole` | {name} 역할 | project.create |
 | `project.create.memberRoleInvalid` | 지정하지 않은 액터를 역할로 가진 멤버가 있습니다. 역할을 다시 골라 주세요. | project.create |
+| `project.create.memberRoleRequired` | 역할을 고르지 않은 멤버가 있습니다. 멤버마다 역할을 하나 이상 골라 주세요. | project.create |
 | `project.create.membersEmpty` | 아직 초대한 멤버가 없습니다. | project.create |
-| `project.create.membersHint` | 이름으로 찾아 추가합니다. 역할은 위에서 지정한 액터 중 PM을 뺀 것에서 고릅니다. 비워 두고 만든 뒤 초대할 수도 있습니다. | project.create |
+| `project.create.membersHint` | 이름으로 찾아 추가합니다. 역할은 지정한 액터 중 PM을 뺀 것에서 하나 이상 고릅니다. 비워 두고 만든 뒤 초대할 수도 있습니다. | project.create |
 | `project.create.membersInvited` | 초대 {count}명 | project.create |
 | `project.create.membersLimit` | 생성 시 초대할 수 있는 멤버는 최대 100명입니다. | project.create |
 | `project.create.membersNeedActor` | PM 외 액터를 하나 이상 지정해야 멤버를 초대할 수 있습니다. | project.create |
@@ -1396,7 +1397,7 @@
 | `project.create.title` | 새 프로젝트 | project.create |
 | `project.create.unsavedMessage` | 저장하지 않은 프로젝트 정보가 있습니다. | project.create |
 | `project.create.visibility` | 공개 범위 | project.create |
-| `project.delegate.addPmHint` | PM은 여러 명일 수 있습니다. 위임하지 않고 PM만 추가하려면 아래 멤버 목록에서 역할을 PM으로 바꾸세요. | project.delegate |
+| `project.delegate.addPmHint` | PM은 여러 명일 수 있습니다. 위임하지 않고 PM만 추가하려면 아래 멤버 목록의 '역할 변경'에서 PM을 켜세요. | project.delegate |
 | `project.delegate.currentPms` | 현재 PM | project.delegate |
 | `project.delegate.done` | {name}님에게 PM을 위임했습니다. 내 역할은 {role}(으)로 바뀌었습니다. | project.delegate |
 | `project.delegate.loading` | 멤버를 불러오는 중입니다 | project.delegate |
@@ -1625,13 +1626,12 @@
 | `project.member.change.removed` | 제외 | project.member.change |
 | `project.member.change.roleChanged` | 역할 변경 | project.member.change |
 | `project.member.confirmChange` | 변경 | project.member |
-| `project.member.confirmPmAddTitle` | PM으로 추가하시겠습니까? | project.member |
-| `project.member.confirmPmReleaseTitle` | PM을 해제하시겠습니까? | project.member |
 | `project.member.confirmRemove` | 제외 | project.member |
 | `project.member.confirmRemoveBody` | {name}을(를) 프로젝트 멤버에서 제외합니다. 제외한 기록은 변경 이력에 남습니다. | project.member |
 | `project.member.confirmRemoveTitle` | 멤버에서 제외하시겠습니까? | project.member |
-| `project.member.confirmRoleBody` | {name}의 역할을 {before}에서 {after}(으)로 바꿉니다. | project.member |
-| `project.member.confirmRoleTitle` | 역할을 변경하시겠습니까? | project.member |
+| `project.member.confirmRoleBody` | 변경: {before} → {after} | project.member |
+| `project.member.confirmRoleGuide` | {name}님이 맡을 역할을 모두 고르세요. 여러 역할을 함께 맡을 수 있습니다. | project.member |
+| `project.member.confirmRoleTitle` | 역할 변경 | project.member |
 | `project.member.empty` | 아직 멤버가 없습니다 | project.member |
 | `project.member.hasTasks` | 담당 중인 업무가 있어 제외할 수 없습니다. 아래 업무를 다른 멤버에게 먼저 재배정해 주세요. | project.member |
 | `project.member.historyBy` | 처리: {name} | project.member |
@@ -1639,10 +1639,11 @@
 | `project.member.historyEmpty` | 아직 멤버 변경 이력이 없습니다 | project.member |
 | `project.member.historyFailed` | 변경 이력을 불러오지 못했습니다 | project.member |
 | `project.member.historyLoading` | 변경 이력을 불러오는 중입니다 | project.member |
+| `project.member.historySubRoles` | 대표 역할 {role} 유지 · 함께 맡은 역할 변경 | project.member |
 | `project.member.historyTitle` | 멤버·역할 변경 이력 | project.member |
 | `project.member.invited` | {count}명을 초대했습니다. | project.member |
 | `project.member.inviteEmpty` | 아직 고른 사용자가 없습니다. | project.member |
-| `project.member.inviteHint` | 이름으로 찾아 추가하고 각자 역할을 고른 뒤 한 번에 초대합니다. 역할은 프로젝트에 지정한 액터 중 PM을 뺀 것에서 고릅니다. PM은 초대한 뒤 역할 변경으로 추가합니다. | project.member |
+| `project.member.inviteHint` | 이름으로 찾아 추가하고 각자 역할을 하나 이상 고른 뒤 한 번에 초대합니다. 역할은 프로젝트에 지정한 액터 중 PM을 뺀 것에서 고릅니다. PM은 초대한 뒤 역할 변경으로 추가합니다. | project.member |
 | `project.member.inviteLimit` | 한 번에 최대 {max}명까지 초대할 수 있습니다. | project.member |
 | `project.member.inviteNeedActor` | PM 외 액터가 지정되어 있지 않아 초대할 수 없습니다. | project.member |
 | `project.member.inviteRejected` | 초대할 수 없는 사용자이거나 고를 수 없는 역할이 있어 아무도 초대하지 않았습니다. | project.member |
@@ -1652,7 +1653,7 @@
 | `project.member.inviteSubmit` | {count}명 초대 | project.member |
 | `project.member.inviting` | 초대 중 | project.member |
 | `project.member.lastPm` | 프로젝트에는 PM이 1명 이상 있어야 해서 마지막 PM은 해제하거나 제외할 수 없습니다. 다른 멤버를 먼저 PM으로 추가해 주세요. | project.member |
-| `project.member.lastPmHint` | 마지막 PM이라 역할을 바꾸거나 제외할 수 없습니다. 다른 멤버를 먼저 PM으로 추가해 주세요. | project.member |
+| `project.member.lastPmHint` | 마지막 PM은 PM을 해제하거나 제외할 수 없습니다. 다른 멤버를 먼저 PM으로 추가해 주세요. | project.member |
 | `project.member.loadFailed` | 멤버 목록을 불러오지 못했습니다 | project.member |
 | `project.member.loading` | 멤버를 불러오는 중입니다 | project.member |
 | `project.member.loadingMore` | 더 불러오는 중 | project.member |
@@ -1660,13 +1661,15 @@
 | `project.member.me` | 나 | project.member |
 | `project.member.memberGone` | 이미 제외되었거나 없는 멤버입니다. 목록을 다시 불러왔습니다. | project.member |
 | `project.member.noActor` | 없음 | project.member |
-| `project.member.pmAddNote` | PM이 되면 멤버·단계·업무를 편집할 수 있습니다. 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. | project.member |
+| `project.member.pmAddNote` | PM으로 추가합니다. PM이 되면 멤버·단계·업무를 편집할 수 있습니다. 게이트 승인자로 지정된 멤버는 PM이 될 수 없습니다. | project.member |
 | `project.member.pmCount` | PM {count}명 | project.member |
-| `project.member.pmGuide` | PM 추가·해제는 아래 멤버 목록에서 역할을 PM으로 바꾸거나 PM에서 다른 역할로 바꿔 합니다. PM은 1명 이상 남아야 합니다. 활성 PM이 모두 없어진 프로젝트는 시스템 관리자가 PM을 재지정합니다. | project.member |
+| `project.member.pmGuide` | PM 추가·해제는 아래 멤버 목록에서 '역할 변경'을 눌러 PM을 켜거나 꺼서 합니다. PM은 1명 이상 남아야 합니다. 활성 PM이 모두 없어진 프로젝트는 시스템 관리자가 PM을 재지정합니다. | project.member |
 | `project.member.pmGuideReadOnly` | PM 추가·해제는 현재 PM만 할 수 있습니다. 활성 PM이 모두 없어진 프로젝트는 시스템 관리자가 PM을 재지정합니다. | project.member |
 | `project.member.pmOnly` | PM 권한이 없어 처리하지 못했습니다. 다른 PM이 먼저 역할을 바꿨을 수 있어 목록을 다시 불러왔습니다. | project.member |
+| `project.member.pmReleaseNote` | PM을 해제합니다. 이 멤버는 PM만 할 수 있는 일을 더 이상 할 수 없습니다. | project.member |
 | `project.member.pmReleaseSelfNote` | 본인의 PM을 해제하면 이 프로젝트의 PM 권한이 바로 사라집니다. | project.member |
 | `project.member.pmTargetRejected` | 이 멤버는 PM으로 지정할 수 없습니다. 게이트 승인자이거나 비활성 계정인지 확인해 주세요. | project.member |
+| `project.member.primaryRole` | 대표 역할은 {role}입니다. 권한은 대표 역할 기준으로 적용됩니다. | project.member |
 | `project.member.readOnly` | 읽기 전용 · 역할 변경과 제외는 PM만 할 수 있습니다 | project.member |
 | `project.member.remove` | 제외 | project.member |
 | `project.member.removeAria` | {name}을(를) 멤버에서 제외 | project.member |
@@ -1674,7 +1677,10 @@
 | `project.member.removed` | {name}을(를) 멤버에서 제외했습니다. | project.member |
 | `project.member.retry` | 다시 시도 | project.member |
 | `project.member.roleChanged` | {name}의 역할을 {after}(으)로 바꿨습니다. | project.member |
+| `project.member.roleEdit` | 역할 변경 | project.member |
+| `project.member.roleEditAria` | {name}의 역할 변경 | project.member |
 | `project.member.roleRejected` | 선택한 역할로 바꿀 수 없습니다. 프로젝트에 지정한 액터인지 확인해 주세요. | project.member |
+| `project.member.roleRequired` | 역할을 하나 이상 골라 주세요. | project.member |
 | `project.member.roleSelect` | {name}의 역할 | project.member |
 | `project.member.submitting` | 처리 중 | project.member |
 | `project.member.title` | 현재 멤버 ({count}명) | project.member |

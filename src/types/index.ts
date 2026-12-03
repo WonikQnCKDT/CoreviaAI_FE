@@ -45,7 +45,10 @@ export interface Milestone {
 
 export interface ProjectMember {
   userId: string;
+  /** 대표 역할. 권한은 이 값으로 정한다 */
   role: RoleKey;
+  /** 맡은 역할 전체(대표 역할 포함). 없으면 role 하나만 맡는다 */
+  roles?: RoleKey[];
 }
 
 export interface KanbanWip {

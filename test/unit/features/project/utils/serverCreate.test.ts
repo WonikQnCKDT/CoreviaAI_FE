@@ -7,7 +7,7 @@ import {
   actorsInUse,
   addMember,
   applyTemplate,
-  changeMemberRole,
+  changeMemberRoles,
   changeMethodology,
   featureChoices,
   hasPhases,
@@ -173,7 +173,7 @@ const member = (userId: number, actor: ProjectActor = "dev"): CreateMember => ({
   name: `사용자${userId}`,
   departmentName: "개발팀",
   jobTitle: null,
-  actor,
+  actors: [actor],
 });
 const user = (userId: number) => ({ userId, name: `사용자${userId}`, departmentName: null, jobTitle: null });
 
@@ -197,7 +197,7 @@ describe("주관 부서·멤버·게이트 승인자", () => {
 
   it("멤버는 첫 역할로 추가하고, 같은 사람·역할 없음·100명 초과는 추가하지 않는다", () => {
     const form = addMember(base(), user(11), options());
-    expect(form.members).toEqual([{ ...user(11), actor: "biz" }]);
+    expect(form.members).toEqual([{ ...user(11), actors: ["biz"] }]);
     expect(addMember(form, user(11), options()).members).toHaveLength(1);
     expect(addMember({ ...base(), actors: ["pm"] }, user(11), options()).members).toEqual([]);
     const full = { ...base(), members: Array.from({ length: 100 }, (_, i) => member(i + 1)) };
@@ -206,9 +206,17 @@ describe("주관 부서·멤버·게이트 승인자", () => {
 
   it("멤버 역할은 지정한 액터 중에서만 바꾼다(PM·미지정 액터 불가)", () => {
     const form = addMember(base(), user(11), options());
-    expect(changeMemberRole(form, 11, "dev", options()).members[0].actor).toBe("dev");
-    expect(changeMemberRole(form, 11, "pm", options()).members[0].actor).toBe("biz");
-    expect(changeMemberRole(form, 11, "qa", options()).members[0].actor).toBe("biz");
+    expect(changeMemberRoles(form, 11, ["dev"], options()).members[0].actors).toEqual(["dev"]);
+    expect(changeMemberRoles(form, 11, ["pm", "dev", "qa"], options()).members[0].actors).toEqual(["dev"]);
+  });
+
+  it("역할을 여러 개 맡으면 그 액터를 모두 해제할 수 없고 함께 보낸다. 모두 끄면 만들 수 없다", () => {
+    const form = changeMemberRoles({ ...addMember(base(), user(11), options()), name: "a" }, 11, ["dev", "biz"], options());
+    expect(actorsInUse(form)).toEqual(new Set(["biz", "dev"]));
+    expect(toggleActor(form, "dev")).toBe(form);
+    expect(validateCreateForm(form, options()).members).toBeUndefined();
+    expect(toCreateInput(form, options())?.members).toEqual([{ userId: 11, actors: ["biz", "dev"] }]);
+    expect(validateCreateForm(changeMemberRoles(form, 11, [], options()), options()).members).toBe(PROJECT_CREATE_TEXT.memberRoleRequired);
   });
 
   it("PM은 해제할 수 없고, 멤버 역할로 쓰는 액터는 해제를 막으며, 안 쓰는 액터는 해제·재지정된다", () => {
@@ -221,7 +229,7 @@ describe("주관 부서·멤버·게이트 승인자", () => {
   });
 
   it("템플릿을 바꿔도 멤버가 쓰는 액터는 남긴다", () => {
-    const form = changeMemberRole(addMember(base(), user(11), options()), 11, "dev", options());
+    const form = changeMemberRoles(addMember(base(), user(11), options()), 11, ["dev"], options());
     expect(applyTemplate(form, "empty", options()).actors).toEqual(["pm", "dev"]);
   });
 
@@ -307,11 +315,11 @@ describe("toCreateInput", () => {
     expect(toCreateInput({ ...initialForm(options(), "X1"), name: "a", features: [] }, options())?.features).toEqual([]);
   });
 
-  it("주관 부서·멤버(userId·actor만)·승인자를 BE CreateProjectRequest 형식으로 담는다", () => {
+  it("주관 부서·멤버(userId·actors만)·승인자를 BE CreateProjectRequest 형식으로 담는다", () => {
     const form = setGateApprover(addMember({ ...initialForm(options(), "X1"), name: "a", departmentIds: [3, 4] }, user(11), options()), 11, options());
     expect(toCreateInput(form, options())).toMatchObject({
       departmentIds: [3, 4],
-      members: [{ userId: 11, actor: "biz" }],
+      members: [{ userId: 11, actors: ["biz"] }],
       gateApproverUserId: 11,
     });
   });

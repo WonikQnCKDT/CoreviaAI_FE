@@ -21,14 +21,14 @@ import type { MethodKey, Visibility } from "@/types";
 export const MAX_CREATE_DEPARTMENTS = 20;
 export const MAX_CREATE_MEMBERS = 100;
 
-/** 생성 시 초대할 멤버. 화면 표시용 이름·부서를 함께 둔다(요청에는 userId·actor만 보낸다) */
+/** 생성 시 초대할 멤버. 화면 표시용 이름·부서를 함께 둔다(요청에는 userId·actors만 보낸다) */
 export interface CreateMember {
   userId: number;
   name: string;
   departmentName: string | null;
   jobTitle: string | null;
-  /** PM이 아닌, ③에서 지정한 액터 중 하나 */
-  actor: ProjectActor;
+  /** PM이 아닌, ③에서 지정한 액터 중 하나 이상 */
+  actors: ProjectActor[];
 }
 
 export interface ServerCreateForm {
@@ -114,7 +114,7 @@ export const requiredBlockers = function (options: CreationOptions): string[] {
 };
 
 /** 멤버 역할로 쓰고 있는 액터. 이 액터는 해제할 수 없다(BE 설정 변경의 ACTOR_HAS_MEMBERS와 같은 원칙) */
-export const actorsInUse = (form: Pick<ServerCreateForm, "members">): Set<ProjectActor> => new Set(form.members.map(({ actor }) => actor));
+export const actorsInUse = (form: Pick<ServerCreateForm, "members">): Set<ProjectActor> => new Set(form.members.flatMap(({ actors }) => actors));
 
 /** 단계가 없으면 승인자를 지울 수 있도록, 바뀐 폼에서 승인자 조건을 다시 맞춘다 */
 const keepValidApprover = function (form: ServerCreateForm, options: CreationOptions): ServerCreateForm {
@@ -194,7 +194,7 @@ export const addMember = function (
 ): ServerCreateForm {
   const [firstRole] = memberRoleOptions(form, options);
   if (!firstRole || form.members.length >= MAX_CREATE_MEMBERS || form.members.some(({ userId }) => userId === user.userId)) return form;
-  return { ...form, members: [...form.members, { ...user, actor: firstRole }] };
+  return { ...form, members: [...form.members, { ...user, actors: [firstRole] }] };
 };
 
 /** 멤버를 빼면 그 사람이 승인자였을 때 승인자도 지운다. */
@@ -206,10 +206,10 @@ export const removeMember = function (form: ServerCreateForm, userId: number): S
   };
 };
 
-/** 역할은 memberRoleOptions 안에서만 바꾼다. 아니면 그대로 돌려준다. */
-export const changeMemberRole = function (form: ServerCreateForm, userId: number, actor: ProjectActor, options: CreationOptions): ServerCreateForm {
-  if (!memberRoleOptions(form, options).includes(actor)) return form;
-  return { ...form, members: form.members.map((member) => (member.userId === userId ? { ...member, actor } : member)) };
+/** 맡을 역할 전체를 바꾼다. memberRoleOptions에 없는 역할은 뺀다. 비우면 만들기 전에 validateCreateForm이 막는다. */
+export const changeMemberRoles = function (form: ServerCreateForm, userId: number, actors: ProjectActor[], options: CreationOptions): ServerCreateForm {
+  const allowed = memberRoleOptions(form, options).filter((actor) => actors.includes(actor));
+  return { ...form, members: form.members.map((member) => (member.userId === userId ? { ...member, actors: allowed } : member)) };
 };
 
 /** 게이트 승인자: 단계가 있을 때만, 초대 멤버(PM 아님) 중 한 명. null이면 지정 안 함. 조건에 맞지 않으면 그대로 돌려준다. */
@@ -232,7 +232,8 @@ export const validateCreateForm = function (form: ServerCreateForm, options: Cre
   if (form.departmentIds.length > MAX_CREATE_DEPARTMENTS) errors.departments = PROJECT_CREATE_TEXT.departmentsLimit;
   const roles = memberRoleOptions(form, options);
   if (form.members.length > MAX_CREATE_MEMBERS) errors.members = PROJECT_CREATE_TEXT.membersLimit;
-  else if (form.members.some(({ actor }) => !roles.includes(actor))) errors.members = PROJECT_CREATE_TEXT.memberRoleInvalid;
+  else if (form.members.some(({ actors }) => actors.length === 0)) errors.members = PROJECT_CREATE_TEXT.memberRoleRequired;
+  else if (form.members.some(({ actors }) => actors.some((actor) => !roles.includes(actor)))) errors.members = PROJECT_CREATE_TEXT.memberRoleInvalid;
   if (form.gateApproverUserId !== null) {
     if (!hasPhases(form, options)) errors.approver = PROJECT_CREATE_TEXT.approverNoPhases;
     else if (!form.members.some(({ userId }) => userId === form.gateApproverUserId)) errors.approver = PROJECT_CREATE_TEXT.approverNotMember;
@@ -243,7 +244,7 @@ export const validateCreateForm = function (form: ServerCreateForm, options: Cre
 /**
  * 화면 입력 → 생성 요청. 서버 선택지·조회 API로 고른 값만 담는다.
  * 단계는 plannedPhases로 명시하고, 지금 단계 구성에서 쓸 수 없는 기능은 보내지 않는다.
- * 멤버는 BE InitialMemberRequest(userId, actor)만, 승인자는 단계가 있을 때만 보낸다.
+ * 멤버는 BE InitialMemberRequest(userId, actors)만, 승인자는 단계가 있을 때만 보낸다.
  */
 export const toCreateInput = function (form: ServerCreateForm, options: CreationOptions): NewProjectInput | null {
   if (!form.template || !form.methodology) return null;
@@ -262,7 +263,7 @@ export const toCreateInput = function (form: ServerCreateForm, options: Creation
     departmentType: "sw",
     actors: form.actors,
     features: normalizeFeatures(form.features.filter((feature) => allowedFeatures.includes(feature))),
-    members: form.members.map(({ userId, actor }) => ({ userId, actor })),
+    members: form.members.map(({ userId, actors }) => ({ userId, actors })),
     gateApproverUserId: phases.length > 0 && approverIsMember ? form.gateApproverUserId : null,
     phases,
   };

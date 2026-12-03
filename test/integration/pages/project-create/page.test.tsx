@@ -54,7 +54,12 @@ const CreatedDemoProject = () => {
   const { projectId } = useParams();
   const { projects } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  return <p>데모 프로젝트 생성됨: {project?.name}</p>;
+  return (
+    <>
+      <p>데모 프로젝트 생성됨: {project?.name}</p>
+      <p>멤버 역할: {JSON.stringify(project?.members.slice(1).map(({ role, roles }) => ({ role, roles })))}</p>
+    </>
+  );
 };
 
 const API_ROUTES = [
@@ -255,9 +260,9 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     fireEvent.change(search, { target: { value: "김철" } });
     fireEvent.click(await screen.findByRole("option", { name: /김철수/ }));
 
-    const role = screen.getByRole("combobox", { name: formatLabel(PROJECT_CREATE_TEXT.memberRole, { name: "김철수" }) });
-    expect(within(role).getAllByRole("option").map((option) => option.textContent)).toEqual(["현업 담당자", "개발자"]);
-    fireEvent.change(role, { target: { value: "dev" } });
+    const role = within(screen.getByRole("group", { name: formatLabel(PROJECT_CREATE_TEXT.memberRole, { name: "김철수" }) }));
+    expect(role.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["현업 담당자", "개발자"]);
+    fireEvent.click(role.getByRole("checkbox", { name: "개발자" }));
 
     // 3단계로 돌아가 확인: 멤버 역할로 쓰는 액터는 해제할 수 없고, PM도 해제할 수 없다
     goStep("참여 역할");
@@ -273,7 +278,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     expect(post?.body).toMatchObject({
       departmentIds: [2, 1],
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER"],
-      members: [{ userId: 11, actor: "DEVELOPER" }],
+      members: [{ userId: 11, actors: ["BUSINESS_OWNER", "DEVELOPER"] }],
       gateApproverUserId: null,
       phases: ["분석", "설계", "개발", "테스트", "이행"],
     });
@@ -518,6 +523,28 @@ describe("데모 모드 프로젝트 생성 (Figma 5단계)", () => {
 
     expect(await screen.findByText("데모 프로젝트 생성됨: 데모 시연 프로젝트")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("멤버에게 여러 역할을 주고, 역할을 모두 끄면 만들지 않는다", async () => {
+    stubFetch({});
+    renderDemo();
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "복수 역할" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-ROLE" } });
+    for (let step = 1; step < 5; step += 1) next();
+
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(DEMO_CREATE_TEXT.memberInvite, { name: "박지훈" }) }));
+    const roles = within(screen.getByRole("group", { name: formatLabel(DEMO_CREATE_TEXT.memberRole, { name: "박지훈" }) }));
+    expect(roles.queryByRole("checkbox", { name: "PM" })).toBeNull();
+    fireEvent.click(roles.getByRole("checkbox", { name: "개발자" }));
+    const create = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
+    create();
+    expect(screen.getByText(PROJECT_CREATE_TEXT.memberRoleRequired)).toBeTruthy();
+    expect(screen.queryByText(/데모 프로젝트 생성됨/)).toBeNull();
+
+    fireEvent.click(roles.getByRole("checkbox", { name: "QA" }));
+    fireEvent.click(roles.getByRole("checkbox", { name: "개발자" }));
+    create();
+    expect(await screen.findByText(`멤버 역할: ${JSON.stringify([{ role: "dev", roles: ["dev", "qa"] }])}`)).toBeTruthy();
   });
 
   it("1단계 필수 항목(프로젝트명·코드)이 비면 다음 단계로 넘어가지 않고 안내한다", () => {

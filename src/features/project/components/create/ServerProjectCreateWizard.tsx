@@ -17,7 +17,7 @@ import {
   actorsInUse,
   addMember,
   applyTemplate,
-  changeMemberRole,
+  changeMemberRoles,
   changeMethodology,
   featureChoices,
   hasPhases,
@@ -716,7 +716,7 @@ const ServerProjectCreateWizard = function () {
                   )
                 }
                 onRemove={(userId) => change((prev) => removeMember(prev, userId), ["members", "approver"])}
-                onChangeRole={(userId, actor) => change((prev) => changeMemberRole(prev, userId, actor, options), ["members"])}
+                onChangeRoles={(userId, next) => change((prev) => changeMemberRoles(prev, userId, next, options), ["members"])}
               />
               {fieldError("members")}
             </section>
