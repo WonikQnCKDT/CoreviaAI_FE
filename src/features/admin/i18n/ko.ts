@@ -320,6 +320,7 @@ export const ADMIN_MENU_TEXT = defineLabels("admin.menu", {
   historyNotFound: "이 메뉴의 라벨 이력을 찾지 못했습니다. 다국어 라벨 탭에서 {key}를 검색해 확인해 주세요.",
   saved: "{key} 메뉴 문구를 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다.",
   fixedFields: "메뉴 키 {menuKey} · 라벨 키 {labelKey} · 경로 {path}",
+  parentMenu: "상위 메뉴 {key}",
 });
 
 /** 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-173). {count}·{max}는 FE가 값을 넣는 자리 */

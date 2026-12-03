@@ -38,10 +38,28 @@ describe("메뉴 관리 API (FR-ADM-08, SCRUM-177)", () => {
     expect(result.data.map((m) => m.id)).toEqual([2, 5, 6]);
     expect(result.data[0]).toEqual({
       id: 2, menuKey: "projects", labelKey: "menu.nav.projects", urlPath: "/projects", sortOrder: 1, parentId: null,
-      requiredRole: null, active: true, textKo: "프로젝트", textEn: "Projects", textZhTw: null, version: 3,
+      parentMenuKey: null, requiredRole: null, active: true, textKo: "프로젝트", textEn: "Projects", textZhTw: null, version: 3,
     });
     expect(result.data[1]).toMatchObject({ requiredRole: "SYSTEM_ADMIN", urlPath: "" });
     expect(result.data[2].requiredRole).toBeNull();
+  });
+
+  it("GET: 하위 메뉴는 parentId·parentMenuKey를 받고, 상위 키가 없거나 빈 값·문자열이 아니면 null(SCRUM-192)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      ok([
+        menuDto({ id: 7, menuKey: "admin-users", parentId: 5, parentMenuKey: "admin" }),
+        menuDto({ id: 8, parentId: 6, parentMenuKey: "" }),
+        menuDto({ id: 9, parentId: 6, parentMenuKey: 6 }),
+        menuDto({ id: 10 }),
+      ]),
+    );
+    const result = await fetchAdminMenus();
+    expect(result.ok === true && result.data.map(({ parentId, parentMenuKey }) => ({ parentId, parentMenuKey }))).toEqual([
+      { parentId: 5, parentMenuKey: "admin" },
+      { parentId: 6, parentMenuKey: null },
+      { parentId: 6, parentMenuKey: null },
+      { parentId: null, parentMenuKey: null },
+    ]);
   });
 
   it("관리자가 아니면(404) 실패를 그대로 돌려준다", async () => {

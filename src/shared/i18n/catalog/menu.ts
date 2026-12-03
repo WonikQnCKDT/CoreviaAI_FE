@@ -2,7 +2,7 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 
 /** 주요 메뉴·페이지 제목 */
 /**
- * 주 메뉴 문구. 키는 BE 메뉴(menus.label_key, V24 시드)와 같다.
+ * 주 메뉴 문구. 키는 BE 메뉴(menus.label_key, V24·V36 시드)와 같다.
  * 시스템 관리 > 메뉴에서 문구를 바꾸면 라벨 묶음으로 내려와 재배포 없이 바뀐다(FR-ADM-08).
  */
 export const NAV_TEXT = defineLabels("menu.nav", {
@@ -12,6 +12,7 @@ export const NAV_TEXT = defineLabels("menu.nav", {
   notes: "노트",
   portfolio: "전체 현황",
   admin: "시스템 관리",
+  projectAdmin: "프로젝트 관리",
 });
 
 export const MENU_TEXT = defineLabels("menu", {

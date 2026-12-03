@@ -277,6 +277,7 @@
 | `admin.menu.historyNotFound` | 이 메뉴의 라벨 이력을 찾지 못했습니다. 다국어 라벨 탭에서 {key}를 검색해 확인해 주세요. | admin.menu |
 | `admin.menu.inactive` | 숨김 | admin.menu |
 | `admin.menu.loadFailed` | 메뉴 목록을 불러오지 못했습니다. | admin.menu |
+| `admin.menu.parentMenu` | 상위 메뉴 {key} | admin.menu |
 | `admin.menu.roleAll` | 로그인한 전원 | admin.menu |
 | `admin.menu.roleExecutive` | 경영진 | admin.menu |
 | `admin.menu.roleSystemAdmin` | 시스템 관리자 | admin.menu |
@@ -867,6 +868,7 @@
 | `menu.nav.myWork` | 내 업무 | menu.nav |
 | `menu.nav.notes` | 노트 | menu.nav |
 | `menu.nav.portfolio` | 전체 현황 | menu.nav |
+| `menu.nav.projectAdmin` | 프로젝트 관리 | menu.nav |
 | `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
 | `menu.project.collab` | 협업 문서 | menu.project |

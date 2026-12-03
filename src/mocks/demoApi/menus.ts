@@ -2,6 +2,8 @@ import type { AdminLabelDto } from "@/features/admin/api/adminLabelApi";
 import { labelStore, updateLabelTexts } from "@/mocks/demoApi/labels";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, ok, parsePositiveInt, type DemoContext, type DemoHandler } from "@/mocks/demoApi/http";
+// 하위 메뉴 문구(menu.admin.*, menu.nav.*)는 이 카탈로그가 등록하는 라벨이다. 라벨 시드보다 먼저 등록되도록 직접 불러온다
+import "@/shared/i18n/catalog/menu";
 
 /**
  * 데모 메뉴 API (Confluence 02. 관리 'FR-ADM-08 메뉴'). 메뉴 키·경로·노출 역할은 시드로 고정이고,
@@ -9,6 +11,7 @@ import { fail, ok, parsePositiveInt, type DemoContext, type DemoHandler } from "
  */
 interface MenuSeed {
   id: number;
+  parentId: number | null;
   menuKey: string;
   labelKey: string;
   urlPath: string;
@@ -16,13 +19,38 @@ interface MenuSeed {
   requiredRole: "SYSTEM_ADMIN" | "EXECUTIVE" | "USER" | null;
 }
 
-/** ERD 02 menus V24 시드 5행. 노출 역할은 admin만 SYSTEM_ADMIN이고 나머지는 NULL(로그인 전원). 메뉴 키는 대문자로 둔다(팀 결정) */
+type Role = MenuSeed["requiredRole"];
+const seedRow = (id: number, parentId: number | null, menuKey: string, labelKey: string, urlPath: string, sortOrder: number, requiredRole: Role): MenuSeed => ({
+  id,
+  parentId,
+  menuKey,
+  labelKey,
+  urlPath,
+  sortOrder,
+  requiredRole,
+});
+
+/**
+ * ERD 02 menus 시드. V24 주 메뉴 5행(admin만 SYSTEM_ADMIN, 나머지는 NULL = 로그인 전원) +
+ * V36(SCRUM-192) 프로젝트 관리 상위 1행과 시스템 관리·프로젝트 관리 하위 9행(모두 SYSTEM_ADMIN).
+ * 메뉴 키는 대문자로 둔다(팀 결정). BE는 소문자 kebab(admin, project-admin, admin-users)이라 parentMenuKey 값도 다르다. 정렬 값은 V24가 1부터라 V36 값에 1을 더해 같은 순서를 유지한다.
+ */
 export const demoMenuSeed: MenuSeed[] = [
-  { id: 1, menuKey: "MY_WORK", labelKey: "menu.nav.myWork", urlPath: "/", sortOrder: 1, requiredRole: null },
-  { id: 2, menuKey: "PROJECTS", labelKey: "menu.nav.projects", urlPath: "/projects", sortOrder: 2, requiredRole: null },
-  { id: 3, menuKey: "KNOWLEDGE", labelKey: "menu.nav.knowledge", urlPath: "/knowledge", sortOrder: 3, requiredRole: null },
-  { id: 4, menuKey: "PORTFOLIO", labelKey: "menu.nav.portfolio", urlPath: "/portfolio", sortOrder: 4, requiredRole: null },
-  { id: 5, menuKey: "ADMIN", labelKey: "menu.nav.admin", urlPath: "/admin", sortOrder: 5, requiredRole: "SYSTEM_ADMIN" },
+  seedRow(1, null, "MY_WORK", "menu.nav.myWork", "/", 1, null),
+  seedRow(2, null, "PROJECTS", "menu.nav.projects", "/projects", 2, null),
+  seedRow(3, null, "KNOWLEDGE", "menu.nav.knowledge", "/knowledge", 3, null),
+  seedRow(4, null, "PORTFOLIO", "menu.nav.portfolio", "/portfolio", 4, null),
+  seedRow(5, null, "ADMIN", "menu.nav.admin", "/admin", 5, "SYSTEM_ADMIN"),
+  seedRow(6, null, "PROJECT_ADMIN", "menu.nav.projectAdmin", "/admin/projects", 13, "SYSTEM_ADMIN"),
+  seedRow(7, 5, "ADMIN_USERS", "menu.admin.users", "/admin/users", 6, "SYSTEM_ADMIN"),
+  seedRow(8, 5, "ADMIN_DEPARTMENTS", "menu.admin.departments", "/admin/departments", 7, "SYSTEM_ADMIN"),
+  seedRow(9, 5, "ADMIN_CODES", "menu.admin.codes", "/admin/codes", 8, "SYSTEM_ADMIN"),
+  seedRow(10, 5, "ADMIN_LABELS", "menu.admin.labels", "/admin/labels", 9, "SYSTEM_ADMIN"),
+  seedRow(11, 5, "ADMIN_MENUS", "menu.admin.menus", "/admin/menus", 10, "SYSTEM_ADMIN"),
+  seedRow(12, 5, "ADMIN_ACCOUNT_REQUESTS", "menu.admin.accountRequests", "/admin/account-requests", 11, "SYSTEM_ADMIN"),
+  seedRow(13, 5, "ADMIN_ERROR_LOGS", "menu.admin.errorLogs", "/admin/error-logs", 12, "SYSTEM_ADMIN"),
+  seedRow(14, 6, "PROJECT_TEMPLATES", "menu.admin.templates", "/admin/project-templates", 14, "SYSTEM_ADMIN"),
+  seedRow(15, 6, "PROJECT_PM", "menu.admin.pmReassign", "/admin/projects/pm", 15, "SYSTEM_ADMIN"),
 ];
 
 const toMenuDto = (menu: MenuSeed, label: AdminLabelDto) => ({
@@ -31,7 +59,8 @@ const toMenuDto = (menu: MenuSeed, label: AdminLabelDto) => ({
   labelKey: menu.labelKey,
   urlPath: menu.urlPath,
   sortOrder: menu.sortOrder,
-  parentId: null,
+  parentId: menu.parentId,
+  parentMenuKey: demoMenuSeed.find((item) => item.id === menu.parentId)?.menuKey ?? null,
   requiredRole: menu.requiredRole,
   active: true,
   textKo: label.textKo,
