@@ -159,7 +159,7 @@ export interface NewProjectInput {
   description?: string;
   code: string;
   dept: string;
-  /** 주관 부서 전체(첫 번째가 dept). 비우면 [dept] */
+  /** 주관 부서 전체(첫 번째가 dept). 생략하면 [dept], 빈 배열이면 주관 부서 없음 */
   depts?: string[];
   startDate: string;
   endDate: string;
@@ -645,7 +645,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         name: input.name,
         code: input.code,
         dept: input.dept,
-        depts: input.depts && input.depts.length > 0 ? [...input.depts] : [input.dept],
+        depts: input.depts ? [...input.depts] : [input.dept],
         pmId: input.pmId,
         method: "waterfall",
         stage: "analysis",

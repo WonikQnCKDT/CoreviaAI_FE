@@ -27,7 +27,8 @@ export interface ProjectFormState {
   visibility: Visibility;
   startDate: string;
   endDate: string;
-  depts: string[];
+  /** 주관 부서(0개 이상). 데모 저장소는 이름으로 저장한다 */
+  departments: { id: number; name: string }[];
   template: TemplateKey;
   method: MethodOption;
   stages: string[];
@@ -56,9 +57,6 @@ export const stepTitle = (step: number): string =>
 
 /** 프로젝트 단계 상한(관리 템플릿과 같은 20개) */
 export const STAGE_LIMIT = 20;
-
-/** 데모 조직의 부서(샘플 데이터) */
-export const DEPARTMENTS = ["DX기획팀", "DX개발팀", "DX품질팀", "인사팀", "품질경영팀", "설비기술팀", "재무팀", "경영지원팀", "시스템운영팀"];
 
 export const VISIBILITY_OPTIONS: { key: Visibility; readonly label: string; icon: string; readonly tip: string }[] = [
   { key: "company", get label() { return VISIBILITY_LABEL.company; }, icon: "ri-building-4-line", get tip() { return DEMO_CREATE_TEXT.visibilityCompanyTip; } },

@@ -18,7 +18,7 @@ import { PROJECT_SERVERPROJECT_TEXT } from "@/features/project/i18n/literal/serv
 
 const ROLE_KEYS: RoleKey[] = ["pm", "biz", "dev", "qa"];
 const DEFAULT_WIP = { todo: 5, progress: 4, review: 3, done: 99 };
-const NO_DEPARTMENT = "-";
+export const NO_DEPARTMENT = "-";
 
 const isRoleKey = (value: string): value is RoleKey => (ROLE_KEYS as string[]).includes(value);
 
