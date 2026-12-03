@@ -309,12 +309,12 @@ describe("api 모드 프로젝트 설정 저장", () => {
     expect(await saveButton()).toBeTruthy();
   });
 
-  it("단계 조회만 실패하면 게이트 승인 역할 칸만 다시 시도를 보인다", async () => {
+  it("단계 조회만 실패하면 단계가 필요한 게이트·기능 칸만 다시 시도를 보인다", async () => {
     render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
     expect(await screen.findByText(PROJECT_GATE_TEXT.loadFailed)).toBeTruthy();
     expect(await saveButton()).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: PROJECT_GATE_TEXT.retry })).toHaveLength(1);
-    expect(screen.getByRole("region", { name: DEMO_FEATURES_TEXT.title })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: PROJECT_GATE_TEXT.retry })).toHaveLength(2);
+    expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(1);
   });
 
   it("설정 이력을 서버 목록으로 보여 준다", async () => {
@@ -355,8 +355,12 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
   ];
 
   /** 설정 화면을 프로젝트 상단 메뉴(layout)와 함께 그린다. PATCH가 성공하면 서버 상세의 기능 목록이 바뀐다 */
-  const renderWithMenu = ({ members = [PM_ME, DEV], patch }: { members?: MemberDto[]; patch?: (body: { version: number; features: string[] }) => Response } = {}) => {
-    let detail = detailDto({ features: ["WBS", "KANBAN", "ISSUE"] });
+  const renderWithMenu = ({
+    members = [PM_ME, DEV],
+    features = ["WBS", "KANBAN", "ISSUE"],
+    patch,
+  }: { members?: MemberDto[]; features?: string[]; patch?: (body: { version: number; features: string[] }) => Response } = {}) => {
+    let detail = detailDto({ features });
     const stub = stubFetch({
       "GET /api/projects/77": () => jsonOk(detail),
       "GET /api/projects/77/phases": () => jsonOk([]),
@@ -383,30 +387,62 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
   };
   const nav = () => screen.getByRole("navigation", { name: PROJECT_MENU_TEXT.nav });
 
-  it("PM이어도 기능 칸은 비활성이고, 눌러도 설정 변경을 보내지 않으며 켜진 메뉴는 유지된다", async () => {
+  it("PM이 누르면 기능 목록만 version과 함께 바로 저장하고 상단 메뉴에 반영한다", async () => {
     const { calls } = renderWithMenu();
     const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
     expect(issue.checked).toBe(true);
-    expect(issue.disabled).toBe(true);
     await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
-    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeTruthy();
-    expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.collab })).toBeNull();
 
+    // 저장 중에 한 번 더 눌러도 요청은 하나다
     fireEvent.click(issue);
-    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    fireEvent.click(issue);
+    expect(await screen.findByText(DEMO_FEATURES_TEXT.saved)).toBeTruthy();
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]).toMatchObject({ path: "/api/projects/77/settings", body: { version: 4, features: ["WBS", "KANBAN"] } });
+    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeNull());
 
-    expect(patchCalls(calls)).toHaveLength(0);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.board)).checked).toBe(false);
-    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy();
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(2));
+    expect(patchCalls(calls)[1].body).toEqual({ version: 5, features: ["WBS", "KANBAN", "BOARD"] });
   });
 
-  it("선택하지 않은 기능도 비활성으로 보이고, PM이 아니어도 같은 목록을 본다", async () => {
-    renderWithMenu({ members: [PM_OTHER, DEV] });
-    const deliverable = await featureBox(PROJECT_FEATURE_LABEL.deliverable);
-    expect(deliverable.checked).toBe(false);
-    expect(deliverable.disabled).toBe(true);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.wbs)).disabled).toBe(true);
-    expect(within(card()).getByText(DEMO_FEATURES_TEXT.hint)).toBeTruthy();
+  it("마지막 기능도 끌 수 있고 빈 목록을 보낸다(경계)", async () => {
+    const { calls } = renderWithMenu({ features: ["WBS"] });
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.wbs));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
+    expect(patchCalls(calls)[0].body).toEqual({ version: 4, features: [] });
+  });
+
+  it("단계가 없으면 산출물은 켤 수 없고 이유를 보인다", async () => {
+    renderWithMenu();
+    expect((await featureBox(PROJECT_FEATURE_LABEL.deliverable)).disabled).toBe(true);
+    expect(within(card()).getByText(PROJECT_SETTINGS_EDIT_TEXT.featureNeedsPhases)).toBeTruthy();
+  });
+
+  it("서버가 거부할 기능(단계 없는 산출물·Git)이 켜져 있었으면 빼고 저장한다", async () => {
+    const { calls } = renderWithMenu({ features: ["WBS", "DELIVERABLE", "GIT"] });
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
+    expect(patchCalls(calls)[0].body).toEqual({ version: 4, features: ["WBS", "BOARD"] });
+  });
+
+  it("PM이 아니면 같은 목록을 읽기만 한다", async () => {
+    const { calls } = renderWithMenu({ members: [PM_OTHER, DEV] });
+    const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
+    expect(issue.checked).toBe(true);
+    expect((within(card()).getAllByRole("checkbox") as HTMLInputElement[]).every((box) => box.disabled)).toBe(true);
+    expect(within(card()).queryByText(DEMO_FEATURES_TEXT.hint)).toBeNull();
+    expect(patchCalls(calls)).toHaveLength(0);
+  });
+
+  it("다른 사람이 먼저 바꿨으면(409) 이유를 알리고 다시 받으며 칸은 그대로다", async () => {
+    const { calls } = renderWithMenu({ patch: () => jsonFail(409, "x") });
+    const board = await featureBox(PROJECT_FEATURE_LABEL.board);
+    const loads = () => calls.filter(({ method, path }) => method === "GET" && path === "/api/projects/77").length;
+    const before = loads();
+    fireEvent.click(board);
+    expect((await within(card()).findByRole("alert")).textContent).toContain("새로고침");
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+    expect((await featureBox(PROJECT_FEATURE_LABEL.board)).checked).toBe(false);
   });
 });
