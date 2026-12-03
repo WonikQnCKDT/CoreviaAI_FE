@@ -45,9 +45,9 @@ export interface Milestone {
 
 export interface ProjectMember {
   userId: string;
-  /** 대표 역할. 권한은 이 값으로 정한다 */
+  /** 맡은 역할 중 첫 번째(PM이 있으면 항상 PM) */
   role: RoleKey;
-  /** 맡은 역할 전체(대표 역할 포함). 없으면 role 하나만 맡는다 */
+  /** 맡은 역할 전체(role 포함). 없으면 role 하나만 맡는다. 허용 권한은 이 역할들의 합집합이다 */
   roles?: RoleKey[];
 }
 

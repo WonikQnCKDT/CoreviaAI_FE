@@ -2,7 +2,7 @@ import { sameActors, sortActors } from "@/features/project/utils/memberRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
-import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
+import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -481,7 +481,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const overloads = (scope: Scope): DemoResult => {
     const me = scope.state.users.find((u) => u.id === scope.me);
     const executive = me?.systemRole === "exec";
-    if (!executive && scope.role !== "pm" && scope.role !== "dev" && scope.role !== "qa") return fail(403, DEMO_TEXT.overloadForbidden);
+    if (!executive && scope.role !== "pm" && !hasDemoOwnTaskRole(scope.project, scope.me)) return fail(403, DEMO_TEXT.overloadForbidden);
     const tasks = projectTasks(scope.state, scope.project);
     const parents = new Set(tasks.map((t) => t.parentId).filter(Boolean));
     // 대상: 미완료 리프 업무, 확정 예상 공수 > 0, 기간 있음. 담당자가 여럿이면 각자에게 센다(14-5 결정 전 데모 규칙)

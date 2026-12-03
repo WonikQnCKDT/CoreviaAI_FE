@@ -9,7 +9,7 @@ import {
   type ServerProjectMember,
   type ServerProjectPhase,
 } from "@/features/project/api/projectApi";
-import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiFailure } from "@/shared/api/client";
 
 export type ServerBoardState =
@@ -77,10 +77,7 @@ export const useServerBoard = function (projectId: number, assigneeUserId: numbe
     return () => controllerRef.current?.abort();
   }, [reload]);
 
-  const viewer: WbsViewer = {
-    userId,
-    actor: state.phase === "ready" ? (state.members.find((m) => m.userId === userId)?.actor ?? null) : null,
-  };
+  const viewer = wbsViewerOf(state.phase === "ready" ? state.members : [], userId);
 
   return { state, reload, viewer };
 };

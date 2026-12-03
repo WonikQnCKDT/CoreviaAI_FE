@@ -473,7 +473,7 @@ describe("api 모드 멤버 제외", () => {
 });
 
 describe("api 모드 멤버 변경 이력", () => {
-  it("대표 역할이 그대로면 함께 맡은 역할만 바뀌었다고 보여 준다(서버 이력은 대표 역할만 준다)", async () => {
+  it("이력의 전후 역할이 같으면 함께 맡은 역할만 바뀌었다고 보여 준다(서버 이력은 첫 번째 역할만 준다)", async () => {
     render({
       members: [PM_ME, DEV],
       handlers: {
@@ -481,7 +481,7 @@ describe("api 모드 멤버 변경 이력", () => {
       },
     });
 
-    expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.historySubRoles, { role: "개발자" }))).toBeTruthy();
+    expect(await screen.findByText(PROJECT_MEMBER_TEXT.historySubRoles)).toBeTruthy();
   });
 
   it("변경 유형·전후 역할·처리자를 보여 주고 '더 보기'로 다음 커서를 받는다", async () => {

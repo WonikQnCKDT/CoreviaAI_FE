@@ -21,6 +21,12 @@ export function projectRole(project: Project | undefined | null, userId: string 
   return project.members.find((m) => m.userId === userId)?.role ?? null;
 }
 
+/** 맡은 역할 중 하나라도 해당하는지. 역할이 여러 개면 허용 권한은 합집합이다(FR-PRJ-04) */
+export function hasProjectRole(project: Project, userId: string, roles: readonly RoleKey[]): boolean {
+  const member = project.members.find((m) => m.userId === userId);
+  return member !== undefined && [member.role, ...(member.roles ?? [])].some((role) => roles.includes(role));
+}
+
 export function isProjectMember(project: Project | undefined | null, userId: string | undefined): boolean {
   return projectRole(project, userId) !== null;
 }
@@ -83,7 +89,7 @@ export function canEditTask(
   if (!project || !task || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
-  if (role === "dev" || role === "qa") return isAssignedTo(task, user.id);
+  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(task, user.id);
   return false;
 }
 
@@ -96,7 +102,7 @@ export function canAddSubtask(
   if (!project || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
-  if (role === "dev" || role === "qa") return isAssignedTo(parentTask, user.id);
+  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(parentTask, user.id);
   return false;
 }
 
@@ -152,13 +158,14 @@ export function canAdvanceIssue(
   if (!project || !issue || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
+  const isQa = hasProjectRole(project, user.id, ["qa"]);
   if (issue.kind === "defect") {
-    if (issue.status === "verifying" || issue.status === "fixing") return role === "qa";
-    if (issue.status === "confirmed") return role === "qa" || issue.assigneeId === user.id;
+    if (issue.status === "verifying" || issue.status === "fixing") return isQa;
+    if (issue.status === "confirmed") return isQa || issue.assigneeId === user.id;
     return issue.assigneeId === user.id;
   }
   if (issue.status === "closed") return false;
-  if (role === "qa") return true;
+  if (isQa) return true;
   return issue.assigneeId === user.id;
 }
 
@@ -169,7 +176,7 @@ export function canReopenIssue(
 ): boolean {
   if (!project || !issue || !user || isExecutive(user)) return false;
   if (projectRole(project, user.id) === "pm") return true;
-  if (projectRole(project, user.id) === "qa" && issue.kind === "defect") return true;
+  if (hasProjectRole(project, user.id, ["qa"]) && issue.kind === "defect") return true;
   return issue.reporterId === user.id;
 }
 

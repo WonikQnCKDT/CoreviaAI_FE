@@ -26,6 +26,7 @@ import {
   validateWbsForm,
   viewerNote,
   type WbsFormValues,
+  wbsViewerOf,
   type WbsViewer,
 } from "@/features/wbs/utils/wbsRules";
 
@@ -50,11 +51,11 @@ const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   ...overrides,
 });
 
-const PM: WbsViewer = { userId: 5, actor: "pm" };
-const DEV: WbsViewer = { userId: 11, actor: "dev" };
-const QA: WbsViewer = { userId: 12, actor: "qa" };
-const BIZ: WbsViewer = { userId: 13, actor: "biz" };
-const OUTSIDER: WbsViewer = { userId: 99, actor: null };
+const PM: WbsViewer = { userId: 5, actors: ["pm"] };
+const DEV: WbsViewer = { userId: 11, actors: ["dev"] };
+const QA: WbsViewer = { userId: 12, actors: ["qa"] };
+const BIZ: WbsViewer = { userId: 13, actors: ["biz"] };
+const OUTSIDER: WbsViewer = { userId: 99, actors: [] };
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -121,8 +122,24 @@ describe("권한 표시 (3.3 WBS-01)", () => {
     expect(viewerNote(PM)).toBeNull();
   });
 
+  it("역할이 여러 개면 가장 넓은 권한을 따른다: 현업 담당자를 함께 맡아도 개발자·QA 권한이 남는다", () => {
+    const members = [
+      { userId: 11, name: "이개발", actor: "biz" as const, actors: ["biz" as const, "dev" as const], assignedTaskCount: 1 },
+      { userId: 12, name: "박품질", actor: "biz" as const, actors: ["biz" as const, "qa" as const], assignedTaskCount: 1 },
+    ];
+    const bizDev = wbsViewerOf(members, 11);
+    expect(canEditItem(bizDev, mine)).toBe(true);
+    expect(canAddSubtask(bizDev, mine)).toBe(true);
+    expect(canEditItem(bizDev, others)).toBe(false);
+    expect(canManageWbs(bizDev)).toBe(false);
+    expect(viewerNote(bizDev)).toBe(WBS_TEXT.memberNote);
+    expect(canEditItem(wbsViewerOf(members, 12), others)).toBe(true);
+    expect(wbsViewerOf(members, 99).actors).toEqual([]);
+    expect(wbsViewerOf(members, null).actors).toEqual([]);
+  });
+
   it("로그인 사용자 ID를 모르면 담당 판단을 하지 않는다", () => {
-    expect(canEditItem({ userId: null, actor: "dev" }, item({ assignee: null }))).toBe(false);
+    expect(canEditItem({ userId: null, actors: ["dev"] }, item({ assignee: null }))).toBe(false);
   });
 
   it("하위작업 아래에는 하위작업을 추가할 수 없고, 하위작업이 있는 작업은 진척률을 직접 고칠 수 없다", () => {
