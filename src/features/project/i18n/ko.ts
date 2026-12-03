@@ -120,6 +120,8 @@ export const PROJECT_FEATURE_LABEL = defineLabels("project.feature", {
   deliverable: "산출물·게이트",
   issue: "이슈",
   file: "파일",
+  note: "노트",
+  calendar: "캘린더",
   git: "Git 연동",
 });
 
@@ -132,6 +134,8 @@ export const PROJECT_FEATURE_DESC = defineLabels("project.featureDesc", {
   deliverable: "단계별 산출물을 제출하고 승인받아요.",
   issue: "이슈와 결함을 등록하고 처리 상태를 관리해요.",
   file: "프로젝트 문서와 첨부 파일을 모아 둬요.",
+  note: "프로젝트 노트를 이 프로젝트에서만 엽니다.",
+  calendar: "프로젝트 캘린더는 다음 버전에서 지원할 예정이에요.",
   git: "저장소 연동은 다음 버전에서 지원할 예정이에요.",
 });
 

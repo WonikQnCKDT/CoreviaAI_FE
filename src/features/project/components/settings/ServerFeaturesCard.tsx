@@ -61,7 +61,7 @@ const ServerFeaturesCard = function ({ projectId, refreshKey }: ServerFeaturesCa
     );
   }
 
-  return <ProjectFeaturesCard selected={state.detail.features.filter((feature) => feature !== "git")} />;
+  return <ProjectFeaturesCard selected={state.detail.features.filter((feature) => feature !== "git" && feature !== "calendar")} />;
 };
 
 export default ServerFeaturesCard;

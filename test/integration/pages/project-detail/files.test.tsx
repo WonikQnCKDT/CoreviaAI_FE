@@ -42,10 +42,10 @@ const membersOf = (myActor: string) =>
     { userId: 11, name: "이개발", actor: "DEVELOPER", assignedTaskCount: 0 },
   ]);
 
-const ROUTES = [{ path: "/projects/:projectId/collab/files", element: <ProjectFilesPage /> }];
+const ROUTES = [{ path: "/projects/:projectId/files", element: <ProjectFilesPage /> }];
 const renderApi = (handlers: Parameters<typeof stubFetch>[0], myActor = "DEVELOPER") => {
   const stub = stubFetch({ "GET /api/projects/77/members": () => membersOf(myActor), ...handlers });
-  const view = renderApp({ mode: "api", route: "/projects/77/collab/files", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
+  const view = renderApp({ mode: "api", route: "/projects/77/files", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
   return { ...stub, ...view };
 };
 
@@ -245,7 +245,7 @@ describe("api 모드 프로젝트 파일 (FR-DOC-09, SCRUM-181)", () => {
 describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () => {
   it("올린 파일을 그대로 내려받고 지울 수 있으며, 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
-    renderApp({ mode: "demo", route: "/projects/p1/collab/files", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/projects/p1/files", routes: ROUTES });
     expect(await screen.findByText("업무_분담표.csv")).toBeTruthy();
     pick(textFile("데모.txt"));
     fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.downloadAria, "데모.txt") }));

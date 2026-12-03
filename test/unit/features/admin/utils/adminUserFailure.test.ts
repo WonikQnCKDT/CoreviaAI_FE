@@ -4,9 +4,29 @@ import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import { ADMIN_ERROR_TEXT } from "@/features/admin/i18n/ko";
 import {
   interpretAccountChangeFailure,
+  interpretAdditionalRolesFailure,
   interpretCreateUserFailure,
   interpretUpdateProfileFailure,
 } from "@/features/admin/utils/adminUserFailure";
+
+describe("interpretAdditionalRolesFailure (PATCH /api/admin/users/{userId}/additional-roles, SCRUM-196)", () => {
+  it("404는 대상 사용자나 관리자 권한이 사라진 경우라 서버 메시지를 보이고 목록 값을 다시 받는다", () => {
+    expect(interpretAdditionalRolesFailure({ kind: "http", status: 404, code: null, message: "사용자를 찾을 수 없습니다" })).toEqual({
+      message: "사용자를 찾을 수 없습니다",
+      field: null,
+      stale: true,
+    });
+  });
+
+  it("400·500·네트워크 실패는 다시 받지 않고 메시지만 보인다", () => {
+    expect(interpretAdditionalRolesFailure({ kind: "http", status: 400, code: null, message: "추가 역할 값을 확인해 주세요" })).toMatchObject({
+      message: "추가 역할 값을 확인해 주세요",
+      stale: false,
+    });
+    expect(interpretAdditionalRolesFailure({ kind: "http", status: 500, code: null, message: null }).stale).toBe(false);
+    expect(interpretAdditionalRolesFailure({ kind: "network" })).toMatchObject({ message: AUTH_TEXT.network, stale: false });
+  });
+});
 
 /** 서버 오류 본문은 message·status만 준다. client는 code를 null로 채운다. */
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });

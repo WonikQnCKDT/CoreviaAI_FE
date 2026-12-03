@@ -159,7 +159,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       methodology: "NONE",
       phases: [],
       // 회귀(SCRUM-98): 템플릿 기본 기능이 빠지지 않고 간다
-      features: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE"],
+      features: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"],
     });
     // 샘플 ID(u1·u2 같은 문자열)가 본문 어디에도 없다.
     expect(JSON.stringify(post?.body)).not.toMatch(/"u\d+"/);
@@ -186,6 +186,8 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     expect(checkbox(PROJECT_FEATURE_LABEL.wbs)).toMatchObject({ checked: false, disabled: false });
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: false, disabled: true });
     expect(checkbox(PROJECT_FEATURE_LABEL.git)).toMatchObject({ checked: false, disabled: true });
+    expect(checkbox(PROJECT_FEATURE_LABEL.calendar)).toMatchObject({ checked: false, disabled: true });
+    expect(checkbox(PROJECT_FEATURE_LABEL.note)).toHaveProperty("checked", true);
 
     // 2단계에서 IT 템플릿(폭포수·5단계)으로 변경 → 4단계에서 산출물 포함 기본 기능 자동 체크
     goStep("템플릿·운영 방식");
@@ -211,7 +213,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       template: "IT_PROJECT",
       methodology: "NONE",
       phases: [],
-      features: ["WBS", "KANBAN", "MEETING", "ISSUE", "FILE"],
+      features: ["WBS", "KANBAN", "MEETING", "ISSUE", "FILE", "NOTE"],
     });
   });
 

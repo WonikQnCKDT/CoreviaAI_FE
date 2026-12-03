@@ -16,7 +16,7 @@ export type TemplateDto = "EMPTY" | "IT_PROJECT";
 export type MethodologyDto = "NONE" | "WATERFALL" | "AGILE";
 export type DepartmentTypeDto = "SW" | "MANUFACTURING";
 export type ActorDto = "PM" | "BUSINESS_OWNER" | "DEVELOPER" | "QA" | "DEPT_STAFF" | "CUSTOMER_LIAISON";
-export type FeatureDto = "WBS" | "KANBAN" | "BOARD" | "MEETING" | "DELIVERABLE" | "ISSUE" | "FILE" | "GIT";
+export type FeatureDto = "WBS" | "KANBAN" | "BOARD" | "MEETING" | "DELIVERABLE" | "ISSUE" | "FILE" | "NOTE" | "CALENDAR" | "GIT";
 type ProjectStatusDto = "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 type PhaseStatusDto = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 type GateStatusDto = "PENDING" | "PASSED" | "REJECTED";
@@ -282,6 +282,8 @@ export const FEATURE_FROM_DTO: Record<FeatureDto, ProjectFeature> = {
   DELIVERABLE: "deliverable",
   ISSUE: "issue",
   FILE: "file",
+  NOTE: "note",
+  CALENDAR: "calendar",
   GIT: "git",
 };
 export const FEATURE_TO_DTO: Record<ProjectFeature, FeatureDto> = {
@@ -292,6 +294,8 @@ export const FEATURE_TO_DTO: Record<ProjectFeature, FeatureDto> = {
   deliverable: "DELIVERABLE",
   issue: "ISSUE",
   file: "FILE",
+  note: "NOTE",
+  calendar: "CALENDAR",
   git: "GIT",
 };
 const STATUS_FROM_DTO: Record<ProjectStatusDto, ProjectStatus> = {

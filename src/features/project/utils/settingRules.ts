@@ -19,6 +19,8 @@ export const FEATURE_LABEL: Record<ProjectFeature, string> = {
   deliverable: "산출물",
   issue: "이슈",
   file: "파일",
+  note: "노트",
+  calendar: "캘린더",
   git: "Git",
 };
 

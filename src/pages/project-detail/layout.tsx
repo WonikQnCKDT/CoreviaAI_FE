@@ -42,11 +42,12 @@ const TABS: TabItem[] = [
   group("overview", OVERVIEW_BASE, [item("overview", ""), item("missing", "missing")]),
   group("workPlan", "wbs", [item("wbs", "wbs"), item("gantt", "gantt"), item("kanban", "kanban"), item("wbsDraft", "wbs/draft")]),
   group("issues", "issues"),
+  group("files", "files"),
+  group("projectNotes", "notes"),
   group("collab", COLLAB_BASE, [
     item("meeting", "collab/meeting"),
     item("board", "collab/board"),
     item("deliverables", "collab/deliverables"),
-    item("files", "collab/files"),
   ]),
   group("risk", "risk"),
   group("report", "report"),

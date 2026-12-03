@@ -100,6 +100,8 @@ const FEATURE_ICON: Record<ProjectFeature, string> = {
   deliverable: "ri-file-check-line",
   issue: "ri-bug-line",
   file: "ri-folder-3-line",
+  note: "ri-sticky-note-line",
+  calendar: "ri-calendar-line",
   git: "ri-git-branch-line",
 };
 /** 프로젝트 단계 상한(BE ProjectTemplateService·관리 템플릿과 같은 20개) */

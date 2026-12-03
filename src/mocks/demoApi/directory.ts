@@ -28,6 +28,8 @@ export const DEMO_DIRECTORY_STORAGE_KEY = "coreviaai-demo-api-directory-v2";
 type Role = "SYSTEM_ADMIN" | "EXECUTIVE" | "USER";
 type Status = "ACTIVE" | "INACTIVE";
 type RequestStatus = "PENDING" | "APPROVED" | "REJECTED";
+/** 서버 AdditionalRole(ck_user_additional_roles_role) */
+type AdditionalRole = "KNOWLEDGE_HUB_ADMIN";
 
 /** users 행(02-1 AdminUserResponse에서 departmentName을 뺀 값) */
 interface StoredUser {
@@ -39,6 +41,8 @@ interface StoredUser {
   departmentId: number | null;
   jobTitle: string | null;
   lastLoginAt: string | null;
+  /** user_additional_roles 행(FR-ADM-13, BE V36). 역할 이름 오름차순 */
+  additionalRoles: AdditionalRole[];
   createdAt: string;
   updatedAt: string;
 }
@@ -104,6 +108,12 @@ const ROLE_OF: Record<string, Role> = { admin: "SYSTEM_ADMIN", exec: "EXECUTIVE"
 const ROLES: Role[] = ["SYSTEM_ADMIN", "EXECUTIVE", "USER"];
 const STATUSES: Status[] = ["ACTIVE", "INACTIVE"];
 const REQUEST_STATUSES: RequestStatus[] = ["PENDING", "APPROVED", "REJECTED"];
+const ADDITIONAL_ROLES: AdditionalRole[] = ["KNOWLEDGE_HUB_ADMIN"];
+/** 데모 시드에서 처음부터 지식 허브 관리자인 사용자(시스템 관리자와 겹치는 경우를 보이려고 백준호, 2026-12-02 결정) */
+const SEED_HUB_ADMIN_LOGIN_IDS = ["junho.baek"];
+const seedAdditionalRoles = (loginId: string): AdditionalRole[] => (SEED_HUB_ADMIN_LOGIN_IDS.includes(loginId) ? ["KNOWLEDGE_HUB_ADMIN"] : []);
+const isAdditionalRoleList = (value: unknown): value is AdditionalRole[] =>
+  Array.isArray(value) && value.every((role) => ADDITIONAL_ROLES.includes(role as AdditionalRole));
 /** 02-1 loginId: 50자 이하, 영문·숫자·.·_·- */
 const LOGIN_ID_PATTERN = /^[A-Za-z0-9._-]{1,50}$/;
 const NAME_MAX = 50;
@@ -142,6 +152,7 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
     departmentId: departmentIdOf(user.dept),
     jobTitle: user.job || null,
     lastLoginAt: user.active ? new Date(Date.parse("2026-11-29T00:00:00Z") - index * 3_600_000).toISOString() : null,
+    additionalRoles: seedAdditionalRoles(user.email.split("@")[0]),
     createdAt: SEED_AT,
     updatedAt: SEED_AT,
   }));
@@ -201,7 +212,17 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
 
 const parse = (raw: unknown): DemoDirectoryData | null => {
   if (!isRecord(raw)) return null;
-  const users = everyOrNull<StoredUser>(raw.users, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.loginId === "string" && ROLES.includes(item.systemRole as Role));
+  const storedUsers = everyOrNull<StoredUser>(
+    raw.users,
+    (item) =>
+      isRecord(item) &&
+      Number.isInteger(item.id) &&
+      typeof item.loginId === "string" &&
+      ROLES.includes(item.systemRole as Role) &&
+      (item.additionalRoles === undefined || isAdditionalRoleList(item.additionalRoles)),
+  );
+  // SCRUM-196 전에 저장된 사용자에는 추가 역할 칸이 없다. 다른 데모 데이터는 그대로 두고 시드 기본값만 채운다
+  const users = storedUsers?.map((user) => (user.additionalRoles === undefined ? { ...user, additionalRoles: seedAdditionalRoles(user.loginId) } : user)) ?? null;
   const departments = everyOrNull<StoredDepartment>(raw.departments, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.name === "string" && Number.isInteger(item.version));
   const userHistories = everyOrNull<DemoDirectoryData["userHistories"][number]>(raw.userHistories, (item) => isRecord(item) && Number.isInteger(item.userId) && isRecord(item.entry));
   const accountRequests = everyOrNull<StoredAccountRequest>(raw.accountRequests, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.status === "string");
@@ -236,6 +257,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
   /* ----- 응답 모양 ----- */
   const userDto = (data: DemoDirectoryData, user: StoredUser) => ({
     ...user,
+    additionalRoles: [...user.additionalRoles],
     departmentName: data.departments.find((dept) => dept.id === user.departmentId)?.name ?? null,
   });
   /** 02-2 AdminDepartmentResponse(version은 응답에 없다). 인원은 직접 소속 활성 사용자만 */
@@ -304,7 +326,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     const departmentError = checkDepartment(data, input.departmentId, input.systemRole);
     if (departmentError) return { error: departmentError };
     const at = now();
-    const user: StoredUser = { id: nextId(data.users.map((item) => item.id)), ...input, status: "ACTIVE", lastLoginAt: null, createdAt: at, updatedAt: at };
+    const user: StoredUser = { id: nextId(data.users.map((item) => item.id)), ...input, status: "ACTIVE", lastLoginAt: null, additionalRoles: [], createdAt: at, updatedAt: at };
     data.users.push(user);
     addUserHistory(data, user.id, "USER_CREATED", { ...input }, at);
     return { user };
@@ -371,13 +393,27 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     return save(data, ok(userDto(data, user)));
   };
 
+  /**
+   * 추가 역할 전체 교체(FR-ADM-13). 대상 제한 없음(비활성·경영진·시스템 관리자·본인도 가능), 빈 목록은 모두 해제.
+   * 같은 집합이면 이력 없이 현재 값. 바뀌면 USER_ADDITIONAL_ROLES_CHANGED에 정렬한 전후 목록을 남긴다(BE와 같음, users.updated_at은 그대로).
+   */
+  const changeAdditionalRoles = (data: DemoDirectoryData, user: StoredUser, body: Record<string, unknown>): DemoResult => {
+    if (!isAdditionalRoleList(body.roles)) return fail(400, DEMO_TEXT.invalidRequest);
+    const next = [...new Set(body.roles)].sort();
+    const current = [...user.additionalRoles].sort();
+    if (next.length === current.length && next.every((role, index) => role === current[index])) return ok(userDto(data, user));
+    addUserHistory(data, user.id, "USER_ADDITIONAL_ROLES_CHANGED", { additionalRoles: { before: current, after: next } }, now());
+    user.additionalRoles = next;
+    return save(data, ok(userDto(data, user)));
+  };
+
   const userRoute = (method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null): DemoResult | null => {
     if (path === "/admin/users") {
       if (method === "GET") return listUsers(query);
       if (method === "POST") return body ? createUser(body) : fail(400, DEMO_TEXT.invalidRequest);
       return fail(404, DEMO_TEXT.notFound);
     }
-    const match = /^\/admin\/users\/([^/]+)(?:\/(system-role|status|histories|password-reset))?$/.exec(path);
+    const match = /^\/admin\/users\/([^/]+)(?:\/(system-role|additional-roles|status|histories|password-reset))?$/.exec(path);
     if (!match) return null;
     const userId = parsePositiveInt(match[1]);
     if (userId === null) return fail(400, DEMO_TEXT.invalidRequest);
@@ -388,6 +424,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     if (!action && method === "GET") return ok(userDto(data, user));
     if (!action && method === "PATCH") return body ? updateProfile(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "system-role" && method === "PATCH") return body ? changeRole(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
+    if (action === "additional-roles" && method === "PATCH") return body ? changeAdditionalRoles(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "status" && method === "PATCH") return body ? changeStatus(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "histories" && method === "GET") {
       const result = descendingPage(
