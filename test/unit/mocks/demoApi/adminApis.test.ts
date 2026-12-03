@@ -16,7 +16,7 @@ import { fetchErrorLog, fetchErrorLogs } from "@/features/admin/api/adminErrorLo
 import { fetchAdminLabels } from "@/features/admin/api/adminLabelApi";
 import { fetchAdminMenus, updateAdminMenuText } from "@/features/admin/api/adminMenuApi";
 import { reassignProjectPm } from "@/features/admin/api/adminProjectApi";
-import { fetchAdminTemplates, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
+import { createAdminTemplate, fetchAdminTemplates, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
 import {
   approveAccountRequest,
   fetchAccountRequestStatus,
@@ -367,6 +367,20 @@ describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
     expect(failureOf(await updateAdminTemplate({ templateKey: "itProject", input: { ...input, name: "가".repeat(101) }, version: 1 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidRequest });
     expect((await updateAdminTemplate({ templateKey: "itProject", input: { ...input, name: "가".repeat(100) }, version: 1 })).ok).toBe(true);
     expect(failureOf(await transport({ method: "PUT", path: "/admin/project-templates/NOPE", body: { version: 0 } }))).toMatchObject({ status: 404, message: DEMO_TEXT.templateNotFound });
+  });
+
+  it("등록한 템플릿은 목록에 나오고 수정할 수 있으며, 키가 겹치면 409, 키 형식·구성 위반은 400이다", async () => {
+    const input = { name: "교육 과정", methodology: "waterfall" as const, departmentType: "sw" as const, phases: ["기획", "운영"], actors: ["pm" as const, "dev" as const], features: ["wbs" as const, "deliverable" as const], requiredDeliverables: [] };
+    expect(must(await createAdminTemplate({ templateKey: "EDU", input }))).toMatchObject({ id: 3, templateKey: "EDU", version: 0, status: "ACTIVE" });
+    expect(must(await fetchAdminTemplates()).map(({ templateKey }) => templateKey)).toEqual(["empty", "itProject", "EDU"]);
+
+    expect(failureOf(await createAdminTemplate({ templateKey: "EDU", input }))).toMatchObject({ status: 409, message: DEMO_TEXT.templateKeyDuplicated });
+    expect(failureOf(await createAdminTemplate({ templateKey: "EMPTY", input }))).toMatchObject({ status: 409 });
+    expect(failureOf(await createAdminTemplate({ templateKey: "edu", input }))).toMatchObject({ status: 400, message: DEMO_TEXT.templateKeyInvalid });
+    expect(failureOf(await createAdminTemplate({ templateKey: "EDU2", input: { ...input, phases: [] } }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidTemplateConfig });
+    expect(failureOf(await transport({ method: "POST", path: "/admin/project-templates" }))).toMatchObject({ status: 400 });
+    expect(must(await fetchAdminTemplates())).toHaveLength(3);
+    expect(must(await updateAdminTemplate({ templateKey: "EDU", input: { ...input, name: "교육" }, version: 0 }))).toMatchObject({ name: "교육", version: 1 });
   });
 });
 

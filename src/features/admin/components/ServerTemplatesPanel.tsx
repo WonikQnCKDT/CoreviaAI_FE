@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import { fetchAdminTemplates, type AdminProjectTemplate } from "@/features/admin/api/adminTemplateApi";
-import TemplateFormDialog from "@/features/admin/components/TemplateFormDialog";
+import TemplateFormDialog, { type TemplateFormMode } from "@/features/admin/components/TemplateFormDialog";
 import { ADMIN_TEMPLATE_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage } from "@/features/admin/utils/adminFormat";
+import { templateToDto } from "@/features/project/api/projectApi";
 import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { METHODOLOGY_LABEL, ROLE_LABEL } from "@/shared/i18n/catalog/status";
@@ -15,12 +16,12 @@ type LoadState = { phase: "loading" } | { phase: "error"; message: string } | { 
 const chip = "rounded border border-background-300 bg-background-100 px-1.5 py-0.5 text-[11px] text-foreground-700";
 
 /**
- * api 모드 프로젝트 템플릿 관리(FR-PRJ-09, SCRUM-173). 빈 템플릿·IT 프로젝트 템플릿의 기본값을 고친다.
+ * api 모드 프로젝트 템플릿 관리(FR-PRJ-09, SCRUM-173·188). 템플릿을 새로 등록하고 기본값을 고친다(삭제·비활성 API는 없다).
  * 바꾼 값은 이후 생성하는 프로젝트에만 적용된다(서버가 기존 프로젝트를 바꾸지 않는다).
  */
 export default function ServerTemplatesPanel() {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
-  const [editing, setEditing] = useState<AdminProjectTemplate | null>(null);
+  const [formMode, setFormMode] = useState<TemplateFormMode | null>(null);
   const [notice, setNotice] = useState("");
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -41,8 +42,10 @@ export default function ServerTemplatesPanel() {
   }, [load]);
 
   const handleSaved = (template: AdminProjectTemplate) => {
-    setEditing(null);
-    setState((prev) => (prev.phase === "ready" ? { ...prev, templates: prev.templates.map((t) => (t.id === template.id ? template : t)) } : prev));
+    setFormMode(null);
+    setState((prev) =>
+      prev.phase === "ready" ? { ...prev, templates: [...prev.templates.filter((t) => t.id !== template.id), template].sort((a, b) => a.id - b.id) } : prev,
+    );
     setNotice(formatLabel(ADMIN_TEMPLATE_TEXT.saved, { name: template.name }));
   };
 
@@ -73,13 +76,13 @@ export default function ServerTemplatesPanel() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h4 className="break-words text-sm font-semibold text-foreground-950">{template.name}</h4>
-                <p className="font-mono text-[11px] text-foreground-500">{template.templateKey}</p>
+                <p className="font-mono text-[11px] text-foreground-500">{templateToDto(template.templateKey)}</p>
               </div>
               <button
                 type="button"
                 className="btn-outline min-h-8 px-2 py-1 text-xs"
                 aria-label={formatLabel(ADMIN_TEMPLATE_TEXT.editAria, { name: template.name })}
-                onClick={() => setEditing(template)}
+                onClick={() => setFormMode({ kind: "edit", template })}
               >
                 {BUTTON_TEXT.edit}
               </button>
@@ -140,9 +143,16 @@ export default function ServerTemplatesPanel() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground-950">{ADMIN_TEMPLATE_TEXT.title}</h3>
-        <p className="mt-0.5 text-xs text-foreground-500">{ADMIN_TEMPLATE_TEXT.description}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground-950">{ADMIN_TEMPLATE_TEXT.title}</h3>
+          <p className="mt-0.5 text-xs text-foreground-500">{ADMIN_TEMPLATE_TEXT.description}</p>
+        </div>
+        {state.phase === "ready" && (
+          <button type="button" className="btn-primary" onClick={() => setFormMode({ kind: "create" })}>
+            <i className="ri-add-line" aria-hidden="true" /> {ADMIN_TEMPLATE_TEXT.create}
+          </button>
+        )}
       </div>
       {notice && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-background-300 bg-background-50 px-3.5 py-2.5 text-xs leading-5 text-foreground-700">
@@ -153,7 +163,7 @@ export default function ServerTemplatesPanel() {
         </div>
       )}
       {renderBody()}
-      <TemplateFormDialog template={editing} onClose={() => setEditing(null)} onSaved={handleSaved} onStale={load} />
+      <TemplateFormDialog mode={formMode} onClose={() => setFormMode(null)} onSaved={handleSaved} onStale={load} />
     </div>
   );
 }

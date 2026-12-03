@@ -46,6 +46,10 @@ export const DEMO_TEXT = {
   menuNotFound: "메뉴를 찾을 수 없습니다.",
   /** 404 TEMPLATE_NOT_FOUND */
   templateNotFound: "프로젝트 템플릿을 찾을 수 없습니다.",
+  /** 400 템플릿 키 형식 */
+  templateKeyInvalid: "템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요",
+  /** 409 TEMPLATE_KEY_DUPLICATED */
+  templateKeyDuplicated: "이미 사용 중인 템플릿 키입니다",
   /** 400 INVALID_TEMPLATE_CONFIG 등 템플릿 규칙 위반 */
   invalidTemplateConfig: "템플릿 구성이 올바르지 않습니다.",
   /** 400 INVALID_PERIOD */

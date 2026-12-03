@@ -4,6 +4,7 @@ import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } f
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
+import { readDemoTemplates } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -514,19 +515,16 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
   const creationOptions = (): DemoResult =>
     ok({
-      templates: [
-        { value: "EMPTY", name: "빈 템플릿", defaultMethodology: "NONE", defaultDepartmentType: null, defaultPhases: [], defaultActors: ["PM"], defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"], requiredDeliverables: [] },
-        {
-          value: "IT_PROJECT",
-          name: "IT 프로젝트",
-          defaultMethodology: "WATERFALL",
-          defaultDepartmentType: "SW",
-          defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
-          defaultActors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
-          defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE", "NOTE"],
-          requiredDeliverables: [],
-        },
-      ],
+      templates: readDemoTemplates(context).map((template) => ({
+        value: template.templateKey,
+        name: template.name,
+        defaultMethodology: template.methodology,
+        defaultDepartmentType: template.departmentType,
+        defaultPhases: template.phases,
+        defaultActors: template.actors,
+        defaultFeatures: template.features,
+        requiredDeliverables: template.requiredDeliverables,
+      })),
       methodologies: [
         { value: "NONE", enabled: true },
         { value: "WATERFALL", enabled: true },
