@@ -1,4 +1,5 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
@@ -10,7 +11,7 @@ import { TODAY } from "@/utils/date";
 import { projectDepts } from "@/utils/permission";
 
 /**
- * 데모 프로젝트 설정·멤버 API — 03 명세(상세, 생성 선택지, 설정 변경·이력, 멤버 초대·역할 변경·제외·이력, 인력 편중)와
+ * 데모 프로젝트 설정·멤버 API — 03 명세(상세, 생성 선택지, 설정 변경·이력, 액터별 행위 권한, 멤버 초대·역할 변경·제외·이력, 인력 편중)와
  * 일반 사용자용 부서 목록·사용자 검색(SCRUM-98), 서버에 아직 없는 단계별 게이트 승인자 지정(docs/backend-requests.md 14-4 제안).
  * 프로젝트·멤버 본체는 데모 저장소(DemoStore)를 그대로 바꾸고, 명세에만 있는 값(version·주관 부서 ID·이력)은 여기 저장소에 둔다.
  * PM은 복수다(역할 변경으로 추가·해제). 데모 저장소의 pmId(대표 PM)는 PM 멤버 중 하나로 맞춘다.
@@ -57,6 +58,8 @@ interface ProjectMeta {
   updatedAt: Record<string, string>;
   memberHistories: { id: number; projectId: string; userId: string; changeType: MemberChange; beforeActor: RoleKey | null; afterActor: RoleKey | null; changedBy: string; occurredAt: string }[];
   settingHistories: { id: number; projectId: string; changeType: SettingChange; before: Record<string, unknown>; after: Record<string, unknown>; changedBy: string; occurredAt: string }[];
+  /** 프로젝트 ID → 기본값에서 바꾼 행위 권한. 이 값이 생기기 전 저장 데이터에는 없다 */
+  actionScopes?: Record<string, DemoActionScopes>;
   seq: number;
 }
 
@@ -393,6 +396,33 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     return ok(detailDto(state, meta, state.projects.find((p) => p.id === project.id) as Project));
   };
 
+  /* ===== 액터별 행위 권한 (FR-PRJ-15) ===== */
+
+  const actionScopesOf = (meta: ProjectMeta, project: Project): DemoActionScopes => {
+    const saved = isRecord(meta.actionScopes) ? meta.actionScopes[project.id] : undefined;
+    return isRecord(saved) ? saved : {};
+  };
+
+  const updateActionPermissions = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const { project } = scope;
+    const meta = store.read();
+    const result = applyActionPermissions({
+      saved: actionScopesOf(meta, project),
+      changes: body?.changes,
+      actors: project.actors.map((a) => ACTOR_TO_DTO[a]),
+      features: effectiveFeatures(project).map((f) => FEATURE_TO_DTO[f]),
+    });
+    if (result.ok === false) return fail(400, result.message, result.code);
+    if (result.changed) {
+      meta.actionScopes = { ...(isRecord(meta.actionScopes) ? meta.actionScopes : {}), [project.id]: result.next };
+      // 서버처럼 프로젝트 version도 올린다
+      meta.versions[project.id] = (meta.versions[project.id] ?? 0) + 1;
+      if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    }
+    return ok(actionPermissionRows(result.next));
+  };
+
   const settingHistories = (scope: Scope, query: URLSearchParams): DemoResult => {
     const meta = store.read();
     const page = latestFirst(meta.settingHistories.filter((h) => h.projectId === scope.project.id), query);
@@ -582,7 +612,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       if (path === "/departments") return departmentList();
       return searchUsers(base.state, base.me, url.searchParams);
     }
-    const match = /^\/projects\/([^/]+)(?:\/(settings|setting-histories|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)|phases\/([^/]+)\/gate-approver))?$/.exec(path);
+    const match = /^\/projects\/([^/]+)(?:\/(settings|setting-histories|action-permissions|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)|phases\/([^/]+)\/gate-approver))?$/.exec(path);
     if (!match) return null;
     const [, rawProjectId, sub, roleUser, removeUser, phaseId] = match;
     // 멤버 목록(GET members)은 업무 API(projects.ts)가 답한다
@@ -593,6 +623,10 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (!sub) return method === "GET" ? ok(detailDto(scope.state, store.read(), scope.project)) : fail(404, DEMO_TEXT.notFound);
     if (sub === "settings") return method === "PATCH" ? updateSettings(scope, body) : fail(404, DEMO_TEXT.notFound);
     if (sub === "setting-histories") return method === "GET" ? settingHistories(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
+    if (sub === "action-permissions") {
+      if (method === "GET") return ok(actionPermissionRows(actionScopesOf(store.read(), scope.project)));
+      return method === "PATCH" ? updateActionPermissions(scope, body) : fail(404, DEMO_TEXT.notFound);
+    }
     if (sub === "risk-overloads") return method === "GET" ? overloads(scope) : fail(404, DEMO_TEXT.notFound);
     if (sub === "members/histories") return method === "GET" ? memberHistories(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
     if (sub === "members") return method === "POST" ? invite(scope, body) : fail(404, DEMO_TEXT.notFound);

@@ -1306,6 +1306,40 @@
 | `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
 | `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
+| `project.action.boardPost` | 게시글 작성 | project.action |
+| `project.action.commentWrite` | 코멘트 작성 | project.action |
+| `project.action.deliverableReview` | 산출물 승인·반려 | project.action |
+| `project.action.deliverableSubmit` | 산출물 제출 | project.action |
+| `project.action.fileUpload` | 파일 업로드 | project.action |
+| `project.action.issueEdit` | 이슈 등록·수정 | project.action |
+| `project.action.issueWorkflow` | 이슈 상태 처리 | project.action |
+| `project.action.kanbanMove` | 칸반 카드 이동 | project.action |
+| `project.action.meetingEdit` | 회의록 편집 | project.action |
+| `project.action.memberManage` | 멤버 관리 | project.action |
+| `project.action.milestoneEdit` | 마일스톤 편집 | project.action |
+| `project.action.permissionManage` | 권한 관리 | project.action |
+| `project.action.projectSettings` | 프로젝트 설정 변경 | project.action |
+| `project.action.taskEdit` | 업무 편집 | project.action |
+| `project.action.wbsEdit` | WBS 편집 | project.action |
+| `project.actionPermission.actionColumn` | 작업 | project.actionPermission |
+| `project.actionPermission.cancel` | 변경 취소 | project.actionPermission |
+| `project.actionPermission.cellLabel` | {action} · {actor} | project.actionPermission |
+| `project.actionPermission.changed` | 수정됨 | project.actionPermission |
+| `project.actionPermission.commonGroup` | 프로젝트 공통 | project.actionPermission |
+| `project.actionPermission.empty` | 표시할 권한이 없습니다 | project.actionPermission |
+| `project.actionPermission.hint` | 전체는 모든 항목, 본인은 본인이 작성한 항목만 할 수 있습니다. 역할이 여러 개인 멤버는 가장 넓은 권한을 씁니다. | project.actionPermission |
+| `project.actionPermission.loadFailed` | 역할별 권한을 불러오지 못했습니다 | project.actionPermission |
+| `project.actionPermission.loading` | 역할별 권한을 불러오는 중입니다 | project.actionPermission |
+| `project.actionPermission.noCell` | 설정 없음 | project.actionPermission |
+| `project.actionPermission.notApplied` | 지금은 설정만 저장됩니다. 아직 실제 기능에는 적용되지 않습니다. | project.actionPermission |
+| `project.actionPermission.pending` | 저장하지 않은 변경 {count}건 | project.actionPermission |
+| `project.actionPermission.readOnlyNote` | 읽기 전용 · 권한 변경은 PM만 할 수 있습니다 | project.actionPermission |
+| `project.actionPermission.retry` | 다시 시도 | project.actionPermission |
+| `project.actionPermission.save` | 권한 저장 | project.actionPermission |
+| `project.actionPermission.saved` | 역할별 권한을 저장했습니다 | project.actionPermission |
+| `project.actionPermission.saving` | 저장 중 | project.actionPermission |
+| `project.actionPermission.tableLabel` | 역할별 권한 표 | project.actionPermission |
+| `project.actionPermission.title` | 역할별 권한 | project.actionPermission |
 | `project.actorDesc.biz` | 요구사항과 완료 조건을 확인하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
@@ -1634,6 +1668,12 @@
 | `project.member.submitting` | 처리 중 | project.member |
 | `project.member.title` | 현재 멤버 ({count}명) | project.member |
 | `project.member.unknownName` | (이름 없음) | project.member |
+| `project.permissionLock.pmOnly` | PM만 할 수 있는 작업입니다 | project.permissionLock |
+| `project.permissionLock.pmRequired` | PM 필수 권한이라 바꿀 수 없습니다 | project.permissionLock |
+| `project.permissionLock.selfApproval` | PM은 산출물을 승인할 수 없습니다 | project.permissionLock |
+| `project.permissionScope.all` | 전체 | project.permissionScope |
+| `project.permissionScope.none` | 없음 | project.permissionScope |
+| `project.permissionScope.own` | 본인 | project.permissionScope |
 | `project.settings.approverBadge` | 승인자 | project.settings |
 | `project.settings.approverCandidatesHint` | 승인자 후보는 이 중 PM을 제외한 멤버입니다. | project.settings |
 | `project.settings.approverNoAutoAssign` | · 승인자로 지정해도 업무 담당자로 자동 배정되지 않습니다. | project.settings |
