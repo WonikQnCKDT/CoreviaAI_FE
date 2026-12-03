@@ -1,7 +1,8 @@
 import type { ProjectFile } from "@/features/file/api/projectFileApi";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
 import { commonFailureMessage } from "@/features/auth/utils/authFailure";
-import type { ServerProjectMember } from "@/features/project/api/projectApi";
+import { canDo } from "@/features/project/utils/actionScopes";
+import { isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -32,9 +33,12 @@ export const uploadBlockReason = function (file: Pick<File, "size">): string | n
   return null;
 };
 
-/** 삭제 버튼을 보일지(올린 사람 또는 PM). 최종 판정은 서버가 한다 */
-export const canDeleteFile = (viewerId: number | null, members: readonly ServerProjectMember[], file: Pick<ProjectFile, "uploaderId">): boolean =>
-  viewerId !== null && (file.uploaderId === viewerId || members.some((member) => member.userId === viewerId && member.actor === "pm"));
+/** 올리기 버튼을 보일지. 최종 판정은 서버가 한다 */
+export const canUploadFile = (viewer: WbsViewer) => canDo(viewer.scopes, "fileUpload");
+
+/** 삭제 버튼을 보일지. 올릴 수 있는 사람 중 올린 사람 또는 PM(BE ProjectFileService.delete) */
+export const canDeleteFile = (viewer: WbsViewer, file: Pick<ProjectFile, "uploaderId">): boolean =>
+  canUploadFile(viewer) && viewer.userId !== null && (file.uploaderId === viewer.userId || isWbsPm(viewer));
 
 const statusOf = (failure: ApiFailure) => (failure.kind === "http" ? failure.status : null);
 

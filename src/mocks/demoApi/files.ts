@@ -12,11 +12,13 @@ import {
   type DemoResult,
 } from "@/mocks/demoApi/http";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
+import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import type { DemoFileStorage } from "@/shared/demo/demoFileStorage";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge } from "@/stores/demoStoreBridge";
-import type { Project } from "@/types";
+import type { DemoState, Project } from "@/types";
 
 /**
  * 데모 프로젝트 파일 API — 08 명세 '프로젝트 파일'(올리기·목록·내려받기·삭제, FR-DOC-09).
@@ -89,7 +91,7 @@ const toDto = ({ projectId: _projectId, ...file }: StoredFile) => file;
 export const createFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
   const store = storedData(context.storage, DEMO_FILES_STORAGE_KEY, parse, seed);
 
-  const scopeOf = (rawProjectId: string): { project: Project; me: string } | DemoResult => {
+  const scopeOf = (rawProjectId: string): { state: DemoState; project: Project; me: string } | DemoResult => {
     const bridge = demoStoreBridge();
     if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);
     const number = parsePositiveInt(rawProjectId);
@@ -100,7 +102,7 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     if (!project || !canSeeDemoProject(context, state, project, me)) return fail(404, DEMO_TEXT.projectNotFound);
     if (project.pmId !== me && !project.members.some((m) => m.userId === me)) return fail(403, DEMO_TEXT.fileForbidden);
     if (!effectiveFeatures(project).includes("file")) return fail(404, DEMO_TEXT.featureDisabled);
-    return { project, me };
+    return { state, project, me };
   };
 
   const upload = async (project: Project, me: string, form: FormData | null): Promise<DemoResult> => {
@@ -146,8 +148,7 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
   };
 
   const remove = async (project: Project, me: string, file: StoredFile): Promise<DemoResult> => {
-    const isPm = project.pmId === me || project.members.some((m) => m.userId === me && m.role === "pm");
-    if (!isPm && file.uploaderId !== toDemoNumber("user", me)) return fail(403, DEMO_TEXT.fileDeleteForbidden);
+    if (!demoMemberRoles(project, me).includes("pm") && file.uploaderId !== toDemoNumber("user", me)) return fail(403, DEMO_TEXT.fileDeleteForbidden);
     const data = store.read();
     if (!store.write({ ...data, files: data.files.filter((item) => item.id !== file.id) })) return fail(500, DEMO_TEXT.storageFailed);
     // 서버처럼 목록에서 지운 뒤 내용을 지운다. 내용이 남아도 ID를 다시 쓰지 않아 보이지 않는다
@@ -162,6 +163,11 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     const scope = scopeOf(rawProjectId);
     if (!("project" in scope)) return scope;
     const { project, me } = scope;
+    // 올리기·삭제는 파일 업로드 권한이 있어야 한다. 목록·내려받기는 멤버면 된다
+    if (method === "POST" || method === "DELETE") {
+      const allowed = demoActionGate(context, scope, "FILE_UPLOAD");
+      if (allowed.pass === false) return allowed.result;
+    }
 
     if (rawFileId === undefined) {
       if (method === "POST") return upload(project, me, form);

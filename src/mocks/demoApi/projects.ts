@@ -1,6 +1,8 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
-import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
+import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
+import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
+import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
@@ -193,9 +195,27 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     return ok({ taskId: toDemoNumber("task", taskId), tasks: tree(state, meta, project) });
   };
 
+  const gate = (scope: Scope, action: DemoAction) => demoActionGate(context, scope, action);
+  /** 업무 하나를 바꿀 수 있는지(BE WbsEditor): PM이거나 범위가 전체, 본인이면 담당한 업무만 */
+  const canActOn = (allowed: Extract<DemoGate, { pass: true }>, scope: Scope, task: Task) => allowed.isPm || allowed.all || assigneesOf(task).includes(scope.me);
+  /** 업무를 바꾸는 요청의 권한. 막히면 그 응답, 통과하면 null */
+  const denyTask = (scope: Scope, action: DemoAction, task: Task): DemoResult | null => {
+    const allowed = gate(scope, action);
+    if (allowed.pass === false) return allowed.result;
+    return canActOn(allowed, scope, task) ? null : fail(403, DEMO_TEXT.assigneeOnly);
+  };
+  /** 표와 상관없이 PM만 하는 요청의 권한. 막히면 그 응답, 통과하면 null */
+  const denyNonPm = (scope: Scope, action: DemoAction): DemoResult | null => {
+    const allowed = gate(scope, action);
+    if (allowed.pass === false) return allowed.result;
+    return allowed.isPm ? null : fail(403, DEMO_TEXT.pmOnly);
+  };
+
   /* ===== 04 WBS ===== */
 
   const createTask = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    const allowed = gate(scope, "WBS_EDIT");
+    if (allowed.pass === false) return allowed.result;
     if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate)) return fail(400, DEMO_TEXT.invalidRequest);
     const effort = body.estimatedEffort ?? null;
     if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
@@ -206,11 +226,11 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (parent && parent.parentId) return fail(400, DEMO_TEXT.invalidHierarchy);
     const assignees = readAssignees(scope, body);
     if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
-    // 최상위 작업은 PM만, 하위작업은 PM 또는 상위 작업 담당 개발자·QA(담당자는 비우거나 본인)
-    if (scope.role !== "pm") {
+    // 최상위 작업은 PM만, 하위작업은 상위 작업을 고칠 수 있는 사람(담당자는 비우거나 본인)
+    if (!allowed.isPm) {
       if (!parent) return fail(403, DEMO_TEXT.pmOnly);
-      if (!hasDemoOwnTaskRole(scope.project, scope.me) || !assigneesOf(parent).includes(scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
-      if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.assigneeOnly);
+      if (!canActOn(allowed, scope, parent)) return fail(403, DEMO_TEXT.assigneeOnly);
+      if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.pmOnly);
     }
     if (!withinProject(scope.project, body.startDate as string, body.endDate as string)) return fail(400, DEMO_TEXT.invalidSchedule);
     if (projectTasks(scope.state, scope.project).length >= TASK_LIMIT) return fail(409, DEMO_TEXT.taskLimit);
@@ -248,6 +268,9 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const updateTask = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const allowed = gate(scope, "WBS_EDIT");
+    if (allowed.pass === false) return allowed.result;
+    if (!canActOn(allowed, scope, task)) return fail(403, DEMO_TEXT.assigneeOnly);
     if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate) || !Number.isInteger(body.version)) {
       return fail(400, DEMO_TEXT.invalidRequest);
     }
@@ -255,11 +278,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
     const assignees = readAssignees(scope, body);
     if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
-    const isPm = scope.role === "pm";
-    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
-    if (!isPm && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const sameAssignees = JSON.stringify([...assignees].sort()) === JSON.stringify([...assigneesOf(task)].sort());
-    if (!isPm && !sameAssignees) return fail(403, DEMO_TEXT.pmOnly);
+    if (!allowed.isPm && !sameAssignees) return fail(403, DEMO_TEXT.pmOnly);
     const meta = metaStore.read();
     const children = childrenOf(scope.state, task);
     const current = rollup(task, children);
@@ -301,7 +321,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
   const moveTask = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
     if (!body || !Number.isInteger(body.index) || (body.index as number) < 0 || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "WBS_EDIT");
+    if (denied) return denied;
     const meta = metaStore.read();
     if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
     const parentNo = body.parentTaskId ?? null;
@@ -335,7 +356,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const deleteTask = (scope: Scope, task: Task): DemoResult => {
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "WBS_EDIT");
+    if (denied) return denied;
     const meta = metaStore.read();
     const linked =
       childrenOf(scope.state, task).length > 0 ||
@@ -352,10 +374,10 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const updateProgress = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const denied = denyTask(scope, "TASK_EDIT", task);
+    if (denied) return denied;
     const progress = body?.progress;
     if (!Number.isInteger(progress) || (progress as number) < 0 || (progress as number) > 100 || !Number.isInteger(body?.version)) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
-    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     if (childrenOf(scope.state, task).length > 0) return fail(400, DEMO_TEXT.progressNotEditable);
     if (task.status === "done" && progress !== 100) return fail(400, DEMO_TEXT.progressDoneMustBeFull);
     const meta = metaStore.read();
@@ -393,10 +415,10 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const replacePredecessors = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const denied = denyTask(scope, "WBS_EDIT", task);
+    if (denied) return denied;
     const raw = body?.predecessorTaskIds;
     if (!Array.isArray(raw) || raw.length > LINK_LIMIT || !raw.every((v) => Number.isInteger(v) && v > 0)) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
-    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const ids = [...new Set(raw.map((n) => fromDemoNumber("task", n as number)))];
     const tasks = projectTasks(scope.state, scope.project);
     const family = new Set([task.id, task.parentId, ...childrenOf(scope.state, task).map((c) => c.id)].filter(Boolean));
@@ -466,7 +488,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       return ok({ milestones: list.map((m) => milestoneDto(scope, meta, m)) });
     }
     if (method !== "POST") return fail(404, DEMO_TEXT.notFound);
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "MILESTONE_EDIT");
+    if (denied) return denied;
     if (!body || !nameOk(body.name) || !isDate(body.targetDate)) return fail(400, DEMO_TEXT.invalidRequest);
     if (!milestoneDateOk(scope.project, body.targetDate)) return fail(400, DEMO_TEXT.invalidMilestoneDate);
     const taskIds = readTaskIds(scope, body.taskIds);
@@ -487,7 +510,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!milestone) return fail(404, DEMO_TEXT.milestoneNotFound);
     const meta = metaStore.read();
     if (method === "GET" && !tasksPath) return ok(milestoneDto(scope, meta, milestone));
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "MILESTONE_EDIT");
+    if (denied) return denied;
     const version = meta.milestoneVersions[milestone.id] ?? 0;
     const save = (next: Milestone) => {
       scope.bridge.update((state) => ({
@@ -543,7 +567,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const generateDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "WBS_EDIT");
+    if (denied) return denied;
     if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const input = readDraftInput(body);
     if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
@@ -567,7 +592,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
    * 검증에 실패하면 토큰을 쓰지 않은 상태로 두어 고친 뒤 같은 토큰으로 다시 반영할 수 있다.
    */
   const applyDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "WBS_EDIT");
+    if (denied) return denied;
     if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const meta = metaStore.read();
     const token = typeof body?.draftToken === "string" ? body.draftToken : "";
@@ -725,11 +751,11 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const updateAttributes = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const denied = denyTask(scope, "TASK_EDIT", task);
+    if (denied) return denied;
     if (!body || (body.taskType !== "TASK" && body.taskType !== "DEFECT") || !Object.hasOwn(PRIORITY_FROM_DTO, String(body.priority)) || !optionalText(body.completionCriteria) || !Number.isInteger(body.version)) {
       return fail(400, DEMO_TEXT.invalidRequest);
     }
-    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
-    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const next = { type: body.taskType === "DEFECT" ? ("defect" as const) : ("task" as const), priority: PRIORITY_FROM_DTO[String(body.priority)], doneCondition: textOrEmpty(body.completionCriteria) };
     const meta = metaStore.read();
     if (next.type === task.type && next.priority === task.priority && next.doneCondition === task.doneCondition) return detail(scope, task, meta);
@@ -861,9 +887,9 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 
   const moveCard = (scope: Scope, task: Task, body: Record<string, unknown> | null): DemoResult => {
+    const denied = denyTask(scope, "KANBAN_MOVE", task);
+    if (denied) return denied;
     if (!body || !Number.isInteger(body.columnId) || (body.columnId as number) < 1 || !Number.isInteger(body.version) || (body.version as number) < 0) return fail(400, DEMO_TEXT.invalidRequest);
-    const own = hasDemoOwnTaskRole(scope.project, scope.me) && assigneesOf(task).includes(scope.me);
-    if (scope.role !== "pm" && !own) return fail(403, DEMO_TEXT.assigneeOnly);
     const meta = metaStore.read();
     const columns = columnsOf(meta, scope.project);
     const column = columns.find((c) => c.id === body.columnId);
@@ -898,7 +924,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     value === null || value === undefined || (typeof value === "string" && value.trim() === "") ? null : typeof value === "string" && value.trim().length <= 50 && !CONTROL.test(value) ? value.trim() : undefined;
 
   const columnsRoute = (scope: Scope, method: string, rawColumnId: string | null, body: Record<string, unknown> | null): DemoResult => {
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const denied = denyNonPm(scope, "KANBAN_MOVE");
+    if (denied) return denied;
     const meta = metaStore.read();
     const columns = columnsOf(meta, scope.project);
     const save = (next: ColumnRow[]) => {
