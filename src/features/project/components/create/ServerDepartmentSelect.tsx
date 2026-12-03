@@ -7,14 +7,14 @@ import { formatLabel } from "@/shared/i18n/store";
 
 interface ServerDepartmentSelectProps {
   selectedIds: readonly number[];
-  onToggle: (departmentId: number) => void;
+  onToggle: (departmentId: number, name: string) => void;
   disabled?: boolean;
 }
 
 type LoadState = { phase: "loading" } | { phase: "error"; message: string } | { phase: "ready"; departments: DirectoryDepartment[] };
 
 /**
- * 생성 화면 ① 주관 부서 0~20개 선택(GET /api/departments). 선택 항목이라 목록을 받지 못해도 생성은 막지 않는다.
+ * 생성 화면 ① 주관 부서 0~20개 선택(GET /api/departments). 데모 모드는 데모 API가 같은 형식으로 답한다. 선택 항목이라 목록을 받지 못해도 생성은 막지 않는다.
  * 부서는 "상위 > 하위" 경로로 보이고, 이름으로 걸러 고른다. 고른 부서는 위에 칩으로 보여 걸러진 상태에서도 해제할 수 있다.
  */
 const ServerDepartmentSelect = function ({ selectedIds, onToggle, disabled = false }: ServerDepartmentSelectProps) {
@@ -76,7 +76,7 @@ const ServerDepartmentSelect = function ({ selectedIds, onToggle, disabled = fal
     <div className="space-y-2">
       {selected.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={PROJECT_CREATE_TEXT.departmentsSection}>
-          {selected.map(({ id, path }) => (
+          {selected.map(({ id, name, path }) => (
             <li key={id} className="inline-flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-800">
               <span>{path}</span>
               <button
@@ -84,7 +84,7 @@ const ServerDepartmentSelect = function ({ selectedIds, onToggle, disabled = fal
                 className="flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-primary-600 hover:bg-primary-200/70"
                 aria-label={formatLabel(PROJECT_CREATE_TEXT.removeDepartment, { name: path })}
                 disabled={disabled}
-                onClick={() => onToggle(id)}
+                onClick={() => onToggle(id, name)}
               >
                 <i className="ri-close-line text-[11px]" aria-hidden="true" />
               </button>
@@ -104,7 +104,7 @@ const ServerDepartmentSelect = function ({ selectedIds, onToggle, disabled = fal
       <fieldset className="max-h-[180px] overflow-y-auto rounded-lg border border-background-300 px-2 py-1.5">
         <legend className="sr-only">{PROJECT_CREATE_TEXT.departmentsSection}</legend>
         {visible.length === 0 && <p className="px-1 py-2 text-[11.5px] text-foreground-500">{PROJECT_CREATE_TEXT.departmentsNoMatch}</p>}
-        {visible.map(({ id, path }) => {
+        {visible.map(({ id, name, path }) => {
           const checked = selectedIds.includes(id);
           return (
             <label key={id} className="flex min-h-8 cursor-pointer items-center gap-2 px-1 text-[12px]">
@@ -113,7 +113,7 @@ const ServerDepartmentSelect = function ({ selectedIds, onToggle, disabled = fal
                 className="h-4 w-4 accent-primary-600"
                 checked={checked}
                 disabled={disabled || (!checked && atLimit)}
-                onChange={() => onToggle(id)}
+                onChange={() => onToggle(id, name)}
               />
               {path}
             </label>

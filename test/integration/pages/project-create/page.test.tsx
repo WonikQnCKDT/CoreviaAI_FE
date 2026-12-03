@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import ProjectCreatePage from "@/pages/project-create/page";
 import ProjectsPage from "@/pages/projects/page";
+import PortfolioPage from "@/pages/portfolio/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
@@ -59,6 +60,8 @@ const CreatedDemoProject = () => {
     <>
       <p>데모 프로젝트 생성됨: {project?.name}</p>
       <p>멤버 역할: {JSON.stringify(project?.members.slice(1).map(({ role, roles }) => ({ role, roles })))}</p>
+      <Link to="/portfolio">전체 현황</Link>
+      <p>주관 부서: {JSON.stringify({ dept: project?.dept, depts: project?.depts })}</p>
       <p>승인 설정: {JSON.stringify({ role: project?.gateApproverRole, scopes: project?.initialActionScopes })}</p>
     </>
   );
@@ -525,6 +528,7 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
         { path: "/projects/new", element: <ProjectCreatePage /> },
         { path: "/projects/:projectId", element: <CreatedDemoProject /> },
         { path: "/projects", element: <p>프로젝트 목록</p> },
+        { path: "/portfolio", element: <PortfolioPage /> },
       ],
     });
   const next = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) }));
@@ -593,6 +597,43 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`승인 설정: ${JSON.stringify({ role: "qa", scopes: { "DEVELOPER:WBS_EDIT": "ALL" } })}`)).toBeTruthy();
+  });
+
+  it("주관 부서를 api 모드처럼 '상위 > 하위' 경로로 고르고, 고른 부서를 저장한다", async () => {
+    stubFetch({});
+    renderDemo();
+    const path = "CoreviaAI > DX본부 > DX개발팀";
+    const dept = (await screen.findByRole("checkbox", { name: path })) as HTMLInputElement;
+    // 비활성 부서는 나오지 않고, 처음에는 아무 부서도 고르지 않은 상태다
+    expect(screen.queryByRole("checkbox", { name: /구 운영지원팀/ })).toBeNull();
+    expect(screen.getAllByRole("checkbox").every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+    fireEvent.click(dept);
+    fireEvent.click(screen.getByRole("checkbox", { name: "CoreviaAI > 인사팀" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "CoreviaAI > DX본부" }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(PROJECT_CREATE_TEXT.removeDepartment, { name: "CoreviaAI > DX본부" }) }));
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "부서 경로" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-DEPT" } });
+    next();
+    // 이전 단계로 돌아와도 고른 부서가 남아 있다
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.previous) }));
+    expect(((await screen.findByRole("checkbox", { name: path })) as HTMLInputElement).checked).toBe(true);
+    for (let step = 1; step < 6; step += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
+    expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "DX개발팀", depts: ["DX개발팀", "인사팀"] })}`)).toBeTruthy();
+  });
+
+  it("주관 부서를 고르지 않으면 부서 없이 만든다(만든 사람의 부서를 넣지 않는다)", async () => {
+    stubFetch({});
+    renderDemo();
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "부서 없음" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-NODEPT" } });
+    for (let step = 1; step < 6; step += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
+    expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "", depts: [] })}`)).toBeTruthy();
+    // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
+    fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
+    const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
+    expect(within(row as HTMLElement).getByRole("cell", { name: "-" })).toBeTruthy();
   });
 
   it("멤버에게 여러 역할을 주고, 역할을 모두 끄면 만들지 않는다", async () => {

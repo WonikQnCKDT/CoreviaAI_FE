@@ -53,7 +53,7 @@ export default function DemoProjectCreateWizard() {
       visibility: "company",
       startDate: "",
       endDate: "",
-      depts: currentUser.dept ? [currentUser.dept] : [],
+      departments: [],
       template: preset.key,
       method: preset.method,
       stages: [...preset.stages],
@@ -65,7 +65,7 @@ export default function DemoProjectCreateWizard() {
     };
   });
 
-  const dirty = Boolean(form.name.trim() || form.code.trim() || form.members.length > 0 || step > 1);
+  const dirty = Boolean(form.name.trim() || form.code.trim() || form.departments.length > 0 || form.members.length > 0 || step > 1);
 
   useEffect(() => {
     if (dirty) setUnsavedGuard(UNSAVED_MESSAGE());
@@ -219,8 +219,8 @@ export default function DemoProjectCreateWizard() {
     const id = createProject({
       name: form.name.trim(),
       code: form.code.trim().toUpperCase(),
-      dept: form.depts[0] || currentUser.dept,
-      depts: form.depts.length > 0 ? form.depts : [currentUser.dept],
+      dept: form.departments[0]?.name ?? "",
+      depts: form.departments.map(({ name }) => name),
       startDate,
       endDate,
       pmId: currentUser.id,

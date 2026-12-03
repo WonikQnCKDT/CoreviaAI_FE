@@ -1451,11 +1451,6 @@
 | `project.demoCreate.codeTaken` | 이미 사용 중인 코드입니다. | project.demoCreate |
 | `project.demoCreate.create` | 프로젝트 생성 | project.demoCreate |
 | `project.demoCreate.creatorPm` | 생성자 · PM | project.demoCreate |
-| `project.demoCreate.deptRemove` | {dept} 선택 해제 | project.demoCreate |
-| `project.demoCreate.depts` | 주관 부서 | project.demoCreate |
-| `project.demoCreate.deptsAria` | 주관 부서 선택 | project.demoCreate |
-| `project.demoCreate.deptSearch` | 부서명 검색 | project.demoCreate |
-| `project.demoCreate.deptsPlaceholder` | 부서를 검색해 선택하세요 | project.demoCreate |
 | `project.demoCreate.dialog` | 프로젝트 생성 | project.demoCreate |
 | `project.demoCreate.endBeforeStart` | 종료일이 시작일보다 빠를 수 없습니다. | project.demoCreate |
 | `project.demoCreate.endDate` | 종료일 | project.demoCreate |
