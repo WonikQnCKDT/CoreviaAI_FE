@@ -9,7 +9,8 @@ import ServerNotificationBell from "@/features/notification/components/ServerNot
 import { SYSTEM_ROLE_LABEL } from "@/utils/permission";
 import { getUnsavedGuard } from "@/utils/navGuard";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { HEALTH_DOT, HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
+import { HEALTH_DOT, HEALTH_LABEL, riskLevel } from "@/utils/ui";
+import { stageLabelIn } from "@/utils/stages";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT, TOPBAR_TEXT } from "@/shared/i18n/catalog/common";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
@@ -68,7 +69,7 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
     const level = riskLevel(activeProject.riskScore);
     return {
       progress: displayProjectProgress(tasks, activeProject),
-      stage: STAGE_LABEL[activeProject.stage],
+      stage: stageLabelIn(activeProject, activeProject.stage),
       score: activeProject.riskScore,
       level,
       levelLabel: HEALTH_LABEL[level],
@@ -136,10 +137,14 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
               <span aria-hidden="true" className="text-foreground-300">
                 ·
               </span>
-              <span className="whitespace-nowrap">{formatLabel(TOPBAR_TEXT.currentStage, { stage: summary.stage })}</span>
-              <span aria-hidden="true" className="text-foreground-300">
-                ·
-              </span>
+              {summary.stage && (
+                <>
+                  <span className="whitespace-nowrap">{formatLabel(TOPBAR_TEXT.currentStage, { stage: summary.stage })}</span>
+                  <span aria-hidden="true" className="text-foreground-300">
+                    ·
+                  </span>
+                </>
+              )}
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <span className={`h-1.5 w-1.5 rounded-full ${HEALTH_DOT[summary.level]}`} aria-hidden="true" />
                 {summary.levelLabel} <span className="tabular-nums">{formatLabel(COMMON_UI_TEXT.scoreUnit, { score: summary.score })}</span>

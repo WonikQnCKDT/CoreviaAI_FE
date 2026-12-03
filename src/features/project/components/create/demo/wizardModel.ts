@@ -1,4 +1,4 @@
-import type { ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
+import type { ProjectFeatureKey, RoleKey, BuiltInStageKey, Visibility } from "@/types";
 import { isBuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
 import type { PermissionDraft } from "@/features/project/utils/actionPermissionRules";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
@@ -81,7 +81,7 @@ export interface TemplateMeta {
 
 const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
 
-const WATERFALL_STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
+const WATERFALL_STAGES: BuiltInStageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
 export const TEMPLATES: TemplateMeta[] = [
   {

@@ -5,6 +5,7 @@ import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { bumpTaskVersion, taskVersionOf, workMetaStore, type ColumnRow, type StatusCategory, type WorkMeta } from "@/mocks/demoApi/workMeta";
+import { phaseIdOf, phaseName, stageOfPhase, stagesOf } from "@/mocks/demoApi/phases";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, HistoryEntry, Milestone, Priority, Project, RoleKey, StageKey, Task, TaskStatus } from "@/types";
@@ -16,11 +17,9 @@ import { TODAY } from "@/utils/date";
  * 업무 데이터는 데모 저장소(DemoStore)를 그대로 읽고 바꾸므로 데모 간트·개요·내 업무와 같은 값을 보인다.
  * 명세와 다른 점: 업무 담당자는 여러 명(2026-11-30 결정, docs/backend-requests.md 14-5)이라 응답에 assignees를 함께 주고,
  * 요청은 assigneeUserIds(없으면 assigneeUserId)를 받는다.
- * ID: 단계 = 프로젝트 번호×10 + 순서, 칸반 컬럼 = 프로젝트 번호×100 + 번호, 그 밖은 demoIds 대응표.
+ * ID: 단계 = 프로젝트 번호×100 + 순서(phases.ts), 칸반 컬럼 = 프로젝트 번호×100 + 번호, 그 밖은 demoIds 대응표.
  */
 
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
-const STAGE_NAME: Record<StageKey, string> = { analysis: "분석", design: "설계", dev: "개발", test: "테스트", deploy: "이행" };
 const STATUS_TO_DTO: Record<TaskStatus, StatusCategory> = { todo: "TODO", progress: "IN_PROGRESS", review: "REVIEW", done: "DONE" };
 const STATUS_FROM_DTO: Record<StatusCategory, TaskStatus> = { TODO: "todo", IN_PROGRESS: "progress", REVIEW: "review", DONE: "done" };
 const CATEGORIES: StatusCategory[] = ["TODO", "IN_PROGRESS", "REVIEW", "DONE"];
@@ -60,14 +59,6 @@ const userRef = (state: DemoState, userId: string | null | undefined) => {
   return user ? { id: toDemoNumber("user", user.id), name: user.name } : null;
 };
 
-/** 단계 번호 = 프로젝트 번호×10 + 순서(1~5). 폭포수 프로젝트만 단계가 있다 */
-const phaseIdOf = (project: Project, stage: StageKey | null) =>
-  project.method === "waterfall" && stage ? projectNumber(project) * 10 + STAGES.indexOf(stage) + 1 : null;
-const stageOfPhase = (project: Project, phaseId: unknown): StageKey | null | undefined => {
-  if (phaseId === null || phaseId === undefined) return null;
-  if (!Number.isInteger(phaseId) || Math.floor((phaseId as number) / 10) !== projectNumber(project)) return undefined;
-  return STAGES[((phaseId as number) % 10) - 1];
-};
 
 /* ===== 업무 트리 ===== */
 
@@ -121,11 +112,14 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     };
   };
 
-  const tree = (state: DemoState, meta: WorkMeta, project: Project) =>
-    projectTasks(state, project)
+  const tree = (state: DemoState, meta: WorkMeta, project: Project) => {
+    const stages = stagesOf(project);
+    const rank = (task: Task) => (task.stage ? stages.indexOf(task.stage) : -1);
+    return projectTasks(state, project)
       .filter((t) => !t.parentId)
-      .sort((a, b) => STAGES.indexOf(a.stage ?? "analysis") - STAGES.indexOf(b.stage ?? "analysis") || bySortOrder(a, b))
+      .sort((a, b) => rank(a) - rank(b) || bySortOrder(a, b))
       .map((t) => taskDto(state, meta, project, t, true));
+  };
 
   /* ===== 요청 공통 ===== */
 
@@ -228,7 +222,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       projectId: scope.project.id,
       parentId: parent ? parent.id : null,
       level: parent ? 3 : 2,
-      stage: stage ?? (scope.project.method === "waterfall" ? scope.project.stage : null),
+      stage: stage ?? (stagesOf(scope.project).length > 0 ? scope.project.stage : null),
       name: (body.name as string).trim(),
       type: body.taskType === "DEFECT" ? "defect" : "task",
       assigneeId: assignees[0] ?? null,
@@ -550,7 +544,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
   const generateDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
-    if (scope.project.method !== "waterfall") return fail(404, DEMO_TEXT.phasesNotAvailable);
+    if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const input = readDraftInput(body);
     if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
     const members = [
@@ -574,7 +568,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
    */
   const applyDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
-    if (scope.project.method !== "waterfall") return fail(404, DEMO_TEXT.phasesNotAvailable);
+    if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const meta = metaStore.read();
     const token = typeof body?.draftToken === "string" ? body.draftToken : "";
     const row = token ? draftTokens.get(token) : undefined;
@@ -950,18 +944,18 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
   const phases = (scope: Scope): DemoResult => {
     const { project, state } = scope;
-    if (project.method !== "waterfall") return ok([]);
-    const current = STAGES.indexOf(project.stage);
+    const stages = stagesOf(project);
+    const current = stages.indexOf(project.stage);
     const tasks = projectTasks(state, project).filter((t) => !t.parentId);
     return ok(
-      STAGES.map((stage, index) => {
+      stages.map((stage, index) => {
         const stageTasks = tasks.filter((t) => t.stage === stage);
         const weight = (t: Task) => (t.estimate > 0 ? t.estimate : 1);
         const total = stageTasks.reduce((sum, t) => sum + weight(t), 0);
         const progress = total > 0 ? Math.round(stageTasks.reduce((sum, t) => sum + rollup(t, childrenOf(state, t)).progress * weight(t), 0) / total) : 0;
         return {
           id: phaseIdOf(project, stage),
-          name: STAGE_NAME[stage],
+          name: phaseName(stage),
           phaseOrder: index + 1,
           progress,
           status: index < current ? "COMPLETED" : index === current ? "IN_PROGRESS" : "NOT_STARTED",
@@ -1075,5 +1069,3 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   };
 };
 
-/** 단계 번호 계산(프로젝트 번호×10 + 순서). 테스트에서 기대값을 만들 때 쓴다 */
-export const demoPhaseId = (projectNumberValue: number, stage: StageKey) => projectNumberValue * 10 + STAGES.indexOf(stage) + 1;

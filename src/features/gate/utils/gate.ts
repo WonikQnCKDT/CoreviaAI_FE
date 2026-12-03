@@ -1,6 +1,6 @@
 import type { Deliverable, GateRecord, Project, RoleKey, StageKey, User } from "@/types";
 import { canReviewDeliverable, isGateApprover } from "@/utils/permission";
-import { STAGES } from "@/utils/ui";
+import { projectStages, stageLabel } from "@/utils/stages";
 import { GATE_TEXT_TEXT } from "@/features/gate/i18n/literal/text";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -76,7 +76,7 @@ export function gateStageInfo(
 
   return {
     stage,
-    label: STAGES.find((item) => item.key === stage)?.label || stage,
+    label: stageLabel(stage),
     state,
     requiredTotal: requiredItems.length,
     approvedCount,
@@ -92,7 +92,7 @@ export function gateStageInfos(
   deliverables: Deliverable[],
   gateRecords: GateRecord[],
 ): GateStageInfo[] {
-  return STAGES.map((stage) => gateStageInfo(project, stage.key, deliverables, gateRecords));
+  return projectStages(project).map((stage) => gateStageInfo(project, stage.key, deliverables, gateRecords));
 }
 
 export interface ApprovalRequestItem {

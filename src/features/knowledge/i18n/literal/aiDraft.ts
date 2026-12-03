@@ -26,6 +26,8 @@ export const KNOWLEDGE_AIDRAFT_TEXT = defineLabels("screen.knowledge.aiDraft", {
   unyeongIgwanMitAnjeonghwa: "운영 이관 및 안정화",
   unyeongIgwangwaOpeunHuMoniteoring: "운영 이관과 오픈 후 모니터링",
   p1Wanryo: "{p1} 완료",
+  p1Suhaeng: "{p1} 수행",
+  dangyeSuhaengSeolmyeong: "이 단계에서 할 일을 정리하고 필요한 작업으로 나눕니다.",
   p1P2GiganDonganP3GeonuiEopmureulWanryoha: "{p1}~{p2} 기간 동안 {p3}건의 업무를 완료했고, 전체 진척률은 {p4}%입니다. 미해결 이슈 {p5}건과 지연 업무 {p6}건을 확인했습니다.",
   jiyeonEopmuP1GeonuiIljeongJaejojeongYeob: "지연 업무 {p1}건의 일정 재조정 여부를 검토해 주세요.",
   simgakdoNopeunIsyuuiJochiDamdangjawaGiha: "심각도 높은 이슈의 조치 담당자와 기한을 확정해 주세요.",

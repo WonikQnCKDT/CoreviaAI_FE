@@ -10,6 +10,7 @@ import StepActors from "@/features/project/components/create/demo/StepActors";
 import StepFeatures from "@/features/project/components/create/demo/StepFeatures";
 import StepMembers from "@/features/project/components/create/demo/StepMembers";
 import {
+  FEATURES,
   TEMPLATES,
   TOTAL_STEPS,
   findTemplate,
@@ -155,7 +156,14 @@ export default function DemoProjectCreateWizard() {
     });
   };
 
-  const changeStages = (stages: string[]) => setForm((prev) => ({ ...prev, stages }));
+  // 단계를 모두 지우면 단계가 있어야 쓰는 기능(산출물)도 뺀다
+  const changeStages = (stages: string[]) =>
+    setForm((prev) => ({
+      ...prev,
+      stages,
+      method: stages.length > 0 ? "waterfall" : "none",
+      features: stages.length > 0 ? prev.features : prev.features.filter((key) => !FEATURES.some((item) => item.key === key && item.waterfallOnly)),
+    }));
 
   const toggleFeature = (key: FeatureKey) => {
     setForm((prev) => ({
@@ -258,6 +266,7 @@ export default function DemoProjectCreateWizard() {
       visibility: form.visibility,
       actors: ["pm", ...form.actors],
       members: form.members.map(({ userId, roles }) => ({ userId, role: sortActors(roles)[0], roles: sortActors(roles) })),
+      stages: [...form.stages],
       features: [...form.features],
       gateApproverRole: approverRole,
       actionScopes: Object.fromEntries(toActionPermissionDtos(permissions.changes).map(({ actor, action, scope }) => [`${actor}:${action}`, scope])),

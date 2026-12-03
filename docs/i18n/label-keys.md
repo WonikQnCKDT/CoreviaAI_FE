@@ -1482,6 +1482,7 @@
 | `project.demoCreate.phaseDefault` | 단계 {n} | project.demoCreate |
 | `project.demoCreate.phaseDelete` | 단계 삭제 | project.demoCreate |
 | `project.demoCreate.phaseDown` | 아래로 이동 | project.demoCreate |
+| `project.demoCreate.phaseDuplicate` | 같은 이름의 단계가 있습니다. | project.demoCreate |
 | `project.demoCreate.phaseName` | 단계 이름 | project.demoCreate |
 | `project.demoCreate.phaseNameAria` | {n}번째 단계 이름 | project.demoCreate |
 | `project.demoCreate.phases` | 프로젝트 단계 | project.demoCreate |
@@ -1985,6 +1986,7 @@
 | `screen.demo.message.bihwalseonghwadoenGyejeongipnidaHwalseon` | 비활성화된 계정입니다. 활성 계정으로만 PM을 위임할 수 있습니다. | screen.demo.message |
 | `screen.demo.message.bihwalseonghwadoenGyejeongipnidaSiseutem` | 비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요. | screen.demo.message |
 | `screen.demo.message.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok` | 비밀번호를 {p1}회 연속 잘못 입력하여 계정이 잠겼습니다. | screen.demo.message |
+| `screen.demo.message.dangyeWanryo` | {stage} 완료 | screen.demo.message |
 | `screen.demo.message.demostoreprovidergaPilyohapnida` | DemoStoreProvider가 필요합니다. | screen.demo.message |
 | `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ` | 게이트 승인 역할이 지정되지 않아 단계 전환을 진행할 수 없습니다. 멤버·설정에서 승인 역할을 먼저 지정해 주세요. | screen.demo.message |
 | `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhassseupn` | 게이트 승인 역할이 지정되지 않았습니다 | screen.demo.message |
@@ -2003,7 +2005,7 @@
 | `screen.demo.message.p1P2P3IJechuldoeeossjimanSeunginjagaEops` | {p1} · {p2} {p3} 이 제출되었지만 승인 역할이 없어 검수를 진행할 수 없습니다. 승인 역할 미지정은 자동 승인으로 처리되지 않습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmeuroJijeongdoeeossseupn` | {p1} 프로젝트의 PM으로 지정되었습니다. PM 권한이 함께 부여되었습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo` | {p1} 프로젝트의 PM이 {p2} 님으로 변경되어 PM 권한이 종료되었습니다. | screen.demo.message |
-| `screen.demo.message.peurojekteugaSaengseongdoeeossseupnida5d` | 프로젝트가 생성되었습니다. 5단계 WBS 기본 업무를 확인하고 담당자를 지정해 주세요. | screen.demo.message |
+| `screen.demo.message.peurojekteugaSaengseongdoeeossseupnida5d` | 프로젝트가 생성되었습니다. 업무를 확인하고 담당자를 지정해 주세요. | screen.demo.message |
 | `screen.demo.message.peurojekteuPmeuroWiimdoeeossseupnida` | 프로젝트 PM으로 위임되었습니다 | screen.demo.message |
 | `screen.demo.message.peurojekteuPmYeokhaliIgwandoeeossseupnid` | 프로젝트 PM 역할이 이관되었습니다 | screen.demo.message |
 | `screen.demo.message.peurojekteureulChateulSuEopsseupnida` | 프로젝트를 찾을 수 없습니다. | screen.demo.message |
@@ -2058,6 +2060,7 @@
 | `screen.knowledge.aiChatDocPreviewModal.jisikMunseo` | 지식 문서 | screen.knowledge.aiChatDocPreviewModal |
 | `screen.knowledge.aiChatDocPreviewModal.jisikMunseoTaepeseoYeolgi` | 지식 문서 탭에서 열기 | screen.knowledge.aiChatDocPreviewModal |
 | `screen.knowledge.aiDraft.chajuGyehoekEopmugaBieoIssseupnidaWbsIlj` | 차주 계획 업무가 비어 있습니다. WBS 일정을 확인해 주세요. | screen.knowledge.aiDraft |
+| `screen.knowledge.aiDraft.dangyeSuhaengSeolmyeong` | 이 단계에서 할 일을 정리하고 필요한 작업으로 나눕니다. | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deiteoGujowaJeopgeunGwonhanJeongchaekJeo` | 데이터 구조와 접근 권한 정책 정의 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deiteoGwonhanModelSeolgye` | 데이터·권한 모델 설계 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deungNonuiSahangeulJeongrihaessseupnida` | 등 논의 사항을 정리했습니다. | screen.knowledge.aiDraft |
@@ -2081,6 +2084,7 @@
 | `screen.knowledge.aiDraft.oebuSiseutemYeongyeMitDeiteoIgwanPeuroge` | 외부 시스템 연계 및 데이터 이관 프로그램 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1Geon` | {p1}건 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1P2GiganDonganP3GeonuiEopmureulWanryoha` | {p1}~{p2} 기간 동안 {p3}건의 업무를 완료했고, 전체 진척률은 {p4}%입니다. 미해결 이슈 {p5}건과 지연 업무 {p6}건을 확인했습니다. | screen.knowledge.aiDraft |
+| `screen.knowledge.aiDraft.p1Suhaeng` | {p1} 수행 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1Wanryo` | {p1} 완료 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.sayongjaGeomsuJiwon` | 사용자 검수 지원 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.simgakdoNopeunIsyuuiJochiDamdangjawaGiha` | 심각도 높은 이슈의 조치 담당자와 기한을 확정해 주세요. | screen.knowledge.aiDraft |
@@ -2300,7 +2304,7 @@
 | `screen.project.projectDetailIssues.daeumSangtaeroJinhaenghalSuIssseupnidaJo` | 다음 상태로 진행할 수 있습니다. 종결 시 지식 허브 저장을 권장합니다. | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.damdangja` | 담당자 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.dangye` | 단계 | screen.project.projectDetailIssues |
-| `screen.project.projectDetailIssues.deungrok` | · 등록 | screen.project.projectDetailIssues |
+| `screen.project.projectDetailIssues.deungrok` | 등록 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrok2` | 등록 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrokdoenIsyugaEopsseupnida` | 등록된 이슈가 없습니다 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrokja` | 등록자 | screen.project.projectDetailIssues |
@@ -2393,6 +2397,7 @@
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailOverview.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ` | AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.bangsikDangyesu` | {method} · {count}단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.chamyeoInwon` | 참여 인원 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choedaeDamdangjaEopmuBijung` | 최대 담당자 업무 비중 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choegeun4juDeungrokGeonsu` | 최근 4주 등록 건수 | screen.project.projectDetailOverview |
@@ -2433,8 +2438,6 @@
 | `screen.project.projectDetailOverview.p1Gae` | {p1}개 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1Geon` | {p1}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1JuJeon` | {p1}주 전 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.pokposu` | 폭포수 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.pokposu5dangye` | 폭포수 · 5단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.sijakilGyeonggwaJincheok0` | 시작일 경과 · 진척 0% | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.suhaengBangsik` | 수행 방식 | screen.project.projectDetailOverview |

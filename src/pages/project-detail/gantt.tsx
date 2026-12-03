@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import { addDays, diffDays, formatShort, parseDate, referenceToday } from "@/utils/date";
-import { STAGES } from "@/utils/ui";
+import { projectStages } from "@/utils/stages";
 import GanttToolbar from "@/features/task/components/GanttToolbar";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { childrenOf, isLateTask, rollupMap } from "@/features/task/utils/taskTree";
@@ -22,7 +22,7 @@ const NAME_COL_WIDTH = 300;
 interface GanttRow {
   key: string;
   type: "stage" | "task";
-  stage: StageKey;
+  stage: StageKey | null;
   stageLabel: string;
   stageProgress?: number;
   task?: Task;
@@ -49,13 +49,15 @@ export default function GanttPage() {
 
   const rows = useMemo<GanttRow[]>(() => {
     const list: GanttRow[] = [];
-    STAGES.forEach((stage) => {
-      const stageTasks = projectTasks.filter((t) => t.stage === stage.key);
+    const stages = project ? projectStages(project) : [];
+    // 단계가 없는 업무는 단계 줄 없이 맨 위에 보여 준다
+    [{ key: null, label: "" }, ...stages].forEach((stage) => {
+      const stageTasks = projectTasks.filter((t) => (stages.some(({ key }) => key === t.stage) ? t.stage : null) === stage.key);
       if (stageTasks.length === 0) return;
       const roots = stageTasks.filter((t) => t.level === 2).sort((a, b) => a.order - b.order);
       const estimate = roots.reduce((sum, t) => sum + (rollup[t.id]?.estimate || 0), 0);
       const progress = estimate > 0 ? Math.round(roots.reduce((sum, t) => sum + (rollup[t.id]?.progress || 0) * (rollup[t.id]?.estimate || 0), 0) / estimate) : 0;
-      list.push({ key: `stage-${stage.key}`, type: "stage", stage: stage.key, stageLabel: stage.label, stageProgress: progress });
+      if (stage.key) list.push({ key: `stage-${stage.key}`, type: "stage", stage: stage.key, stageLabel: stage.label, stageProgress: progress });
       roots.forEach((task) => {
         list.push({ key: task.id, type: "task", stage: stage.key, stageLabel: stage.label, task, indent: 0 });
         childrenOf(projectTasks, task.id)
@@ -66,7 +68,7 @@ export default function GanttPage() {
       });
     });
     return list;
-  }, [projectTasks, rollup]);
+  }, [project, projectTasks, rollup]);
 
   const bodyHeight = rows.reduce((sum, row) => sum + (row.type === "stage" ? STAGE_ROW_HEIGHT : ROW_HEIGHT), 0);
 

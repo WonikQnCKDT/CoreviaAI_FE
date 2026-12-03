@@ -2,6 +2,7 @@ import { analyzeMeetingContent, inferStage } from "@/features/knowledge/utils/ai
 import { kstDateOf } from "@/features/mywork/utils/scheduleRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { stageOfPhase, stagesOf } from "@/mocks/demoApi/phases";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -26,7 +27,6 @@ const CONTENT_MAX = 50000;
 const ITEM_MAX = 1000;
 const EXTERNAL_MAX = 50;
 const KEYWORD_MAX = 200;
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface MeetingMeta {
@@ -247,7 +247,7 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
       assigneeId: item.assignee,
       dueDate: item.dueDate ?? "",
       estimate: 1,
-      stage: scope.project.method === "waterfall" ? inferStage(item.content) : scope.project.stage,
+      stage: stagesOf(scope.project).find((stage) => stage === inferStage(item.content)) ?? scope.project.stage,
       approved: false,
       taskId: null,
     }));
@@ -390,15 +390,9 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
     const assignee = hasAssignee ? (input.assigneeUserId === null ? null : fromDemoNumber("user", input.assigneeUserId as number)) : item.assigneeId;
     if (assignee && roleOf(scope.project, assignee) === null) return fail(400, DEMO_TEXT.invalidAssignee);
     if (hasAssignee && input.assigneeUserId !== null && !assignee) return fail(400, DEMO_TEXT.invalidAssignee);
-    let stage: StageKey | null = scope.project.method === "waterfall" ? item.stage : null;
-    if (input.phaseId !== undefined && input.phaseId !== null) {
-      const projectNo = toDemoNumber("project", scope.project.id);
-      const phaseId = input.phaseId as number;
-      if (scope.project.method !== "waterfall" || !Number.isInteger(phaseId) || Math.floor(phaseId / 10) !== projectNo || phaseId % 10 < 1 || phaseId % 10 > 5) {
-        return fail(400, DEMO_TEXT.invalidPhase);
-      }
-      stage = STAGES[(phaseId % 10) - 1];
-    }
+    const requested = stageOfPhase(scope.project, input.phaseId);
+    if (requested === undefined) return fail(400, DEMO_TEXT.invalidPhase);
+    const stage: StageKey | null = requested ?? (stagesOf(scope.project).length > 0 ? item.stage : null);
     const estimate = typeof effort === "number" ? Math.round(effort * 10) / 10 : item.estimate;
     const start = due >= TODAY ? TODAY : due;
     const warning = assignee ? overloadWarning(scope.state, assignee, start, due, estimate) : null;

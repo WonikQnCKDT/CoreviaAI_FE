@@ -1,6 +1,7 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
 import { ACTION_TO_DTO, SCOPE_TO_DTO, type PermissionScope, type ProjectAction } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
+import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
 
 /**
  * 프로젝트 API (Confluence 03. 프로젝트 (API) v9, FR-PRJ-01·04·05, FR-AIR-03).
@@ -347,7 +348,6 @@ const TASK_STATUS_FROM_DTO: Partial<Record<TaskStatusDto, AssignedTask["status"]
  * 기본 폭포수 단계 이름(BE ProjectTemplate IT_PROJECT 기본값) → 화면의 고정 단계 키.
  * 단계 이름은 사용자 정의라 이 이름이 아니면 고정 단계로 보지 않는다.
  */
-const DEFAULT_STAGE_BY_NAME: Record<string, StageKey> = { 분석: "analysis", 설계: "design", 개발: "dev", 테스트: "test", 이행: "deploy" };
 
 const has = <T extends string>(map: Record<T, unknown>, value: unknown): value is T =>
   typeof value === "string" && Object.hasOwn(map, value);
@@ -399,7 +399,7 @@ const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
   return {
     id,
     name: trimmed,
-    stage: Object.hasOwn(DEFAULT_STAGE_BY_NAME, trimmed) ? DEFAULT_STAGE_BY_NAME[trimmed] : null,
+    stage: BUILT_IN_STAGE_BY_NAME.get(trimmed) ?? null,
     order: phaseOrder,
     progress: Number.isFinite(progress) ? progress : 0,
     status: has(PHASE_STATUS_FROM_DTO, status) ? PHASE_STATUS_FROM_DTO[status] : "notStarted",

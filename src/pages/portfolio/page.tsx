@@ -9,7 +9,8 @@ import StatCard from "@/components/ui/StatCard";
 import NoAccess from "@/components/ui/NoAccess";
 import Avatar from "@/components/ui/Avatar";
 import { formatDate, TODAY, diffDays } from "@/utils/date";
-import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
+import { HEALTH_LABEL, STAGES, riskLevel } from "@/utils/ui";
+import { isBuiltInStage, stageLabel, stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canViewPortfolio, isExecutive, isPortfolioProject } from "@/utils/permission";
 import { NO_DEPARTMENT } from "@/features/project/utils/serverProject";
@@ -73,6 +74,12 @@ export default function PortfolioPage() {
       .map((project) => (project.dept ? project : { ...project, dept: NO_DEPARTMENT }));
   }, [allowed, projects, currentUser]);
 
+  // 기본 단계 + 볼 수 있는 프로젝트가 지금 있는 사용자 정의 단계
+  const stageOptions = useMemo<StageKey[]>(
+    () => [...STAGES.map(({ key }) => key), ...new Set(scoped.filter((p) => stageLabelIn(p, p.stage) !== null && !isBuiltInStage(p.stage)).map((p) => p.stage))],
+    [scoped],
+  );
+
   const metrics = useMemo(() => {
     const done = scoped.filter((project) => project.status === "done").length;
     const late = scoped.filter((project) => isLateProject(project)).length;
@@ -88,7 +95,7 @@ export default function PortfolioPage() {
     return scoped
       .filter((project) => {
         const matchesStatus = status === "all" || project.status === status;
-        const matchesStage = stage === "all" || project.stage === stage;
+        const matchesStage = stage === "all" || (project.stage === stage && stageLabelIn(project, stage) !== null);
         const matchesDept = dept === "all" || project.dept === dept;
         const matchesPm = pm === "all" || project.pmId === pm;
         const matchesRisk = risk === "all" || riskLevel(project.riskScore) === risk;
@@ -377,9 +384,9 @@ export default function PortfolioPage() {
             </select>
             <select className="field w-auto min-w-[104px] text-[12.5px]" value={stage} onChange={(e) => setStage(e.target.value as "all" | StageKey)}>
               <option value="all">{PORTFOLIO_TEXT.allStages}</option>
-              {(Object.keys(STAGE_LABEL) as StageKey[]).map((key) => (
+              {stageOptions.map((key) => (
                 <option key={key} value={key}>
-                  {STAGE_LABEL[key]}
+                  {stageLabel(key)}
                 </option>
               ))}
             </select>
@@ -478,7 +485,11 @@ export default function PortfolioPage() {
                           </span>
                         </td>
                         <td className="td">
-                          <Badge className="border-primary-200 bg-primary-50 text-primary-700">{STAGE_LABEL[project.stage]}</Badge>
+                          {stageLabelIn(project, project.stage) ? (
+                            <Badge className="border-primary-200 bg-primary-50 text-primary-700">{stageLabelIn(project, project.stage)}</Badge>
+                          ) : (
+                            "-"
+                          )}
                         </td>
                         <td className="td text-[11.5px] text-foreground-600">
                           {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
