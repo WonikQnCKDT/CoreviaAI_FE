@@ -65,6 +65,15 @@ export function canViewProject(project: Project | undefined | null, user: User |
   return false;
 }
 
+/**
+ * 게시글·이슈를 쓰고 바꿀 수 있는지. 공개 범위로 보기만 하는 비멤버와 경영진은 읽기 전용이다(요구사항 3.2).
+ * 글 작성자라도 프로젝트에서 빠지면 바꿀 수 없다.
+ */
+export function canContributeToProject(project: Project | undefined | null, user: User | undefined | null): boolean {
+  if (!project || !user || !user.active || isExecutive(user) || isSystemAdmin(user)) return false;
+  return isProjectMember(project, user.id);
+}
+
 /** 경영진은 읽기 전용이므로 어떤 편집 권한도 갖지 않습니다. */
 export function canEditProject(project: Project | undefined | null, user: User | undefined | null): boolean {
   if (!project || !user || isExecutive(user)) return false;
