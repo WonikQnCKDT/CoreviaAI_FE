@@ -46,6 +46,7 @@ const TABS: TabItem[] = [
     item("meeting", "collab/meeting"),
     item("board", "collab/board"),
     item("deliverables", "collab/deliverables"),
+    item("files", "collab/files"),
   ]),
   group("risk", "risk"),
   group("report", "report"),
