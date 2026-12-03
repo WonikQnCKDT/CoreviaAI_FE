@@ -24,6 +24,8 @@ interface AdminUserDto {
   departmentName: string | null;
   jobTitle: string | null;
   lastLoginAt: string | null;
+  /** 추가 역할(FR-ADM-13, SCRUM-196). 이 필드가 생기기 전 서버 응답에는 없다 */
+  additionalRoles?: string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,13 +72,30 @@ export interface AdminUser {
   departmentName: string | null;
   jobTitle: string | null;
   lastLoginAt: string | null;
+  /**
+   * 시스템 역할과 겹쳐 주는 추가 역할(FR-ADM-13). 값은 서버 값 그대로다.
+   * 서버가 새 역할을 더해도 PATCH가 전체 교체라 FE가 모르는 값을 지우지 않도록 버리지 않고 보존한다.
+   */
+  additionalRoles: string[];
   updatedAt: string;
 }
+
+/** 추가 역할 값(서버 AdditionalRole). 현재는 지식 허브 관리자 하나다 */
+export const KNOWLEDGE_HUB_ADMIN = "KNOWLEDGE_HUB_ADMIN";
+
+export const isKnowledgeHubAdmin = (user: Pick<AdminUser, "additionalRoles">) => user.additionalRoles.includes(KNOWLEDGE_HUB_ADMIN);
+
+/** 지식 허브 관리자만 켜고 끈 추가 역할 전체. 다른 추가 역할은 그대로 둔다 */
+export const withKnowledgeHubAdmin = (roles: readonly string[], enabled: boolean): string[] => {
+  const others = roles.filter((role) => role !== KNOWLEDGE_HUB_ADMIN);
+  return enabled ? [...others, KNOWLEDGE_HUB_ADMIN] : others;
+};
 
 export type UserHistoryAction =
   | "USER_CREATED"
   | "USER_PROFILE_CHANGED"
   | "USER_ROLE_CHANGED"
+  | "USER_ADDITIONAL_ROLES_CHANGED"
   | "USER_ACTIVATED"
   | "USER_DEACTIVATED"
   | "PASSWORD_RESET";
@@ -122,6 +141,7 @@ const toUser = function ({
   departmentName,
   jobTitle,
   lastLoginAt,
+  additionalRoles,
   updatedAt,
 }: AdminUserDto): AdminUser {
   return {
@@ -134,6 +154,9 @@ const toUser = function ({
     departmentName,
     jobTitle,
     lastLoginAt,
+    additionalRoles: Array.isArray(additionalRoles)
+      ? [...new Set(additionalRoles.filter((role): role is string => typeof role === "string" && role !== ""))]
+      : [],
     updatedAt,
   };
 };
@@ -302,6 +325,28 @@ export const changeAdminUserRole = async function ({
     method: "PATCH",
     path: `${userPath(userId)}/system-role`,
     body: { systemRole: ROLE_TO_DTO[systemRole] },
+    signal,
+  });
+  return mapResult(result, toUser);
+};
+
+/**
+ * PATCH /api/admin/users/{userId}/additional-roles — 추가 역할 전체 교체(FR-ADM-13, SCRUM-196).
+ * 빈 목록은 모두 해제다. 세션은 끊지 않고, 같은 값이면 서버가 이력 없이 현재 값을 돌려준다.
+ */
+export const changeAdminUserAdditionalRoles = async function ({
+  userId,
+  roles,
+  signal,
+}: {
+  userId: number;
+  roles: readonly string[];
+  signal?: AbortSignal;
+}) {
+  const result = await apiRequest<AdminUserDto>({
+    method: "PATCH",
+    path: `${userPath(userId)}/additional-roles`,
+    body: { roles: [...new Set(roles)] },
     signal,
   });
   return mapResult(result, toUser);

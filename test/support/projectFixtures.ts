@@ -15,7 +15,7 @@ export const creationOptionsDto = () => ({
       defaultDepartmentType: null,
       defaultPhases: [],
       defaultActors: ["PM"],
-      defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE"],
+      defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"],
       requiredDeliverables: [],
     },
     {
@@ -25,7 +25,7 @@ export const creationOptionsDto = () => ({
       defaultDepartmentType: "SW",
       defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
       defaultActors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
-      defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE"],
+      defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE", "NOTE"],
       requiredDeliverables: [],
     },
   ],
@@ -63,6 +63,8 @@ export const creationOptionsDto = () => ({
     { value: "DELIVERABLE", enabled: true, requiresPhases: true },
     { value: "ISSUE", enabled: true, requiresPhases: false },
     { value: "FILE", enabled: true, requiresPhases: false },
+    { value: "NOTE", enabled: true, requiresPhases: false },
+    { value: "CALENDAR", enabled: false, requiresPhases: false },
     { value: "GIT", enabled: false, requiresPhases: false },
   ],
 });

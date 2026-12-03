@@ -86,6 +86,7 @@
 | `admin.actorUnknown` | 알 수 없는 사용자 | admin |
 | `admin.addChildDepartment` | 하위 부서 추가 | admin |
 | `admin.addDepartment` | 부서 추가 | admin |
+| `admin.additionalRole.KNOWLEDGE_HUB_ADMIN` | 지식 허브 관리자 | admin.additionalRole |
 | `admin.addUser` | 사용자 추가 | admin |
 | `admin.allDepartments` | 부서 전체 | admin |
 | `admin.allRoles` | 시스템 역할 전체 | admin |
@@ -123,6 +124,7 @@
 | `admin.code.title` | 공통 코드 | admin.code |
 | `admin.colActiveMembers` | 활성 인원 | admin |
 | `admin.colDepartment` | 부서 | admin |
+| `admin.colHubAdmin` | 지식 허브 관리자 | admin |
 | `admin.colJobTitle` | 직무 | admin |
 | `admin.colLastLogin` | 마지막 로그인 | admin |
 | `admin.colManage` | 관리 | admin |
@@ -201,10 +203,12 @@
 | `admin.history.action.PROJECT_CREATION_GRANTED` | 프로젝트 생성 권한 부여 (폐지된 기능) | admin.history.action |
 | `admin.history.action.PROJECT_CREATION_REVOKED` | 프로젝트 생성 권한 회수 (폐지된 기능) | admin.history.action |
 | `admin.history.action.USER_ACTIVATED` | 활성화 | admin.history.action |
+| `admin.history.action.USER_ADDITIONAL_ROLES_CHANGED` | 추가 역할 변경 | admin.history.action |
 | `admin.history.action.USER_CREATED` | 계정 생성 | admin.history.action |
 | `admin.history.action.USER_DEACTIVATED` | 비활성화 | admin.history.action |
 | `admin.history.action.USER_PROFILE_CHANGED` | 정보 수정 | admin.history.action |
 | `admin.history.action.USER_ROLE_CHANGED` | 시스템 역할 변경 | admin.history.action |
+| `admin.history.field.additionalRoles` | 추가 역할 | admin.history.field |
 | `admin.history.field.canCreateProject` | 프로젝트 생성 권한 | admin.history.field |
 | `admin.history.field.departmentId` | 부서 | admin.history.field |
 | `admin.history.field.departmentName` | 부서 | admin.history.field |
@@ -215,6 +219,8 @@
 | `admin.history.field.systemRole` | 시스템 역할 | admin.history.field |
 | `admin.historyArrowAria` | 에서 | admin |
 | `admin.historyDescription` | 최신 변경이 위에 옵니다. 비밀번호 초기화는 기록만 남고 내용은 저장하지 않습니다. | admin |
+| `admin.hubAdminAria` | {name} 지식 허브 관리자 | admin |
+| `admin.hubAdminNote` | 지식 허브 관리자는 시스템 역할과 별도로 줄 수 있는 추가 역할이며, 켜고 끄면 바로 저장되고 이력에 남습니다. | admin |
 | `admin.inactiveSuffix` |  (비활성) | admin |
 | `admin.jobTitleTooLong` | 직무는 50자 이하로 입력해 주세요. | admin |
 | `admin.label.add` | 라벨 등록 | admin.label |
@@ -294,6 +300,8 @@
 | `admin.notice.departmentCreated` | {name} 부서를 추가했습니다. | admin.notice |
 | `admin.notice.departmentSaved` | {name} 부서를 저장했습니다. | admin.notice |
 | `admin.notice.departmentStatusChanged` | {name} 부서를 {status} 상태로 바꿨습니다. | admin.notice |
+| `admin.notice.hubAdminGranted` | {name} 사용자를 지식 허브 관리자로 지정했습니다. | admin.notice |
+| `admin.notice.hubAdminRevoked` | {name} 사용자의 지식 허브 관리자 지정을 해제했습니다. | admin.notice |
 | `admin.notice.userRoleChanged` | {name} 사용자의 역할을 {role}(으)로 바꿨습니다. 대상 사용자는 다시 로그인해야 합니다. | admin.notice |
 | `admin.notice.userSaved` | {name} 사용자 정보를 저장했습니다. | admin.notice |
 | `admin.notice.userStatusChanged` | {name} 계정을 {status} 상태로 바꿨습니다. | admin.notice |
@@ -881,6 +889,7 @@
 | `menu.project.missing` | 누락 의심 업무 | menu.project |
 | `menu.project.nav` | 프로젝트 메뉴 | menu.project |
 | `menu.project.overview` | 개요 | menu.project |
+| `menu.project.projectNotes` | 노트 | menu.project |
 | `menu.project.report` | 주간 리포트 | menu.project |
 | `menu.project.risk` | AI 리스크 | menu.project |
 | `menu.project.settings` | 멤버·설정 | menu.project |
@@ -1482,20 +1491,24 @@
 | `project.demoFeatures.keepData` | 선택하지 않은 기능은 메뉴에 나오지 않습니다. 이미 입력한 데이터는 그대로 둡니다. | project.demoFeatures |
 | `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
+| `project.feature.calendar` | 캘린더 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
 | `project.feature.file` | 파일 | project.feature |
 | `project.feature.git` | Git 연동 | project.feature |
 | `project.feature.issue` | 이슈 | project.feature |
 | `project.feature.kanban` | 칸반 | project.feature |
 | `project.feature.meeting` | 회의록 | project.feature |
+| `project.feature.note` | 노트 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
 | `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
+| `project.featureDesc.calendar` | 프로젝트 캘린더는 다음 버전에서 지원할 예정이에요. | project.featureDesc |
 | `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
 | `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
 | `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
 | `project.featureDesc.issue` | 이슈와 결함을 등록하고 처리 상태를 관리해요. | project.featureDesc |
 | `project.featureDesc.kanban` | 업무를 상태별 보드로 옮기며 진행을 확인해요. | project.featureDesc |
 | `project.featureDesc.meeting` | 회의록과 액션아이템을 남기고 업무로 연결해요. | project.featureDesc |
+| `project.featureDesc.note` | 프로젝트 노트를 이 프로젝트에서만 엽니다. | project.featureDesc |
 | `project.featureDesc.wbs` | 업무를 계층으로 나눠 일정과 담당자를 관리해요. | project.featureDesc |
 | `project.featureOff.description` | '{feature}' 기능이 꺼져 있습니다. PM이 설정에서 다시 켜면 기존 데이터가 그대로 보입니다. | project.featureOff |
 | `project.featureOff.goOverview` | 프로젝트 개요로 | project.featureOff |

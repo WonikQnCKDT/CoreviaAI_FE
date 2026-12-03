@@ -41,6 +41,7 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
   board: "게시판",
   deliverables: "산출물·검수",
   files: "파일",
+  projectNotes: "노트",
   risk: "AI 리스크",
   report: "주간 리포트",
   settings: "멤버·설정",
