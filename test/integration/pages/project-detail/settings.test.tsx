@@ -13,7 +13,7 @@ import { userSearchDto } from "@test/support/projectFixtures";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
 /** 실제 BE DTO 형식(ProjectMemberResponse) — actor는 서버 enum 값이다 */
-type MemberDto = { userId: number; name: string; actor: "PM" | "DEVELOPER" | "QA" | "BUSINESS_OWNER"; assignedTaskCount: number };
+type MemberDto = { userId: number; name: string; actor: "PM" | "DEVELOPER" | "QA" | "BUSINESS_OWNER"; actors?: string[]; assignedTaskCount: number };
 
 const ME = 5; // fakeAuth("api")의 account.userId
 
@@ -49,7 +49,7 @@ const SeedServerProject = ({ children, members }: { children: ReactNode; members
     syncServerProjectDetail({
       detail: serverDetail(members.filter(({ actor }) => actor === "PM").map(({ userId }) => userId)),
       phases: [],
-      members: members.map(({ userId, name, actor, assignedTaskCount }) => ({ userId, name, actor: ACTOR_FROM_DTO[actor], assignedTaskCount })),
+      members: members.map(({ userId, name, actor, assignedTaskCount }) => ({ userId, name, actor: ACTOR_FROM_DTO[actor], actors: [ACTOR_FROM_DTO[actor]], assignedTaskCount })),
     });
     setReady(true);
     // 처음 한 번만 넣는다.
@@ -99,7 +99,7 @@ const render = function ({
   return stub;
 };
 
-const roleSelect = (name: string) => screen.findByRole("combobox", { name: formatLabel(PROJECT_MEMBER_TEXT.roleSelect, { name }) });
+const roleButton = (name: string) => screen.findByRole("button", { name: formatLabel(PROJECT_MEMBER_TEXT.roleEditAria, { name }) });
 const removeButton = (name: string) => screen.findByRole("button", { name: new RegExp(formatLabel(PROJECT_MEMBER_TEXT.removeAria, { name }).replace(/[()]/g, "\\$&")) });
 const dialog = () => screen.findByRole("dialog");
 const memberListCalls = (calls: { path: string }[]) => calls.filter(({ path }) => path.startsWith("/api/projects/77/members?")).length;
@@ -153,17 +153,22 @@ describe("api 모드 멤버 초대", () => {
     expect(within(results).queryByRole("option", { name: /박신입/ })).toBeNull();
     fireEvent.click(within(results).getByRole("option", { name: /최현업/ }));
 
-    const role = screen.getByRole("combobox", { name: formatLabel(PROJECT_MEMBER_TEXT.inviteRole, { name: "박신입" }) }) as HTMLSelectElement;
+    const role = within(screen.getByRole("group", { name: formatLabel(PROJECT_MEMBER_TEXT.inviteRole, { name: "박신입" }) }));
     // 지정한 액터(PM·개발자·QA) 중 PM을 뺀 것만 고를 수 있다
-    expect([...role.options].map((option) => option.value)).toEqual(["dev", "qa"]);
-    fireEvent.change(role, { target: { value: "qa" } });
+    expect(role.getAllByRole("checkbox")).toHaveLength(2);
+    expect(role.queryByRole("checkbox", { name: "PM" })).toBeNull();
+    // 역할을 모두 끄면 초대할 수 없고, 여러 역할을 함께 줄 수 있다
+    fireEvent.click(role.getByRole("checkbox", { name: "개발자" }));
+    expect(inviteButton(2)).toHaveProperty("disabled", true);
+    fireEvent.click(role.getByRole("checkbox", { name: "QA" }));
+    fireEvent.click(role.getByRole("checkbox", { name: "개발자" }));
     fireEvent.click(inviteButton(2));
 
     expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.invited, { count: 2 }))).toBeTruthy();
     expect(calls.find(({ method }) => method === "POST")?.body).toEqual({
       members: [
-        { userId: 21, actor: "QA" },
-        { userId: 22, actor: "DEVELOPER" },
+        { userId: 21, actors: ["DEVELOPER", "QA"] },
+        { userId: 22, actors: ["DEVELOPER"] },
       ],
     });
     expect(screen.getByText(PROJECT_MEMBER_TEXT.inviteEmpty)).toBeTruthy();
@@ -253,10 +258,9 @@ describe("api 모드 멤버 목록·권한 (FR-PRJ-04)", () => {
     expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.title, { count: 2 }))).toBeTruthy();
     expect(screen.getByText(new RegExp(formatLabel(PROJECT_MEMBER_TEXT.assignedTasks, { count: 3 })))).toBeTruthy();
     expect(screen.getByText(new RegExp(formatLabel(PROJECT_MEMBER_TEXT.assignedTasks, { count: 0 })))).toBeTruthy();
-    const select = (await roleSelect("이개발")) as HTMLSelectElement;
+    fireEvent.click(await roleButton("이개발"));
     // 프로젝트에 지정한 액터(PM·개발자·QA)만 고를 수 있다
-    expect([...select.options].map((option) => option.value)).toEqual(["pm", "dev", "qa"]);
-    expect(select.disabled).toBe(false);
+    expect(within(await dialog()).getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["PM", "개발자", "QA"]);
     expect(calls.some(({ path }) => path.startsWith("/api/projects/77/members?"))).toBe(true);
   });
 
@@ -277,9 +281,27 @@ describe("api 모드 멤버 목록·권한 (FR-PRJ-04)", () => {
     expect(await screen.findByText(/이개발님에게 PM을 위임했습니다/)).toBeTruthy();
     const patches = calls.filter(({ method }) => method === "PATCH");
     expect(patches.map(({ path, body }) => [path, body])).toEqual([
-      ["/api/projects/77/members/11/role", { actor: "PM" }],
-      ["/api/projects/77/members/5/role", { actor: "QA" }],
+      ["/api/projects/77/members/11/role", { actors: ["PM", "DEVELOPER"] }],
+      ["/api/projects/77/members/5/role", { actors: ["QA"] }],
     ]);
+  });
+
+  it("PM 위임은 두 사람이 이미 맡은 다른 역할을 지우지 않는다", async () => {
+    const { calls } = render({
+      members: [{ ...PM_ME, actors: ["PM", "QA"] }, { ...DEV, actors: ["DEVELOPER", "QA"] }],
+      handlers: {
+        "PATCH /api/projects/77/members/11/role": () => jsonOk({ ...DEV, actor: "PM", actors: ["PM", "DEVELOPER", "QA"] }),
+        "PATCH /api/projects/77/members/5/role": () => jsonOk({ ...PM_ME, actor: "QA", actors: ["QA"] }),
+      },
+    });
+
+    fireEvent.change(await screen.findByRole("combobox", { name: PROJECT_SETTINGS_TEXT.selectNewPm }), { target: { value: "11" } });
+    expect(screen.queryByRole("combobox", { name: PROJECT_DELEGATE_TEXT.myNextRole })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.delegatePm) }));
+    fireEvent.click(within(await dialog()).getByRole("button", { name: BUTTON_TEXT.executeDelegation }));
+
+    expect(await screen.findByText(/이개발님에게 PM을 위임했습니다/)).toBeTruthy();
+    expect(calls.filter(({ method }) => method === "PATCH").map(({ body }) => body)).toEqual([{ actors: ["PM", "DEVELOPER", "QA"] }, { actors: ["QA"] }]);
   });
 
   it("PM 추가는 됐지만 내 PM 해제가 실패하면 그 사실을 알린다", async () => {
@@ -317,12 +339,13 @@ describe("api 모드 멤버 목록·권한 (FR-PRJ-04)", () => {
     expect(screen.queryByRole("button", { name: new RegExp(PROJECT_MEMBER_TEXT.remove) })).toBeNull();
   });
 
-  it("PM이 한 명뿐이면 그 PM의 역할 변경·제외를 미리 막고 이유를 보여 준다", async () => {
+  it("PM이 한 명뿐이면 그 PM의 PM 해제·제외를 미리 막고 이유를 보여 준다", async () => {
     render({ members: [PM_ME, DEV] });
 
-    expect(((await roleSelect("홍길동")) as HTMLSelectElement).disabled).toBe(true);
     expect(((await removeButton("홍길동")) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(PROJECT_MEMBER_TEXT.lastPmHint)).toBeTruthy();
+    fireEvent.click(await roleButton("홍길동"));
+    expect(within(await dialog()).getByRole("checkbox", { name: "PM" })).toMatchObject({ checked: true, disabled: true });
   });
 
   it("멤버 목록을 받지 못하면 오류와 다시 시도를 보여 준다", async () => {
@@ -345,16 +368,17 @@ describe("api 모드 역할 변경·PM 추가·해제", () => {
   it("멤버를 PM으로 추가하면 확인 후 서버 액터로 보내고, 목록·이력을 다시 맞춘다", async () => {
     const { calls } = render({
       members: [PM_ME, DEV],
-      handlers: { "PATCH /api/projects/77/members/11/role": () => jsonOk({ ...DEV, actor: "PM" }) },
+      handlers: { "PATCH /api/projects/77/members/11/role": () => jsonOk({ ...DEV, actor: "PM", actors: ["PM", "DEVELOPER"] }) },
     });
 
-    fireEvent.change(await roleSelect("이개발"), { target: { value: "pm" } });
+    fireEvent.click(await roleButton("이개발"));
     const confirm = await dialog();
-    expect(within(confirm).getByText(PROJECT_MEMBER_TEXT.confirmPmAddTitle)).toBeTruthy();
+    fireEvent.click(within(confirm).getByRole("checkbox", { name: "PM" }));
+    expect(within(confirm).getByText(PROJECT_MEMBER_TEXT.pmAddNote)).toBeTruthy();
     fireEvent.click(within(confirm).getByRole("button", { name: PROJECT_MEMBER_TEXT.confirmChange }));
 
-    expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.roleChanged, { name: "이개발", after: "PM" }))).toBeTruthy();
-    expect(calls.find(({ method }) => method === "PATCH")?.body).toEqual({ actor: "PM" });
+    expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.roleChanged, { name: "이개발", after: "PM, 개발자" }))).toBeTruthy();
+    expect(calls.find(({ method }) => method === "PATCH")?.body).toEqual({ actors: ["PM", "DEVELOPER"] });
     expect(screen.getByText(formatLabel(PROJECT_MEMBER_TEXT.pmCount, { count: 2 }))).toBeTruthy();
     await waitFor(() => expect(calls.filter(({ path }) => path.startsWith("/api/projects/77/members/histories")).length).toBe(2));
   });
@@ -362,12 +386,13 @@ describe("api 모드 역할 변경·PM 추가·해제", () => {
   it("취소하면 아무 요청도 보내지 않고 원래 역할을 그대로 둔다", async () => {
     const { calls } = render({ members: [PM_ME, DEV] });
 
-    const select = (await roleSelect("이개발")) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "qa" } });
+    fireEvent.click(await roleButton("이개발"));
+    fireEvent.click(within(await dialog()).getByRole("checkbox", { name: "QA" }));
     fireEvent.click(within(await dialog()).getByRole("button", { name: PROJECT_MEMBER_TEXT.cancel }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(select.value).toBe("dev");
+    fireEvent.click(await roleButton("이개발"));
+    expect(within(await dialog()).getByRole("checkbox", { name: "QA" })).toHaveProperty("checked", false);
     expect(calls.some(({ method }) => method === "PATCH")).toBe(false);
   });
 
@@ -380,11 +405,12 @@ describe("api 모드 역할 변경·PM 추가·해제", () => {
       },
     });
 
-    const select = await roleSelect("김피엠");
+    fireEvent.click(await roleButton("김피엠"));
     const before = memberListCalls(calls);
-    fireEvent.change(select, { target: { value: "dev" } });
     const confirm = await dialog();
-    expect(within(confirm).getByText(PROJECT_MEMBER_TEXT.confirmPmReleaseTitle)).toBeTruthy();
+    fireEvent.click(within(confirm).getByRole("checkbox", { name: "개발자" }));
+    fireEvent.click(within(confirm).getByRole("checkbox", { name: "PM" }));
+    expect(within(confirm).getByText(PROJECT_MEMBER_TEXT.pmReleaseNote)).toBeTruthy();
     fireEvent.click(within(confirm).getByRole("button", { name: PROJECT_MEMBER_TEXT.confirmChange }));
 
     expect(await screen.findByText(PROJECT_MEMBER_TEXT.lastPm)).toBeTruthy();
@@ -399,7 +425,8 @@ describe("api 모드 역할 변경·PM 추가·해제", () => {
       },
     });
 
-    fireEvent.change(await roleSelect("이개발"), { target: { value: "pm" } });
+    fireEvent.click(await roleButton("이개발"));
+    fireEvent.click(within(await dialog()).getByRole("checkbox", { name: "PM" }));
     fireEvent.click(within(await dialog()).getByRole("button", { name: PROJECT_MEMBER_TEXT.confirmChange }));
 
     expect(await screen.findByText("게이트 승인자는 PM이 될 수 없습니다. 승인자 지정을 먼저 해제해 주세요")).toBeTruthy();
@@ -446,6 +473,17 @@ describe("api 모드 멤버 제외", () => {
 });
 
 describe("api 모드 멤버 변경 이력", () => {
+  it("대표 역할이 그대로면 함께 맡은 역할만 바뀌었다고 보여 준다(서버 이력은 대표 역할만 준다)", async () => {
+    render({
+      members: [PM_ME, DEV],
+      handlers: {
+        "GET /api/projects/77/members/histories": () => jsonOk(page([{ ...HISTORY, changeType: "ROLE_CHANGED", beforeActor: "DEVELOPER", afterActor: "DEVELOPER" }])),
+      },
+    });
+
+    expect(await screen.findByText(formatLabel(PROJECT_MEMBER_TEXT.historySubRoles, { role: "개발자" }))).toBeTruthy();
+  });
+
   it("변경 유형·전후 역할·처리자를 보여 주고 '더 보기'로 다음 커서를 받는다", async () => {
     const { calls } = render({
       members: [PM_ME, DEV],

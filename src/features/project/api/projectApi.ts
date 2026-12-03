@@ -99,7 +99,10 @@ interface CreationOptionsDto {
 interface ProjectMemberDto {
   userId: number;
   name: string;
+  /** 대표 역할. PM이 있으면 PM, 없으면 서버 액터 순서에서 가장 앞 */
   actor: ActorDto;
+  /** 맡은 역할 전체(SCRUM-186). 복수 역할 전 서버는 주지 않는다 */
+  actors?: ActorDto[] | null;
   assignedTaskCount: number;
 }
 
@@ -194,7 +197,10 @@ export interface ServerProjectPhase {
 export interface ServerProjectMember {
   userId: number;
   name: string;
+  /** 대표 역할. 서버가 권한을 대표 역할로 판정하므로 화면 권한도 이 값으로 정한다 */
   actor: ProjectActor;
+  /** 맡은 역할 전체(1개 이상, 대표 역할 포함) */
+  actors: ProjectActor[];
   /** 담당 업무 수 */
   assignedTaskCount: number;
 }
@@ -395,10 +401,20 @@ const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
   };
 };
 
-/** 화면이 모르는 액터(새 부서 유형 등)의 멤버는 역할을 판단할 수 없어 목록에서 뺀다. */
-const toMember = function ({ userId, name, actor, assignedTaskCount }: ProjectMemberDto): ServerProjectMember | null {
-  const mapped = toActor(actor);
-  return mapped ? { userId, name, actor: mapped, assignedTaskCount: Number(assignedTaskCount) || 0 } : null;
+/** 초대·생성에서 멤버 한 명이 맡을 역할(1개 이상) */
+export interface MemberActorsInput {
+  userId: number;
+  actors: ProjectActor[];
+}
+
+const toActorDtos = (actors: ProjectActor[]) => [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]);
+
+/** 대표 역할이 화면이 모르는 액터(새 부서 유형 등)인 멤버는 권한을 판단할 수 없어 목록에서 뺀다. */
+const toMember = function ({ userId, name, actor, actors, assignedTaskCount }: ProjectMemberDto): ServerProjectMember | null {
+  const primary = toActor(actor);
+  if (!primary) return null;
+  const all = toActors(actors);
+  return { userId, name, actor: primary, actors: all.length > 0 ? all : [primary], assignedTaskCount: Number(assignedTaskCount) || 0 };
 };
 
 const toHistory = function (dto: MemberHistoryDto): MemberHistory {
@@ -600,7 +616,7 @@ export interface NewProjectInput {
   departmentType: DepartmentType;
   actors: ProjectActor[];
   features: ProjectFeature[];
-  members: { userId: number; actor: ProjectActor }[];
+  members: MemberActorsInput[];
   gateApproverUserId: number | null;
   /** 생략하면 템플릿 기본 단계, 빈 배열이면 단계 없음, 문자열 배열이면 사용자 정의 단계(최대 20개) */
   phases?: string[];
@@ -625,7 +641,7 @@ export const createProject = async function ({ input, signal }: { input: NewProj
       departmentType: DEPT_TYPE_TO_DTO[departmentType],
       actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]),
       features: [...new Set(features)].map((feature) => FEATURE_TO_DTO[feature]),
-      members: members.map(({ userId, actor }) => ({ userId, actor: ACTOR_TO_DTO[actor] })),
+      members: members.map((member) => ({ userId: member.userId, actors: toActorDtos(member.actors) })),
       gateApproverUserId,
       ...(phases === undefined ? {} : { phases: phases.map((phase) => phase.trim()) }),
     },
@@ -668,37 +684,37 @@ export const inviteProjectMembers = async function ({
   signal,
 }: {
   projectId: number;
-  members: { userId: number; actor: ProjectActor }[];
+  members: MemberActorsInput[];
   signal?: AbortSignal;
 }) {
   const result = await apiRequest<ProjectMemberDto[]>({
     method: "POST",
     path: `${projectPath(projectId)}/members`,
-    body: { members: members.map(({ userId, actor }) => ({ userId, actor: ACTOR_TO_DTO[actor] })) },
+    body: { members: members.map(({ userId, actors }) => ({ userId, actors: toActorDtos(actors) })) },
     signal,
   });
   return mapResult(result, (items) => (items ?? []).map(toMember).filter((member): member is ServerProjectMember => member !== null));
 };
 
 /**
- * PATCH .../members/{userId}/role — PM 추가·해제도 이 API로 한다. 마지막 PM 해제는 409 LAST_PM_REQUIRED.
+ * PATCH .../members/{userId}/role — 맡을 역할 전체를 보낸다(빠진 역할은 해제된다). PM 추가·해제도 이 API로 한다. 마지막 PM 해제는 409 LAST_PM_REQUIRED.
  * 성공했는데 data가 null이면 서버가 화면이 모르는 역할을 돌려준 경우다(변경은 반영됨). 멤버 목록을 다시 받는다.
  */
 export const changeProjectMemberRole = async function ({
   projectId,
   userId,
-  actor,
+  actors,
   signal,
 }: {
   projectId: number;
   userId: number;
-  actor: ProjectActor;
+  actors: ProjectActor[];
   signal?: AbortSignal;
 }) {
   const result = await apiRequest<ProjectMemberDto>({
     method: "PATCH",
     path: `${memberPath(projectId, userId)}/role`,
-    body: { actor: ACTOR_TO_DTO[actor] },
+    body: { actors: toActorDtos(actors) },
     signal,
   });
   return mapResult(result, (dto) => toMember(dto));

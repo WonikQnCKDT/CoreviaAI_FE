@@ -117,7 +117,7 @@ const SeedServerProject = ({ children, pm }: { children: ReactNode; pm: boolean 
     syncServerProjectDetail({
       detail: serverDetail(pm),
       phases: [],
-      members: pm ? [{ userId: ME, name: "홍길동", actor: "pm", assignedTaskCount: 0 }] : [{ userId: 7, name: "김피엠", actor: "pm", assignedTaskCount: 0 }, { userId: ME, name: "홍길동", actor: "dev", assignedTaskCount: 0 }],
+      members: pm ? [{ userId: ME, name: "홍길동", actor: "pm", actors: ["pm"], assignedTaskCount: 0 }] : [{ userId: 7, name: "김피엠", actor: "pm", actors: ["pm"], assignedTaskCount: 0 }, { userId: ME, name: "홍길동", actor: "dev", actors: ["dev"], assignedTaskCount: 0 }],
     });
     setReady(true);
     // 처음 한 번만 넣는다.

@@ -5,7 +5,7 @@ import { changeProjectMemberRole, fetchAllProjectMembers, type ProjectActor, typ
 import { PROJECT_SETTINGS_TEXT } from "@/features/project/i18n/ko";
 import { PROJECT_DELEGATE_TEXT, PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 import { interpretRoleChangeFailure, memberLoadFailureMessage } from "@/features/project/utils/memberFailure";
-import { actorLabel } from "@/features/project/utils/memberRules";
+import { actorLabel, actorsLabel, assignedActorsOf } from "@/features/project/utils/memberRules";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -61,7 +61,10 @@ export default function ServerPmDelegationCard({ projectId, actors, viewerUserId
   const roleOptions = [...new Set(actors)].filter((a) => a !== "pm");
   const target = candidates.find((m) => String(m.userId) === targetId) ?? null;
   const me = (members ?? []).find((m) => m.userId === viewerUserId) ?? null;
+  // 역할 변경은 맡을 역할 전체를 보내므로 이미 맡은 다른 역할은 남긴다. PM만 맡고 있었으면 고른 역할을 맡는다
+  const myOtherRoles = me ? assignedActorsOf(me, actors).filter((a) => a !== "pm") : [];
   const chosenRole = nextRole || roleOptions[0] || "";
+  const myNextRoles: ProjectActor[] = myOtherRoles.length > 0 ? myOtherRoles : chosenRole ? [chosenRole] : [];
 
   const request = () => {
     setNotice(null);
@@ -77,23 +80,23 @@ export default function ServerPmDelegationCard({ projectId, actors, viewerUserId
   };
 
   const delegate = async () => {
-    if (!target || !me || !chosenRole || busy) return;
+    if (!target || !me || myNextRoles.length === 0 || busy) return;
     setConfirmOpen(false);
     setBusy(true);
-    const added = await changeProjectMemberRole({ projectId, userId: target.userId, actor: "pm" });
+    const added = await changeProjectMemberRole({ projectId, userId: target.userId, actors: ["pm", ...assignedActorsOf(target, actors)] });
     if (added.ok === false) {
       setBusy(false);
       setNotice({ tone: "error", text: interpretRoleChangeFailure(added.failure, "pmAdd").message });
       load();
       return;
     }
-    const released = await changeProjectMemberRole({ projectId, userId: me.userId, actor: chosenRole });
+    const released = await changeProjectMemberRole({ projectId, userId: me.userId, actors: myNextRoles });
     setBusy(false);
     if (released.ok === false) {
       const reason = interpretRoleChangeFailure(released.failure, "pmRelease").message;
       setNotice({ tone: "error", text: formatLabel(PROJECT_DELEGATE_TEXT.partial, { name: target.name, reason }) });
     } else {
-      setNotice({ tone: "ok", text: formatLabel(PROJECT_DELEGATE_TEXT.done, { name: target.name, role: actorLabel(chosenRole) }) });
+      setNotice({ tone: "ok", text: formatLabel(PROJECT_DELEGATE_TEXT.done, { name: target.name, role: actorsLabel(myNextRoles) }) });
       setTargetId("");
     }
     load();
@@ -128,14 +131,18 @@ export default function ServerPmDelegationCard({ projectId, actors, viewerUserId
               <>
                 <select className="field mt-2 text-[12px]" aria-label={PROJECT_SETTINGS_TEXT.selectNewPm} value={targetId} onChange={(e) => { setTargetId(e.target.value); setNotice(null); }}>
                   <option value="">{PROJECT_SETTINGS_TEXT.selectNewPm}</option>
-                  {candidates.map((m) => <option key={m.userId} value={m.userId}>{m.name} · {actorLabel(m.actor)}</option>)}
+                  {candidates.map((m) => <option key={m.userId} value={m.userId}>{m.name} · {actorsLabel(m.actors)}</option>)}
                 </select>
-                <label className="mt-2 block text-[11px] font-medium text-foreground-700">
-                  {PROJECT_DELEGATE_TEXT.myNextRole}
-                  <select className="field mt-1 text-[12px]" value={chosenRole} onChange={(e) => setNextRole(e.target.value as ProjectActor)}>
-                    {roleOptions.map((a) => <option key={a} value={a}>{actorLabel(a)}</option>)}
-                  </select>
-                </label>
+                {myOtherRoles.length > 0 ? (
+                  <p className="mt-2 text-[11px] font-medium text-foreground-700">{PROJECT_DELEGATE_TEXT.myNextRole}: {actorsLabel(myOtherRoles)}</p>
+                ) : (
+                  <label className="mt-2 block text-[11px] font-medium text-foreground-700">
+                    {PROJECT_DELEGATE_TEXT.myNextRole}
+                    <select className="field mt-1 text-[12px]" value={chosenRole} onChange={(e) => setNextRole(e.target.value as ProjectActor)}>
+                      {roleOptions.map((a) => <option key={a} value={a}>{actorLabel(a)}</option>)}
+                    </select>
+                  </label>
+                )}
                 <button type="button" className="btn-outline mt-2 w-full justify-center whitespace-nowrap" onClick={request} disabled={busy || candidates.length === 0}>
                   <i className="ri-user-shared-line" aria-hidden="true" /> {BUTTON_TEXT.delegatePm}
                 </button>
@@ -170,7 +177,7 @@ export default function ServerPmDelegationCard({ projectId, actors, viewerUserId
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <div className="rounded-lg border border-background-300 bg-background-50 px-3 py-2.5">
             <p className="text-[10.5px] text-foreground-500">{PROJECT_SETTINGS_TEXT.previousPm}</p>
-            <p className="mt-1 text-[12.5px] font-medium text-foreground-900">{me?.name ?? "-"} → {chosenRole ? actorLabel(chosenRole) : "-"}</p>
+            <p className="mt-1 text-[12.5px] font-medium text-foreground-900">{me?.name ?? "-"} → {myNextRoles.length > 0 ? actorsLabel(myNextRoles) : "-"}</p>
           </div>
           <div className="flex items-center justify-center text-foreground-400"><i className="ri-arrow-right-line" aria-hidden="true" /></div>
           <div className="rounded-lg border border-primary-300 bg-primary-50 px-3 py-2.5">

@@ -104,9 +104,9 @@ describe("mergeServerDetail", () => {
       detail: detail(),
       phases: [],
       members: [
-        { userId: 5, name: "홍길동", actor: "pm", assignedTaskCount: 0 },
-        { userId: 11, name: "이개발", actor: "dev", assignedTaskCount: 3 },
-        { userId: 40, name: "제조 담당", actor: "deptStaff", assignedTaskCount: 0 },
+        { userId: 5, name: "홍길동", actor: "pm", actors: ["pm"], assignedTaskCount: 0 },
+        { userId: 11, name: "이개발", actor: "dev", actors: ["dev"], assignedTaskCount: 3 },
+        { userId: 40, name: "제조 담당", actor: "deptStaff", actors: ["deptStaff"], assignedTaskCount: 0 },
       ],
       users,
     });
