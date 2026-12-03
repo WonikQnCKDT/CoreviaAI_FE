@@ -78,7 +78,7 @@ const SeedServerProject = ({ children, members }: { children: ReactNode; members
     syncServerProjectDetail({
       detail: serverDetail(members.filter(({ actor }) => actor === "PM").map(({ userId }) => userId)),
       phases: [],
-      members: members.map(({ userId, name, actor, assignedTaskCount }) => ({ userId, name, actor: ACTOR_FROM_DTO[actor], assignedTaskCount })),
+      members: members.map(({ userId, name, actor, assignedTaskCount }) => ({ userId, name, actor: ACTOR_FROM_DTO[actor], actors: [ACTOR_FROM_DTO[actor]], assignedTaskCount })),
     });
     setReady(true);
     // 처음 한 번만 넣는다.

@@ -12,14 +12,17 @@ import {
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 import {
   actorLabel,
+  actorsLabel,
+  assignedActorsOf,
   canManageServerMembers,
   isLastPm,
   pmCountOf,
   roleChangeKind,
-  roleOptionsFor,
+  sameActors,
 } from "@/features/project/utils/memberRules";
 import { interpretRemoveFailure, interpretRoleChangeFailure, memberLoadFailureMessage } from "@/features/project/utils/memberFailure";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
+import MemberRolePicker from "@/features/project/components/members/MemberRolePicker";
 import { TASK_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -29,7 +32,7 @@ type ListState =
   | { phase: "ready"; members: ServerProjectMember[] };
 
 type Pending =
-  | { kind: "role"; member: ServerProjectMember; after: ProjectActor }
+  | { kind: "role"; member: ServerProjectMember; after: ProjectActor[] }
   | { kind: "remove"; member: ServerProjectMember };
 
 type Notice = { tone: "ok" | "error"; text: string; tasks: AssignedTask[] } | null;
@@ -55,7 +58,7 @@ interface ServerMemberPanelProps {
 /**
  * api 모드 멤버 목록과 역할 관리 (FR-PRJ-04).
  * - 목록: GET .../members (역할·담당 업무 수)
- * - PM만: 역할 변경(PM 추가·해제 포함, PATCH .../role), 제외(DELETE). 비PM·경영진은 읽기 전용.
+ * - PM만: 역할 변경(여러 역할, PM 추가·해제 포함, PATCH .../role), 제외(DELETE). 비PM·경영진은 읽기 전용.
  * - 마지막 PM 해제·제외는 화면에서 먼저 막고, 서버 거부(409·400)는 안내 문구로 보여 준다.
  */
 const ServerMemberPanel = function ({
@@ -152,10 +155,10 @@ const ServerMemberPanel = function ({
 
     if (pending.kind === "role") {
       const { after } = pending;
-      const result = await changeProjectMemberRole({ projectId, userId: member.userId, actor: after, signal: controller.signal });
+      const result = await changeProjectMemberRole({ projectId, userId: member.userId, actors: after, signal: controller.signal });
       if (controller.signal.aborted) return;
       if (result.ok === false) {
-        const view = interpretRoleChangeFailure(result.failure, roleChangeKind(member.actor, after));
+        const view = interpretRoleChangeFailure(result.failure, roleChangeKind(member.actors, after));
         finish({ tone: "error", text: view.message, tasks: [] }, { stale: view.stale, changed: false });
         return;
       }
@@ -167,7 +170,7 @@ const ServerMemberPanel = function ({
         );
       }
       finish(
-        { tone: "ok", text: formatLabel(PROJECT_MEMBER_TEXT.roleChanged, { name, after: actorLabel(after) }), tasks: [] },
+        { tone: "ok", text: formatLabel(PROJECT_MEMBER_TEXT.roleChanged, { name, after: actorsLabel(after) }), tasks: [] },
         { stale: !updated, changed: true },
       );
       return;
@@ -184,15 +187,9 @@ const ServerMemberPanel = function ({
     finish({ tone: "ok", text: formatLabel(PROJECT_MEMBER_TEXT.removed, { name }), tasks: [] }, { stale: false, changed: true });
   };
 
-  const pendingKind = pending?.kind === "role" ? roleChangeKind(pending.member.actor, pending.after) : null;
-  const pendingTitle =
-    pending?.kind === "remove"
-      ? PROJECT_MEMBER_TEXT.confirmRemoveTitle
-      : pendingKind === "pmAdd"
-        ? PROJECT_MEMBER_TEXT.confirmPmAddTitle
-        : pendingKind === "pmRelease"
-          ? PROJECT_MEMBER_TEXT.confirmPmReleaseTitle
-          : PROJECT_MEMBER_TEXT.confirmRoleTitle;
+  const isGateApprover = (member: ServerProjectMember) => member.actor !== "pm" && approverUserIds.includes(member.userId);
+  const pendingKind = pending?.kind === "role" ? roleChangeKind(pending.member.actors, pending.after) : null;
+  const roleReady = pending?.kind === "role" && pending.after.length > 0 && !sameActors(pending.member.actors, pending.after);
 
   return (
     <section className="card overflow-hidden" aria-labelledby={titleId}>
@@ -238,7 +235,7 @@ const ServerMemberPanel = function ({
             const name = member.name || PROJECT_MEMBER_TEXT.unknownName;
             const locked = isLastPm(member, pmCount);
             const isMe = member.userId === viewerUserId;
-            const isApprover = member.actor !== "pm" && approverUserIds.includes(member.userId);
+            const isApprover = isGateApprover(member);
             const describedBy = locked ? lastPmHintId : isApprover ? approverHintId : undefined;
             return (
               <li
@@ -256,31 +253,25 @@ const ServerMemberPanel = function ({
                       {isApprover && <Badge className="border-accent-200 bg-accent-50 text-accent-800">{PROJECT_MEMBER_TEXT.approver}</Badge>}
                     </span>
                     <span className="block truncate text-[10.5px] text-foreground-500">
-                      {actorLabel(member.actor)} · {formatLabel(PROJECT_MEMBER_TEXT.assignedTasks, { count: member.assignedTaskCount })}
+                      {actorsLabel(member.actors)} · {formatLabel(PROJECT_MEMBER_TEXT.assignedTasks, { count: member.assignedTaskCount })}
                     </span>
                   </span>
                 </div>
                 {canManage && (
                   <div className="flex items-center gap-1.5">
-                    <select
-                      className="field min-w-0 flex-1 text-[11.5px]"
-                      value={member.actor}
-                      aria-label={formatLabel(PROJECT_MEMBER_TEXT.roleSelect, { name })}
+                    <button
+                      type="button"
+                      className="btn-outline min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label={formatLabel(PROJECT_MEMBER_TEXT.roleEditAria, { name })}
                       aria-describedby={describedBy}
-                      disabled={submitting || locked}
-                      onChange={(event) => {
-                        const after = event.target.value as ProjectActor;
-                        if (after === member.actor) return;
+                      disabled={submitting}
+                      onClick={() => {
                         setNotice(null);
-                        setPending({ kind: "role", member, after });
+                        setPending({ kind: "role", member, after: assignedActorsOf(member, actors) });
                       }}
                     >
-                      {roleOptionsFor(member, actors).map((actor) => (
-                        <option key={actor} value={actor} disabled={isApprover && actor === "pm"}>
-                          {actorLabel(actor)}
-                        </option>
-                      ))}
-                    </select>
+                      <i className="ri-user-settings-line" aria-hidden="true" /> {PROJECT_MEMBER_TEXT.roleEdit}
+                    </button>
                     <button
                       type="button"
                       className="btn-outline whitespace-nowrap px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-60"
@@ -308,7 +299,7 @@ const ServerMemberPanel = function ({
         </p>
       )}
 
-      {canManage && members.some((member) => member.actor !== "pm" && approverUserIds.includes(member.userId)) && (
+      {canManage && members.some(isGateApprover) && (
         <p id={approverHintId} className="px-4 pb-3 text-[10.5px] leading-4 text-foreground-500">
           {PROJECT_MEMBER_TEXT.approverHint}
         </p>
@@ -316,10 +307,11 @@ const ServerMemberPanel = function ({
 
       <MemberConfirmDialog
         open={pending !== null}
-        title={pendingTitle}
+        title={pending?.kind === "remove" ? PROJECT_MEMBER_TEXT.confirmRemoveTitle : PROJECT_MEMBER_TEXT.confirmRoleTitle}
         confirmLabel={pending?.kind === "remove" ? PROJECT_MEMBER_TEXT.confirmRemove : PROJECT_MEMBER_TEXT.confirmChange}
         tone={pending?.kind === "remove" || pendingKind === "pmRelease" ? "danger" : "default"}
         submitting={submitting}
+        confirmDisabled={pending?.kind === "role" && !roleReady}
         onConfirm={confirm}
         onClose={close}
       >
@@ -328,16 +320,27 @@ const ServerMemberPanel = function ({
         )}
         {pending?.kind === "role" && (
           <>
-            <p>
-              {formatLabel(PROJECT_MEMBER_TEXT.confirmRoleBody, {
-                name: pending.member.name || PROJECT_MEMBER_TEXT.unknownName,
-                before: actorLabel(pending.member.actor),
-                after: actorLabel(pending.after),
-              })}
-            </p>
+            <p>{formatLabel(PROJECT_MEMBER_TEXT.confirmRoleGuide, { name: pending.member.name || PROJECT_MEMBER_TEXT.unknownName })}</p>
+            <MemberRolePicker
+              label={formatLabel(PROJECT_MEMBER_TEXT.roleSelect, { name: pending.member.name || PROJECT_MEMBER_TEXT.unknownName })}
+              options={actors}
+              value={pending.after}
+              disabled={submitting}
+              lockedActors={isLastPm(pending.member, pmCount) || isGateApprover(pending.member) ? ["pm"] : []}
+              onChange={(after) => setPending({ ...pending, after })}
+            />
+            {isLastPm(pending.member, pmCount) && <p className="text-[11px] text-foreground-600">{PROJECT_MEMBER_TEXT.lastPmHint}</p>}
+            {isGateApprover(pending.member) && <p className="text-[11px] text-foreground-600">{PROJECT_MEMBER_TEXT.approverHint}</p>}
+            {roleReady && (
+              <p className="font-medium text-foreground-900">
+                {formatLabel(PROJECT_MEMBER_TEXT.confirmRoleBody, { before: actorsLabel(pending.member.actors), after: actorsLabel(pending.after) })}
+              </p>
+            )}
             {pendingKind === "pmAdd" && <p className="text-[11px] text-foreground-600">{PROJECT_MEMBER_TEXT.pmAddNote}</p>}
-            {pendingKind === "pmRelease" && pending.member.userId === viewerUserId && (
-              <p className="text-[11px] text-rose-700">{PROJECT_MEMBER_TEXT.pmReleaseSelfNote}</p>
+            {pendingKind === "pmRelease" && (
+              <p className="text-[11px] text-rose-700">
+                {pending.member.userId === viewerUserId ? PROJECT_MEMBER_TEXT.pmReleaseSelfNote : PROJECT_MEMBER_TEXT.pmReleaseNote}
+              </p>
             )}
           </>
         )}

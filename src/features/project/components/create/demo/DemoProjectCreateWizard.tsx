@@ -19,6 +19,8 @@ import {
   type TemplateKey,
 } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
+import { sortActors } from "@/features/project/utils/memberRules";
 import type { RoleKey } from "@/types";
 import "@/features/project/components/create/demo/create.css";
 
@@ -126,7 +128,7 @@ export default function DemoProjectCreateWizard() {
     }));
   };
 
-  // 역할을 빼면 그 역할로 초대한 멤버도 함께 뺀다. PM은 항상 포함한다
+  // 역할을 빼면 멤버에게서도 빼고, 맡은 역할이 없어진 멤버는 초대에서 뺀다. PM은 항상 포함한다
   const toggleActor = (role: RoleKey) => {
     if (role === "pm") return;
     setForm((prev) => {
@@ -134,7 +136,9 @@ export default function DemoProjectCreateWizard() {
       return {
         ...prev,
         actors: removing ? prev.actors.filter((item) => item !== role) : [...prev.actors, role],
-        members: removing ? prev.members.filter((m) => m.role !== role) : prev.members,
+        members: removing
+          ? prev.members.map((m) => ({ ...m, roles: m.roles.filter((item) => item !== role) })).filter((m) => m.roles.length > 0)
+          : prev.members,
       };
     });
   };
@@ -149,12 +153,12 @@ export default function DemoProjectCreateWizard() {
       if (roleOptions.length === 0) return prev;
       const user = users.find((item) => item.id === userId);
       const role = user && roleOptions.includes(user.role) ? user.role : roleOptions[0];
-      return { ...prev, members: [...prev.members, { userId, role }] };
+      return { ...prev, members: [...prev.members, { userId, roles: [role] }] };
     });
   };
 
-  const changeMemberRole = (userId: string, role: RoleKey) => {
-    setForm((prev) => ({ ...prev, members: prev.members.map((member) => (member.userId === userId ? { ...member, role } : member)) }));
+  const changeMemberRoles = (userId: string, roles: RoleKey[]) => {
+    setForm((prev) => ({ ...prev, members: prev.members.map((member) => (member.userId === userId ? { ...member, roles } : member)) }));
   };
 
   const goTo = (target: number) => {
@@ -191,6 +195,8 @@ export default function DemoProjectCreateWizard() {
       setSubmitted(true);
       return;
     }
+    // 역할을 모두 끈 멤버가 있으면 만들지 않는다(안내는 멤버 줄에 이미 보인다)
+    if (form.members.some(({ roles }) => roles.length === 0)) return;
     // 기간은 선택 입력이다. 비우면 오늘부터 90일로 데모 일정을 만든다
     const startDate = form.startDate || TODAY;
     let endDate = form.endDate || addDays(startDate, 90);
@@ -205,7 +211,7 @@ export default function DemoProjectCreateWizard() {
       pmId: currentUser.id,
       visibility: form.visibility,
       actors: ["pm", ...form.actors],
-      members: form.members,
+      members: form.members.map(({ userId, roles }) => ({ userId, role: sortActors(roles)[0], roles: sortActors(roles) })),
       features: [...form.features],
     });
     clearUnsavedGuard(UNSAVED_MESSAGE());
@@ -260,7 +266,7 @@ export default function DemoProjectCreateWizard() {
               members={form.members}
               actors={form.actors}
               onToggle={toggleMember}
-              onChangeRole={changeMemberRole}
+              onChangeRoles={changeMemberRoles}
             />
           )}
         </div>
@@ -283,6 +289,9 @@ export default function DemoProjectCreateWizard() {
               <span role="alert" className="text-[11.5px] text-rose-600">
                 {T.checkRequired}
               </span>
+            )}
+            {isLast && form.members.some(({ roles }) => roles.length === 0) && (
+              <span className="text-[11.5px] text-rose-600">{PROJECT_CREATE_TEXT.memberRoleRequired}</span>
             )}
             <button type="button" className="btn-primary whitespace-nowrap" onClick={isLast ? handleCreate : goNext}>
               {isLast ? T.create : T.next}

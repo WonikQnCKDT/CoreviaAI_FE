@@ -1,5 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
@@ -990,7 +991,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
           ? {
               userId: toDemoNumber("user", user.id),
               name: user.name,
-              actor: ACTOR[m.userId === project.pmId ? "pm" : m.role],
+              actor: ACTOR[demoMemberRoles(project, m.userId)[0]],
+              actors: demoMemberRoles(project, m.userId).map((role) => ACTOR[role]),
               assignedTaskCount: projectTasks(state, project).filter((t) => t.status !== "done" && assigneesOf(t).includes(user.id)).length,
             }
           : null;
