@@ -185,6 +185,14 @@ export const DEMO_TEXT = {
   draftMilestoneReason: "{stage} 단계 종료 확인",
   draftPeriodAssumption: "{start} ~ {end} 기간을 다섯 단계로 나눴습니다.",
 
+  /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
+  fileNotFound: "프로젝트 파일을 찾을 수 없습니다",
+  fileForbidden: "프로젝트 멤버만 파일을 올리거나 받을 수 있습니다",
+  fileDeleteForbidden: "파일은 올린 사람 또는 PM만 삭제할 수 있습니다",
+  fileEmpty: "빈 파일은 올릴 수 없습니다",
+  fileTooLarge: "파일 크기가 허용 한도를 넘었습니다",
+  fileReadFailed: "데모 저장 공간에서 파일을 읽지 못했습니다. 브라우저 저장 공간을 확인해 주세요.",
+
   /* ----- 08 회의록 ----- */
   /** 404 MEETING_NOT_FOUND */
   meetingNotFound: "회의록을 찾을 수 없습니다",
