@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isPortfolioProject } from "@/utils/permission";
+import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isPortfolioProject } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -114,6 +114,24 @@ describe("canViewProject (03 공개 범위, 요구사항 3.1·3.2)", () => {
 
   it("서버 프로젝트는 서버가 볼 수 있는 것만 내려 주므로 그대로 본다(시스템 관리자 제외)", () => {
     expect(canViewProject(project({ visibility: "members", pmId: "u2", members: [], serverId: 7 }), user({ id: "u9" }))).toBe(true);
+  });
+});
+
+describe("canContributeToProject (비멤버 읽기 전용, 3.2)", () => {
+  const target = project({ visibility: "company", members: [{ userId: "u1", role: "pm" }, { userId: "u2", role: "biz" }, { userId: exec.id, role: "biz" }] });
+
+  it("역할과 관계없이 활성 멤버만 쓸 수 있고, 전사 공개라도 비멤버는 못 쓴다", () => {
+    expect(canContributeToProject(target, user({ id: "u1" }))).toBe(true);
+    expect(canContributeToProject(target, user({ id: "u2" }))).toBe(true);
+    expect(canContributeToProject(target, user({ id: "u9" }))).toBe(false);
+    expect(canContributeToProject(target, user({ id: "u2", active: false }))).toBe(false);
+  });
+
+  it("경영진은 멤버로 들어 있어도 읽기 전용이고, 시스템 관리자·값이 없을 때도 못 쓴다", () => {
+    expect(canContributeToProject(target, exec)).toBe(false);
+    expect(canContributeToProject(target, admin)).toBe(false);
+    expect(canContributeToProject(undefined, user({ id: "u1" }))).toBe(false);
+    expect(canContributeToProject(target, null)).toBe(false);
   });
 });
 
