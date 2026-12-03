@@ -13,6 +13,7 @@ import { projectNumberOf, userNumberOf } from "@/features/project/utils/projectR
 import ServerMemberPanel from "@/features/project/components/members/ServerMemberPanel";
 import MemberHistoryList from "@/features/project/components/members/MemberHistoryList";
 import ServerMemberInvitePanel from "@/features/project/components/members/ServerMemberInvitePanel";
+import ServerActionPermissionCard from "@/features/project/components/settings/ServerActionPermissionCard";
 import ServerSettingsEditor from "@/features/project/components/settings/ServerSettingsEditor";
 import ServerSettingHistoryList from "@/features/project/components/settings/ServerSettingHistoryList";
 import ServerFeaturesCard from "@/features/project/components/settings/ServerFeaturesCard";
@@ -20,7 +21,7 @@ import ServerGateApproverPanel from "@/features/project/components/settings/Serv
 import ServerPmDelegationCard from "@/features/project/components/settings/ServerPmDelegationCard";
 
 /**
- * 멤버·설정(FR-PRJ-04·05·06·14). 데모·api 모드가 같은 화면을 쓴다(2026-11-30 결정).
+ * 멤버·설정(FR-PRJ-04·05·06·14·15). 데모·api 모드가 같은 화면을 쓴다(2026-11-30 결정).
  * 데모 모드는 데모 API 번호로 데모 API가 03 명세 형식으로 답한다.
  * - PM 위임: 역할 변경 API 두 번(상대 PM 추가 → 내 PM 해제)으로 두 모드 모두 동작한다.
  * - 단계별 게이트 승인자: 서버 API가 없어(docs/backend-requests.md 14-4) 데모 모드만 바꾸고 api 모드는 보기만 한다.
@@ -157,6 +158,13 @@ export default function ProjectSettingsPage() {
         approverUserIds={approverUserIds}
         refreshKey={memberKey}
         onChanged={refreshHistory}
+      />
+      <ServerActionPermissionCard
+        key={`permissions-${serverId}`}
+        projectId={serverId}
+        editable={isPm && !executive}
+        refreshKey={historyKey}
+        onSaved={refreshHistory}
       />
       <ServerSettingsEditor key={`settings-${serverId}`} projectId={serverId} editable={isPm} gateCandidates={gateCandidates} refreshKey={historyKey} onSaved={refreshHistory} />
       <ServerSettingHistoryList key={`setting-history-${serverId}`} projectId={serverId} refreshKey={historyKey} />
