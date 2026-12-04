@@ -153,14 +153,12 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | 제안 ② 지식 허브 저장 | `POST /api/projects/{projectId}/meetings/{meetingId}/knowledge-document` — 멤버만(3.3 KB-01 C, 경영진은 R). 서버가 회의록 내용으로 문서를 만들고 원본(`sourceType=MEETING`, `sourceId`)을 연결한다. 이미 저장했으면 같은 문서를 돌려준다(멱등). 응답 200 `{ documentId, meeting(상세) }`. 회의록 상세에 `knowledgeDocumentId`(null 가능)를 더해 주세요. 지식 허브 화면과 연결하려면 09 API 명세가 필요 |
 | 지금 FE | api 모드는 두 버튼을 보이되 비활성으로 두고 "서버 지원 전"을 안내한다. 데모 API는 위 형식으로 답한다(`src/mocks/demoApi/meetings.ts`) |
 
-### 14-4. 단계별 게이트 승인자
+### 14-4. 게이트 승인 역할 (해결, 요청 없음)
 
 | 항목 | 내용 |
 | --- | --- |
-| 화면 | 프로젝트 › 멤버·설정 › 게이트 승인자 (FR-PRJ-05) |
-| 지금 | 03 `PATCH /settings`의 `gateApprover`는 "모든 단계 공통" 한 명만. 데모는 단계마다 다른 승인자를 지정한다 |
-| 제안 | `PUT /api/projects/{projectId}/phases/{phaseId}/gate-approver` `{ userId | null }` — PM만(403). `userId`는 PM이 아닌 멤버(PM·멤버 아님 400), 없는 단계 404, `null`은 해제. 같은 값 재전송은 이력 없이 200(멱등). 응답 `{ phaseId, gateApproverUserId, gateApproverName }`. 설정 이력에 `GATE_APPROVER`(`before`·`after`에 `phaseId`·`userId`)를 남긴다. 조회는 지금 `GET .../phases`의 단계별 `gateApproverUserId`로 충분하다. 생성 API(`gateApproverUserId`)를 단계별로 받을지도 같이 정해 주세요 |
-| 지금 FE | 단계별 승인자는 두 모드 모두 단계 조회로 보인다. 단계별 변경은 데모 모드만 되고 api 모드는 "서버 지원 전" 안내. 모든 단계에 한 명은 기존 설정 변경 API로 두 모드 모두 된다. 데모 API는 위 형식으로 답한다(`src/mocks/demoApi/projectSettings.ts`) |
+| 결정 | 단계마다 승인자를 사람으로 지정하자던 제안은 거둔다. 역할 하나를 정해 모든 단계에 적용한다(SCRUM-185, FR-PRJ-05) |
+| 지금 FE | 생성은 `gateApproverActor`, 변경은 `PATCH /settings`의 `gateApprover: { actor }`, 조회는 `GET .../phases`의 `gateApproverActor`를 쓴다. 데모 API도 같은 형식으로 답한다(`src/mocks/demoApi/projectSettings.ts`) |
 | 참고 | PM 위임은 새 API를 요청하지 않는다. 03 역할 변경 API로 ① 상대를 PM으로 추가 ② 내 PM을 고른 역할로 해제 순서로 보낸다(②가 실패하면 상대가 PM으로 남고 화면이 그 사실을 알린다) |
 
 ### 14-5. (ERD 변경) WBS 업무 담당자 여러 명

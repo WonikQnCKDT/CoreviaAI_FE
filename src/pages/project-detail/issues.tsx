@@ -8,6 +8,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, StageKey } from "@/types";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
 import { STAGES, STAGE_LABEL } from "@/utils/ui";
+import { canContributeToProject } from "@/utils/permission";
 import {
   ISSUE_FLOW,
   ISSUE_KIND_CLASS,
@@ -41,6 +42,7 @@ export default function IssuesPage() {
   const { projectId } = useParams();
   const { projects, issues, tasks, users, currentUser, addIssue, moveIssueStatus, reopenIssue, saveIssueToKnowledge, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
+  const canWrite = canContributeToProject(project, currentUser);
   const projectIssues = useMemo(
     () => issues.filter((i) => i.projectId === projectId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     [issues, projectId],
@@ -79,6 +81,8 @@ export default function IssuesPage() {
   };
 
   const submit = () => {
+    // 등록 창을 연 뒤 프로젝트에서 빠졌을 수 있어 저장할 때도 확인한다
+    if (!canWrite) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILISSUES_TEXT.jemokeulIpryeokhaeJuseyo;
     if (!form.kind) nextErrors.kind = PROJECT_PROJECTDETAILISSUES_TEXT.yuhyeongeulSeontaekhaeJuseyo;
@@ -108,6 +112,7 @@ export default function IssuesPage() {
   };
 
   const handleMove = (issue: Issue) => {
+    if (!canWrite) return;
     const check = canMoveIssue(issue, currentUser);
     if (!check.allowed) {
       setNotice(check.reason);
@@ -119,6 +124,7 @@ export default function IssuesPage() {
   };
 
   const handleReopen = (issue: Issue) => {
+    if (!canWrite) return;
     if (!canReopenIssue(issue, currentUser)) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.jaeopeunGwonhaniEopsseupnidaGyeolhameunQ);
       return;
@@ -128,6 +134,7 @@ export default function IssuesPage() {
   };
 
   const handleKb = (issue: Issue) => {
+    if (!canWrite) return;
     if (issue.kbDocId) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.imiJisikHeobeueJeojangdoenIsyuipnida);
       return;
@@ -202,21 +209,25 @@ export default function IssuesPage() {
               />
             </div>
           </div>
-          <button type="button" className="btn-primary ml-auto py-1.5" onClick={() => { resetForm(); setFormOpen(true); }}>
-            <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
-          </button>
+          {canWrite && (
+            <button type="button" className="btn-primary ml-auto py-1.5" onClick={() => { resetForm(); setFormOpen(true); }}>
+              <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
+            </button>
+          )}
         </div>
 
         {filtered.length === 0 ? (
           <EmptyState
             icon="ri-bug-line"
             title={projectIssues.length === 0 ? PROJECT_PROJECTDETAILISSUES_TEXT.deungrokdoenIsyugaEopsseupnida : PROJECT_PROJECTDETAILISSUES_TEXT.jogeoneMatneunIsyugaEopsseupnida}
-            description={projectIssues.length === 0 ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
+            description={projectIssues.length === 0 ? (canWrite ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined) : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
             action={
               projectIssues.length === 0 ? (
-                <button type="button" className="btn-primary" onClick={() => { resetForm(); setFormOpen(true); }}>
-                  <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
-                </button>
+                canWrite && (
+                  <button type="button" className="btn-primary" onClick={() => { resetForm(); setFormOpen(true); }}>
+                    <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
@@ -396,10 +407,10 @@ export default function IssuesPage() {
               <button type="button" className="btn-outline" onClick={() => setSelectedId(null)}>{BUTTON_TEXT.close}</button>
               {selected.kbDocId ? (
                 <Link to={`/knowledge?doc=${selected.kbDocId}`} className="btn-outline"><i className="ri-book-read-line" /> {PROJECT_PROJECTDETAILISSUES_TEXT.kbMunseoBogi}</Link>
-              ) : selected.status === "closed" ? (
+              ) : canWrite && selected.status === "closed" ? (
                 <button type="button" className="btn-outline" onClick={() => handleKb(selected)}><i className="ri-bookmark-line" /> {BUTTON_TEXT.saveToKb}</button>
               ) : null}
-              {selected.status === "closed" ? (
+              {!canWrite ? null : selected.status === "closed" ? (
                 <button type="button" className="btn-primary" onClick={() => handleReopen(selected)}><i className="ri-restart-line" /> {BUTTON_TEXT.reopen}</button>
               ) : (
                 <button type="button" className="btn-primary" onClick={() => handleMove(selected)}>

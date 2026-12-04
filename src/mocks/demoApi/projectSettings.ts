@@ -1,6 +1,9 @@
+import { sameActors, sortActors } from "@/features/project/utils/memberRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -10,8 +13,8 @@ import { TODAY } from "@/utils/date";
 import { projectDepts } from "@/utils/permission";
 
 /**
- * 데모 프로젝트 설정·멤버 API — 03 명세(상세, 생성 선택지, 설정 변경·이력, 멤버 초대·역할 변경·제외·이력, 인력 편중)와
- * 일반 사용자용 부서 목록·사용자 검색(SCRUM-98), 서버에 아직 없는 단계별 게이트 승인자 지정(docs/backend-requests.md 14-4 제안).
+ * 데모 프로젝트 설정·멤버 API — 03 명세(상세, 생성 선택지, 설정 변경·이력, 액터별 행위 권한, 멤버 초대·역할 변경·제외·이력, 인력 편중)와
+ * 일반 사용자용 부서 목록·사용자 검색(SCRUM-98).
  * 프로젝트·멤버 본체는 데모 저장소(DemoStore)를 그대로 바꾸고, 명세에만 있는 값(version·주관 부서 ID·이력)은 여기 저장소에 둔다.
  * PM은 복수다(역할 변경으로 추가·해제). 데모 저장소의 pmId(대표 PM)는 PM 멤버 중 하나로 맞춘다.
  */
@@ -57,6 +60,8 @@ interface ProjectMeta {
   updatedAt: Record<string, string>;
   memberHistories: { id: number; projectId: string; userId: string; changeType: MemberChange; beforeActor: RoleKey | null; afterActor: RoleKey | null; changedBy: string; occurredAt: string }[];
   settingHistories: { id: number; projectId: string; changeType: SettingChange; before: Record<string, unknown>; after: Record<string, unknown>; changedBy: string; occurredAt: string }[];
+  /** 프로젝트 ID → 기본값에서 바꾼 행위 권한. 이 값이 생기기 전 저장 데이터에는 없다 */
+  actionScopes?: Record<string, DemoActionScopes>;
   seq: number;
 }
 
@@ -79,7 +84,6 @@ const pmsOf = (project: Project) => {
   const ids = project.members.filter((m) => m.role === "pm").map((m) => m.userId);
   return ids.length > 0 ? ids : [project.pmId];
 };
-const approversOf = (project: Project) => new Set(Object.values(project.gateApprovers ?? {}).filter((id): id is string => Boolean(id)));
 const projectTasks = (state: DemoState, project: Project) => state.tasks.filter((t) => t.projectId === project.id && !t.personal);
 const sameList = (a: readonly unknown[], b: readonly unknown[]) => JSON.stringify([...a].map(String).sort()) === JSON.stringify([...b].map(String).sort());
 
@@ -165,7 +169,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const memberDto = (state: DemoState, project: Project, userId: string) => ({
     userId: toDemoNumber("user", userId),
     name: state.users.find((u) => u.id === userId)?.name ?? "",
-    actor: ACTOR_TO_DTO[roleOf(project, userId) ?? "dev"],
+    actor: ACTOR_TO_DTO[demoMemberRoles(project, userId)[0]],
+    actors: demoMemberRoles(project, userId).map((role) => ACTOR_TO_DTO[role]),
     assignedTaskCount: projectTasks(state, project).filter((t) => t.status !== "done" && assigneesOf(t).includes(userId)).length,
   });
 
@@ -204,27 +209,35 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     return userId && scope.project.members.some((m) => m.userId === userId) ? userId : null;
   };
 
+  /** 요청의 역할 목록(1개 이상, 중복 제거). 형식이 틀리거나 프로젝트에 지정하지 않은 액터면 400 */
+  const requestedRoles = (scope: Scope, raw: unknown): RoleKey[] | DemoResult => {
+    if (!Array.isArray(raw) || raw.length === 0 || !raw.every((a) => has(ACTOR_FROM_DTO, a))) return fail(400, DEMO_TEXT.invalidRequest);
+    const roles = sortActors((raw as string[]).map((a) => ACTOR_FROM_DTO[a]));
+    return roles.every((role) => scope.project.actors.includes(role)) ? roles : fail(400, DEMO_TEXT.actorNotInProject);
+  };
+
   const invite = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
     const list = body?.members;
     if (!Array.isArray(list) || list.length < 1 || list.length > MAX_INVITE) return fail(400, DEMO_TEXT.invalidRequest);
-    const adds: { userId: string; role: RoleKey }[] = [];
+    const adds: { userId: string; role: RoleKey; roles: RoleKey[] }[] = [];
     for (const raw of list as unknown[]) {
-      if (!isRecord(raw) || !Number.isInteger(raw.userId) || !has(ACTOR_FROM_DTO, raw.actor)) return fail(400, DEMO_TEXT.invalidRequest);
-      const role = ACTOR_FROM_DTO[raw.actor];
-      if (!scope.project.actors.includes(role)) return fail(400, DEMO_TEXT.actorNotInProject);
+      if (!isRecord(raw) || !Number.isInteger(raw.userId)) return fail(400, DEMO_TEXT.invalidRequest);
+      const roles = requestedRoles(scope, raw.actors);
+      if (!Array.isArray(roles)) return roles;
+      if (roles.includes("pm")) return fail(400, DEMO_TEXT.pmNotInvitable);
       const userId = fromDemoNumber("user", raw.userId as number);
       const user = userId ? scope.state.users.find((u) => u.id === userId) : undefined;
       // 초대할 수 있는 사람: 활성 일반 사용자(경영진·시스템 관리자 제외)
       if (!user || !user.active || user.systemRole !== "user") return fail(400, DEMO_TEXT.invalidProjectMember);
       if (adds.some((a) => a.userId === user.id)) return fail(400, DEMO_TEXT.invalidRequest);
       if (scope.project.members.some((m) => m.userId === user.id)) return fail(409, DEMO_TEXT.alreadyMember);
-      adds.push({ userId: user.id, role });
+      adds.push({ userId: user.id, role: roles[0], roles });
     }
     const meta = store.read();
     const state = saveMembers(scope, [...scope.project.members, ...adds]);
     const project = state.projects.find((p) => p.id === scope.project.id) as Project;
-    adds.forEach((a) => addHistory(meta, scope, a.userId, a.role === "pm" ? "PM_ADDED" : "INVITED", null, a.role));
+    adds.forEach((a) => addHistory(meta, scope, a.userId, "INVITED", null, a.role));
     if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
     return ok(adds.map((a) => memberDto(state, project, a.userId)).sort((a, b) => a.userId - b.userId));
   };
@@ -233,17 +246,18 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
     const userId = memberUser(scope, rawUserId);
     if (!userId) return fail(404, DEMO_TEXT.memberNotFound);
-    if (!has(ACTOR_FROM_DTO, body?.actor)) return fail(400, DEMO_TEXT.invalidRequest);
-    const next = ACTOR_FROM_DTO[body?.actor as string];
-    if (!scope.project.actors.includes(next)) return fail(400, DEMO_TEXT.actorNotInProject);
-    const before = roleOf(scope.project, userId) as RoleKey;
-    if (before === next) return ok(memberDto(scope.state, scope.project, userId));
-    // 게이트 승인자는 PM이 될 수 없고(400), 마지막 PM은 해제할 수 없다(409 LAST_PM_REQUIRED)
-    if (next === "pm" && approversOf(scope.project).has(userId)) return fail(400, DEMO_TEXT.pmTargetIsGateApprover);
-    if (before === "pm" && pmsOf(scope.project).length <= 1) return fail(409, DEMO_TEXT.lastPmRequired);
+    const before = demoMemberRoles(scope.project, userId);
+    const next = requestedRoles(scope, body?.actors);
+    if (!Array.isArray(next)) return next;
+    const wasPm = before.includes("pm");
+    const becomesPm = next.includes("pm");
+    if (sameActors(before, next)) return ok(memberDto(scope.state, scope.project, userId));
+    // 마지막 PM은 해제할 수 없다(409 LAST_PM_REQUIRED)
+    if (wasPm && !becomesPm && pmsOf(scope.project).length <= 1) return fail(409, DEMO_TEXT.lastPmRequired);
     const meta = store.read();
-    const state = saveMembers(scope, scope.project.members.map((m) => (m.userId === userId ? { ...m, role: next } : m)));
-    addHistory(meta, scope, userId, next === "pm" ? "PM_ADDED" : before === "pm" ? "PM_RELEASED" : "ROLE_CHANGED", before, next);
+    const state = saveMembers(scope, scope.project.members.map((m) => (m.userId === userId ? { ...m, role: next[0], roles: next } : m)));
+    // 서버처럼 이력에는 대표 역할만 남긴다
+    addHistory(meta, scope, userId, wasPm === becomesPm ? "ROLE_CHANGED" : becomesPm ? "PM_ADDED" : "PM_RELEASED", before[0], next[0]);
     if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
     return ok(memberDto(state, state.projects.find((p) => p.id === scope.project.id) as Project, userId));
   };
@@ -254,7 +268,6 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (!userId) return fail(404, DEMO_TEXT.memberNotFound);
     const before = roleOf(scope.project, userId) as RoleKey;
     if (before === "pm" && pmsOf(scope.project).length <= 1) return fail(409, DEMO_TEXT.lastPmRequired);
-    if (approversOf(scope.project).has(userId)) return fail(409, DEMO_TEXT.approverInUse);
     // 미완료 담당 업무가 있으면 재배정할 목록과 함께 거부한다(03 C안)
     const open = projectTasks(scope.state, scope.project).filter((t) => t.status !== "done" && assigneesOf(t).includes(userId));
     if (open.length > 0) {
@@ -296,6 +309,13 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     });
   };
 
+  /** 기본값에서 바꾼 권한. 멤버·설정에서 저장한 적이 없으면 생성 화면에서 고른 값 */
+  const actionScopesOf = (meta: ProjectMeta, project: Project): DemoActionScopes => {
+    const saved = isRecord(meta.actionScopes) ? meta.actionScopes[project.id] : undefined;
+    if (isRecord(saved)) return saved;
+    return isRecord(project.initialActionScopes) ? project.initialActionScopes : {};
+  };
+
   /* ===== 설정 변경 (03 FR-PRJ-14, PM만) ===== */
 
   const updateSettings = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
@@ -332,7 +352,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       if (method !== project.method) {
         // 처리 기준 확정 전까지 운영 방식 변경은 업무 0건 프로젝트에서만(FR-PRJ-14)
         if (projectTasks(scope.state, project).length > 0) return fail(409, DEMO_TEXT.methodologyLocked);
-        next = { ...next, method, gateApprovers: method === "waterfall" ? next.gateApprovers : {} };
+        next = { ...next, method, gateApproverRole: method === "waterfall" ? next.gateApproverRole : null };
         changes.push({ changeType: "METHODOLOGY", before: { methodology: METHOD_TO_DTO[project.method] }, after: { methodology: METHOD_TO_DTO[method] } });
       }
     }
@@ -342,7 +362,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       const actors = [...new Set((body.actors as string[]).map((a) => ACTOR_FROM_DTO[a]))];
       if (!actors.includes("pm")) return fail(400, DEMO_TEXT.invalidRequest);
       // 그 역할의 멤버가 있는 액터는 해제할 수 없다(역할 변경 후 해제)
-      if (project.members.some((m) => !actors.includes(m.role))) return fail(409, DEMO_TEXT.actorInUse);
+      if (project.members.some((m) => demoMemberRoles(project, m.userId).some((role) => !actors.includes(role)))) return fail(409, DEMO_TEXT.actorInUse, "ACTOR_HAS_MEMBERS");
+      if (project.gateApproverRole && !actors.includes(project.gateApproverRole)) return fail(409, DEMO_TEXT.actorInUse, "ACTOR_HAS_MEMBERS");
       if (!sameList(actors, project.actors)) {
         next = { ...next, actors };
         changes.push({ changeType: "ACTORS", before: { actors: project.actors.map((a) => ACTOR_TO_DTO[a]) }, after: { actors: actors.map((a) => ACTOR_TO_DTO[a]) } });
@@ -361,22 +382,17 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
     if (body.gateApprover !== undefined) {
       if (!effectiveFeatures(project).includes("deliverable")) return fail(404, DEMO_TEXT.featureDisabled, "FEATURE_DISABLED");
-      if (!isRecord(body.gateApprover) || !("userId" in body.gateApprover)) return fail(400, DEMO_TEXT.invalidRequest);
-      const raw = body.gateApprover.userId;
-      if (next.method !== "waterfall") return fail(400, DEMO_TEXT.invalidRequest);
-      const approver = raw === null ? null : Number.isInteger(raw) ? fromDemoNumber("user", raw as number) : undefined;
-      if (approver === undefined || (raw !== null && !approver)) return fail(400, DEMO_TEXT.invalidRequest);
-      if (approver && roleOf(next, approver) === null) return fail(400, DEMO_TEXT.approverMustBeMember);
-      if (approver && roleOf(next, approver) === "pm") return fail(400, DEMO_TEXT.approverCannotBePm);
-      const currentIds = STAGES.map((s) => next.gateApprovers?.[s] ?? null);
-      const common = currentIds.every((id) => id === currentIds[0]) ? currentIds[0] : null;
-      if (!currentIds.every((id) => id === approver)) {
-        next = { ...next, gateApprovers: approver ? Object.fromEntries(STAGES.map((s) => [s, approver])) : {} };
-        changes.push({
-          changeType: "GATE_APPROVER",
-          before: { userId: common ? toDemoNumber("user", common) : null },
-          after: { userId: approver ? toDemoNumber("user", approver) : null },
-        });
+      const actor = isRecord(body.gateApprover) ? body.gateApprover.actor : undefined;
+      if (!has(ACTOR_FROM_DTO, actor)) return fail(400, DEMO_TEXT.invalidRequest);
+      const approver = ACTOR_FROM_DTO[actor];
+      if (next.method !== "waterfall") return fail(400, DEMO_TEXT.gateApproverNotAvailable, "GATE_APPROVER_NOT_AVAILABLE");
+      if (approver === "pm") return fail(400, DEMO_TEXT.approverCannotBePm, "GATE_APPROVER_CANNOT_BE_PM");
+      const canReview = actionPermissionRows(actionScopesOf(meta, project)).some((row) => row.actor === actor && row.action === "DELIVERABLE_REVIEW" && row.scope === "ALL");
+      if (!next.actors.includes(approver) || !canReview) return fail(400, DEMO_TEXT.actorNotAvailable, "ACTOR_NOT_AVAILABLE");
+      const before = next.gateApproverRole ?? null;
+      if (before !== approver) {
+        next = { ...next, gateApproverRole: approver };
+        changes.push({ changeType: "GATE_APPROVER", before: { actor: before ? ACTOR_TO_DTO[before] : null }, after: { actor } });
       }
     }
 
@@ -391,6 +407,29 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     });
     if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
     return ok(detailDto(state, meta, state.projects.find((p) => p.id === project.id) as Project));
+  };
+
+  /* ===== 액터별 행위 권한 (FR-PRJ-15) ===== */
+
+  const updateActionPermissions = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    const { project } = scope;
+    const meta = store.read();
+    const result = applyActionPermissions({
+      saved: actionScopesOf(meta, project),
+      changes: body?.changes,
+      actors: project.actors.map((a) => ACTOR_TO_DTO[a]),
+      features: effectiveFeatures(project).map((f) => FEATURE_TO_DTO[f]),
+      gateApprover: project.gateApproverRole ? ACTOR_TO_DTO[project.gateApproverRole] : null,
+    });
+    if (result.ok === false) return fail(400, result.message, result.code);
+    if (result.changed) {
+      meta.actionScopes = { ...(isRecord(meta.actionScopes) ? meta.actionScopes : {}), [project.id]: result.next };
+      // 서버처럼 프로젝트 version도 올린다
+      meta.versions[project.id] = (meta.versions[project.id] ?? 0) + 1;
+      if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    }
+    return ok(actionPermissionRows(result.next));
   };
 
   const settingHistories = (scope: Scope, query: URLSearchParams): DemoResult => {
@@ -411,49 +450,6 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     });
   };
 
-  /* ===== 제안 API: 단계별 게이트 승인자 (14-4, PM만) ===== */
-
-  const setPhaseApprover = (scope: Scope, rawPhaseId: string, body: Record<string, unknown> | null): DemoResult => {
-    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
-    const phaseId = parsePositiveInt(rawPhaseId);
-    const projectNo = toDemoNumber("project", scope.project.id);
-    if (scope.project.method !== "waterfall" || phaseId === null || Math.floor(phaseId / 10) !== projectNo || phaseId % 10 < 1 || phaseId % 10 > 5) {
-      return fail(404, DEMO_TEXT.phaseNotFound);
-    }
-    if (!body || !("userId" in body)) return fail(400, DEMO_TEXT.invalidRequest);
-    const raw = body.userId;
-    const approver = raw === null ? null : Number.isInteger(raw) ? fromDemoNumber("user", raw as number) : undefined;
-    if (approver === undefined || (raw !== null && !approver)) return fail(400, DEMO_TEXT.invalidRequest);
-    if (approver && roleOf(scope.project, approver) === null) return fail(400, DEMO_TEXT.approverMustBeMember);
-    if (approver && roleOf(scope.project, approver) === "pm") return fail(400, DEMO_TEXT.approverCannotBePm);
-    const stage = STAGES[(phaseId % 10) - 1];
-    const before = scope.project.gateApprovers?.[stage] ?? null;
-    if (before !== approver) {
-      const gateApprovers = { ...(scope.project.gateApprovers ?? {}) };
-      if (approver) gateApprovers[stage] = approver;
-      else delete gateApprovers[stage];
-      scope.bridge.update((s) => ({ ...s, projects: s.projects.map((p) => (p.id === scope.project.id ? { ...p, gateApprovers } : p)) }));
-      const meta = store.read();
-      meta.seq += 1;
-      meta.settingHistories.push({
-        id: meta.seq,
-        projectId: scope.project.id,
-        changeType: "GATE_APPROVER",
-        before: { phaseId, userId: before ? toDemoNumber("user", before) : null },
-        after: { phaseId, userId: approver ? toDemoNumber("user", approver) : null },
-        changedBy: scope.me,
-        occurredAt: now(),
-      });
-      if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
-    }
-    const state = scope.bridge.read();
-    return ok({
-      phaseId,
-      gateApproverUserId: approver ? toDemoNumber("user", approver) : null,
-      gateApproverName: approver ? nameOf(state, approver) : null,
-    });
-  };
-
   /* ===== 인력 편중 (FR-AIR-03, BE OverloadAllocationPolicy 규칙) ===== */
 
   const weekdaysInclusive = (start: string, end: string) => {
@@ -468,7 +464,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const overloads = (scope: Scope): DemoResult => {
     const me = scope.state.users.find((u) => u.id === scope.me);
     const executive = me?.systemRole === "exec";
-    if (!executive && scope.role !== "pm" && scope.role !== "dev" && scope.role !== "qa") return fail(403, DEMO_TEXT.overloadForbidden);
+    if (!executive && scope.role !== "pm" && !hasDemoOwnTaskRole(scope.project, scope.me)) return fail(403, DEMO_TEXT.overloadForbidden);
     const tasks = projectTasks(scope.state, scope.project);
     const parents = new Set(tasks.map((t) => t.parentId).filter(Boolean));
     // 대상: 미완료 리프 업무, 확정 예상 공수 > 0, 기간 있음. 담당자가 여럿이면 각자에게 센다(14-5 결정 전 데모 규칙)
@@ -582,9 +578,9 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       if (path === "/departments") return departmentList();
       return searchUsers(base.state, base.me, url.searchParams);
     }
-    const match = /^\/projects\/([^/]+)(?:\/(settings|setting-histories|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)|phases\/([^/]+)\/gate-approver))?$/.exec(path);
+    const match = /^\/projects\/([^/]+)(?:\/(settings|setting-histories|action-permissions|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)))?$/.exec(path);
     if (!match) return null;
-    const [, rawProjectId, sub, roleUser, removeUser, phaseId] = match;
+    const [, rawProjectId, sub, roleUser, removeUser] = match;
     // 멤버 목록(GET members)은 업무 API(projects.ts)가 답한다
     if (sub === "members" && method === "GET") return null;
     const scope = scopeOf(rawProjectId);
@@ -593,12 +589,15 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (!sub) return method === "GET" ? ok(detailDto(scope.state, store.read(), scope.project)) : fail(404, DEMO_TEXT.notFound);
     if (sub === "settings") return method === "PATCH" ? updateSettings(scope, body) : fail(404, DEMO_TEXT.notFound);
     if (sub === "setting-histories") return method === "GET" ? settingHistories(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
+    if (sub === "action-permissions") {
+      if (method === "GET") return ok(actionPermissionRows(actionScopesOf(store.read(), scope.project)));
+      return method === "PATCH" ? updateActionPermissions(scope, body) : fail(404, DEMO_TEXT.notFound);
+    }
     if (sub === "risk-overloads") return method === "GET" ? overloads(scope) : fail(404, DEMO_TEXT.notFound);
     if (sub === "members/histories") return method === "GET" ? memberHistories(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
     if (sub === "members") return method === "POST" ? invite(scope, body) : fail(404, DEMO_TEXT.notFound);
     if (roleUser) return method === "PATCH" ? changeRole(scope, roleUser, body) : fail(404, DEMO_TEXT.notFound);
     if (removeUser) return method === "DELETE" ? remove(scope, removeUser) : fail(404, DEMO_TEXT.notFound);
-    if (phaseId) return method === "PUT" ? setPhaseApprover(scope, phaseId, body) : fail(404, DEMO_TEXT.notFound);
     return null;
   };
 };

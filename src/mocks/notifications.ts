@@ -38,7 +38,7 @@ export const notifications: NotificationItem[] = [
   {
     id: "n4",
     title: "산출물 승인 요청 · 구현 결과서 v0.9",
-    body: "개발 단계 게이트 승인자로 지정되어 검수가 필요합니다. 검수 의견을 입력하고 승인 또는 반려해 주세요.",
+    body: "게이트 승인 역할을 맡고 있어 검수가 필요합니다. 검수 의견을 입력하고 승인 또는 반려해 주세요.",
     createdAt: "2026-11-07T18:30:00.000Z",
     read: false,
     projectId: "p1",

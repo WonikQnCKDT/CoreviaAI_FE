@@ -6,6 +6,7 @@ import Modal from "@/components/ui/Modal";
 import EmptyState from "@/components/ui/EmptyState";
 import type { BoardPost } from "@/types";
 import { formatDate } from "@/utils/date";
+import { canContributeToProject } from "@/utils/permission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILBOARD_TEXT } from "@/features/project/i18n/literal/projectDetailBoard";
 import { formatLabel } from "@/shared/i18n/store";
@@ -25,7 +26,9 @@ export default function BoardPage() {
   const { projectId } = useParams();
   const { projects, boardPosts, users, currentUser, addBoardPost, updateBoardPost, deleteBoardPost, togglePinPost } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  const isPm = project?.pmId === currentUser.id;
+  const canWrite = canContributeToProject(project, currentUser);
+  const isPm = canWrite && project?.pmId === currentUser.id;
+  const canManagePost = (post: BoardPost) => canWrite && (isPm || post.authorId === currentUser.id);
 
   const [filter, setFilter] = useState<"all" | "notice" | "share">("all");
   const [formOpen, setFormOpen] = useState(false);
@@ -70,6 +73,8 @@ export default function BoardPage() {
   };
 
   const submit = () => {
+    // 작성 창을 연 뒤 프로젝트에서 빠졌을 수 있어 저장할 때도 확인한다
+    if (!canWrite) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILBOARD_TEXT.jemokeulIpryeokhaeJuseyo;
     if (!form.body.trim()) nextErrors.body = PROJECT_PROJECTDETAILBOARD_TEXT.naeyongeulIpryeokhaeJuseyo;
@@ -84,17 +89,18 @@ export default function BoardPage() {
     setFormOpen(false);
   };
 
+  const target = boardPosts.find((p) => p.id === deleteId);
+
   const confirmDelete = () => {
-    if (!deleteId) return;
-    deleteBoardPost(deleteId);
-    if (detailId === deleteId) setDetailId(null);
+    if (!target || !canManagePost(target)) return;
+    deleteBoardPost(target.id);
+    if (detailId === target.id) setDetailId(null);
     setDeleteId(null);
   };
 
-  const target = boardPosts.find((p) => p.id === deleteId);
   const detailPost = boardPosts.find((p) => p.id === detailId) || null;
   const detailAuthor = detailPost ? users.find((u) => u.id === detailPost.authorId) : undefined;
-  const canManageDetail = Boolean(detailPost) && (isPm || detailPost?.authorId === currentUser.id);
+  const canManageDetail = detailPost !== null && canManagePost(detailPost);
 
   return (
     <div className="space-y-3">
@@ -118,7 +124,7 @@ export default function BoardPage() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn-primary py-1.5" onClick={openNew}><i className="ri-edit-line" /> {BUTTON_TEXT.writePost}</button>
+          {canWrite && <button type="button" className="btn-primary py-1.5" onClick={openNew}><i className="ri-edit-line" /> {BUTTON_TEXT.writePost}</button>}
         </div>
       </div>
 
@@ -127,15 +133,15 @@ export default function BoardPage() {
           <EmptyState
             icon="ri-article-line"
             title={PROJECT_PROJECTDETAILBOARD_TEXT.gesigeuliEopsseupnida}
-            description={PROJECT_PROJECTDETAILBOARD_TEXT.peurojekteuGongjinaJaryoGongyuGeuleulJak}
-            action={<button type="button" className="btn-primary" onClick={openNew}><i className="ri-edit-line" /> {BUTTON_TEXT.writePost}</button>}
+            description={canWrite ? PROJECT_PROJECTDETAILBOARD_TEXT.peurojekteuGongjinaJaryoGongyuGeuleulJak : undefined}
+            action={canWrite ? <button type="button" className="btn-primary" onClick={openNew}><i className="ri-edit-line" /> {BUTTON_TEXT.writePost}</button> : undefined}
           />
         </div>
       ) : (
         <div className="card overflow-hidden">
           <ul className="divide-y divide-background-200">
             {posts.map((post) => {
-              const canManage = isPm || post.authorId === currentUser.id;
+              const canManage = canManagePost(post);
               return (
                 <li key={post.id} className="flex items-center gap-2 px-3 py-2.5 transition hover:bg-background-100 sm:px-4">
                   <button

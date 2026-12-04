@@ -34,7 +34,7 @@ export const projects: Project[] = [
     kanbanWip: { todo: 5, progress: 4, review: 3, done: 99 },
     colorKey: "primary",
     description: "그룹웨어·메신저·문서 저장소에 분산된 업무 정보를 하나의 포털로 통합하고, 개인 업무와 프로젝트 업무를 연결해 누락과 지연을 조기에 감지하는 사내 포털 고도화 사업입니다.",
-    gateApprovers: { analysis: "u4", design: "u3", dev: "u3", test: "u3", deploy: "u4" },
+    gateApproverRole: "qa",
   },
   {
     id: "p2",
@@ -68,7 +68,7 @@ export const projects: Project[] = [
     kanbanWip: { todo: 4, progress: 3, review: 2, done: 99 },
     colorKey: "accent",
     description: "ISO·IATF 품질 문서를 부서·권한 기준으로 검색하고 개정 이력을 추적하는 시스템입니다.",
-    gateApprovers: { analysis: "u7", design: "u7", dev: "u8", test: "u7", deploy: "u7" },
+    gateApproverRole: "biz",
   },
   {
     id: "p3",
@@ -100,7 +100,7 @@ export const projects: Project[] = [
     kanbanWip: { todo: 5, progress: 4, review: 3, done: 99 },
     colorKey: "emerald",
     description: "설비별 점검 계획과 이력을 디지털화하고, 점검 누락을 자동으로 알려주는 시스템 구축 사업입니다.",
-    gateApprovers: { analysis: "u10", design: "u10", dev: "u2", test: "u3", deploy: "u10" },
+    gateApproverRole: "biz",
   },
   {
     id: "p4",
@@ -156,7 +156,7 @@ export const projects: Project[] = [
     kanbanWip: { todo: 4, progress: 3, review: 2, done: 99 },
     colorKey: "amber",
     description: "임직원 법정·직무 교육 이수 현황을 부서별로 관리하고 미이수자를 자동 독려하는 시스템입니다.",
-    gateApprovers: { analysis: "u4", design: "u4", test: "u4", deploy: "u4" },
+    gateApproverRole: "biz",
   },
 ];
 

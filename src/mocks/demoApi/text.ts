@@ -56,8 +56,6 @@ export const DEMO_TEXT = {
   pmReassignNotAllowed: "활성 PM이 남아 있거나 없는 프로젝트 코드입니다.",
   /** 400 INVALID_PROJECT_MEMBER */
   invalidProjectMember: "새 PM은 활성 일반 사용자여야 합니다.",
-  /** 400 PM_TARGET_IS_GATE_APPROVER */
-  pmTargetIsGateApprover: "게이트 승인자는 PM으로 지정할 수 없습니다. 승인자 지정을 먼저 해제해 주세요.",
   /** 404 ACCOUNT_REQUEST_NOT_FOUND */
   accountRequestNotFound: "계정 신청을 찾을 수 없습니다.",
   /** 409 ACCOUNT_REQUEST_ALREADY_REVIEWED */
@@ -96,6 +94,18 @@ export const DEMO_TEXT = {
   notificationNotFound: "알림을 찾을 수 없습니다",
   /** 404 FEATURE_DISABLED */
   featureDisabled: "이 프로젝트에서 사용하지 않는 기능입니다",
+  /** 400 ACTOR_NOT_AVAILABLE */
+  actorNotAvailable: "선택할 수 없는 액터입니다",
+  /** 400 ACTION_FEATURE_DISABLED */
+  actionFeatureDisabled: "사용하지 않는 기능의 행위 권한은 설정할 수 없습니다",
+  /** 400 PM_REQUIRED_PERMISSION_LOCKED */
+  pmRequiredPermissionLocked: "PM 필수 권한은 PM에게 ALL로 고정되어 있어 낮출 수 없습니다",
+  /** 400 PM_ONLY_PERMISSION */
+  pmOnlyPermission: "PM 전용 권한은 PM 외 액터에게 줄 수 없습니다",
+  /** 400 PM_CANNOT_REVIEW_DELIVERABLE */
+  pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
+  /** 400 DUPLICATE_ACTION_PERMISSION */
+  duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
   /** 400 INVALID_WBS_HIERARCHY */
@@ -227,14 +237,14 @@ export const DEMO_TEXT = {
   /* ----- 03 프로젝트 멤버·설정 ----- */
   /** 400 프로젝트에 지정하지 않은 액터 */
   actorNotInProject: "프로젝트에 지정한 역할(액터)만 고를 수 있습니다",
+  /** 400 PM_ROLE_NOT_INVITABLE */
+  pmNotInvitable: "PM은 초대로 지정할 수 없습니다. 멤버로 초대한 뒤 역할을 PM으로 바꿔 주세요",
   /** 409 ALREADY_PROJECT_MEMBER */
   alreadyMember: "이미 프로젝트 멤버입니다",
   /** 404 PROJECT_MEMBER_NOT_FOUND */
   memberNotFound: "프로젝트 멤버를 찾을 수 없습니다",
   /** 409 LAST_PM_REQUIRED */
   lastPmRequired: "프로젝트에는 PM이 한 명 이상 있어야 합니다",
-  /** 409 게이트 승인자는 제외할 수 없음 */
-  approverInUse: "게이트 승인자로 지정된 멤버는 제외할 수 없습니다. 승인자를 먼저 바꿔 주세요",
   /** 409 PROJECT_MEMBER_HAS_TASKS */
   memberHasTasks: "미완료 담당 업무가 있어 제외할 수 없습니다. 업무를 다른 멤버에게 재배정해 주세요",
   /** 409 운영 방식 변경 불가(업무 있음) */
@@ -246,10 +256,9 @@ export const DEMO_TEXT = {
   /** 409 PROJECT_FEATURES_IMMUTABLE */
   featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
   /** 400 게이트 승인자 */
-  approverMustBeMember: "게이트 승인자는 프로젝트 멤버만 지정할 수 있습니다",
+  gateApproverRequired: "게이트 승인 액터를 지정해 주세요",
+  gateApproverNotAvailable: "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다",
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
-  /** 404 PROJECT_PHASE_NOT_FOUND */
-  phaseNotFound: "프로젝트 단계를 찾을 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
   /** 인력 편중 부서 이름이 없을 때 */

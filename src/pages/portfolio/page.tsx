@@ -12,6 +12,7 @@ import { formatDate, TODAY, diffDays } from "@/utils/date";
 import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canViewPortfolio, isExecutive, isPortfolioProject } from "@/utils/permission";
+import { NO_DEPARTMENT } from "@/features/project/utils/serverProject";
 import type { Health, Project, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
@@ -66,7 +67,10 @@ export default function PortfolioPage() {
 
   const scoped = useMemo(() => {
     if (!allowed) return [];
-    return projects.filter((project) => isPortfolioProject(project, currentUser));
+    // 주관 부서 없이 만든 데모 프로젝트도 서버 프로젝트처럼 '-'로 보인다
+    return projects
+      .filter((project) => isPortfolioProject(project, currentUser))
+      .map((project) => (project.dept ? project : { ...project, dept: NO_DEPARTMENT }));
   }, [allowed, projects, currentUser]);
 
   const metrics = useMemo(() => {

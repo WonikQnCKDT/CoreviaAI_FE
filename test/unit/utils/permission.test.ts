@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canCreateProject, canEditProject, canViewPortfolio, canViewProject, isPortfolioProject } from "@/utils/permission";
+import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isPortfolioProject } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -117,6 +117,24 @@ describe("canViewProject (03 공개 범위, 요구사항 3.1·3.2)", () => {
   });
 });
 
+describe("canContributeToProject (비멤버 읽기 전용, 3.2)", () => {
+  const target = project({ visibility: "company", members: [{ userId: "u1", role: "pm" }, { userId: "u2", role: "biz" }, { userId: exec.id, role: "biz" }] });
+
+  it("역할과 관계없이 활성 멤버만 쓸 수 있고, 전사 공개라도 비멤버는 못 쓴다", () => {
+    expect(canContributeToProject(target, user({ id: "u1" }))).toBe(true);
+    expect(canContributeToProject(target, user({ id: "u2" }))).toBe(true);
+    expect(canContributeToProject(target, user({ id: "u9" }))).toBe(false);
+    expect(canContributeToProject(target, user({ id: "u2", active: false }))).toBe(false);
+  });
+
+  it("경영진은 멤버로 들어 있어도 읽기 전용이고, 시스템 관리자·값이 없을 때도 못 쓴다", () => {
+    expect(canContributeToProject(target, exec)).toBe(false);
+    expect(canContributeToProject(target, admin)).toBe(false);
+    expect(canContributeToProject(undefined, user({ id: "u1" }))).toBe(false);
+    expect(canContributeToProject(target, null)).toBe(false);
+  });
+});
+
 describe("포트폴리오 (DSH-02)", () => {
   const pmUser = user({ id: "u1" });
   const projects = [
@@ -136,5 +154,15 @@ describe("포트폴리오 (DSH-02)", () => {
   it("경영진은 소속 범위 전체(멤버 전용 포함, 범위 밖 전사 공개는 제외), PM은 본인이 PM인 프로젝트만", () => {
     expect(projects.filter((p) => isPortfolioProject(p, exec)).map((p) => p.id)).toEqual(["a", "b", "d"]);
     expect(projects.filter((p) => isPortfolioProject(p, pmUser)).map((p) => p.id)).toEqual(["a"]);
+  });
+});
+
+describe("hasProjectRole (FR-PRJ-04 허용 권한 합집합)", () => {
+  it("맡은 역할 중 하나라도 해당하면 참, roles가 없으면 role 하나만 본다", () => {
+    const target = project({ members: [{ userId: "u2", role: "biz", roles: ["biz", "dev"] }, { userId: "u3", role: "biz" }] });
+    expect(hasProjectRole(target, "u2", ["dev", "qa"])).toBe(true);
+    expect(hasProjectRole(target, "u2", ["qa"])).toBe(false);
+    expect(hasProjectRole(target, "u3", ["dev", "qa"])).toBe(false);
+    expect(hasProjectRole(target, "u9", ["biz"])).toBe(false);
   });
 });

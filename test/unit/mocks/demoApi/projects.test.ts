@@ -129,6 +129,24 @@ describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
     expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: fields() }))).toBe(403);
   });
 
+  it("현업 담당자와 개발자를 함께 맡으면 개발자 권한이 남는다: 본인 작업 수정·진척·하위작업·카드 이동", async () => {
+    state = {
+      ...state,
+      projects: state.projects.map((p) => (p.id === "p1" ? { ...p, members: p.members.map((m) => (m.userId === "u2" ? { ...m, role: "biz" as const, roles: ["biz" as const, "dev" as const] } : m)) } : p)),
+    };
+    as("u2");
+    const leaf = find(must(await fetchWbsTree({ projectId: P1 })), task("t1213"))!;
+    const progress = must(await fetchBoard({ projectId: P1 })).find((c) => c.statusCategory === "progress")!;
+    expect(statusOf(await moveBoardCard({ projectId: P1, taskId: leaf.id, columnId: progress.id, version: leaf.version }))).toBeNull();
+    const moved = find(must(await fetchWbsTree({ projectId: P1 })), leaf.id)!;
+    expect(statusOf(await updateTaskProgress({ projectId: P1, taskId: leaf.id, progress: 40, version: moved.version }))).toBeNull();
+    const sub = fields({ assigneeUserId: user("u2"), assigneeUserIds: [user("u2")] });
+    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t121"), phaseId: null, fields: sub }))).toBeNull();
+    // 담당이 아닌 작업과 PM 전용 작업은 그대로 막는다
+    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: sub }))).toBe(403);
+    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }))).toBe(403);
+  });
+
   it("하위작업 아래에는 만들 수 없다(2단계)", async () => {
     expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t1211"), phaseId: null, fields: fields() }))).toBe(400);
   });

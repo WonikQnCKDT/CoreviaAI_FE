@@ -77,8 +77,7 @@ const phase = (id: number, name: string, order: number) => ({
   progress: 0,
   status: "NOT_STARTED",
   gateStatus: "PENDING",
-  gateApproverUserId: null,
-  gateApproverName: null,
+  gateApproverActor: null,
 });
 
 const members = (myActor: string) => ({
