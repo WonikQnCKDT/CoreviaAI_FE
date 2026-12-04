@@ -1,4 +1,5 @@
 import InfoTip from "@/components/ui/InfoTip";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { FEATURES, type FeatureKey, type MethodOption } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { formatLabel } from "@/shared/i18n/store";
@@ -22,15 +23,16 @@ export default function StepFeatures({ features, method, onToggle }: StepFeature
 
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {FEATURES.map((feature) => {
-          const disabled = feature.locked || (feature.waterfallOnly && method !== "waterfall");
+          const needsWbs = feature.key === "kanban" && !features.includes("wbs");
+          const disabled = feature.locked || (feature.waterfallOnly && method !== "waterfall") || needsWbs;
           const selected = !disabled && features.includes(feature.key);
           return (
             <div
               key={feature.key}
-              role={disabled ? undefined : "checkbox"}
+              role="checkbox"
               aria-checked={disabled ? false : selected}
               aria-disabled={disabled}
-              tabIndex={disabled ? -1 : 0}
+              tabIndex={0}
               onClick={() => {
                 if (!disabled) onToggle(feature.key);
               }}
@@ -78,7 +80,7 @@ export default function StepFeatures({ features, method, onToggle }: StepFeature
                   </span>
                   {disabled && (
                     <span className="ml-auto shrink-0 rounded border border-background-300 bg-background-50 px-1.5 py-[1px] text-[10px] text-foreground-500">
-                      {feature.locked ? T.soon : T.waterfallOnly}
+                      {feature.locked ? T.soon : needsWbs ? PROJECT_CREATE_TEXT.featureNeedsWbs : T.waterfallOnly}
                     </span>
                   )}
                 </span>
