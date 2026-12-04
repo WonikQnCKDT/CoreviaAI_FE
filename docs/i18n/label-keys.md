@@ -1514,9 +1514,11 @@
 | `project.demoCreate.visibilityRequired` | 공개 범위를 선택해 주세요. | project.demoCreate |
 | `project.demoCreate.waterfallOnly` | 폭포수 전용 | project.demoCreate |
 | `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
-| `project.demoFeatures.hint` | 생성 후에는 기능 구성을 바꿀 수 없습니다. | project.demoFeatures |
-| `project.demoFeatures.keepData` | 선택하지 않은 기능은 메뉴에 나오지 않습니다. 이미 입력한 데이터는 그대로 둡니다. | project.demoFeatures |
+| `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
+| `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.saved` | 사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다. | project.demoFeatures |
 | `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
+| `project.demoFeatures.unavailable` | 지금은 켤 수 없는 기능입니다. | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.calendar` | 캘린더 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
@@ -1747,7 +1749,6 @@
 | `project.settingsEdit.endDate` | 종료일 | project.settingsEdit |
 | `project.settingsEdit.featureNeedsPhases` | 단계가 있어야 사용할 수 있습니다 | project.settingsEdit |
 | `project.settingsEdit.featureRemoveNote` | 기능을 끄면 기존 데이터는 지워지지 않습니다. | project.settingsEdit |
-| `project.settingsEdit.featuresImmutable` | 프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다 | project.settingsEdit |
 | `project.settingsEdit.featuresTitle` | 기능 모듈 | project.settingsEdit |
 | `project.settingsEdit.loadFailed` | 설정을 불러오지 못했습니다 | project.settingsEdit |
 | `project.settingsEdit.loading` | 설정을 불러오는 중입니다 | project.settingsEdit |

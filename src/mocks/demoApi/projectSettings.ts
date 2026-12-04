@@ -327,6 +327,19 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     let next: Project = project;
     const changes: { changeType: SettingChange; before: Record<string, unknown>; after: Record<string, unknown> }[] = [];
 
+    // 서버처럼 기능을 가장 먼저 처리한다. 단계 유무는 이 요청으로 바꾸기 전 값을 본다(FR-PRJ-06)
+    if (body.features !== undefined && body.features !== null) {
+      if (!Array.isArray(body.features) || !body.features.every((f) => has(FEATURE_FROM_DTO, f))) return fail(400, DEMO_TEXT.invalidRequest);
+      const features = [...new Set(body.features as string[])];
+      const current = effectiveFeatures(project).map((f) => FEATURE_TO_DTO[f]);
+      if (!sameList(features, current)) {
+        const selectable = FEATURE_OPTIONS.filter((o) => o.enabled && (!o.requiresPhases || project.method === "waterfall")).map((o) => o.value);
+        if (!features.every((f) => selectable.includes(f))) return fail(400, DEMO_TEXT.invalidFeature, "FEATURE_NOT_AVAILABLE");
+        next = { ...next, features: features.map((f) => FEATURE_FROM_DTO[f]) };
+        changes.push({ changeType: "FEATURES", before: { features: current }, after: { features } });
+      }
+    }
+
     if (body.basicInfo !== undefined) {
       const info = body.basicInfo;
       if (!isRecord(info) || !has(VISIBILITY_FROM_DTO, info.visibility) || !Array.isArray(info.departmentIds)) return fail(400, DEMO_TEXT.invalidRequest);
@@ -370,18 +383,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       }
     }
 
-    if (body.features !== undefined) {
-      if (!Array.isArray(body.features)) return fail(400, DEMO_TEXT.invalidRequest);
-      const options = body.features as unknown[];
-      if (!options.every((f) => typeof f === "string" && Object.hasOwn(FEATURE_FROM_DTO, f))) return fail(400, DEMO_TEXT.invalidRequest);
-      const features = [...new Set(options as string[])].map((f) => FEATURE_FROM_DTO[f]);
-      const current = effectiveFeatures(project);
-      // 생성 후 기능 추가는 거부하고 다른 설정·기존 데이터도 이 요청에서는 바꾸지 않는다(FR-PRJ-06).
-      if (!sameList(features, current)) return fail(409, DEMO_TEXT.featuresImmutable, "PROJECT_FEATURES_IMMUTABLE");
-    }
-
     if (body.gateApprover !== undefined) {
-      if (!effectiveFeatures(project).includes("deliverable")) return fail(404, DEMO_TEXT.featureDisabled, "FEATURE_DISABLED");
+      if (!effectiveFeatures(next).includes("deliverable")) return fail(404, DEMO_TEXT.featureDisabled, "FEATURE_DISABLED");
       const actor = isRecord(body.gateApprover) ? body.gateApprover.actor : undefined;
       if (!has(ACTOR_FROM_DTO, actor)) return fail(400, DEMO_TEXT.invalidRequest);
       const approver = ACTOR_FROM_DTO[actor];
