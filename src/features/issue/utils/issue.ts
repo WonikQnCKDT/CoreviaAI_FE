@@ -1,6 +1,5 @@
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, RoleKey } from "@/types";
-import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
-import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
+import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
 
 
 /** 이슈 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
