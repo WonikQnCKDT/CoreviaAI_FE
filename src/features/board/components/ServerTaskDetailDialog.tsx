@@ -123,6 +123,8 @@ export default function ServerTaskDetailDialog({ projectId, taskId, viewer, memb
     const view = interpretBoardFailure("updateTask", result.failure);
     setNotice({ tone: "error", text: view.message });
     if (view.reload) loadDetail();
+    // 권한이 바뀌었을 수 있다. 내 권한은 부모 화면이 다시 받아 넘겨준다
+    if (result.failure.kind === "http" && result.failure.status === 403) onChanged?.();
   };
 
   const body = () => {

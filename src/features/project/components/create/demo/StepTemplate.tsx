@@ -3,31 +3,27 @@ import InfoTip from "@/components/ui/InfoTip";
 import StageEditorModal from "@/features/project/components/create/demo/StageEditorModal";
 import {
   STAGE_LIMIT,
-  TEMPLATES,
-  type MethodOption,
   type ProjectFormState,
   type TemplateKey,
+  type TemplateMeta,
 } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { formatLabel } from "@/shared/i18n/store";
 
 interface StepTemplateProps {
   form: ProjectFormState;
+  templates: TemplateMeta[];
+  /** 등록된 템플릿을 불러오지 못한 이유 */
+  templatesError: string | null;
   onSelectTemplate: (key: TemplateKey) => void;
-  onMethodChange: (method: MethodOption) => void;
   onStagesChange: (stages: string[]) => void;
 }
 
-const METHOD_OPTIONS: { key: MethodOption | "agile"; label: string; disabled?: boolean }[] = [
-  { key: "none", get label() { return T.methodNone; } },
-  { key: "waterfall", get label() { return T.methodWaterfall; } },
-  { key: "agile", get label() { return T.methodAgile; }, disabled: true },
-];
-
 export default function StepTemplate({
   form,
+  templates,
+  templatesError,
   onSelectTemplate,
-  onMethodChange,
   onStagesChange,
 }: StepTemplateProps) {
   const [stageOpen, setStageOpen] = useState(false);
@@ -37,7 +33,7 @@ export default function StepTemplate({
       <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{T.template}</span>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label={T.templateAria}>
-        {TEMPLATES.map((template) => {
+        {templates.map((template) => {
           const selected = form.template === template.key;
           return (
             <div
@@ -68,15 +64,18 @@ export default function StepTemplate({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1">
                   <span
+                    title={template.title}
                     className={`truncate text-[13px] font-semibold ${
                       selected ? "text-primary-800" : "text-foreground-900"
                     }`}
                   >
                     {template.title}
                   </span>
-                  <span onClick={(event) => event.stopPropagation()}>
-                    <InfoTip label={formatLabel(T.infoAbout, { name: template.title })} text={template.tip} />
-                  </span>
+                  {template.tip && (
+                    <span onClick={(event) => event.stopPropagation()}>
+                      <InfoTip label={formatLabel(T.infoAbout, { name: template.title })} text={template.tip} />
+                    </span>
+                  )}
                 </span>
               </span>
               {selected && (
@@ -88,6 +87,12 @@ export default function StepTemplate({
           );
         })}
       </div>
+
+      {templatesError && (
+        <p role="alert" className="mt-2 text-[11.5px] text-rose-600">
+          {templatesError}
+        </p>
+      )}
 
       <div className="mt-3 rounded-xl border border-background-200 bg-background-100 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,38 +129,6 @@ export default function StepTemplate({
           <p className="mt-2 text-[11.5px] text-foreground-500">{T.phasesNone}</p>
         )}
 
-      </div>
-
-      <div className="mt-4">
-        <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{T.methodology}</span>
-        <div className="flex flex-wrap gap-2">
-          {METHOD_OPTIONS.map((option) => {
-            const selected = !option.disabled && form.method === option.key;
-            return (
-              <button
-                key={option.key}
-                type="button"
-                disabled={option.disabled}
-                onClick={() => {
-                  if (option.disabled || option.key === "agile") return;
-                  onMethodChange(option.key);
-                }}
-                aria-pressed={selected}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-[12.5px] font-medium transition ${
-                  option.disabled
-                    ? "cursor-not-allowed border-background-300 bg-background-100 text-foreground-400"
-                    : selected
-                      ? "cursor-pointer border-primary-500 bg-primary-50 text-primary-800"
-                      : "cursor-pointer border-background-300 bg-background-50 text-foreground-700 hover:border-primary-300"
-                }`}
-              >
-                {option.label}
-                {option.disabled && <span className="text-[10.5px] font-normal text-foreground-400">{T.soon}</span>}
-                {selected && <i className="ri-check-line text-[13px] text-primary-600" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {stageOpen && (

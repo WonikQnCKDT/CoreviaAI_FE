@@ -3,21 +3,21 @@ import {
   DEPT_TYPE_FROM_DTO,
   FEATURE_FROM_DTO,
   METHOD_FROM_DTO,
-  TEMPLATE_FROM_DTO,
+  templateFromDto,
   type ActorDto,
   type DepartmentTypeDto,
   type FeatureDto,
   type MethodologyDto,
   type TemplateDto,
 } from "@/features/project/api/projectApi";
-import { hasTemplateErrors, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+import { hasTemplateErrors, templateKeyError, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { everyOrNull, fail, isRecord, ok, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 
 /**
- * 데모 프로젝트 템플릿 API (Confluence 02-4 'FR-PRJ-09'). EMPTY·IT_PROJECT 두 개이고, PUT으로 통째로 바꾼다.
+ * 데모 프로젝트 템플릿 API (Confluence 02-4 'FR-PRJ-09'). EMPTY·IT_PROJECT로 시작하고, POST로 등록하고 PUT으로 통째로 바꾼다.
  * 시드 값은 API 명세 예시를 따른다(ERD project_templates에는 필수 산출물 예시 값이 없어 빈 목록으로 둔다).
- * 형식 오류는 400, 템플릿 규칙 위반은 400 INVALID_TEMPLATE_CONFIG, version이 다르면 409.
+ * 형식 오류는 400, 템플릿 규칙 위반은 400 INVALID_TEMPLATE_CONFIG, 키가 겹치거나 version이 다르면 409.
  */
 export const DEMO_TEMPLATES_STORAGE_KEY = "coreviaai-demo-api-templates-v1";
 
@@ -71,18 +71,23 @@ const parse = (raw: unknown) => everyOrNull<TemplateDtoShape>(isRecord(raw) ? ra
 const strings = (value: unknown): string[] | null => (Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null);
 const inMap = (map: Record<string, unknown>, value: unknown): value is string => typeof value === "string" && Object.hasOwn(map, value);
 
-export const createTemplateHandler = function (context: DemoContext): DemoHandler {
-  const store = storedData(context.storage, DEMO_TEMPLATES_STORAGE_KEY, (raw) => {
+const templateStore = (context: DemoContext) =>
+  storedData(context.storage, DEMO_TEMPLATES_STORAGE_KEY, (raw) => {
     const templates = parse(raw);
     return templates ? { templates } : null;
   }, () => ({ templates: demoTemplateSeed() }));
 
-  const replace = (templateKey: string, body: Record<string, unknown> | null): DemoResult => {
-    const data = store.read();
-    const current = data.templates.find((item) => item.templateKey === templateKey);
-    if (!current) return fail(404, DEMO_TEXT.templateNotFound);
-    if (!body || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+/** 사용 중인 템플릿(id 오름차순). 프로젝트 생성 선택지도 같은 데이터를 읽는다 */
+export const readDemoTemplates = (context: DemoContext) => [...templateStore(context).read().templates].sort((a, b) => a.id - b.id);
 
+type TemplateConfig = Omit<TemplateDtoShape, "id" | "templateKey" | "status" | "version">;
+
+export const createTemplateHandler = function (context: DemoContext): DemoHandler {
+  const store = templateStore(context);
+
+  /** 등록·수정 공통 본문 검증. 통과하면 저장할 값을 돌려준다 */
+  const readConfig = (templateKey: string, body: Record<string, unknown>): { config: TemplateConfig } | { failure: DemoResult } => {
+    const invalid = (message: string) => ({ failure: fail(400, message) });
     const phases = strings(body.phases);
     const actors = strings(body.actors);
     const features = strings(body.features);
@@ -97,7 +102,7 @@ export const createTemplateHandler = function (context: DemoContext): DemoHandle
       !features?.every((feature) => inMap(FEATURE_FROM_DTO, feature)) ||
       !deliverables?.every((item) => isRecord(item) && typeof item.phaseName === "string" && typeof item.name === "string")
     ) {
-      return fail(400, DEMO_TEXT.invalidRequest);
+      return invalid(DEMO_TEXT.invalidRequest);
     }
     const requiredDeliverables = (deliverables as { phaseName: string; name: string }[]).map(({ phaseName, name }) => ({ phaseName: phaseName.trim(), name: name.trim() }));
     const input = {
@@ -110,29 +115,55 @@ export const createTemplateHandler = function (context: DemoContext): DemoHandle
       requiredDeliverables,
     };
     // 이름(필수·길이·제어 문자)은 입력 검증 400, 단계·액터·기능·산출물 구성 위반은 400 INVALID_TEMPLATE_CONFIG
-    const { name: nameError, ...configErrors } = validateTemplate(input, TEMPLATE_FROM_DTO[current.templateKey]);
-    if (nameError) return fail(400, DEMO_TEXT.invalidRequest);
-    if (hasTemplateErrors(configErrors)) return fail(400, DEMO_TEXT.invalidTemplateConfig);
+    const { name: nameError, ...configErrors } = validateTemplate(input, templateFromDto(templateKey));
+    if (nameError) return invalid(DEMO_TEXT.invalidRequest);
+    if (hasTemplateErrors(configErrors)) return invalid(DEMO_TEXT.invalidTemplateConfig);
+    return {
+      config: {
+        name: body.name.trim(),
+        methodology: body.methodology as MethodologyDto,
+        departmentType: departmentType as DepartmentTypeDto | null,
+        phases: input.phases,
+        actors: actors as ActorDto[],
+        features: features as FeatureDto[],
+        requiredDeliverables,
+      },
+    };
+  };
+
+  const create = (body: Record<string, unknown> | null): DemoResult => {
+    if (!body || typeof body.templateKey !== "string") return fail(400, DEMO_TEXT.invalidRequest);
+    const { templateKey } = body;
+    // 서버는 키의 공백을 지우지 않는다
+    if (templateKey !== templateKey.trim() || templateKeyError(templateKey)) return fail(400, DEMO_TEXT.templateKeyInvalid);
+    // 서버처럼 키 중복을 구성보다 먼저 본다
+    const data = store.read();
+    if (data.templates.some((item) => item.templateKey === templateKey)) return fail(409, DEMO_TEXT.templateKeyDuplicated);
+    const read = readConfig(templateKey, body);
+    if ("failure" in read) return read.failure;
+    const created: TemplateDtoShape = { id: Math.max(0, ...data.templates.map(({ id }) => id)) + 1, templateKey, ...read.config, status: "ACTIVE", version: 0 };
+    data.templates = [...data.templates, created];
+    return store.write(data) ? ok(created) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
+  const replace = (templateKey: string, body: Record<string, unknown> | null): DemoResult => {
+    const data = store.read();
+    const current = data.templates.find((item) => item.templateKey === templateKey);
+    if (!current) return fail(404, DEMO_TEXT.templateNotFound);
+    if (!body || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+    const read = readConfig(templateKey, body);
+    if ("failure" in read) return read.failure;
     if (body.version !== current.version) return fail(409, DEMO_TEXT.concurrentModification);
 
-    const next: TemplateDtoShape = {
-      ...current,
-      name: body.name.trim(),
-      methodology: body.methodology as MethodologyDto,
-      departmentType: departmentType as DepartmentTypeDto | null,
-      phases: input.phases,
-      actors: actors as ActorDto[],
-      features: features as FeatureDto[],
-      requiredDeliverables,
-      version: current.version + 1,
-    };
+    const next: TemplateDtoShape = { ...current, ...read.config, version: current.version + 1 };
     data.templates = data.templates.map((item) => (item.id === current.id ? next : item));
     return store.write(data) ? ok(next) : fail(500, DEMO_TEXT.storageFailed);
   };
 
   return ({ method, url, body }) => {
     if (url.pathname === "/admin/project-templates") {
-      return method === "GET" ? ok([...store.read().templates].sort((a, b) => a.id - b.id)) : fail(404, DEMO_TEXT.notFound);
+      if (method === "GET") return ok(readDemoTemplates(context));
+      return method === "POST" ? create(body) : fail(404, DEMO_TEXT.notFound);
     }
     const match = /^\/admin\/project-templates\/([^/]+)$/.exec(url.pathname);
     if (!match) return null;

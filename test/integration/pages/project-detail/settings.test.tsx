@@ -320,16 +320,6 @@ describe("api 모드 멤버 목록·권한 (FR-PRJ-04)", () => {
     expect(await screen.findByText(/이개발님을 PM으로 추가했지만 내 PM 해제는 하지 못했습니다/)).toBeTruthy();
   });
 
-  it("api 모드의 단계별 게이트 승인자는 보기만 하고 서버 지원 전임을 알린다", async () => {
-    const phase = { id: 1, name: "분석", phaseOrder: 1, progress: 0, status: "IN_PROGRESS", gateStatus: "PENDING", gateApproverUserId: 11, gateApproverName: "이개발" };
-    render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => jsonOk([phase]) } });
-
-    expect(await screen.findByText(PROJECT_GATE_TEXT.serverPending)).toBeTruthy();
-    const gate = screen.getByRole("region", { name: PROJECT_SETTINGS_TEXT.gateSectionTitle });
-    expect(within(gate).getByText("이개발")).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: formatLabel(PROJECT_GATE_TEXT.selectLabel, { phase: "분석" }) })).toBeNull();
-  });
-
   it("PM이 아닌 멤버에게는 읽기 전용으로 보여 준다", async () => {
     render({ members: [PM_OTHER, { ...DEV, userId: ME, name: "홍길동" }] });
 
@@ -538,16 +528,18 @@ describe("데모 모드 멤버·설정 (api 화면 + 데모 API, 2026-11-30 결�
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("데모 PM은 단계마다 다른 게이트 승인자를 지정하고, 변경 이력이 남는다", async () => {
+  it("데모 PM이 게이트 승인 역할을 바꾸면 모든 단계에 적용되고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/settings", routes: ROUTES });
 
-    const select = (await screen.findByRole("combobox", { name: formatLabel(PROJECT_GATE_TEXT.selectLabel, { phase: "테스트" }) })) as HTMLSelectElement;
-    const qa = [...select.options].find((option) => option.textContent === "이수민") as HTMLOptionElement;
-    fireEvent.change(select, { target: { value: qa.value } });
+    const select = (await screen.findByRole("combobox", { name: PROJECT_GATE_TEXT.approver })) as HTMLSelectElement;
+    expect(select.value).toBe("qa");
+    const gate = within(screen.getByRole("region", { name: PROJECT_SETTINGS_TEXT.gateSectionTitle }));
+    fireEvent.change(select, { target: { value: "biz" } });
+    fireEvent.click(gate.getByRole("button", { name: PROJECT_GATE_TEXT.save }));
 
-    expect(await screen.findByText(formatLabel(PROJECT_GATE_TEXT.saved, { phase: "테스트" }))).toBeTruthy();
-    expect(screen.queryByText(PROJECT_GATE_TEXT.serverPending)).toBeNull();
+    expect(await screen.findByText(formatLabel(PROJECT_GATE_TEXT.saved, { actor: "현업 담당자" }))).toBeTruthy();
+    expect(gate.getAllByRole("cell", { name: "현업 담당자" })).toHaveLength(5);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

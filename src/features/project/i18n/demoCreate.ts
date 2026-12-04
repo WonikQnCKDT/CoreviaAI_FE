@@ -1,7 +1,7 @@
 import { defineLabels } from "@/shared/i18n/defineLabels";
 
 /**
- * 데모 모드 프로젝트 생성 창 문구 (Figma '프로젝트 생성' 5단계). {name}·{count} 등은 FE가 값을 넣는 자리.
+ * 데모 모드 프로젝트 생성 창 문구 (6단계). {name}·{count} 등은 FE가 값을 넣는 자리.
  * 역할·기능·템플릿 설명은 api 생성 창과 같은 라벨(PROJECT_ACTOR_DESC 등)을 쓴다.
  */
 export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
@@ -14,9 +14,10 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   create: "프로젝트 생성",
   checkRequired: "필수 항목을 확인해 주세요.",
   stepBasic: "기본 정보",
-  stepTemplate: "템플릿·운영 방식",
-  stepActors: "참여 역할",
+  stepTemplate: "템플릿",
   stepFeatures: "사용 기능",
+  stepActors: "참여 역할",
+  stepPermissions: "역할별 권한",
   stepMembers: "멤버 초대",
   progressOf: "/ {total} 단계",
   progressAria: "프로젝트 생성 진행 {current} / {total} 단계",
@@ -28,11 +29,6 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   checkCode: "중복 확인",
   codeAvailable: "사용 가능한 코드입니다.",
   codeTaken: "이미 사용 중인 코드입니다.",
-  depts: "주관 부서",
-  deptsAria: "주관 부서 선택",
-  deptsPlaceholder: "부서를 검색해 선택하세요",
-  deptRemove: "{dept} 선택 해제",
-  deptSearch: "부서명 검색",
   noResults: "검색 결과가 없습니다.",
   pm: "PM",
   startDate: "시작일",
@@ -63,15 +59,12 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   phaseDown: "아래로 이동",
   phaseDelete: "단계 삭제",
   phaseAdd: "단계 추가",
+  phaseDuplicate: "같은 이름의 단계가 있습니다.",
   phasesEmpty: "등록된 단계가 없습니다.",
   apply: "적용",
-  methodology: "운영 방식",
-  methodNone: "운영 방식 미지정",
-  methodWaterfall: "폭포수",
-  methodAgile: "애자일",
   soon: "준비 중",
   actors: "참여 역할",
-  actorsInfo: "5단계에서 초대한 멤버에게 부여할 역할을 미리 정해요.",
+  actorsInfo: "6단계에서 초대한 멤버에게 부여할 역할을 미리 정해요.",
   auto: "자동",
   pmAutoNote: "PM은 {name} 님으로 자동 지정됩니다.",
   features: "사용 기능",
@@ -82,7 +75,7 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   members: "멤버 초대",
   membersInfo: "이름으로 검색해 멤버를 추가하고 역할을 지정해요.",
   membersInvited: "초대 {count}명",
-  membersNeedRole: "3단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요.",
+  membersNeedRole: "4단계에서 PM 외 역할을 선택해야 멤버를 초대할 수 있어요.",
   memberSearch: "이름으로 검색",
   memberSearchAria: "멤버 이름 검색",
   creatorPm: "생성자 · PM",
@@ -94,6 +87,8 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
 /** 데모 프로젝트 '멤버·설정'의 사용 기능 카드 (Figma '멤버 설정화면') */
 export const DEMO_FEATURES_TEXT = defineLabels("project.demoFeatures", {
   title: "사용 기능",
-  hint: "생성 후에는 기능 구성을 바꿀 수 없습니다.",
-  keepData: "선택하지 않은 기능은 메뉴에 나오지 않습니다. 이미 입력한 데이터는 그대로 둡니다.",
+  hint: "켜고 끈 기능은 상단 메뉴에 바로 반영됩니다",
+  keepData: "기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다.",
+  unavailable: "지금은 켤 수 없는 기능입니다.",
+  saved: "사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다.",
 });

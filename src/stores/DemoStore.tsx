@@ -10,7 +10,7 @@ import {
 } from "react";
 import { connectDemoStore } from "@/stores/demoStoreBridge";
 import { resetDemoIds } from "@/shared/demo/demoIds";
-import type { AuditLog, AuditType, BoardAttachment, BoardPost, Comment, Deliverable, DemoState, GateRecord, GlossaryEntry, HistoryEntry, Issue, IssueKind, IssueSeverity, Journal, KanbanWip, KnowledgeDoc, KnowledgeQuestion, Meeting, MeetingActionItem, NotificationItem, Priority, Project, ProjectFeatureKey, ProjectMember, RiskSettingHistoryEntry, RiskSettings, RiskSuggestion, RoleKey, Schedule, StageKey, Task, TaskStatus, User, Visibility } from "@/types";
+import type { AuditLog, AuditType, BoardAttachment, BoardPost, BuiltInStageKey, Comment, Deliverable, DemoState, GateRecord, GlossaryEntry, HistoryEntry, Issue, IssueKind, IssueSeverity, Journal, KanbanWip, KnowledgeDoc, KnowledgeQuestion, Meeting, MeetingActionItem, NotificationItem, Priority, Project, ProjectFeatureKey, ProjectMember, RiskSettingHistoryEntry, RiskSettings, RiskSuggestion, RoleKey, Schedule, StageKey, Task, TaskStatus, User, Visibility } from "@/types";
 import { users as mockUsers } from "@/mocks/users";
 import { projects as mockProjects } from "@/mocks/projects";
 import { tasks as mockTasks } from "@/mocks/tasks";
@@ -25,7 +25,8 @@ import { boardPosts as mockBoardPosts } from "@/mocks/board";
 import { deliverables as mockDeliverables, gateRecords as mockGateRecords } from "@/mocks/deliverables";
 import { riskSuggestions as mockRiskSuggestions, riskSettings as defaultRiskSettings } from "@/mocks/risk";
 import { knowledgeDocs as mockKnowledgeDocs, glossary as mockGlossary, knowledgeQuestions as mockKnowledgeQuestions } from "@/mocks/knowledge";
-import { PRIORITY_LABEL, STAGE_LABEL, STAGES, TASK_STATUS_LABEL } from "@/utils/ui";
+import { PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/utils/ui";
+import { isBuiltInStage, stageLabel, stageLabelIn, toStageKeys } from "@/utils/stages";
 import { nextOrder, normalizeOrders } from "@/features/task/utils/taskTree";
 import { addDays, diffDays, formatDate, isoNow, nowStamp, TODAY } from "@/utils/date";
 import { ISSUE_KIND_LABEL, nextIssueStatus } from "@/features/issue/utils/issue";
@@ -42,8 +43,8 @@ import type {
 import { mergeServerDetail, mergeServerSummary } from "@/features/project/utils/serverProject";
 import { assigneeIdsOf, assigneeNameText, settleAssignees } from "@/utils/assignee";
 import { clearLoginNotices } from "@/features/notification/utils/notificationNotice";
-import { isSystemAdmin } from "@/utils/permission";
-import { gateApproverId, validateGateApprover, type GateAssignResult } from "@/features/gate/utils/gate";
+import { canReviewDeliverable, isSystemAdmin } from "@/utils/permission";
+import { gateApproverRole, submitterOf } from "@/features/gate/utils/gate";
 import { DEMO_MESSAGE_TEXT } from "@/stores/i18n/demoMessages";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -69,7 +70,6 @@ export function createInitialState(): DemoState {
       milestones: p.milestones.map((m) => ({ ...m })),
       actors: [...p.actors],
       kanbanWip: { ...p.kanbanWip },
-      gateApprovers: { ...(p.gateApprovers || {}) },
     })),
     tasks: mockTasks.map((t) => ({
       ...t,
@@ -121,32 +121,10 @@ function loadState(): DemoState {
         if (!sessionUser || !sessionUser.active) merged.authUserId = null;
         // 이전 버전에 저장된 데이터도 복수 담당자 형태로 맞춰 줍니다.
         merged.tasks = merged.tasks.map((t) => ({ ...t, ...settleAssignees(assigneeIdsOf(t)) }));
-        // 이전에 역할 기준으로 자동 지정되던 승인자 값을 정리합니다. PM·비멤버는 승인자가 될 수 없습니다.
-        merged.projects = merged.projects.map((p) => {
-          const approvers: Partial<Record<StageKey, string>> = {};
-          Object.entries(p.gateApprovers || {}).forEach(([key, value]) => {
-            const stage = key as StageKey;
-            if (value && value !== p.pmId && p.members.some((m) => m.userId === value)) approvers[stage] = value;
-          });
-          return { ...p, gateApprovers: approvers };
-        });
-        // 단계 승인자가 비어 있으면 기존 산출물의 승인자에서 복원합니다. (PM·비멤버 제외)
-        merged.projects = merged.projects.map((p) => {
-          const approvers: Partial<Record<StageKey, string>> = { ...(p.gateApprovers || {}) };
-          merged.deliverables.forEach((d) => {
-            if (d.projectId !== p.id || approvers[d.stage]) return;
-            const id = d.gateApproverId;
-            if (id && id !== p.pmId && p.members.some((m) => m.userId === id)) approvers[d.stage] = id;
-          });
-          return { ...p, gateApprovers: approvers };
-        });
-        merged.deliverables = merged.deliverables.map((d) => {
-          const project = merged.projects.find((p) => p.id === d.projectId);
-          if (!project) return d;
-          const stageApprover = project.gateApprovers?.[d.stage] || null;
-          const fallback = d.gateApproverId && d.gateApproverId !== project.pmId ? d.gateApproverId : null;
-          return { ...d, gateApproverId: stageApprover || fallback };
-        });
+        // 승인자를 사람으로 지정하던 때의 저장 데이터에는 승인 역할이 없다. 샘플 프로젝트는 샘플 값을, 직접 만든 프로젝트는 미지정으로 둔다
+        merged.projects = merged.projects.map((p) =>
+          p.gateApproverRole === undefined ? { ...p, gateApproverRole: base.projects.find(({ id }) => id === p.id)?.gateApproverRole ?? null } : p,
+        );
         return merged;
       }
     }
@@ -176,13 +154,23 @@ export interface NewTaskInput {
   personal?: boolean;
 }
 
+/** 새 데모 프로젝트의 기본 단계와 단계별 예시 업무 두 개 */
+const SAMPLE_TASK_NAMES: Record<BuiltInStageKey, [string, string]> = {
+  analysis: ["현황 분석 및 요구사항 정의", "요구사항 검토·확정"],
+  design: ["화면·데이터 설계", "설계 리뷰"],
+  dev: ["핵심 기능 개발", "통합 및 단위 테스트 준비"],
+  test: ["통합 테스트 수행", "결함 조치 및 재검증"],
+  deploy: ["이행 계획 수립", "운영 이관 및 안정화"],
+};
+const BUILT_IN_STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
+
 export interface NewProjectInput {
   name: string;
   /** 생성 화면에서 입력한 프로젝트 설명. 비어 있으면 기본 개요를 사용합니다. */
   description?: string;
   code: string;
   dept: string;
-  /** 주관 부서 전체(첫 번째가 dept). 비우면 [dept] */
+  /** 주관 부서 전체(첫 번째가 dept). 생략하면 [dept], 빈 배열이면 주관 부서 없음 */
   depts?: string[];
   startDate: string;
   endDate: string;
@@ -190,8 +178,12 @@ export interface NewProjectInput {
   visibility: Visibility;
   actors: RoleKey[];
   members: ProjectMember[];
-  /** 생성 시 지정하는 게이트 승인자. 지정하면 모든 게이트에 동일하게 적용됩니다. */
-  gateApproverId?: string | null;
+  /** 게이트 승인 역할. 산출물 기능을 쓰면 생성 화면이 꼭 받는다 */
+  gateApproverRole?: RoleKey | null;
+  /** 기본값과 다르게 고른 역할별 권한("DEVELOPER:TASK_EDIT" → "ALL") */
+  actionScopes?: Record<string, string>;
+  /** 생성 화면에서 고른 단계 이름(순서대로). 빈 목록이면 단계 없는 프로젝트, 생략하면 기본 5단계 */
+  stages?: string[];
   /** 생성 화면에서 고른 사용 기능(FR-PRJ-06). 비우면(undefined) 모든 기능을 쓰는 것으로 본다 */
   features?: ProjectFeatureKey[];
 }
@@ -267,8 +259,6 @@ interface DemoStoreValue extends DemoState {
   togglePinPost: (postId: string) => void;
   addDeliverableVersion: (deliverableId: string, input: { note: string; fileName: string }) => void;
   reviewDeliverable: (deliverableId: string, decision: "approved" | "rejected", comment: string) => void;
-  setGateApprover: (projectId: string, stage: StageKey, approverId: string | null) => GateAssignResult;
-  setAllGateApprovers: (projectId: string, approverId: string | null) => GateAssignResult;
   advanceProjectStage: (projectId: string) => { ok: boolean; message: string };
   addKnowledgeDoc: (input: KnowledgeDocInput) => string;
   updateKnowledgeDoc: (docId: string, input: KnowledgeDocInput, note: string) => void;
@@ -603,26 +593,27 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     const id = uid("p");
     setState((prev) => {
       const totalDays = Math.max(diffDays(input.startDate, input.endDate), 20);
-      const segment = Math.max(Math.floor(totalDays / 5), 3);
-      const templates: { stage: StageKey; names: string[] }[] = [
-        { stage: "analysis", names: ["현황 분석 및 요구사항 정의", "요구사항 검토·확정"] },
-        { stage: "design", names: ["화면·데이터 설계", "설계 리뷰"] },
-        { stage: "dev", names: ["핵심 기능 개발", "통합 및 단위 테스트 준비"] },
-        { stage: "test", names: ["통합 테스트 수행", "결함 조치 및 재검증"] },
-        { stage: "deploy", names: ["이행 계획 수립", "운영 이관 및 안정화"] },
-      ];
+      const stages = input.stages ? toStageKeys(input.stages) : BUILT_IN_STAGES;
+      const segment = Math.max(Math.floor(totalDays / Math.max(stages.length, 1)), 1);
+      // 기간이 짧아도 프로젝트 종료일을 넘기지 않는다
+      const dayAt = (offset: number) => [addDays(input.startDate, offset), input.endDate].sort()[0];
       const newTasks: Task[] = [];
-      templates.forEach((template, stageIndex) => {
-        const stageStart = addDays(input.startDate, segment * stageIndex);
-        const stageEnd = addDays(input.startDate, Math.min(segment * (stageIndex + 1) - 1, totalDays));
-        const mid = addDays(stageStart, Math.max(Math.floor(diffDays(stageStart, stageEnd) / 2), 1));
+      let previousLast: string | null = null;
+      // 예시 업무는 기본 단계에만 있다. 직접 정한 단계는 비워 두고 시작한다
+      stages.forEach((stage, stageIndex) => {
+        if (!isBuiltInStage(stage)) return;
+        const names = SAMPLE_TASK_NAMES[stage];
+        const stageStart = dayAt(segment * stageIndex);
+        const stageEnd = dayAt(segment * (stageIndex + 1) - 1);
+        const mid = addDays(stageStart, Math.floor(diffDays(stageStart, stageEnd) / 2));
+        const secondStart = mid < stageEnd ? addDays(mid, 1) : stageEnd;
         newTasks.push({
           id: `${id}-t${stageIndex}-1`,
           projectId: id,
           parentId: null,
           level: 2,
-          stage: template.stage,
-          name: template.names[0],
+          stage,
+          name: names[0],
           type: "task",
           assigneeId: null,
           startDate: stageStart,
@@ -633,7 +624,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           priority: "normal",
           description: "",
           doneCondition: "",
-          predecessors: stageIndex > 0 ? [`${id}-t${stageIndex - 1}-2`] : [],
+          predecessors: previousLast ? [previousLast] : [],
           order: 1,
         });
         newTasks.push({
@@ -641,11 +632,11 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           projectId: id,
           parentId: null,
           level: 2,
-          stage: template.stage,
-          name: template.names[1],
+          stage,
+          name: names[1],
           type: "task",
           assigneeId: null,
-          startDate: addDays(mid, 1),
+          startDate: secondStart,
           endDate: stageEnd,
           estimate: 3,
           progress: 0,
@@ -656,6 +647,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           predecessors: [`${id}-t${stageIndex}-1`],
           order: 2,
         });
+        previousLast = `${id}-t${stageIndex}-2`;
       });
 
       const members: ProjectMember[] = [{ userId: input.pmId, role: "pm" }];
@@ -663,41 +655,28 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         if (!members.some((existing) => existing.userId === m.userId)) members.push(m);
       });
 
-      // 생성 시 승인자를 지정하면 모든 게이트에 동일하게 적용합니다.
-      // 지정하지 않아도 생성할 수 있으며, 이 경우 승인자 미지정 상태로 남습니다(자동 승인 없음).
-      const gateApprovers: Partial<Record<StageKey, string>> = {};
-      const requestedApprover =
-        input.gateApproverId && input.gateApproverId !== input.pmId && members.some((m) => m.userId === input.gateApproverId)
-          ? input.gateApproverId
-          : null;
-      if (requestedApprover) {
-        STAGES.forEach((stage) => {
-          gateApprovers[stage.key] = requestedApprover;
-        });
-      }
-
       const project: Project = {
         id,
         name: input.name,
         code: input.code,
         dept: input.dept,
-        depts: input.depts && input.depts.length > 0 ? [...input.depts] : [input.dept],
+        depts: input.depts ? [...input.depts] : [input.dept],
         pmId: input.pmId,
-        method: "waterfall",
-        stage: "analysis",
+        method: stages.length > 0 ? "waterfall" : "none",
+        stage: stages[0] ?? "analysis",
+        ...(stages.length > 0 ? { stages: [...stages] } : {}),
         startDate: input.startDate,
         endDate: input.endDate,
         status: "normal",
         visibility: input.visibility,
         actors: input.actors,
         members,
-        milestones: [
-          { id: `${id}-m1`, name: "요구사항 확정", date: addDays(input.startDate, segment - 1), stage: "analysis" },
-          { id: `${id}-m2`, name: "설계 완료", date: addDays(input.startDate, segment * 2 - 1), stage: "design" },
-          { id: `${id}-m3`, name: "개발 완료", date: addDays(input.startDate, segment * 3 - 1), stage: "dev" },
-          { id: `${id}-m4`, name: "테스트 완료", date: addDays(input.startDate, segment * 4 - 1), stage: "test" },
-          { id: `${id}-m5`, name: "이행 완료", date: input.endDate, stage: "deploy" },
-        ],
+        milestones: stages.map((stage, index) => ({
+          id: `${id}-m${index + 1}`,
+          name: stage === "analysis" ? "요구사항 확정" : formatLabel(DEMO_MESSAGE_TEXT.dangyeWanryo, { stage: stageLabel(stage) }),
+          date: index === stages.length - 1 ? input.endDate : dayAt(segment * (index + 1) - 1),
+          stage,
+        })),
         get notice() { return DEMO_MESSAGE_TEXT.peurojekteugaSaengseongdoeeossseupnida5d; },
         riskScore: 20,
         kanbanWip: { todo: 5, progress: 4, review: 3, done: 99 },
@@ -705,31 +684,15 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         description:
           input.description?.trim() ||
           DEMO_MESSAGE_TEXT.peurojekteuSaengseongSiJadongeuroMandeul,
-        gateApprovers,
+        gateApproverRole: input.gateApproverRole ?? null,
+        ...(input.actionScopes ? { initialActionScopes: { ...input.actionScopes } } : {}),
         ...(input.features ? { features: [...input.features] } : {}),
       };
-
-      const approverNotifications: NotificationItem[] = requestedApprover
-        ? [
-            {
-              id: uid("n"),
-              get title() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaroJijeongdoeeossseupnida; },
-              body: formatLabel(DEMO_MESSAGE_TEXT.p1PeurojekteuuiModeunDangyeGeiteuSeungin, { p1: project.name }),
-              createdAt: isoNow(),
-              read: false,
-              projectId: id,
-              type: "deliverable" as const,
-              targetPath: `/projects/${id}/settings`,
-              evidence: "프로젝트 생성 시 지정 · 전 단계 적용",
-            },
-          ]
-        : [];
 
       return {
         ...prev,
         projects: [project, ...prev.projects],
         tasks: [...prev.tasks, ...newTasks],
-        notifications: [...approverNotifications, ...prev.notifications],
         history: [makeHistory("", prev.currentUserId, "프로젝트 생성", "-", `${project.name} (${project.code})`), ...prev.history],
       };
     });
@@ -807,13 +770,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const issue = prev.issues.find((i) => i.id === issueId);
       if (!issue || issue.kbDocId) return prev;
       const project = prev.projects.find((p) => p.id === issue.projectId);
+      const issueStage = project ? stageLabelIn(project, issue.stage) : stageLabel(issue.stage);
       const now = new Date().toISOString();
       const docId = uid("kd");
       const doc: KnowledgeDoc = {
         id: docId,
         title: `[${ISSUE_KIND_LABEL[issue.kind]} 종결] ${issue.title}`,
         body: `프로젝트: ${project?.name || "-"}\n유형: ${ISSUE_KIND_LABEL[issue.kind]} · 심각도 ${issue.severity}\n\n[내용]\n${issue.title}\n\n[재현 절차]\n${issue.reproSteps || "해당 없음"}\n\n[환경]\n${issue.environment || "해당 없음"}\n\n[종결] ${formatDate(issue.closedAt || TODAY)} · 재오픈 ${issue.reopenCount}회`,
-        tags: [ISSUE_KIND_LABEL[issue.kind], STAGE_LABEL[issue.stage], "이슈"],
+        tags: [ISSUE_KIND_LABEL[issue.kind], ...(issueStage ? [issueStage] : []), "이슈"],
         dept: project?.dept || prev.users.find((u) => u.id === prev.currentUserId)?.dept,
         projectId: issue.projectId,
         visibility: project?.visibility || "department",
@@ -904,14 +868,12 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       const target = prev.deliverables.find((d) => d.id === deliverableId);
       if (!target) return prev;
       const project = prev.projects.find((p) => p.id === target.projectId) || null;
-      const approverId = gateApproverId(project, target.stage);
       const submitter = prev.users.find((u) => u.id === prev.currentUserId);
       const version = bumpVersion(target.currentVersion);
 
-      // 승인 요청은 지정된 승인자에게만 알림으로 전달합니다.
-      // 승인자가 없으면 요청은 보내지 않고, 자동 승인도 일어나지 않습니다.
+      // 승인 역할이 없으면 요청은 보내지 않고, 자동 승인도 일어나지 않습니다.
       const requestNotifications: NotificationItem[] = [];
-      if (project && approverId) {
+      if (project && gateApproverRole(project)) {
         requestNotifications.push({
           id: uid("n"),
           get title() { return DEMO_MESSAGE_TEXT.sanchulmulSeunginYocheongiDochakhaessseu; },
@@ -933,7 +895,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           projectId: project.id,
           type: "deliverable" as const,
           targetPath: `/projects/${project.id}/settings`,
-          evidence: "승인자 미지정 · 자동 승인 없음",
+          evidence: "승인 역할 미지정 · 자동 승인 없음",
         });
       }
 
@@ -947,7 +909,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
             currentVersion: version,
             status: "submitted",
             actualDate: null,
-            gateApproverId: approverId,
             reviewComment: "",
             reviewedBy: null,
             reviewedAt: null,
@@ -973,7 +934,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       deliverables: prev.deliverables.map((d) =>
-        d.id === deliverableId
+        d.id === deliverableId && canReviewDeliverable(prev.projects.find((p) => p.id === d.projectId), prev.users.find((u) => u.id === prev.currentUserId), submitterOf(d))
           ? {
               ...d,
               status: decision,
@@ -987,91 +948,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const setGateApprover = useCallback(
-    (projectId: string, stage: StageKey, approverId: string | null): GateAssignResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      if (project.pmId !== state.currentUserId) {
-        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
-      }
-      if (approverId) {
-        const validation = validateGateApprover(project, state.users, approverId);
-        if (!validation.ok) return validation;
-      }
-
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const nextApprovers = { ...(current.gateApprovers || {}) };
-        if (approverId) nextApprovers[stage] = approverId;
-        else delete nextApprovers[stage];
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, gateApprovers: nextApprovers } : p)),
-          deliverables: prev.deliverables.map((d) =>
-            d.projectId === projectId && d.stage === stage ? { ...d, gateApproverId: approverId } : d,
-          ),
-        };
-      });
-
-      return {
-        ok: true,
-        message: approverId
-          ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeGeiteuSeunginjareulJijeonghaesss, { p1: STAGE_LABEL[stage] })
-          : formatLabel(DEMO_MESSAGE_TEXT.p1DangyeSeunginjaJijeongeulHaejehaessseu, { p1: STAGE_LABEL[stage] }),
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
-
-  /** 모든 게이트에 같은 승인자를 적용하거나 전체 해제합니다. */
-  const setAllGateApprovers = useCallback(
-    (projectId: string, approverId: string | null): GateAssignResult => {
-      const project = state.projects.find((p) => p.id === projectId);
-      if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
-      if (project.pmId !== state.currentUserId) {
-        return { ok: false, get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjaneunHyeonjaePmmanJijeongh; } };
-      }
-      if (approverId) {
-        const validation = validateGateApprover(project, state.users, approverId);
-        if (!validation.ok) return validation;
-      }
-
-      setState((prev) => {
-        const current = prev.projects.find((p) => p.id === projectId);
-        if (!current) return prev;
-        const nextApprovers: Partial<Record<StageKey, string>> = {};
-        if (approverId) STAGES.forEach((stage) => {
-          nextApprovers[stage.key] = approverId;
-        });
-        return {
-          ...prev,
-          projects: prev.projects.map((p) => (p.id === projectId ? { ...p, gateApprovers: nextApprovers } : p)),
-          deliverables: prev.deliverables.map((d) =>
-            d.projectId === projectId ? { ...d, gateApproverId: approverId } : d,
-          ),
-        };
-      });
-
-      return {
-        ok: true,
-        message: approverId
-          ? DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjareulDongilhageJijeo
-          : DEMO_MESSAGE_TEXT.modeunGeiteuSeunginjaJijeongeulHaejehaes,
-      };
-    },
-    [state.projects, state.users, state.currentUserId],
-  );
-
-
   const advanceProjectStage = useCallback(
     (projectId: string) => {
       const project = state.projects.find((p) => p.id === projectId);
       if (!project) return { ok: false, get message() { return DEMO_MESSAGE_TEXT.peurojekteureulChateulSuEopsseupnida; } };
       const blockers = blockingDeliverables(projectId, project.stage, state.deliverables);
-      // 승인자 미지정 상태를 자동 승인으로 처리하지 않습니다.
-      const approverId = gateApproverId(project, project.stage);
-      if (!approverId) {
+      // 승인 역할 미지정 상태를 자동 승인으로 처리하지 않습니다.
+      const approverRole = gateApproverRole(project);
+      if (!approverRole) {
         return {
           ok: false,
           get message() { return DEMO_MESSAGE_TEXT.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ; },
@@ -1084,22 +968,22 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           projectId,
           stage: project.stage,
           decision: "blocked",
-          approverId,
+          approverRole,
           decidedAt: isoNow(),
           comment: `필수 산출물 미승인: ${names}`,
         };
         setState((prev) => ({ ...prev, gateRecords: [record, ...prev.gateRecords] }));
         return { ok: false, message: formatLabel(DEMO_MESSAGE_TEXT.pilsuSanchulmuliSeungindoejiAnhaJeonhwan, { p1: names }) };
       }
-      const next = nextStage(project.stage);
+      const next = nextStage(project);
       const record: GateRecord = {
         id: uid("g"),
         projectId,
         stage: project.stage,
         decision: "approved",
-        approverId,
+        approverRole,
         decidedAt: isoNow(),
-        comment: next ? `${STAGE_LABEL[next]} 단계로 전환` : "프로젝트 완료 처리",
+        comment: next ? `${stageLabel(next)} 단계로 전환` : "프로젝트 완료 처리",
       };
       setState((prev) => ({
         ...prev,
@@ -1110,7 +994,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       }));
       return {
         ok: true,
-        message: next ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeroJeonhwanhaessseupnida, { p1: STAGE_LABEL[next] }) : DEMO_MESSAGE_TEXT.modeunDangyegaWanryodoeeoPeurojekteureul,
+        message: next ? formatLabel(DEMO_MESSAGE_TEXT.p1DangyeroJeonhwanhaessseupnida, { p1: stageLabel(next) }) : DEMO_MESSAGE_TEXT.modeunDangyegaWanryodoeeoPeurojekteureul,
       };
     },
     [state.projects, state.deliverables],
@@ -1463,8 +1347,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     togglePinPost,
     addDeliverableVersion,
     reviewDeliverable,
-    setGateApprover,
-    setAllGateApprovers,
     setTaskAssignees,
     advanceProjectStage,
     addKnowledgeDoc,
@@ -1495,18 +1377,5 @@ export function useDemoStore(): DemoStoreValue {
   return context;
 }
 
-// 데모 저장소의 공개 함수는 이 파일에 함께 둔다(45개 화면이 import). 개발 중 HMR 경고일 뿐 동작 영향 없음
-// eslint-disable-next-line react-refresh/only-export-components
-export function stageBounds(project: Project, stage: StageKey): { start: string; end: string } {
-  const totalDays = Math.max(diffDays(project.startDate, project.endDate), 1);
-  const segment = Math.ceil(totalDays / 5);
-  const index = ["analysis", "design", "dev", "test", "deploy"].indexOf(stage);
-  return {
-    start: addDays(project.startDate, segment * index),
-    end: addDays(project.startDate, Math.min(segment * (index + 1) - 1, totalDays)),
-  };
-}
-
-export const DEMO_STAGE_LABEL = STAGE_LABEL;
 export const DEMO_TODAY = TODAY;
 export const DEMO_STAMP = nowStamp;

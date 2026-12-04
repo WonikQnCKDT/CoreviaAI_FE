@@ -1,4 +1,4 @@
-import type { Health, Priority, StageKey, TaskStatus } from "@/types";
+import type { Health, Priority, BuiltInStageKey, TaskStatus } from "@/types";
 import { STAGE_LABEL } from "@/shared/i18n/catalog/status";
 
 /** 상태 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
@@ -39,10 +39,10 @@ export const PRIORITY_CLASS: Record<Priority, string> = {
   low: "bg-background-100 text-foreground-500 border-background-300",
 };
 
-const STAGE_KEYS: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
+const STAGE_KEYS: BuiltInStageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
 /** 단계 목록. 문구는 읽을 때마다 현재 언어로 바꾼다(모듈을 불러올 때 값을 고정하지 않는다). */
-export const STAGES: { key: StageKey; readonly label: string; readonly short: string }[] = STAGE_KEYS.map((key) => ({
+export const STAGES: { key: BuiltInStageKey; readonly label: string; readonly short: string }[] = STAGE_KEYS.map((key) => ({
   key,
   get label() {
     return STAGE_LABEL[key];

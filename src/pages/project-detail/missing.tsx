@@ -6,7 +6,7 @@ import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { collectMissing, MISSING_LABEL, type MissingType } from "@/utils/business";
 import { formatDate, TODAY } from "@/utils/date";
-import { STAGE_LABEL } from "@/utils/ui";
+import { stageLabelIn } from "@/utils/stages";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MISSING_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { PROJECT_PROJECTDETAILMISSING_TEXT } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -100,7 +100,7 @@ export default function MissingPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[12.5px] font-medium text-foreground-900">{item.title}</span>
                       <Badge className="border-background-300 bg-background-100 text-foreground-600">{MISSING_LABEL[item.type]}</Badge>
-                      {item.stage && <span className="text-[10.5px] text-foreground-500">{STAGE_LABEL[item.stage as keyof typeof STAGE_LABEL]}</span>}
+                      {stageLabelIn(project, item.stage) && <span className="text-[10.5px] text-foreground-500">{stageLabelIn(project, item.stage)}</span>}
                     </div>
                     <p className="mt-0.5 text-[11px] text-foreground-600">{item.reason}</p>
                     <p className="text-[10.5px] text-foreground-500">{item.detail}</p>

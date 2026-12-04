@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeSettingChange, sameSet } from "@/features/project/utils/settingRules";
+import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
 import type { ProjectSettingHistory } from "@/features/project/api/projectApi";
 
 const NONE = "없음";
@@ -39,16 +40,15 @@ describe("describeSettingChange", () => {
     expect(describeSettingChange(history({ changeType: "features", before: { features: [] }, after: { features: ["wbs", "git"] } }), NONE)).toMatchObject({
       label: "기능 모듈",
       before: "없음",
-      after: "WBS, Git",
+      after: "WBS·간트, Git 연동",
     });
   });
 
-  it("게이트 승인자는 지정 여부만 보여 준다(사용자 이름은 이력에 없다)", () => {
-    expect(describeSettingChange(history({ changeType: "gateApprover", before: { gateApproverUserId: null }, after: { gateApproverUserId: 11 } }), NONE)).toMatchObject({
-      label: "게이트 승인자",
-      before: "없음",
-      after: "지정",
-    });
+  it("게이트 승인 역할은 역할 이름으로, 사람을 지정하던 때의 이력은 지정 여부만 보여 준다", () => {
+    const view = (before: Record<string, unknown> | null, after: Record<string, unknown> | null) => describeSettingChange(history({ changeType: "gateApprover", before, after }), NONE);
+    expect(view({ gateApproverActor: null }, { gateApproverActor: "qa" })).toEqual({ label: "게이트 승인 역할", before: "없음", after: "QA" });
+    expect(view({ gateApproverActor: "qa" }, { gateApproverActor: "biz" })).toMatchObject({ before: "QA", after: "현업 담당자" });
+    expect(view({ gateApproverUserId: null }, { gateApproverUserId: 11 })).toMatchObject({ before: "없음", after: PROJECT_SETTINGS_HISTORY_TEXT.personApprover });
   });
 
   it("모르는 변경 종류는 서버 값을 그대로 보여 준다", () => {

@@ -46,6 +46,10 @@ export const DEMO_TEXT = {
   menuNotFound: "메뉴를 찾을 수 없습니다.",
   /** 404 TEMPLATE_NOT_FOUND */
   templateNotFound: "프로젝트 템플릿을 찾을 수 없습니다.",
+  /** 400 템플릿 키 형식 */
+  templateKeyInvalid: "템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요",
+  /** 409 TEMPLATE_KEY_DUPLICATED */
+  templateKeyDuplicated: "이미 사용 중인 템플릿 키입니다",
   /** 400 INVALID_TEMPLATE_CONFIG 등 템플릿 규칙 위반 */
   invalidTemplateConfig: "템플릿 구성이 올바르지 않습니다.",
   /** 400 INVALID_PERIOD */
@@ -56,8 +60,6 @@ export const DEMO_TEXT = {
   pmReassignNotAllowed: "활성 PM이 남아 있거나 없는 프로젝트 코드입니다.",
   /** 400 INVALID_PROJECT_MEMBER */
   invalidProjectMember: "새 PM은 활성 일반 사용자여야 합니다.",
-  /** 400 PM_TARGET_IS_GATE_APPROVER */
-  pmTargetIsGateApprover: "게이트 승인자는 PM으로 지정할 수 없습니다. 승인자 지정을 먼저 해제해 주세요.",
   /** 404 ACCOUNT_REQUEST_NOT_FOUND */
   accountRequestNotFound: "계정 신청을 찾을 수 없습니다.",
   /** 409 ACCOUNT_REQUEST_ALREADY_REVIEWED */
@@ -96,6 +98,20 @@ export const DEMO_TEXT = {
   notificationNotFound: "알림을 찾을 수 없습니다",
   /** 404 FEATURE_DISABLED */
   featureDisabled: "이 프로젝트에서 사용하지 않는 기능입니다",
+  /** 400 ACTOR_NOT_AVAILABLE */
+  actorNotAvailable: "선택할 수 없는 액터입니다",
+  /** 400 ACTION_FEATURE_DISABLED */
+  actionFeatureDisabled: "사용하지 않는 기능의 행위 권한은 설정할 수 없습니다",
+  /** 400 PM_REQUIRED_PERMISSION_LOCKED */
+  pmRequiredPermissionLocked: "PM 필수 권한은 PM에게 ALL로 고정되어 있어 낮출 수 없습니다",
+  /** 400 PM_ONLY_PERMISSION */
+  pmOnlyPermission: "PM 전용 권한은 PM 외 액터에게 줄 수 없습니다",
+  /** 400 PM_CANNOT_REVIEW_DELIVERABLE */
+  pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
+  /** 400 DUPLICATE_ACTION_PERMISSION */
+  duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
+  /** 403 PROJECT_ACTION_FORBIDDEN */
+  actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
   /** 400 INVALID_WBS_HIERARCHY */
@@ -183,7 +199,7 @@ export const DEMO_TEXT = {
   draftNeedsRequirements: "요구사항 문서가 없어 일반적인 단계별 작업으로 제안했습니다. 주요 기능 목록을 알려 주시겠어요?",
   draftStageReason: "{stage} 단계 기본 작업 틀",
   draftMilestoneReason: "{stage} 단계 종료 확인",
-  draftPeriodAssumption: "{start} ~ {end} 기간을 다섯 단계로 나눴습니다.",
+  draftPeriodAssumption: "{start} ~ {end} 기간을 {count}개 단계로 나눴습니다.",
 
   /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
   fileNotFound: "프로젝트 파일을 찾을 수 없습니다",
@@ -235,8 +251,6 @@ export const DEMO_TEXT = {
   memberNotFound: "프로젝트 멤버를 찾을 수 없습니다",
   /** 409 LAST_PM_REQUIRED */
   lastPmRequired: "프로젝트에는 PM이 한 명 이상 있어야 합니다",
-  /** 409 게이트 승인자는 제외할 수 없음 */
-  approverInUse: "게이트 승인자로 지정된 멤버는 제외할 수 없습니다. 승인자를 먼저 바꿔 주세요",
   /** 409 PROJECT_MEMBER_HAS_TASKS */
   memberHasTasks: "미완료 담당 업무가 있어 제외할 수 없습니다. 업무를 다른 멤버에게 재배정해 주세요",
   /** 409 운영 방식 변경 불가(업무 있음) */
@@ -245,13 +259,10 @@ export const DEMO_TEXT = {
   actorInUse: "그 역할의 멤버가 있어 해제할 수 없습니다. 멤버 역할을 먼저 바꿔 주세요",
   /** 400 고를 수 없는 기능 */
   invalidFeature: "고를 수 없는 기능입니다. 산출물·게이트는 단계가 있는 프로젝트에서만 쓸 수 있습니다",
-  /** 409 PROJECT_FEATURES_IMMUTABLE */
-  featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
   /** 400 게이트 승인자 */
-  approverMustBeMember: "게이트 승인자는 프로젝트 멤버만 지정할 수 있습니다",
+  gateApproverRequired: "게이트 승인 액터를 지정해 주세요",
+  gateApproverNotAvailable: "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다",
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
-  /** 404 PROJECT_PHASE_NOT_FOUND */
-  phaseNotFound: "프로젝트 단계를 찾을 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
   /** 인력 편중 부서 이름이 없을 때 */

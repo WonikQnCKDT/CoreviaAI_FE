@@ -159,16 +159,16 @@ describe("단계 (사용자 정의 단계)", () => {
   it("단계 순서로 정렬하고, 기본 폭포수 이름만 고정 단계 키로 바꾼다", async () => {
     fetchMock.mockResolvedValue(
       ok([
-        { id: 2, name: "설계", phaseOrder: 2, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null },
-        { id: 1, name: " 분석 ", phaseOrder: 1, progress: 50, status: "IN_PROGRESS", gateStatus: "PENDING", gateApproverUserId: 21, gateApproverName: "김현업" },
-        { id: 3, name: "고객 검수", phaseOrder: 3, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null },
+        { id: 2, name: "설계", phaseOrder: 2, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null },
+        { id: 1, name: " 분석 ", phaseOrder: 1, progress: 50, status: "IN_PROGRESS", gateStatus: "PENDING", gateApproverActor: "BUSINESS_OWNER" },
+        { id: 3, name: "고객 검수", phaseOrder: 3, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null },
       ]),
     );
     const result = await fetchProjectPhases({ projectId: 1 });
-    expect(result.ok === true && result.data.map(({ id, name, stage, progress }) => ({ id, name, stage, progress }))).toEqual([
-      { id: 1, name: "분석", stage: "analysis", progress: 50 },
-      { id: 2, name: "설계", stage: "design", progress: 0 },
-      { id: 3, name: "고객 검수", stage: null, progress: 0 },
+    expect(result.ok === true && result.data.map(({ id, name, stage, progress, gateApproverActor }) => ({ id, name, stage, progress, gateApproverActor }))).toEqual([
+      { id: 1, name: "분석", stage: "analysis", progress: 50, gateApproverActor: "biz" },
+      { id: 2, name: "설계", stage: "design", progress: 0, gateApproverActor: null },
+      { id: 3, name: "고객 검수", stage: null, progress: 0, gateApproverActor: null },
     ]);
   });
 
@@ -179,7 +179,7 @@ describe("단계 (사용자 정의 단계)", () => {
 
   it("단계 추가·이름 변경·순서 변경·삭제 경로와 본문", async () => {
     fetchMock.mockImplementation(async () =>
-      ok({ id: 7, name: "검수", phaseOrder: 6, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null }),
+      ok({ id: 7, name: "검수", phaseOrder: 6, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null }),
     );
     await createProjectPhase({ projectId: 1, name: " 검수 " });
     expect(lastRequest()).toMatchObject({ method: "POST", body: { name: "검수" } });
@@ -214,7 +214,8 @@ describe("생성", () => {
     actors: ["pm", "biz", "dev", "dev"],
     features: ["wbs", "kanban", "deliverable"],
     members: [{ userId: 11, actors: ["dev"] }],
-    gateApproverUserId: null,
+    gateApproverActor: null,
+    permissions: [],
     ...overrides,
   });
 
@@ -235,7 +236,17 @@ describe("생성", () => {
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER"],
       features: ["WBS", "KANBAN", "DELIVERABLE"],
       members: [{ userId: 11, actors: ["DEVELOPER"] }],
-      gateApproverUserId: null,
+      gateApproverActor: null,
+      permissions: [],
+    });
+  });
+
+  it("게이트 승인 역할과 권한은 서버 코드로 바꿔 보낸다", async () => {
+    fetchMock.mockResolvedValue(ok(detailDto()));
+    await createProject({ input: input({ gateApproverActor: "biz", permissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] }) });
+    expect(lastRequest().body).toMatchObject({
+      gateApproverActor: "BUSINESS_OWNER",
+      permissions: [{ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }],
     });
   });
 
@@ -264,9 +275,10 @@ describe("생성", () => {
     expect(lastRequest().url.pathname).toBe("/api/projects/creation-options");
     expect(result.ok === true && result.data).toEqual({
       templates: [
-        { value: "empty", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
+        { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
         {
           value: "itProject",
+          name: "IT 프로젝트 템플릿",
           defaultMethodology: "waterfall",
           defaultActors: ["pm", "biz", "dev", "qa"],
           defaultFeatures: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"],
@@ -320,18 +332,23 @@ describe("생성", () => {
     expect(result.ok === true && result.data.features).toHaveLength(creationOptionsDto().features.length);
   });
 
-  it("생성 선택지의 모르는 값은 빼고, requiresPhases가 없는 기능은 단계가 필요하다고 본다", async () => {
+  it("생성 선택지: 관리자가 등록한 템플릿은 키·이름 그대로 남기고 키 없는 템플릿·모르는 값은 빼며, requiresPhases가 없는 기능은 단계가 필요하다고 본다", async () => {
     const dto = creationOptionsDto();
     fetchMock.mockResolvedValue(
       ok({
         ...dto,
-        templates: [...dto.templates, { ...dto.templates[0], value: "MYSTERY" }],
+        templates: [...dto.templates, { ...dto.templates[0], value: "AGILE_X", name: "애자일 표준" }, { ...dto.templates[0], value: "NO_NAME", name: "" }, { ...dto.templates[0], value: "" }],
         methodologies: [...dto.methodologies, { value: "SCRUM", enabled: true }],
         features: [{ value: "AI_MAGIC", enabled: true, requiresPhases: false }, { value: "WBS", enabled: true }],
       }),
     );
     const result = await fetchCreationOptions();
-    expect(result.ok === true && result.data.templates.map(({ value }) => value)).toEqual(["empty", "itProject"]);
+    expect(result.ok === true && result.data.templates.map(({ value, name }) => [value, name])).toEqual([
+      ["empty", "빈 템플릿"],
+      ["itProject", "IT 프로젝트 템플릿"],
+      ["AGILE_X", "애자일 표준"],
+      ["NO_NAME", "NO_NAME"],
+    ]);
     expect(result.ok === true && result.data.methodologies.map(({ value }) => value)).toEqual(["none", "waterfall", "agile"]);
     expect(result.ok === true && result.data.features).toEqual([{ value: "wbs", enabled: true, requiresPhases: true }]);
   });
