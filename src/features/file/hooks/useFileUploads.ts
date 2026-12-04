@@ -18,12 +18,12 @@ export interface UploadItem {
 export const useFileUploads = function ({
   projectId,
   onUploaded,
-  onUncertain,
+  onStale,
 }: {
   projectId: number;
   onUploaded: (file: ProjectFile) => void;
-  /** 서버에 저장됐는지 모르는 파일이 있었다. 목록을 다시 받는다 */
-  onUncertain: () => void;
+  /** 서버에 저장됐는지 모르는 파일이 있었거나 내 권한이 바뀌었다. 목록과 권한을 다시 받는다 */
+  onStale: () => void;
 }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [running, setRunning] = useState(false);
@@ -46,7 +46,7 @@ export const useFileUploads = function ({
     setItems(files.map((file, key) => ({ key, name: file.name, status: "waiting", message: null })));
     setRunning(true);
 
-    let uncertain = false;
+    let stale = false;
     let stopMessage: string | null = null;
     for (const [key, file] of files.entries()) {
       const blocked = stopMessage ?? uploadBlockReason(file);
@@ -66,12 +66,12 @@ export const useFileUploads = function ({
       }
       const view = interpretUploadFailure(result.failure);
       patch(key, { status: "failed", message: view.message });
-      uncertain ||= view.uncertain;
+      stale ||= view.uncertain || (result.failure.kind === "http" && result.failure.status === 403);
       if (view.stop) stopMessage = view.message;
     }
     controllerRef.current = null;
     setRunning(false);
-    if (uncertain) onUncertain();
+    if (stale) onStale();
   };
 
   const cancel = useCallback(() => controllerRef.current?.abort(), []);

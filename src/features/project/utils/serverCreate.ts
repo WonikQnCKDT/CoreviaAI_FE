@@ -1,4 +1,5 @@
 import type { ApiFailure } from "@/shared/api/client";
+import { normalizeFeatures } from "@/features/project/utils/featureDependencies";
 import {
   PROJECT_CODE_PATTERN,
   type CreationOptions,
@@ -83,14 +84,15 @@ export const hasPhases = (form: Pick<ServerCreateForm, "template" | "methodology
   plannedPhases(form, options).length > 0;
 
 /** 기능을 고를 수 없는 이유. disabled: 서버가 아직 열지 않은 기능(예: Git 연동), needsPhases: 단계가 있어야 하는 기능 */
-export type FeatureBlock = "disabled" | "needsPhases" | null;
+export type FeatureBlock = "disabled" | "needsPhases" | "needsWbs" | null;
 
 /** 기능 선택지 전체와 고를 수 있는지(BE ProjectFeature.selectableFor와 같은 규칙: enabled && (!requiresPhases || 단계 있음)) */
-export const featureChoices = function (options: CreationOptions, withPhases: boolean): { value: ProjectFeature; block: FeatureBlock }[] {
+export const featureChoices = function (options: CreationOptions, withPhases: boolean, selected: readonly ProjectFeature[] = ["wbs"]): { value: ProjectFeature; block: FeatureBlock }[] {
   return options.features.map(({ value, enabled, requiresPhases }) => {
     let block: FeatureBlock = null;
     if (!enabled) block = "disabled";
     else if (requiresPhases && !withPhases) block = "needsPhases";
+    else if (value === "kanban" && !selected.includes("wbs")) block = "needsWbs";
     return { value, block };
   });
 };
@@ -135,7 +137,7 @@ export const applyTemplate = function (form: ServerCreateForm, template: Project
   const wanted = new Set<ProjectActor>(["pm", ...(found?.defaultActors ?? []), ...actorsInUse(form)]);
   const actors = actorValues.filter((actor) => wanted.has(actor));
   const allowedFeatures = selectableFeatures(options, hasPhases({ template, methodology }, options));
-  const features = (found?.defaultFeatures ?? []).filter((feature) => allowedFeatures.includes(feature));
+  const features = normalizeFeatures((found?.defaultFeatures ?? []).filter((feature) => allowedFeatures.includes(feature)));
   return keepValidApprover({ ...form, template, methodology, actors, features });
 };
 
@@ -260,7 +262,7 @@ export const toCreateInput = function (form: ServerCreateForm, options: Creation
     methodology: form.methodology,
     departmentType: "sw",
     actors: form.actors,
-    features: enabledFeatures(form, options),
+    features: normalizeFeatures(enabledFeatures(form, options)),
     members: form.members.map(({ userId, actors }) => ({ userId, actors })),
     gateApproverActor: needsGateApprover(form, options) ? form.gateApproverActor : null,
     permissions: permissionsOf(form, options).changes,

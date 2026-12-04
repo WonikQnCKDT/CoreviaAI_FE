@@ -1,4 +1,5 @@
-import type { Issue, IssueKind, IssueSeverity, IssueStatus, User } from "@/types";
+import { canDoOn, type ActionScopes } from "@/features/project/utils/actionScopes";
+import type { Issue, IssueKind, IssueSeverity, IssueStatus, RoleKey } from "@/types";
 import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
 
 
@@ -34,26 +35,37 @@ export function nextIssueStatus(status: IssueStatus): IssueStatus | null {
   return ISSUE_FLOW[index + 1];
 }
 
-/** 다음 상태로 넘어갈 권한이 있는지 확인합니다. */
-export function canMoveIssue(issue: Issue, user: User): { allowed: boolean; reason: string } {
+export interface IssueViewer {
+  userId: string;
+  /** 이 프로젝트에서 맡은 역할 전체. 멤버가 아니면 빈 배열 */
+  roles: readonly RoleKey[];
+  scopes: ActionScopes;
+}
+
+/** 이슈 상태 처리 권한이 있는지. 본인 범위면 담당하거나 등록한 이슈만 */
+export const canProcessIssue = ({ userId, scopes }: IssueViewer, issue: Issue) =>
+  canDoOn(scopes, "issueWorkflow", issue.assigneeId === userId || issue.reporterId === userId);
+
+/** 다음 상태로 넘어갈 권한이 있는지. 권한 표가 허용해도 결함 검증·종결은 QA, 일반 이슈 종결은 PM만 한다 */
+export function canMoveIssue(issue: Issue, viewer: IssueViewer): { allowed: boolean; reason: string } {
   const next = nextIssueStatus(issue.status);
   if (!next) return { allowed: false, reason: ISSUE_TEXT_TEXT.imiJonggyeoldoenIsyuipnida };
-  if (next === "verifying" && issue.kind === "defect" && user.role !== "qa") {
+  if (!canProcessIssue(viewer, issue)) return { allowed: false, reason: ISSUE_TEXT_TEXT.noWorkflow };
+  if (next === "verifying" && issue.kind === "defect" && !viewer.roles.includes("qa")) {
     return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamGeomjeungeunQamanSuhaenghalSuIss };
   }
   if (next === "closed") {
-    if (issue.kind === "defect" && user.role !== "qa") {
+    if (issue.kind === "defect" && !viewer.roles.includes("qa")) {
       return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamJonggyeoleunQamanSuhaenghalSuIss };
     }
-    if (issue.kind !== "defect" && user.role !== "pm") {
+    if (issue.kind !== "defect" && !viewer.roles.includes("pm")) {
       return { allowed: false, reason: ISSUE_TEXT_TEXT.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen };
     }
   }
   return { allowed: true, reason: "" };
 }
 
-export function canReopenIssue(issue: Issue, user: User): boolean {
-  if (issue.status !== "closed") return false;
-  if (issue.kind === "defect") return user.role === "qa" || user.role === "pm";
-  return user.role === "pm";
+export function canReopenIssue(issue: Issue, viewer: IssueViewer): boolean {
+  if (issue.status !== "closed" || !canProcessIssue(viewer, issue)) return false;
+  return viewer.roles.includes("pm") || (issue.kind === "defect" && viewer.roles.includes("qa"));
 }

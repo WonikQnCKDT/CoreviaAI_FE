@@ -8,7 +8,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
 import StatCard from "@/components/ui/StatCard";
 import { formatDate, TODAY, today } from "@/utils/date";
-import { HEALTH_LABEL, STAGE_LABEL, riskLevel } from "@/utils/ui";
+import { HEALTH_LABEL, riskLevel } from "@/utils/ui";
+import { stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canCreateProject, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
@@ -362,8 +363,10 @@ export default function ProjectsPage() {
                         <span className="text-[12px] text-foreground-400" title={PROJECT_LIST_TEXT.stageUnknownHint}>
                           -
                         </span>
+                      ) : stageLabelIn(project, project.stage) ? (
+                        <Badge className="border-primary-200 bg-primary-50 text-primary-700">{stageLabelIn(project, project.stage)}</Badge>
                       ) : (
-                        <Badge className="border-primary-200 bg-primary-50 text-primary-700">{STAGE_LABEL[project.stage]}</Badge>
+                        "-"
                       )}
                     </td>
                     <td className="td text-[11.5px] text-foreground-600">

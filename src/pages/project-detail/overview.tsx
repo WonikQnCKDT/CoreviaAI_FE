@@ -7,9 +7,11 @@ import Avatar from "@/components/ui/Avatar";
 import { Badge, HealthBadge, PriorityBadge, StatusBadge } from "@/components/ui/Badge";
 import InfoTip from "@/components/ui/InfoTip";
 import { addDays, ddayLabel, diffDays, formatDate, formatShort, referenceToday } from "@/utils/date";
-import { STAGES, STAGE_LABEL, riskLevel } from "@/utils/ui";
+import { projectStages, stageLabelIn } from "@/utils/stages";
+import { riskLevel } from "@/utils/ui";
 import { displayProjectProgress, isLateTask, isMissingTask, leafTasks, stageProgress } from "@/features/task/utils/taskTree";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
 import { formatLabel } from "@/shared/i18n/store";
 import { projectDepts } from "@/utils/permission";
@@ -84,6 +86,7 @@ export default function ProjectOverviewPage() {
   }, [project, tasks, issues, users, baseToday]);
 
   if (!project) return null;
+  const stages = projectStages(project);
 
   const pm = users.find((u) => u.id === project.pmId);
   const maxTrend = Math.max(1, ...derived.trend.map((t) => t.count));
@@ -112,7 +115,7 @@ export default function ProjectOverviewPage() {
   };
 
   const metaItems = [
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.suhaengBangsik, node: <span className="font-medium text-foreground-900">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.pokposu5dangye}</span> },
+    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.suhaengBangsik, node: <span className="font-medium text-foreground-900">{stages.length > 0 ? formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.bangsikDangyesu, { method: METHODOLOGY_LABEL[project.method], count: stages.length }) : METHODOLOGY_LABEL[project.method]}</span> },
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{projectDepts(project).join(", ")}</span> },
     {
       label: "PM",
@@ -174,7 +177,7 @@ export default function ProjectOverviewPage() {
             </button>
           </span>
           <HealthBadge health={project.status} />
-          <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.pokposu}</Badge>
+          <Badge className="border-background-300 bg-background-100 text-foreground-600">{METHODOLOGY_LABEL[project.method]}</Badge>
           {project.visibility === "members" && (
             <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.membeoJeonyong}</Badge>
           )}
@@ -210,7 +213,7 @@ export default function ProjectOverviewPage() {
         </div>
       </section>
 
-      <section>
+      {stages.length > 0 && <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground-950">
             {PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyebyeolJincheokryul}<InfoTip
@@ -223,7 +226,7 @@ export default function ProjectOverviewPage() {
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {STAGES.map((stage, index) => {
+          {stages.map((stage, index) => {
             const value = stageProgress(tasks, project.id, stage.key);
             const milestone = project.milestones.find((m) => m.stage === stage.key);
             const isCurrent = project.stage === stage.key;
@@ -231,7 +234,7 @@ export default function ProjectOverviewPage() {
             return (
               <Link
                 key={stage.key}
-                to={`/projects/${project.id}/wbs?stage=${stage.key}`}
+                to={`/projects/${project.id}/wbs?stage=${encodeURIComponent(stage.key)}`}
                 title={formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1DangyeWbsYeolgi, { p1: stage.label })}
                 className={`card px-3 py-2.5 transition hover:border-primary-300 ${
                   isCurrent ? "border-primary-300 bg-primary-50/50" : ""
@@ -280,7 +283,7 @@ export default function ProjectOverviewPage() {
             );
           })}
         </div>
-      </section>
+      </section>}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <section className="card">
@@ -367,7 +370,7 @@ export default function ProjectOverviewPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
                         <span className="mt-0.5 block text-[10.5px] text-foreground-500">
-                          {STAGE_LABEL[task.stage || "analysis"]} ·{" "}
+                          {stageLabelIn(project, task.stage) && `${stageLabelIn(project, task.stage)} · `}
                           <span className="font-medium text-rose-600">{Math.abs(diffDays(baseToday, task.endDate))}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.ilGyeonggwa}</span>
                         </span>
                       </span>

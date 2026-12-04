@@ -29,6 +29,7 @@ import {
   wbsViewerOf,
   type WbsViewer,
 } from "@/features/wbs/utils/wbsRules";
+import { permissionsWith, viewerOf } from "@test/support/actionPermissions";
 
 const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   assignees: [],
@@ -51,11 +52,11 @@ const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   ...overrides,
 });
 
-const PM: WbsViewer = { userId: 5, actors: ["pm"] };
-const DEV: WbsViewer = { userId: 11, actors: ["dev"] };
-const QA: WbsViewer = { userId: 12, actors: ["qa"] };
-const BIZ: WbsViewer = { userId: 13, actors: ["biz"] };
-const OUTSIDER: WbsViewer = { userId: 99, actors: [] };
+const PM: WbsViewer = viewerOf(5, ["pm"]);
+const DEV: WbsViewer = viewerOf(11, ["dev"]);
+const QA: WbsViewer = viewerOf(12, ["qa"]);
+const BIZ: WbsViewer = viewerOf(13, ["biz"]);
+const OUTSIDER: WbsViewer = viewerOf(99, []);
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -127,19 +128,39 @@ describe("권한 표시 (3.3 WBS-01)", () => {
       { userId: 11, name: "이개발", actor: "biz" as const, actors: ["biz" as const, "dev" as const], assignedTaskCount: 1 },
       { userId: 12, name: "박품질", actor: "biz" as const, actors: ["biz" as const, "qa" as const], assignedTaskCount: 1 },
     ];
-    const bizDev = wbsViewerOf(members, 11);
+    const permissions = permissionsWith();
+    const bizDev = wbsViewerOf({ members, userId: 11, permissions });
     expect(canEditItem(bizDev, mine)).toBe(true);
     expect(canAddSubtask(bizDev, mine)).toBe(true);
     expect(canEditItem(bizDev, others)).toBe(false);
     expect(canManageWbs(bizDev)).toBe(false);
     expect(viewerNote(bizDev)).toBe(WBS_TEXT.memberNote);
-    expect(canEditItem(wbsViewerOf(members, 12), others)).toBe(true);
-    expect(wbsViewerOf(members, 99).actors).toEqual([]);
-    expect(wbsViewerOf(members, null).actors).toEqual([]);
+    expect(canEditItem(wbsViewerOf({ members, userId: 12, permissions }), others)).toBe(true);
+    expect(wbsViewerOf({ members, userId: 99, permissions }).actors).toEqual([]);
+    expect(wbsViewerOf({ members, userId: null, permissions }).actors).toEqual([]);
+    // 경영진은 멤버로 들어가 있어도 조회만
+    expect(wbsViewerOf({ members, userId: 11, permissions, readOnly: true })).toEqual({ userId: 11, actors: [], scopes: {} });
+  });
+
+  it("권한 표를 바꾸면 따른다: 전체는 남의 업무까지, 없음은 담당 업무도 못 고친다. PM 전용은 전체여도 PM만", () => {
+    const all = viewerOf(11, ["dev"], { "dev:wbsEdit": "all" });
+    expect(canEditItem(all, others)).toBe(true);
+    expect(canAddSubtask(all, others)).toBe(true);
+    expect(canManageWbs(all)).toBe(false);
+    expect(viewerNote(all)).toBeNull();
+    const none = viewerOf(11, ["dev"], { "dev:wbsEdit": "none" });
+    expect(canEditItem(none, mine)).toBe(false);
+    // WBS 편집만 막혔고 진척률·상태는 그대로 바꿀 수 있다
+    expect(canEditProgress(none, mine)).toBe(true);
+    expect(canChangeStatus(none, mine)).toBe(true);
+    const noTask = viewerOf(11, ["dev"], { "dev:taskEdit": "none", "dev:kanbanMove": "none" });
+    expect(canEditItem(noTask, mine)).toBe(true);
+    expect(canEditProgress(noTask, mine)).toBe(false);
+    expect(canChangeStatus(noTask, mine)).toBe(false);
   });
 
   it("로그인 사용자 ID를 모르면 담당 판단을 하지 않는다", () => {
-    expect(canEditItem({ userId: null, actors: ["dev"] }, item({ assignee: null }))).toBe(false);
+    expect(canEditItem(viewerOf(null, ["dev"]), item({ assignee: null }))).toBe(false);
   });
 
   it("하위작업 아래에는 하위작업을 추가할 수 없고, 하위작업이 있는 작업은 진척률을 직접 고칠 수 없다", () => {

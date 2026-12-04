@@ -6,11 +6,13 @@ import {
   checkProjectCode,
   createProject,
   fetchCreationOptions,
+  isBuiltInTemplate,
+  type BuiltInTemplate,
   type CreationOptions,
   type ProjectActor,
   type ProjectFeature,
-  type ProjectTemplate,
 } from "@/features/project/api/projectApi";
+import { toggleFeature } from "@/features/project/utils/featureDependencies";
 import { generateProjectCode, issueYear } from "@/features/project/utils/projectCode";
 import {
   actorsInUse,
@@ -94,7 +96,12 @@ const firstErrorStep = (found: CreateErrors): WizardStepId | null => {
 
 const actorLabel = (actor: ProjectActor) => (actor in ROLE_LABEL ? ROLE_LABEL[actor as keyof typeof ROLE_LABEL] : actor);
 /** 템플릿·기능 카드 아이콘 */
-const TEMPLATE_ICON: Record<ProjectTemplate, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
+const TEMPLATE_ICON: Record<BuiltInTemplate, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
+/** 카드 표시. 관리자가 등록한 템플릿은 서버 이름만 있고 설명이 없다 */
+const templateCard = ({ value, name }: CreationOptions["templates"][number]) =>
+  isBuiltInTemplate(value)
+    ? { icon: TEMPLATE_ICON[value], label: PROJECT_TEMPLATE_LABEL[value], desc: PROJECT_TEMPLATE_DESC[value] }
+    : { icon: "ri-file-copy-2-line", label: name, desc: null };
 const FEATURE_ICON: Record<ProjectFeature, string> = {
   wbs: "ri-node-tree",
   kanban: "ri-layout-column-line",
@@ -319,7 +326,7 @@ const ServerProjectCreateWizard = function () {
       );
     }
     const actors = selectableActors(options);
-    const features = featureChoices(options, plannedPhases(form, options).length > 0);
+    const features = featureChoices(options, plannedPhases(form, options).length > 0, form.features);
     const permissions = permissionsOf(form, options);
     const inUse = actorsInUse(form);
     const roleOptions = memberRoleOptions(form, options);
@@ -494,7 +501,9 @@ const ServerProjectCreateWizard = function () {
             <fieldset>
               <legend className="mb-2 text-[12px] font-medium text-foreground-800">{PROJECT_CREATE_TEXT.template}</legend>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {options.templates.map(({ value }) => {
+                {options.templates.map((template) => {
+                  const { value } = template;
+                  const { icon, label, desc } = templateCard(template);
                   const selected = form.template === value;
                   return (
                     <label
@@ -510,22 +519,26 @@ const ServerProjectCreateWizard = function () {
                         checked={selected}
                         disabled={submitting}
                         aria-labelledby={`server-create-template-${value}`}
-                        aria-describedby={`server-create-template-${value}-desc`}
+                        aria-describedby={desc ? `server-create-template-${value}-desc` : undefined}
                         onChange={() => change((prev) => applyTemplate(prev, value, options), ["members", "approver", "permissions"])}
                       />
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-primary-100 text-primary-700" : "bg-background-100 text-foreground-500"}`}
                         aria-hidden="true"
                       >
-                        <i className={`${TEMPLATE_ICON[value]} text-[16px]`} />
+                        <i className={`${icon} text-[16px]`} />
                       </span>
-                      <span id={`server-create-template-${value}`} className={`text-[13px] font-medium ${selected ? "text-primary-700" : "text-foreground-900"}`}>
-                        {PROJECT_TEMPLATE_LABEL[value]}
+                      <span id={`server-create-template-${value}`} className={`min-w-0 break-words text-[13px] font-medium ${selected ? "text-primary-700" : "text-foreground-900"}`}>
+                        {label}
                       </span>
-                      <span id={`server-create-template-${value}-desc`} className="sr-only">
-                        {PROJECT_TEMPLATE_DESC[value]}
-                      </span>
-                      <InfoTip text={PROJECT_TEMPLATE_DESC[value]} label={PROJECT_TEMPLATE_LABEL[value]} />
+                      {desc && (
+                        <>
+                          <span id={`server-create-template-${value}-desc`} className="sr-only">
+                            {desc}
+                          </span>
+                          <InfoTip text={desc} label={label} />
+                        </>
+                      )}
                       {selected && <i className="ri-checkbox-circle-fill ml-auto text-[20px] text-primary-600" aria-hidden="true" />}
                     </label>
                   );
@@ -558,7 +571,7 @@ const ServerProjectCreateWizard = function () {
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {features.map(({ value: feature, block }) => {
                 const checked = block === null && form.features.includes(feature);
-                const badge = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : null;
+                const badge = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : block === "needsWbs" ? PROJECT_CREATE_TEXT.featureNeedsWbs : null;
                 return (
                   <label
                     key={feature}
@@ -576,10 +589,10 @@ const ServerProjectCreateWizard = function () {
                       checked={checked}
                       disabled={submitting || block !== null}
                       aria-labelledby={`server-create-feature-${feature}`}
-                      aria-describedby={`server-create-feature-${feature}-desc`}
+                      aria-describedby={`server-create-feature-${feature}-desc${badge ? ` server-create-feature-${feature}-hint` : ""}`}
                       onChange={() =>
                         change(
-                          (prev) => ({ ...prev, features: checked ? prev.features.filter((item) => item !== feature) : [...prev.features, feature] }),
+                          (prev) => ({ ...prev, features: toggleFeature(prev.features, feature) }),
                           ["approver", "permissions"],
                         )
                       }
@@ -595,7 +608,7 @@ const ServerProjectCreateWizard = function () {
                         </span>
                         <InfoTip text={PROJECT_FEATURE_DESC[feature]} label={PROJECT_FEATURE_LABEL[feature]} />
                         {badge && (
-                          <span className="ml-auto rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10px] text-foreground-500">{badge}</span>
+                          <span id={`server-create-feature-${feature}-hint`} className="ml-auto rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10px] text-foreground-500">{badge}</span>
                         )}
                       </span>
                       {block === "needsPhases" && <span className="mt-1 block text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.featureNeedsPhasesHint}</span>}

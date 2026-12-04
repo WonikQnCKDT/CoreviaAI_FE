@@ -1,7 +1,8 @@
-import type { Issue, Journal, KnowledgeDoc, Meeting, Project, Task } from "@/types";
+import type { Issue, Journal, KnowledgeDoc, Meeting, Project, StageKey, Task } from "@/types";
 import { addDays, diffDays, formatDate, TODAY } from "@/utils/date";
 import { isLateTask, leafTasks, projectProgress, stageProgress } from "@/features/task/utils/taskTree";
-import { STAGES } from "@/utils/ui";import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";
+import { projectStages } from "@/utils/stages";
+import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";
 import { formatLabel } from "@/shared/i18n/store";
 
 
@@ -65,7 +66,7 @@ export function analyzeMeetingContent(content: string, _meetings?: Meeting[]): M
 /* ===== AI WBS 초안 (규칙 기반 데모) ===== */
 export interface DraftWbsTask {
   id: string;
-  stage: DraftActionItem["stage"];
+  stage: StageKey;
   name: string;
   estimate: number;
   description: string;
@@ -74,7 +75,7 @@ export interface DraftWbsTask {
 
 export interface DraftWbsMilestone {
   id: string;
-  stage: DraftActionItem["stage"];
+  stage: StageKey;
   name: string;
   date: string;
   selected: boolean;
@@ -122,15 +123,20 @@ export function buildWbsDraft(project: Project, _purpose: string): { tasks: Draf
   const start = project.startDate > TODAY ? project.startDate : addDays(TODAY, 1);
   const end = project.endDate > start ? project.endDate : addDays(start, 90);
   const total = Math.max(diffDays(start, end), 20);
-  const segment = Math.floor(total / 5);
+  const stages = projectStages(project);
+  const segment = Math.floor(total / Math.max(stages.length, 1));
 
   const tasks: DraftWbsTask[] = [];
   const milestones: DraftWbsMilestone[] = [];
-  WBS_TEMPLATE.forEach((group, index) => {
-    group.items.forEach((item, itemIndex) => {
+  stages.forEach(({ key: stage, label }, index) => {
+    // 직접 정한 단계는 작업 틀이 없어 단계 이름으로 한 건만 제안한다
+    const items = WBS_TEMPLATE.find((group) => group.stage === stage)?.items ?? [
+      { name: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Suhaeng, { p1: label }), estimate: 5, description: KNOWLEDGE_AIDRAFT_TEXT.dangyeSuhaengSeolmyeong },
+    ];
+    items.forEach((item, itemIndex) => {
       tasks.push({
-        id: `${group.stage}-${itemIndex}`,
-        stage: group.stage,
+        id: `${stage}-${itemIndex}`,
+        stage,
         name: item.name,
         estimate: item.estimate,
         description: item.description,
@@ -138,9 +144,9 @@ export function buildWbsDraft(project: Project, _purpose: string): { tasks: Draf
       });
     });
     milestones.push({
-      id: `m-${group.stage}`,
-      stage: group.stage,
-      name: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Wanryo, { p1: STAGES[index].label }),
+      id: `m-${stage}`,
+      stage,
+      name: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Wanryo, { p1: label }),
       date: addDays(start, Math.min(segment * (index + 1) - 1, total)),
       selected: true,
     });
@@ -157,7 +163,7 @@ export interface WeeklyReportDraft {
   doneThisWeek: Task[];
   progressThisWeek: Task[];
   nextWeek: Task[];
-  milestones: { name: string; date: string; stage: string }[];
+  milestones: { name: string; date: string; stage: StageKey }[];
   issues: Issue[];
   riskScore: number;
   riskEvidence: { label: string; value: string }[];
@@ -207,7 +213,9 @@ export function buildWeeklyReport(
     riskEvidence: [
       { label: KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: late.length }) },
       { label: KNOWLEDGE_AIDRAFT_TEXT.mihaegyeolIsyu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: projectIssues.length }) },
-      { label: KNOWLEDGE_AIDRAFT_TEXT.teseuteuDangyeJincheok, value: `${stageProgress(allTasks, project.id, "test")}%` },
+      ...(projectStages(project).some(({ key }) => key === "test")
+        ? [{ label: KNOWLEDGE_AIDRAFT_TEXT.teseuteuDangyeJincheok, value: `${stageProgress(allTasks, project.id, "test")}%` }]
+        : []),
     ],
     requests,
     journalCount,

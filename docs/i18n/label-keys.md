@@ -357,6 +357,7 @@
 | `admin.template.addPhase` | 단계 추가 | admin.template |
 | `admin.template.concurrent` | 다른 관리자가 먼저 수정했습니다. 최신 내용을 다시 불러왔으니 확인한 뒤 다시 저장해 주세요. | admin.template |
 | `admin.template.controlCharacter` | 줄바꿈·탭 같은 제어 문자는 쓸 수 없습니다. | admin.template |
+| `admin.template.create` | 템플릿 등록 | admin.template |
 | `admin.template.deliverableDuplicate` | 같은 단계에 같은 이름의 산출물이 있습니다. | admin.template |
 | `admin.template.deliverableName` | 산출물 {index} 이름 | admin.template |
 | `admin.template.deliverableNameRequired` | 산출물 이름을 입력해 주세요. | admin.template |
@@ -376,6 +377,11 @@
 | `admin.template.featureNeedsPhases` | 단계가 있어야 쓸 수 있습니다 | admin.template |
 | `admin.template.featureNotAvailable` | 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
 | `admin.template.features` | 기능 모듈 | admin.template |
+| `admin.template.key` | 템플릿 키 | admin.template |
+| `admin.template.keyDuplicate` | 이미 사용 중인 템플릿 키입니다. | admin.template |
+| `admin.template.keyHint` | 영문 대문자로 시작하는 2~20자(영문 대문자·숫자·밑줄). 등록한 뒤에는 바꿀 수 없습니다. | admin.template |
+| `admin.template.keyInvalid` | 템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요. | admin.template |
+| `admin.template.keyRequired` | 템플릿 키를 입력해 주세요. | admin.template |
 | `admin.template.loadFailed` | 템플릿을 불러오지 못했습니다. | admin.template |
 | `admin.template.methodology` | 운영 방식 | admin.template |
 | `admin.template.moveDown` | 단계 {index} 아래로 | admin.template |
@@ -823,6 +829,7 @@
 | `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
 | `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
 | `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
+| `meeting.server.viewerNote` | 현재 역할로는 회의록을 조회만 할 수 있습니다. | meeting.server |
 | `meeting.task.alreadyConverted` | 이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다. | meeting.task |
 | `meeting.task.assignee` | 담당자 | meeting.task |
 | `meeting.task.cancel` | 취소 | meeting.task |
@@ -1061,7 +1068,7 @@
 | `mywork.worklog.loading` | 업무일지를 불러오는 중입니다 | mywork.worklog |
 | `mywork.worklog.minutesInvalid` | 소요 시간은 0~1440분 사이의 정수로 입력해 주세요. | mywork.worklog |
 | `mywork.worklog.nextDay` | 다음 날 | mywork.worklog |
-| `mywork.worklog.notAssignee` | 본인이 담당한 업무만 기록할 수 있습니다. 담당이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
+| `mywork.worklog.notAssignee` | 이 업무를 기록할 권한이 없습니다. 담당이나 권한이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
 | `mywork.worklog.noteHint` | Markdown으로 기록할 수 있습니다. 본인만 볼 수 있습니다. | mywork.worklog |
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
@@ -1319,6 +1326,8 @@
 | `project.action.projectSettings` | 프로젝트 설정 변경 | project.action |
 | `project.action.taskEdit` | 업무 편집 | project.action |
 | `project.action.wbsEdit` | WBS 편집 | project.action |
+| `project.actionAccess.failed` | 내 권한을 확인하지 못해 지금은 조회만 할 수 있습니다. | project.actionAccess |
+| `project.actionAccess.retry` | 다시 시도 | project.actionAccess |
 | `project.actionPermission.actionColumn` | 작업 | project.actionPermission |
 | `project.actionPermission.cancel` | 변경 취소 | project.actionPermission |
 | `project.actionPermission.cellLabel` | {action} · {actor} | project.actionPermission |
@@ -1374,6 +1383,7 @@
 | `project.create.endDate` | 종료일 (선택) | project.create |
 | `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
 | `project.create.featureNeedsPhasesHint` | 단계가 있는 템플릿에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featureNeedsWbs` | WBS를 먼저 선택해 주세요 | project.create |
 | `project.create.featuresSection` | 사용 기능 | project.create |
 | `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |
@@ -1474,6 +1484,7 @@
 | `project.demoCreate.phaseDefault` | 단계 {n} | project.demoCreate |
 | `project.demoCreate.phaseDelete` | 단계 삭제 | project.demoCreate |
 | `project.demoCreate.phaseDown` | 아래로 이동 | project.demoCreate |
+| `project.demoCreate.phaseDuplicate` | 같은 이름의 단계가 있습니다. | project.demoCreate |
 | `project.demoCreate.phaseName` | 단계 이름 | project.demoCreate |
 | `project.demoCreate.phaseNameAria` | {n}번째 단계 이름 | project.demoCreate |
 | `project.demoCreate.phases` | 프로젝트 단계 | project.demoCreate |
@@ -1511,9 +1522,11 @@
 | `project.demoCreate.visibilityRequired` | 공개 범위를 선택해 주세요. | project.demoCreate |
 | `project.demoCreate.waterfallOnly` | 폭포수 전용 | project.demoCreate |
 | `project.demoCreate.waterfallOnlyHint` | 폭포수 전용 기능 | project.demoCreate |
-| `project.demoFeatures.hint` | 생성 후에는 기능 구성을 바꿀 수 없습니다. | project.demoFeatures |
-| `project.demoFeatures.keepData` | 선택하지 않은 기능은 메뉴에 나오지 않습니다. 이미 입력한 데이터는 그대로 둡니다. | project.demoFeatures |
+| `project.demoFeatures.hint` | 켜고 끈 기능은 상단 메뉴에 바로 반영됩니다 | project.demoFeatures |
+| `project.demoFeatures.keepData` | 기능을 해제해도 입력한 데이터는 삭제되지 않으며, 다시 켜면 그대로 나타납니다. | project.demoFeatures |
+| `project.demoFeatures.saved` | 사용 기능을 저장했습니다. 상단 메뉴에 반영했습니다. | project.demoFeatures |
 | `project.demoFeatures.title` | 사용 기능 | project.demoFeatures |
+| `project.demoFeatures.unavailable` | 지금은 켤 수 없는 기능입니다. | project.demoFeatures |
 | `project.feature.board` | 게시판 | project.feature |
 | `project.feature.calendar` | 캘린더 | project.feature |
 | `project.feature.deliverable` | 산출물·게이트 | project.feature |
@@ -1744,7 +1757,6 @@
 | `project.settingsEdit.endDate` | 종료일 | project.settingsEdit |
 | `project.settingsEdit.featureNeedsPhases` | 단계가 있어야 사용할 수 있습니다 | project.settingsEdit |
 | `project.settingsEdit.featureRemoveNote` | 기능을 끄면 기존 데이터는 지워지지 않습니다. | project.settingsEdit |
-| `project.settingsEdit.featuresImmutable` | 프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다 | project.settingsEdit |
 | `project.settingsEdit.featuresTitle` | 기능 모듈 | project.settingsEdit |
 | `project.settingsEdit.loadFailed` | 설정을 불러오지 못했습니다 | project.settingsEdit |
 | `project.settingsEdit.loading` | 설정을 불러오는 중입니다 | project.settingsEdit |
@@ -1976,6 +1988,7 @@
 | `screen.demo.message.bihwalseonghwadoenGyejeongipnidaHwalseon` | 비활성화된 계정입니다. 활성 계정으로만 PM을 위임할 수 있습니다. | screen.demo.message |
 | `screen.demo.message.bihwalseonghwadoenGyejeongipnidaSiseutem` | 비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요. | screen.demo.message |
 | `screen.demo.message.bimilbeonhoreulP1HoeYeonsokJalmosIpryeok` | 비밀번호를 {p1}회 연속 잘못 입력하여 계정이 잠겼습니다. | screen.demo.message |
+| `screen.demo.message.dangyeWanryo` | {stage} 완료 | screen.demo.message |
 | `screen.demo.message.demostoreprovidergaPilyohapnida` | DemoStoreProvider가 필요합니다. | screen.demo.message |
 | `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhaDangyeJ` | 게이트 승인 역할이 지정되지 않아 단계 전환을 진행할 수 없습니다. 멤버·설정에서 승인 역할을 먼저 지정해 주세요. | screen.demo.message |
 | `screen.demo.message.geiteuSeunginjagaJijeongdoejiAnhassseupn` | 게이트 승인 역할이 지정되지 않았습니다 | screen.demo.message |
@@ -1994,7 +2007,7 @@
 | `screen.demo.message.p1P2P3IJechuldoeeossjimanSeunginjagaEops` | {p1} · {p2} {p3} 이 제출되었지만 승인 역할이 없어 검수를 진행할 수 없습니다. 승인 역할 미지정은 자동 승인으로 처리되지 않습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmeuroJijeongdoeeossseupn` | {p1} 프로젝트의 PM으로 지정되었습니다. PM 권한이 함께 부여되었습니다. | screen.demo.message |
 | `screen.demo.message.p1PeurojekteuuiPmiP2NimeuroByeongyeongdo` | {p1} 프로젝트의 PM이 {p2} 님으로 변경되어 PM 권한이 종료되었습니다. | screen.demo.message |
-| `screen.demo.message.peurojekteugaSaengseongdoeeossseupnida5d` | 프로젝트가 생성되었습니다. 5단계 WBS 기본 업무를 확인하고 담당자를 지정해 주세요. | screen.demo.message |
+| `screen.demo.message.peurojekteugaSaengseongdoeeossseupnida5d` | 프로젝트가 생성되었습니다. 업무를 확인하고 담당자를 지정해 주세요. | screen.demo.message |
 | `screen.demo.message.peurojekteuPmeuroWiimdoeeossseupnida` | 프로젝트 PM으로 위임되었습니다 | screen.demo.message |
 | `screen.demo.message.peurojekteuPmYeokhaliIgwandoeeossseupnid` | 프로젝트 PM 역할이 이관되었습니다 | screen.demo.message |
 | `screen.demo.message.peurojekteureulChateulSuEopsseupnida` | 프로젝트를 찾을 수 없습니다. | screen.demo.message |
@@ -2022,6 +2035,7 @@
 | `screen.issue.text.gyeolhamJonggyeoleunQamanSuhaenghalSuIss` | 결함 종결은 QA만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen` | 일반 이슈·요청 종결은 PM만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.imiJonggyeoldoenIsyuipnida` | 이미 종결된 이슈입니다. | screen.issue.text |
+| `screen.issue.text.noWorkflow` | 이 이슈의 상태를 바꿀 권한이 없습니다. | screen.issue.text |
 | `screen.knowledge.aiChatChatComposer.enterJeonsongShiftEnterJulbakkum` | Enter 전송 · Shift+Enter 줄바꿈 | screen.knowledge.aiChatChatComposer |
 | `screen.knowledge.aiChatChatComposer.gyuchikGibanDemoSiljeAiModelMiyeongyeol` | 규칙 기반 데모 · 실제 AI 모델 미연결 | screen.knowledge.aiChatChatComposer |
 | `screen.knowledge.aiChatChatComposer.jisikHeobeueJilmunhaeBoseyoYeMembeoJeony` | 지식 허브에 질문해 보세요. 예: 멤버 전용 프로젝트 권한 정책은? | screen.knowledge.aiChatChatComposer |
@@ -2049,6 +2063,7 @@
 | `screen.knowledge.aiChatDocPreviewModal.jisikMunseo` | 지식 문서 | screen.knowledge.aiChatDocPreviewModal |
 | `screen.knowledge.aiChatDocPreviewModal.jisikMunseoTaepeseoYeolgi` | 지식 문서 탭에서 열기 | screen.knowledge.aiChatDocPreviewModal |
 | `screen.knowledge.aiDraft.chajuGyehoekEopmugaBieoIssseupnidaWbsIlj` | 차주 계획 업무가 비어 있습니다. WBS 일정을 확인해 주세요. | screen.knowledge.aiDraft |
+| `screen.knowledge.aiDraft.dangyeSuhaengSeolmyeong` | 이 단계에서 할 일을 정리하고 필요한 작업으로 나눕니다. | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deiteoGujowaJeopgeunGwonhanJeongchaekJeo` | 데이터 구조와 접근 권한 정책 정의 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deiteoGwonhanModelSeolgye` | 데이터·권한 모델 설계 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deungNonuiSahangeulJeongrihaessseupnida` | 등 논의 사항을 정리했습니다. | screen.knowledge.aiDraft |
@@ -2072,6 +2087,7 @@
 | `screen.knowledge.aiDraft.oebuSiseutemYeongyeMitDeiteoIgwanPeuroge` | 외부 시스템 연계 및 데이터 이관 프로그램 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1Geon` | {p1}건 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1P2GiganDonganP3GeonuiEopmureulWanryoha` | {p1}~{p2} 기간 동안 {p3}건의 업무를 완료했고, 전체 진척률은 {p4}%입니다. 미해결 이슈 {p5}건과 지연 업무 {p6}건을 확인했습니다. | screen.knowledge.aiDraft |
+| `screen.knowledge.aiDraft.p1Suhaeng` | {p1} 수행 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.p1Wanryo` | {p1} 완료 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.sayongjaGeomsuJiwon` | 사용자 검수 지원 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.simgakdoNopeunIsyuuiJochiDamdangjawaGiha` | 심각도 높은 이슈의 조치 담당자와 기한을 확정해 주세요. | screen.knowledge.aiDraft |
@@ -2291,7 +2307,7 @@
 | `screen.project.projectDetailIssues.daeumSangtaeroJinhaenghalSuIssseupnidaJo` | 다음 상태로 진행할 수 있습니다. 종결 시 지식 허브 저장을 권장합니다. | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.damdangja` | 담당자 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.dangye` | 단계 | screen.project.projectDetailIssues |
-| `screen.project.projectDetailIssues.deungrok` | · 등록 | screen.project.projectDetailIssues |
+| `screen.project.projectDetailIssues.deungrok` | 등록 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrok2` | 등록 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrokdoenIsyugaEopsseupnida` | 등록된 이슈가 없습니다 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.deungrokja` | 등록자 | screen.project.projectDetailIssues |
@@ -2384,6 +2400,7 @@
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailOverview.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ` | AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.bangsikDangyesu` | {method} · {count}단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.chamyeoInwon` | 참여 인원 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choedaeDamdangjaEopmuBijung` | 최대 담당자 업무 비중 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choegeun4juDeungrokGeonsu` | 최근 4주 등록 건수 | screen.project.projectDetailOverview |
@@ -2424,8 +2441,6 @@
 | `screen.project.projectDetailOverview.p1Gae` | {p1}개 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1Geon` | {p1}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1JuJeon` | {p1}주 전 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.pokposu` | 폭포수 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.pokposu5dangye` | 폭포수 · 5단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.sijakilGyeonggwaJincheok0` | 시작일 경과 · 진척 0% | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.suhaengBangsik` | 수행 방식 | screen.project.projectDetailOverview |

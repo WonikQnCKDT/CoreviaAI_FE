@@ -14,7 +14,7 @@ const SOFTWARE_ACTORS: readonly Actor[] = ["BUSINESS_OWNER", "DEVELOPER", "QA"];
 const SCOPES: readonly unknown[] = ["ALL", "OWN", "NONE"];
 
 /** software: 현업 담당자·개발자·QA 순서의 기본값(요구사항 명세서 3.3) */
-const ACTIONS: { action: string; feature: string | null; pmRequired: boolean; pmOnly: boolean; software: [Scope, Scope, Scope] }[] = [
+const ACTIONS = [
   { action: "PERMISSION_MANAGE", feature: null, pmRequired: true, pmOnly: true, software: ["NONE", "NONE", "NONE"] },
   { action: "MEMBER_MANAGE", feature: null, pmRequired: true, pmOnly: true, software: ["NONE", "NONE", "NONE"] },
   { action: "PROJECT_SETTINGS", feature: null, pmRequired: true, pmOnly: true, software: ["NONE", "NONE", "NONE"] },
@@ -30,7 +30,9 @@ const ACTIONS: { action: string; feature: string | null; pmRequired: boolean; pm
   { action: "DELIVERABLE_REVIEW", feature: "DELIVERABLE", pmRequired: false, pmOnly: false, software: ["ALL", "NONE", "ALL"] },
   { action: "ISSUE_EDIT", feature: "ISSUE", pmRequired: false, pmOnly: false, software: ["OWN", "OWN", "OWN"] },
   { action: "FILE_UPLOAD", feature: "FILE", pmRequired: false, pmOnly: false, software: ["ALL", "ALL", "ALL"] },
-];
+] as const satisfies readonly { action: string; feature: string | null; pmRequired: boolean; pmOnly: boolean; software: readonly [Scope, Scope, Scope] }[];
+
+export type DemoAction = (typeof ACTIONS)[number]["action"];
 
 /** "액터:행위" → 범위. 저장소에서 읽은 값이라 쓸 때 다시 확인한다 */
 export type DemoActionScopes = Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -10,20 +11,25 @@ import StepActors from "@/features/project/components/create/demo/StepActors";
 import StepFeatures from "@/features/project/components/create/demo/StepFeatures";
 import StepMembers from "@/features/project/components/create/demo/StepMembers";
 import {
+  FEATURES,
+  TEMPLATES,
   TOTAL_STEPS,
   findTemplate,
+  registeredTemplates,
   stepTitle,
   type FeatureKey,
   type ProjectFormState,
   type TemplateKey,
+  type TemplateMeta,
 } from "@/features/project/components/create/demo/wizardModel";
 import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
-import { toActionPermissionDtos } from "@/features/project/api/projectApi";
+import { fetchCreationOptions, toActionPermissionDtos } from "@/features/project/api/projectApi";
 import { creationPermissions } from "@/features/project/utils/actionPermissionDefaults";
 import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
+import { lookupFailureMessage } from "@/features/project/utils/serverCreate";
 import { sortActors } from "@/features/project/utils/memberRules";
 import type { RoleKey } from "@/types";
 import "@/features/project/components/create/demo/create.css";
@@ -58,12 +64,26 @@ export default function DemoProjectCreateWizard() {
       method: preset.method,
       stages: [...preset.stages],
       features: [...preset.features],
-      actors: ["biz", "dev", "qa"],
+      actors: [...preset.actors],
       gateApprover: null,
       permissionDraft: {},
       members: [],
     };
   });
+
+  // 시스템 관리자가 등록한 템플릿은 기본 카드 뒤에 붙인다. 받지 못해도 기본 카드로 만들 수 있다
+  const [registered, setRegistered] = useState<TemplateMeta[]>([]);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
+  const templates = [...TEMPLATES, ...registered];
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchCreationOptions({ signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.ok === true) setRegistered(registeredTemplates(result.data));
+      else setTemplatesError(lookupFailureMessage(result.failure));
+    });
+    return () => controller.abort();
+  }, []);
 
   const dirty = Boolean(form.name.trim() || form.code.trim() || form.departments.length > 0 || form.members.length > 0 || step > 1);
 
@@ -120,16 +140,36 @@ export default function DemoProjectCreateWizard() {
   };
 
   const selectTemplate = (key: TemplateKey) => {
-    const preset = findTemplate(key);
-    setForm((prev) => ({ ...prev, template: preset.key, stages: [...preset.stages], features: [...preset.features], method: preset.method }));
+    const preset = findTemplate(key, templates);
+    setForm((prev) => {
+      // 이미 초대한 멤버가 맡은 역할은 템플릿에 없어도 남긴다
+      const inUse = prev.members.flatMap(({ roles }) => roles);
+      const actors = sortActors([...new Set([...preset.actors, ...inUse])]);
+      return {
+        ...prev,
+        template: preset.key,
+        stages: [...preset.stages],
+        features: [...preset.features],
+        method: preset.method,
+        actors,
+        gateApprover: prev.gateApprover && actors.includes(prev.gateApprover) ? prev.gateApprover : null,
+      };
+    });
   };
 
-  const changeStages = (stages: string[]) => setForm((prev) => ({ ...prev, stages }));
+  // 단계를 모두 지우면 단계가 있어야 쓰는 기능(산출물)도 뺀다
+  const changeStages = (stages: string[]) =>
+    setForm((prev) => ({
+      ...prev,
+      stages,
+      method: stages.length > 0 ? "waterfall" : "none",
+      features: stages.length > 0 ? prev.features : prev.features.filter((key) => !FEATURES.some((item) => item.key === key && item.waterfallOnly)),
+    }));
 
   const toggleFeature = (key: FeatureKey) => {
     setForm((prev) => ({
       ...prev,
-      features: prev.features.includes(key) ? prev.features.filter((feature) => feature !== key) : [...prev.features, key],
+      features: toggleFeatureSelection(prev.features, key),
     }));
   };
 
@@ -227,6 +267,7 @@ export default function DemoProjectCreateWizard() {
       visibility: form.visibility,
       actors: ["pm", ...form.actors],
       members: form.members.map(({ userId, roles }) => ({ userId, role: sortActors(roles)[0], roles: sortActors(roles) })),
+      stages: [...form.stages],
       features: [...form.features],
       gateApproverRole: approverRole,
       actionScopes: Object.fromEntries(toActionPermissionDtos(permissions.changes).map(({ actor, action, scope }) => [`${actor}:${action}`, scope])),
@@ -273,7 +314,7 @@ export default function DemoProjectCreateWizard() {
               onChange={patchForm}
             />
           )}
-          {step === 2 && <StepTemplate form={form} onSelectTemplate={selectTemplate} onStagesChange={changeStages} />}
+          {step === 2 && <StepTemplate form={form} templates={templates} templatesError={templatesError} onSelectTemplate={selectTemplate} onStagesChange={changeStages} />}
           {step === 3 && <StepFeatures features={form.features} method={form.method} onToggle={toggleFeature} />}
           {step === ACTORS_STEP && (
             <StepActors

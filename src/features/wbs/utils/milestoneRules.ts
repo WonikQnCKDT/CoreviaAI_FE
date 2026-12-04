@@ -1,15 +1,16 @@
 import type { ApiFailure } from "@/shared/api/client";
 import type { Milestone } from "@/features/wbs/api/milestoneApi";
 import { MILESTONE_TEXT } from "@/features/wbs/i18n/ko";
+import { canDo } from "@/features/project/utils/actionScopes";
 import { commonMessage, isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 import { formatLabel } from "@/shared/i18n/store";
 
 /* =====================================================================
- * 권한 (요구사항 명세서 3.3 WBS-04: PM C·U·D, 그 외 R, BE MilestoneService.requirePm)
+ * 권한 (요구사항 명세서 3.3 WBS-04: PM C·U·D, 그 외 R, BE MILESTONE_EDIT → MilestoneService.requirePm)
  * 화면 표시용 판단일 뿐이다. 최종 판정은 서버가 한다.
  * ===================================================================== */
 
-export const canManageMilestones = (viewer: WbsViewer) => isWbsPm(viewer);
+export const canManageMilestones = (viewer: WbsViewer) => isWbsPm(viewer) && canDo(viewer.scopes, "milestoneEdit");
 
 /* =====================================================================
  * D-day 표기. 서버가 준 dDay(목표일 - 오늘, Asia/Seoul)를 그대로 쓴다. FE에서 날짜를 다시 빼지 않는다.

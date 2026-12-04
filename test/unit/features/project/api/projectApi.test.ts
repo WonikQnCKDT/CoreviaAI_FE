@@ -275,9 +275,10 @@ describe("생성", () => {
     expect(lastRequest().url.pathname).toBe("/api/projects/creation-options");
     expect(result.ok === true && result.data).toEqual({
       templates: [
-        { value: "empty", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
+        { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
         {
           value: "itProject",
+          name: "IT 프로젝트 템플릿",
           defaultMethodology: "waterfall",
           defaultActors: ["pm", "biz", "dev", "qa"],
           defaultFeatures: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"],
@@ -331,18 +332,23 @@ describe("생성", () => {
     expect(result.ok === true && result.data.features).toHaveLength(creationOptionsDto().features.length);
   });
 
-  it("생성 선택지의 모르는 값은 빼고, requiresPhases가 없는 기능은 단계가 필요하다고 본다", async () => {
+  it("생성 선택지: 관리자가 등록한 템플릿은 키·이름 그대로 남기고 키 없는 템플릿·모르는 값은 빼며, requiresPhases가 없는 기능은 단계가 필요하다고 본다", async () => {
     const dto = creationOptionsDto();
     fetchMock.mockResolvedValue(
       ok({
         ...dto,
-        templates: [...dto.templates, { ...dto.templates[0], value: "MYSTERY" }],
+        templates: [...dto.templates, { ...dto.templates[0], value: "AGILE_X", name: "애자일 표준" }, { ...dto.templates[0], value: "NO_NAME", name: "" }, { ...dto.templates[0], value: "" }],
         methodologies: [...dto.methodologies, { value: "SCRUM", enabled: true }],
         features: [{ value: "AI_MAGIC", enabled: true, requiresPhases: false }, { value: "WBS", enabled: true }],
       }),
     );
     const result = await fetchCreationOptions();
-    expect(result.ok === true && result.data.templates.map(({ value }) => value)).toEqual(["empty", "itProject"]);
+    expect(result.ok === true && result.data.templates.map(({ value, name }) => [value, name])).toEqual([
+      ["empty", "빈 템플릿"],
+      ["itProject", "IT 프로젝트 템플릿"],
+      ["AGILE_X", "애자일 표준"],
+      ["NO_NAME", "NO_NAME"],
+    ]);
     expect(result.ok === true && result.data.methodologies.map(({ value }) => value)).toEqual(["none", "waterfall", "agile"]);
     expect(result.ok === true && result.data.features).toEqual([{ value: "wbs", enabled: true, requiresPhases: true }]);
   });

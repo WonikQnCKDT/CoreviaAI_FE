@@ -6,6 +6,7 @@ import { AuthContext, type AuthContextValue, type AuthMode } from "@/features/au
 import { DemoStoreProvider } from "@/stores/DemoStore";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
+import { permissionsDto } from "@test/support/actionPermissions";
 
 /**
  * 화면 테스트용 껍데기. 실제 데모 저장소와 라우터를 쓰고, 인증 상태만 가짜로 넣는다.
@@ -84,6 +85,7 @@ type Handler = (request: { url: URL; method: string; body: unknown }) => Respons
 
 /**
  * "METHOD /api/path" 별 응답을 정한 fetch. 정하지 않은 요청은 실패로 기록해 테스트가 알아채게 한다.
+ * 프로젝트 화면이 함께 읽는 역할별 권한 표만, 정하지 않으면 명세 기본값으로 답한다.
  * calls로 보낸 요청(메서드·경로·본문)을 확인한다.
  */
 export const stubFetch = function (handlers: Record<string, Handler>) {
@@ -96,6 +98,7 @@ export const stubFetch = function (handlers: Record<string, Handler>) {
     const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path: url.pathname + url.search, body });
     const handler = handlers[`${method} ${url.pathname}`];
+    if (!handler && method === "GET" && /^\/api\/projects\/\d+\/action-permissions$/.test(url.pathname)) return jsonOk(permissionsDto());
     if (!handler) {
       unexpected.push(`${method} ${url.pathname}`);
       return jsonFail(500, "테스트에서 정하지 않은 요청");
