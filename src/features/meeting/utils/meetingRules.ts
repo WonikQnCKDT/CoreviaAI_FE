@@ -2,19 +2,21 @@ import type { ApiFailure } from "@/shared/api/client";
 import type { MeetingActionItem, MeetingDetail, MeetingDraft, MeetingInput } from "@/features/meeting/api/meetingApi";
 import { MEETING_FORM_TEXT, MEETING_TASK_TEXT, MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import { kstDateOf, kstInstant, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
+import { canDo } from "@/features/project/utils/actionScopes";
 import { isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 import type { AuthMode } from "@/features/auth/authContext";
 import { fromDemoNumber } from "@/shared/demo/demoIds";
 
 /* =====================================================================
- * 권한 (BE MeetingAccessPolicy): 조회는 프로젝트를 볼 수 있으면, 작성은 멤버, 수정·삭제는 작성자 또는 PM.
+ * 권한 (BE MeetingAccessPolicy): 조회는 프로젝트를 볼 수 있으면, 작성은 '회의록 편집' 권한이 있는 멤버,
+ * 수정·삭제는 그중 작성자 또는 PM(권한 범위가 전체여도 남의 회의록은 PM만).
  * 화면 표시용이다. 최종 판정은 서버가 하고 403이면 그 결과를 따른다.
  * ===================================================================== */
 
-export const canCreateMeeting = (viewer: WbsViewer) => viewer.actors.length > 0;
+export const canCreateMeeting = (viewer: WbsViewer) => canDo(viewer.scopes, "meetingEdit");
 
 export const canEditMeeting = (viewer: WbsViewer, meeting: Pick<MeetingDetail, "authorUserId">) =>
-  viewer.actors.length > 0 && viewer.userId !== null && (isWbsPm(viewer) || meeting.authorUserId === viewer.userId);
+  canCreateMeeting(viewer) && viewer.userId !== null && (isWbsPm(viewer) || meeting.authorUserId === viewer.userId);
 
 /** 액션아이템 → 업무 승인: PM만(3.3 DOC-03 A) */
 export const canConvertActionItem = isWbsPm;

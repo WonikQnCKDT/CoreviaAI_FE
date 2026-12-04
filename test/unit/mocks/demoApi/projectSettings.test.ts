@@ -11,10 +11,11 @@ import {
   fetchRiskOverloads,
   inviteProjectMembers,
   removeProjectMember,
-  setPhaseGateApprover,
   updateProjectSettings,
 } from "@/features/project/api/projectApi";
+import { fetchActionPermissions, updateActionPermissions } from "@/features/project/api/actionPermissionApi";
 import { fetchDepartments, searchUsers } from "@/features/project/api/directoryApi";
+import { defaultActionPermissions } from "@/features/project/utils/actionPermissionDefaults";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -23,7 +24,7 @@ import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
 
 /**
- * 데모 프로젝트 설정·멤버 API — 03 명세(상세·설정·멤버·이력·인력 편중), 일반 사용자 디렉터리, 14-4 단계별 게이트 승인자 제안.
+ * 데모 프로젝트 설정·멤버 API — 03 명세(상세·설정·멤버·이력·인력 편중), 일반 사용자 디렉터리. 게이트 승인 역할은 QA.
  * 시드 p1: PM u1, 현업 u4, 개발 u2·u5·u8, QA u3. p1 기간 2026-08-03 ~ 2026-12-18, 업무 있음. u9는 p1 멤버 아님, u11 경영진, u13 시스템 관리자.
  */
 const memoryStorage = () => {
@@ -147,6 +148,8 @@ describe("03 멤버 초대·역할 변경·제외", () => {
   });
 
   it("함께 맡은 역할도 쓰는 중이면 프로젝트 액터에서 뺄 수 없다(409)", async () => {
+    // 승인 역할(QA)은 멤버가 없어도 뺄 수 없으므로 먼저 현업 담당자로 바꾼다
+    must(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { actor: "biz" } } }));
     must(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actors: ["dev"] }));
     must(await changeProjectMemberRole({ projectId: P1, userId: user("u2"), actors: ["dev", "qa"] }));
     const { version } = must(await fetchProjectDetail({ projectId: P1 }));
@@ -156,10 +159,9 @@ describe("03 멤버 초대·역할 변경·제외", () => {
     expect(p1().actors).toEqual(["pm", "biz", "dev"]);
   });
 
-  it("게이트 승인자는 PM으로 바꿀 수 없고(400) 제외할 수 없다(409)", async () => {
-    must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u3") }));
-    expect(statusOf(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actors: ["pm"] }))).toBe(400);
-    expect(statusOf(await removeProjectMember({ projectId: P1, userId: user("u3") }))).toBe(409);
+  it("게이트 승인 역할은 멤버가 없어도 프로젝트 액터에서 뺄 수 없다(409)", async () => {
+    must(await changeProjectMemberRole({ projectId: P1, userId: user("u3"), actors: ["dev"] }));
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["pm", "biz", "dev"] } }))).toBe(409);
   });
 
   it("미완료 담당 업무가 있으면 제외를 409와 재배정할 업무 목록으로 거부하고, 없으면 제외한다", async () => {
@@ -174,46 +176,86 @@ describe("03 멤버 초대·역할 변경·제외", () => {
 });
 
 describe("03 설정 변경 (FR-PRJ-14)", () => {
-  it("기능 구성이 다르면 409로 요청 전체를 거부하고, 같은 목록과 다른 설정은 기능 이력 없이 저장한다", async () => {
+  it("생성 후에도 기능을 바꾸고 바뀐 구역마다 이력을 남긴다. 낡은 version은 409, 같은 목록은 그대로", async () => {
     const before = must(await fetchProjectDetail({ projectId: P1 }));
-    const denied = await updateProjectSettings({
-      projectId: P1,
-      input: { version: before.version, features: ["wbs", "kanban", "meeting"], basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } },
-    });
-    expect(denied.ok).toBe(false);
-    if (denied.ok === false && denied.failure.kind === "http") {
-      expect(denied.failure.status).toBe(409);
-      expect(denied.failure.code).toBe("PROJECT_FEATURES_IMMUTABLE");
-    }
-    const kept = must(await fetchProjectDetail({ projectId: P1 }));
-    expect(kept).toMatchObject({ version: before.version, visibility: before.visibility, features: before.features });
-
     const detail = must(await updateProjectSettings({
       projectId: P1,
-      input: { version: before.version, features: before.features, basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } },
+      input: { version: 0, features: ["wbs", "kanban", "meeting"], basicInfo: { startDate: "2026-08-03", endDate: "2026-12-31", departmentIds: [4], visibility: "members" } },
     }));
-    expect(detail).toMatchObject({ version: before.version + 1, visibility: "members", endDate: "2026-12-31", features: before.features });
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: before.version, features: ["wbs"] } }))).toBe(409);
-    const histories = must(await fetchProjectSettingHistories({ projectId: P1 }));
-    expect(histories.items.map((h) => h.changeType)).toEqual(["basicInfo"]);
+    expect(detail).toMatchObject({ version: 1, visibility: "members", endDate: "2026-12-31", features: ["wbs", "kanban", "meeting"] });
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(409);
+    expect(must(await updateProjectSettings({ projectId: P1, input: { version: 1, features: ["meeting", "wbs", "kanban"] } })).version).toBe(1);
+    const histories = must(await fetchProjectSettingHistories({ projectId: P1 })).items;
+    expect(histories.map((h) => h.changeType).sort()).toEqual(["basicInfo", "features"]);
+    expect(histories.find((h) => h.changeType === "features")).toMatchObject({ before: { features: before.features }, after: { features: ["wbs", "kanban", "meeting"] } });
+  });
+
+  it("기능을 모두 껐다(빈 목록) 다시 켜도 업무·산출물·역할별 권한이 그대로 남는다", async () => {
+    const { features } = must(await fetchProjectDetail({ projectId: P1 }));
+    must(await updateActionPermissions({ projectId: P1, changes: [{ actor: "dev", action: "wbsEdit", scope: "all" }] }));
+    const kept = { tasks: state.tasks, deliverables: state.deliverables, issues: state.issues, permissions: must(await fetchActionPermissions({ projectId: P1 })) };
+    const off = must(await updateProjectSettings({ projectId: P1, input: { version: 1, features: [] } }));
+    expect(off.features).toEqual([]);
+    must(await updateProjectSettings({ projectId: P1, input: { version: off.version, features } }));
+    expect({ tasks: state.tasks, deliverables: state.deliverables, issues: state.issues, permissions: must(await fetchActionPermissions({ projectId: P1 })) }).toEqual(kept);
+  });
+
+  it("고를 수 없는 기능(Git·캘린더, 단계 없는 산출물)은 400, PM이 아니면 403이고 아무것도 바꾸지 않는다", async () => {
+    const before = state.projects;
+    for (const feature of ["git", "calendar"] as const) {
+      const denied = await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", feature] } });
+      expect(denied).toMatchObject({ ok: false, failure: { status: 400, code: "FEATURE_NOT_AVAILABLE" } });
+    }
+    as("u2");
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(403);
+    as("u1");
+    expect(state.projects).toBe(before);
+
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, method: "none", features: ["wbs"] } : p)) };
+    expect(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", "deliverable"] } })).toMatchObject({ ok: false, failure: { status: 400, code: "FEATURE_NOT_AVAILABLE" } });
+    expect(p1().features).toEqual(["wbs"]);
+  });
+
+  it("산출물을 끄면서 승인 역할을 바꾸면 404로 함께 되돌리고, 켜면서 바꾸면 함께 저장한다", async () => {
+    const denied = await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"], gateApprover: { actor: "biz" } } });
+    expect(denied).toMatchObject({ ok: false, failure: { status: 404, code: "FEATURE_DISABLED" } });
+    expect(must(await fetchProjectDetail({ projectId: P1 }))).toMatchObject({ version: 0, features: expect.arrayContaining(["deliverable"]) });
+
+    must(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }));
+    must(await updateProjectSettings({ projectId: P1, input: { version: 1, features: ["wbs", "deliverable"], gateApprover: { actor: "biz" } } }));
+    expect(p1()).toMatchObject({ features: ["wbs", "deliverable"], gateApproverRole: "biz" });
   });
 
   it("업무가 있으면 운영 방식 변경 409, 멤버가 있는 액터 해제 409, 시작일 > 종료일 400, GIT·PM 없는 액터 400", async () => {
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, methodology: "none" } }))).toBe(409);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["pm", "dev", "qa"] } }))).toBe(409);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, basicInfo: { startDate: "2026-12-01", endDate: "2026-11-01", departmentIds: [], visibility: "company" } } }))).toBe(400);
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["git"] } }))).toBe(409);
+    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["git"] } }))).toBe(400);
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, actors: ["dev", "qa", "biz"] } }))).toBe(400);
   });
 
-  it("모든 단계 게이트 승인자: PM이 아닌 멤버만, 해제(null)도 된다", async () => {
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u1") } } }))).toBe(400);
-    expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u9") } } }))).toBe(400);
-    must(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { userId: user("u4") } } }));
-    const phases = must(await fetchProjectPhases({ projectId: P1 }));
-    expect(phases.every((p) => p.gateApproverUserId === user("u4"))).toBe(true);
-    must(await updateProjectSettings({ projectId: P1, input: { version: 1, gateApprover: { userId: null } } }));
-    expect(must(await fetchProjectPhases({ projectId: P1 })).every((p) => p.gateApproverUserId === null)).toBe(true);
+  it("게이트 승인 역할: 모든 단계에 적용하고 이력을 남긴다. 같은 값이면 이력이 없다", async () => {
+    must(await updateProjectSettings({ projectId: P1, input: { version: 0, gateApprover: { actor: "qa" } } }));
+    expect(must(await fetchProjectSettingHistories({ projectId: P1 })).items).toEqual([]);
+    const { version } = must(await fetchProjectDetail({ projectId: P1 }));
+    must(await updateProjectSettings({ projectId: P1, input: { version, gateApprover: { actor: "biz" } } }));
+    expect(must(await fetchProjectPhases({ projectId: P1 })).map(({ gateApproverActor }) => gateApproverActor)).toEqual(["biz", "biz", "biz", "biz", "biz"]);
+    expect(must(await fetchProjectSettingHistories({ projectId: P1 })).items).toMatchObject([{ changeType: "gateApprover", before: { gateApproverActor: "qa" }, after: { gateApproverActor: "biz" } }]);
+  });
+
+  it("PM과 산출물 승인 권한이 '전체'가 아닌 역할은 승인 역할이 될 수 없고(400), 권한을 열면 된다", async () => {
+    const setApprover = (version: number, actor: "pm" | "dev") => updateProjectSettings({ projectId: P1, input: { version, gateApprover: { actor } } });
+    expect(await setApprover(0, "pm")).toMatchObject({ ok: false, failure: { status: 400, code: "GATE_APPROVER_CANNOT_BE_PM" } });
+    expect(await setApprover(0, "dev")).toMatchObject({ ok: false, failure: { status: 400, code: "ACTOR_NOT_AVAILABLE" } });
+    must(await updateActionPermissions({ projectId: P1, changes: [{ actor: "dev", action: "deliverableReview", scope: "all" }] }));
+    must(await setApprover(must(await fetchProjectDetail({ projectId: P1 })).version, "dev"));
+    expect(p1().gateApproverRole).toBe("dev");
+  });
+
+  it("승인 역할의 산출물 승인 권한은 낮출 수 없다(400)", async () => {
+    const lower = (actor: "qa" | "biz") => updateActionPermissions({ projectId: P1, changes: [{ actor, action: "deliverableReview", scope: "none" }] });
+    expect(await lower("qa")).toMatchObject({ ok: false, failure: { status: 400, code: "GATE_APPROVER_REQUIRED" } });
+    expect((await lower("biz")).ok).toBe(true);
   });
 
   it("PM이 아니면 403", async () => {
@@ -222,23 +264,24 @@ describe("03 설정 변경 (FR-PRJ-14)", () => {
   });
 });
 
-describe("14-4 제안: 단계별 게이트 승인자", () => {
-  it("단계마다 다른 승인자를 지정하고 이력을 남긴다. PM·멤버 아님은 400, 없는 단계는 404, PM 아님은 403", async () => {
-    expect(must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u4") }))).toEqual({ phaseId: 14, gateApproverUserId: user("u4"), gateApproverName: "정민재" });
-    // 같은 값을 다시 보내면 바뀌지 않고 이력도 남지 않는다
-    must(await setPhaseGateApprover({ projectId: P1, phaseId: 14, userId: user("u4") }));
-    must(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: null }));
-    const phases = must(await fetchProjectPhases({ projectId: P1 }));
-    // 바꾼 단계만 바뀐다(나머지는 시드 값 그대로)
-    expect(phases[3].gateApproverUserId).toBe(user("u4"));
-    expect(phases[1].gateApproverUserId).toBeNull();
-    expect(p1().gateApprovers?.test).toBe("u4");
-    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u1") }))).toBe(400);
-    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u9") }))).toBe(400);
-    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 99, userId: null }))).toBe(404);
-    expect(must(await fetchProjectSettingHistories({ projectId: P1 })).items.filter((h) => h.changeType === "gateApprover")).toHaveLength(2);
-    as("u2");
-    expect(statusOf(await setPhaseGateApprover({ projectId: P1, phaseId: 12, userId: user("u4") }))).toBe(403);
+describe("생성할 때 고른 역할별 권한", () => {
+  const scopeOf = async (action: "wbsEdit" | "taskEdit") =>
+    must(await fetchActionPermissions({ projectId: P1 })).find((item) => item.actor === "dev" && item.action === action)?.scope;
+
+  it("저장한 적이 없으면 생성 때 값을 쓰고, 멤버·설정에서 바꿔도 나머지 칸은 그대로다", async () => {
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, initialActionScopes: { "DEVELOPER:WBS_EDIT": "ALL" } } : p)) };
+    expect(await scopeOf("wbsEdit")).toBe("all");
+    expect(await scopeOf("taskEdit")).toBe("own");
+    must(await updateActionPermissions({ projectId: P1, changes: [{ actor: "dev", action: "taskEdit", scope: "none" }] }));
+    expect(await scopeOf("wbsEdit")).toBe("all");
+    expect(await scopeOf("taskEdit")).toBe("none");
+  });
+
+  it("생성 화면의 기본값은 만든 뒤 보이는 기본 권한과 같다", async () => {
+    const shown = must(await fetchActionPermissions({ projectId: P1 }));
+    const defaults = defaultActionPermissions();
+    for (const item of shown) expect(defaults).toContainEqual(item);
+    expect(new Set(shown.map(({ action }) => action))).toEqual(new Set(defaults.map(({ action }) => action)));
   });
 });
 

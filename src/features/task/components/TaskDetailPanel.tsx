@@ -3,7 +3,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { DEADLINE_TONE_CLASS, deadlineInfo, formatDate, TODAY } from "@/utils/date";
-import { ROLE_LABEL, STAGE_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/utils/ui";
+import { stageLabel } from "@/utils/stages";
+import { ROLE_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/utils/ui";
 import { childrenOf, isLateTask, rollupMap } from "@/features/task/utils/taskTree";
 import Avatar from "@/components/ui/Avatar";
 import AssigneeMultiSelect from "@/features/task/components/AssigneeMultiSelect";
@@ -17,6 +18,9 @@ import { clearUnsavedGuard, setUnsavedGuard } from "@/utils/navGuard";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { TASK_TASKDETAILPANEL_TEXT } from "@/features/task/i18n/literal/taskDetailPanel";
 import { formatLabel } from "@/shared/i18n/store";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { taskPanelAccess } from "@/features/task/utils/taskPanelAccess";
 import LinkedNotesSection from "@/features/note/components/LinkedNotesSection";
 
 
@@ -107,6 +111,7 @@ export default function TaskDetailPanel() {
 
   const task = tasks.find((t) => t.id === activeTaskId) || null;
   const project = task?.projectId ? projects.find((p) => p.id === task.projectId) : null;
+  const access = useActionScopes(project);
   const rollup = useMemo(() => rollupMap(tasks), [tasks]);
   const childTasks = task ? childrenOf(tasks, task.id) : [];
   const taskComments = task ? comments.filter((c) => c.taskId === task.id) : [];
@@ -153,6 +158,8 @@ export default function TaskDetailPanel() {
 
   if (!task) return null;
 
+  const can = taskPanelAccess({ task, project, scopes: access.scopes, userId: currentUser.id });
+
   const requestClose = () => {
     if (commentDraft.trim()) {
       setCloseConfirm(true);
@@ -168,12 +175,13 @@ export default function TaskDetailPanel() {
 
   const handleComment = () => {
     const content = commentDraft.trim();
-    if (!content) return;
+    if (!content || !can.comment) return;
     addComment(task.id, content);
     setCommentDraft("");
   };
 
   const applyProgressFromX = (clientX: number) => {
+    if (!can.edit) return;
     const track = progressTrackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
@@ -186,7 +194,7 @@ export default function TaskDetailPanel() {
 
   const commitProgress = () => {
     const next = sliderValueRef.current;
-    if (next === task.progress) return;
+    if (next === task.progress || !can.edit) return;
     updateTask(task.id, {
       progress: next,
       status: next >= 100 ? "done" : task.status === "done" ? "progress" : task.status,
@@ -194,6 +202,7 @@ export default function TaskDetailPanel() {
   };
 
   const nudgeProgress = (delta: number) => {
+    if (!can.edit) return;
     const next = Math.max(0, Math.min(100, sliderValueRef.current + delta));
     sliderValueRef.current = next;
     setSliderValue(next);
@@ -280,7 +289,7 @@ export default function TaskDetailPanel() {
               {task.stage && (
                 <>
                   <i className="ri-arrow-right-s-line text-foreground-300" />
-                  <span>{STAGE_LABEL[task.stage]}</span>
+                  <span>{stageLabel(task.stage)}</span>
                 </>
               )}
               {late && (
@@ -322,10 +331,15 @@ export default function TaskDetailPanel() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {access.failed && (
+            <div className="mb-3">
+              <ActionAccessAlert access={access} />
+            </div>
+          )}
           <section className="rounded-lg border border-background-200 bg-background-100/60 px-4 py-3">
             <div className="flex items-center justify-between text-[12px] text-foreground-600">
               <span className="flex items-center gap-1.5">
-                {TASK_TASKDETAILPANEL_TEXT.jincheokryul}<span className="text-[10px] text-foreground-400">{TASK_TASKDETAILPANEL_TEXT.makdaereulKeulrikhageonaDeuraegeuhaseyo}</span>
+                {TASK_TASKDETAILPANEL_TEXT.jincheokryul}{can.edit && <span className="text-[10px] text-foreground-400">{TASK_TASKDETAILPANEL_TEXT.makdaereulKeulrikhageonaDeuraegeuhaseyo}</span>}
               </span>
               <span className="font-semibold text-foreground-900">{sliderValue}%</span>
             </div>
@@ -337,7 +351,9 @@ export default function TaskDetailPanel() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={sliderValue}
+              aria-disabled={!can.edit}
               onPointerDown={(event) => {
+                if (!can.edit) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 setProgressDragging(true);
                 applyProgressFromX(event.clientX);
@@ -368,7 +384,7 @@ export default function TaskDetailPanel() {
               }}
               onKeyUp={commitProgress}
               onBlur={commitProgress}
-              className={`relative mt-3 flex h-4 w-full cursor-pointer touch-none select-none items-center rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary-300 ${
+              className={`relative mt-3 flex h-4 w-full ${can.edit ? "cursor-pointer" : "cursor-default"} touch-none select-none items-center rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary-300 ${
                 progressDragging ? "cursor-grabbing" : ""
               }`}
             >
@@ -380,12 +396,14 @@ export default function TaskDetailPanel() {
                   style={{ width: `${sliderValue}%` }}
                 />
               </span>
-              <span
-                className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background-50 shadow-sm transition-transform ${
-                  task.status === "done" ? "bg-emerald-500" : late ? "bg-rose-500" : "bg-primary-500"
-                } ${progressDragging ? "scale-110" : ""}`}
-                style={{ left: `${sliderValue}%` }}
-              />
+              {can.edit && (
+                <span
+                  className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background-50 shadow-sm transition-transform ${
+                    task.status === "done" ? "bg-emerald-500" : late ? "bg-rose-500" : "bg-primary-500"
+                  } ${progressDragging ? "scale-110" : ""}`}
+                  style={{ left: `${sliderValue}%` }}
+                />
+              )}
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-foreground-500">
               <span>{TASK_TASKDETAILPANEL_TEXT.gyehoek}{value?.startDate ? `${formatDate(value.startDate)} ~ ${formatDate(value.endDate)}` : "-"}</span>
@@ -407,15 +425,19 @@ export default function TaskDetailPanel() {
                   value={assigneeIds}
                   onChange={(next) => setTaskAssignees(task.id, next)}
                   compact
+                  disabled={!can.manage}
                 />
-                <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">
-                  {TASK_TASKDETAILPANEL_TEXT.yeoreoMyeongeulJijeonghaedoEopmuneunHana}</span>
+                {can.manage && (
+                  <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">
+                    {TASK_TASKDETAILPANEL_TEXT.yeoreoMyeongeulJijeonghaedoEopmuneunHana}</span>
+                )}
               </div>
               <label className="block">
                 <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.sangtae}</span>
                 <select
-                  className="field"
+                  className="field disabled:bg-background-100"
                   value={task.status}
+                  disabled={!can.move}
                   onChange={(event) => setTaskStatus(task.id, event.target.value as (typeof STATUS_OPTIONS)[number])}
                 >
                   {STATUS_OPTIONS.map((status) => (
@@ -429,8 +451,9 @@ export default function TaskDetailPanel() {
                 <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.sijakil}</span>
                 <input
                   type="date"
-                  className="field"
+                  className="field disabled:bg-background-100"
                   value={task.startDate}
+                  disabled={!can.schedule}
                   onChange={(event) => updateTask(task.id, { startDate: event.target.value })}
                 />
               </label>
@@ -438,8 +461,9 @@ export default function TaskDetailPanel() {
                 <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.jongryoil}</span>
                 <input
                   type="date"
-                  className="field"
+                  className="field disabled:bg-background-100"
                   value={task.endDate}
+                  disabled={!can.schedule}
                   onChange={(event) => updateTask(task.id, { endDate: event.target.value })}
                 />
               </label>
@@ -451,8 +475,9 @@ export default function TaskDetailPanel() {
                   type="number"
                   min={0}
                   step={0.5}
-                  className="field"
+                  className="field disabled:bg-background-100"
                   value={task.estimate || 0}
+                  disabled={!can.schedule}
                   onChange={(event) => updateTask(task.id, { estimate: Number(event.target.value) || 0 })}
                 />
                 <span className="mt-1 block text-[10.5px] leading-4 text-foreground-500">
@@ -462,8 +487,9 @@ export default function TaskDetailPanel() {
               <label className="block">
                 <span className="mb-1 block text-[11px] text-foreground-500">{TASK_TASKDETAILPANEL_TEXT.useonsunwi}</span>
                 <select
-                  className="field"
+                  className="field disabled:bg-background-100"
                   value={task.priority}
+                  disabled={!can.edit}
                   onChange={(event) => updateTask(task.id, { priority: event.target.value as "high" | "normal" | "low" })}
                 >
                   {(["high", "normal", "low"] as const).map((priority) => (
@@ -564,7 +590,7 @@ export default function TaskDetailPanel() {
                 );
               })}
             </ul>
-            <div className="mt-3 rounded-lg border border-background-300 bg-background-50 p-2">
+            {can.comment && <div className="mt-3 rounded-lg border border-background-300 bg-background-50 p-2">
               <textarea
                 value={commentDraft}
                 onChange={(event) => setCommentDraft(event.target.value)}
@@ -590,7 +616,7 @@ export default function TaskDetailPanel() {
                   {BUTTON_TEXT.addComment}
                 </button>
               </div>
-            </div>
+            </div>}
           </section>
 
           <section className="mt-5 pb-4">
@@ -644,7 +670,7 @@ export default function TaskDetailPanel() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 px-5 py-3">
-          {deleteConfirm ? (
+          {!can.manage ? <span /> : deleteConfirm ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11.5px] text-foreground-600">{TASK_TASKDETAILPANEL_TEXT.iEopmureulSakjehalkkayo}</span>
               <button
@@ -681,12 +707,12 @@ export default function TaskDetailPanel() {
                   {TASK_TASKDETAILPANEL_TEXT.mijijeong}</>
               )}
             </span>
-            {task.status !== "done" ? (
+            {task.status !== "done" ? can.edit && (
               <button type="button" className="btn-primary" onClick={() => setTaskStatus(task.id, "done")}>
                 <i className="ri-check-line" />
                 {BUTTON_TEXT.markDone}
               </button>
-            ) : (
+            ) : can.move && (
               <button type="button" className="btn-outline" onClick={() => setTaskStatus(task.id, "progress")}>
                 <i className="ri-arrow-go-back-line" />
                 {BUTTON_TEXT.undoDone}

@@ -2,7 +2,9 @@ export type TaskStatus = "todo" | "progress" | "review" | "done";
 
 export type Priority = "high" | "normal" | "low";
 
-export type StageKey = "analysis" | "design" | "dev" | "test" | "deploy";
+export type BuiltInStageKey = "analysis" | "design" | "dev" | "test" | "deploy";
+/** 기본 폭포수 단계 또는 사용자가 정한 단계(utils/stages) */
+export type StageKey = BuiltInStageKey | `custom:${string}`;
 
 export type Health = "normal" | "caution" | "danger" | "done";
 
@@ -69,6 +71,8 @@ export interface Project {
   pmId: string;
   method: MethodKey;
   stage: StageKey;
+  /** 정해 둔 단계 순서(생성 화면에서 골랐거나 서버에서 받은 값). 없으면 기본 5단계. method가 none이면 쓰지 않는다 */
+  stages?: StageKey[];
   startDate: string;
   endDate: string;
   status: Health;
@@ -81,7 +85,10 @@ export interface Project {
   kanbanWip: KanbanWip;
   colorKey: string;
   description: string;
-  gateApprovers?: Partial<Record<StageKey, string>>;
+  /** 게이트 승인 역할. 모든 단계에 같이 적용하고, 이 역할을 맡은 멤버가 산출물을 승인한다. 없으면 지정 전 */
+  gateApproverRole?: RoleKey | null;
+  /** 생성 화면에서 기본값과 다르게 고른 역할별 권한("DEVELOPER:TASK_EDIT" → "ALL"). 데모 프로젝트에만 있고 데모 권한 API가 읽는다 */
+  initialActionScopes?: Record<string, string>;
   /** 인증 서버(프로젝트 API)에서 온 프로젝트의 서버 ID. 프론트 데모 프로젝트에는 없습니다. */
   serverId?: number;
   /** 서버 프로젝트의 현재 단계를 폭포수 단계 API로 확인했는지. false면 stage는 기본값이라 화면에 표시하지 않습니다. */
@@ -244,7 +251,6 @@ export interface Deliverable {
   stage: StageKey;
   name: string;
   required: boolean;
-  gateApproverId: string | null;
   plannedDate: string;
   actualDate: string | null;
   status: DeliverableStatus;
@@ -260,7 +266,10 @@ export interface GateRecord {
   projectId: string;
   stage: StageKey;
   decision: "approved" | "blocked";
-  approverId: string;
+  /** 승인자를 사람으로 지정하던 때의 기록 */
+  approverId?: string;
+  /** 판정 당시 게이트 승인 역할 */
+  approverRole?: RoleKey;
   decidedAt: string;
   comment: string;
 }

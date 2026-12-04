@@ -5,12 +5,14 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import ProjectSettingsPage from "@/pages/project-detail/settings";
 import ProjectDetailLayout from "@/pages/project-detail/layout";
 import { DEMO_FEATURES_TEXT } from "@/features/project/i18n/demoCreate";
-import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_FEATURE_LABEL, PROJECT_SETTINGS_TEXT } from "@/features/project/i18n/ko";
+import { PROJECT_GATE_TEXT } from "@/features/project/i18n/member";
+import { formatLabel } from "@/shared/i18n/store";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_SETTINGS_EDIT_TEXT } from "@/features/project/i18n/settings";
 import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
-import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import { creationOptionsDto } from "@test/support/projectFixtures";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
@@ -109,6 +111,7 @@ const render = function ({
     "GET /api/projects/creation-options": () => jsonOk(creationOptionsDto()),
     "GET /api/projects/77/members/histories": () => jsonOk(page([])),
     "GET /api/projects/77/setting-histories": () => jsonOk(page([])),
+    "GET /api/projects/77/action-permissions": () => jsonOk([]),
     ...handlers,
   });
   renderApp({
@@ -194,34 +197,57 @@ describe("api 모드 프로젝트 설정 저장", () => {
     expect(patchCalls(calls)).toHaveLength(0);
   });
 
-  it("단계가 있는 프로젝트에서 게이트 승인자를 고르면 승인자 값만 보내고, 비우면 null을 보낸다", async () => {
-    // 저장한 승인자를 단계 응답에 그대로 돌려주는 서버를 흉내 낸다
-    let approverId: number | null = null;
-    const phasesDto = () => [
-      { id: 1, name: "분석", phaseOrder: 1, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: approverId, gateApproverName: null },
-      { id: 2, name: "설계", phaseOrder: 2, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: approverId, gateApproverName: null },
-    ];
-    const { calls } = render({
-      members: [PM_ME, DEV],
-      handlers: {
-        "GET /api/projects/77/phases": () => jsonOk(phasesDto()),
-        "PATCH /api/projects/77/settings": ({ body }) => {
-          approverId = (body as { gateApprover?: { userId: number | null } }).gateApprover?.userId ?? null;
-          return jsonOk(detailDto({ version: 5 }));
+  describe("게이트 승인 역할", () => {
+    const review = (actor: string, scope: string) => ({ actor, action: "DELIVERABLE_REVIEW", feature: "DELIVERABLE", pmRequired: false, pmOnly: false, scope });
+    const phasesDto = (actor: string | null) =>
+      ["분석", "설계"].map((name, index) => ({ id: index + 1, name, phaseOrder: index + 1, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: actor }));
+    const gateHandlers = (initial: string | null) => {
+      let actor = initial;
+      let version = 4;
+      const detail = () => detailDto({ features: ["WBS", "DELIVERABLE"], version });
+      return {
+        "GET /api/projects/77": () => jsonOk(detail()),
+        "GET /api/projects/77/phases": () => jsonOk(phasesDto(actor)),
+        "GET /api/projects/77/action-permissions": () => jsonOk([review("PM", "NONE"), review("DEVELOPER", "NONE"), review("QA", "ALL")]),
+        "PATCH /api/projects/77/settings": ({ body }: { body: unknown }) => {
+          actor = (body as { gateApprover: { actor: string } }).gateApprover.actor;
+          version += 1;
+          return jsonOk(detail());
         },
-      },
+      };
+    };
+    const approverSelect = () => screen.findByRole("combobox", { name: PROJECT_GATE_TEXT.approver }) as Promise<HTMLSelectElement>;
+    const gateRegion = () => within(screen.getByRole("region", { name: PROJECT_SETTINGS_TEXT.gateSectionTitle }));
+
+    it("산출물 승인 권한이 '전체'인 역할만 고를 수 있고, 저장하면 모든 단계에 보인다", async () => {
+      const { calls } = render({ members: [PM_ME, DEV], handlers: gateHandlers(null) });
+      const select = await approverSelect();
+      expect([...select.options].map(({ textContent }) => textContent)).toEqual([PROJECT_GATE_TEXT.none, "QA"]);
+      const save = gateRegion().getByRole("button", { name: PROJECT_GATE_TEXT.save });
+      expect(save).toHaveProperty("disabled", true);
+      fireEvent.change(select, { target: { value: "qa" } });
+      fireEvent.click(save);
+      expect(await screen.findByText(formatLabel(PROJECT_GATE_TEXT.saved, { actor: "QA" }))).toBeTruthy();
+      expect(patchCalls(calls).map(({ body }) => body)).toEqual([{ version: 4, gateApprover: { actor: "QA" } }]);
+      expect(gateRegion().getAllByRole("cell", { name: "QA" })).toHaveLength(2);
     });
 
-    fireEvent.change(await screen.findByRole("combobox", { name: PROJECT_SETTINGS_EDIT_TEXT.gateTitle }), { target: { value: "11" } });
-    fireEvent.click(await saveButton());
-    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
-    expect(patchCalls(calls)[0].body).toEqual({ version: 4, gateApprover: { userId: 11 } });
+    it("서버가 거부하면 이유를 보여 주고 단계 표는 그대로다", async () => {
+      render({
+        members: [PM_ME, DEV],
+        handlers: { ...gateHandlers("DEVELOPER"), "PATCH /api/projects/77/settings": () => jsonFail(400, "선택할 수 없는 액터입니다") },
+      });
+      fireEvent.change(await approverSelect(), { target: { value: "qa" } });
+      fireEvent.click(gateRegion().getByRole("button", { name: PROJECT_GATE_TEXT.save }));
+      expect(await screen.findByText("선택할 수 없는 액터입니다")).toBeTruthy();
+      expect(gateRegion().getAllByRole("cell", { name: "개발자" })).toHaveLength(2);
+    });
 
-    await waitFor(() => expect((screen.getByRole("combobox", { name: PROJECT_SETTINGS_EDIT_TEXT.gateTitle }) as HTMLSelectElement).value).toBe("11"));
-    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_SETTINGS_EDIT_TEXT.gateTitle }), { target: { value: "" } });
-    fireEvent.click(await saveButton());
-    await waitFor(() => expect(patchCalls(calls)).toHaveLength(2));
-    expect(patchCalls(calls)[1].body).toEqual({ version: 4, gateApprover: { userId: null } });
+    it("PM이 아니면 역할을 보기만 한다", async () => {
+      render({ members: [PM_OTHER, { ...DEV, userId: ME, name: "홍길동" }], handlers: gateHandlers("QA") });
+      expect(await screen.findAllByRole("cell", { name: "QA" })).not.toHaveLength(0);
+      expect(screen.queryByRole("combobox", { name: PROJECT_GATE_TEXT.approver })).toBeNull();
+    });
   });
 
   it("업무가 있어 운영 방식을 바꿀 수 없으면(409 METHODOLOGY_CHANGE_NOT_ALLOWED) 안내 문구를 보여 준다", async () => {
@@ -271,12 +297,24 @@ describe("api 모드 프로젝트 설정 저장", () => {
   });
 
   it("설정을 받지 못하면 다시 시도 버튼과 함께 실패를 보여 준다", async () => {
-    render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
+    let recovered = false;
+    render({
+      members: [PM_ME, DEV],
+      handlers: { "GET /api/projects/77": () => (recovered ? jsonOk(detailDto()) : new Response("{}", { status: 500 })) },
+    });
+    // 기능 카드와 설정 칸이 같은 상세를 각각 불러온다
+    await waitFor(() => expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(2));
+    recovered = true;
+    for (const retry of screen.getAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })) fireEvent.click(retry);
+    expect(await saveButton()).toBeTruthy();
+  });
 
-    // 기능 카드는 상세만 본다. 단계 조회가 실패하면 설정 칸과 게이트 승인자 칸만 다시 시도를 보인다.
-    expect(await screen.findAllByRole("button", { name: PROJECT_SETTINGS_EDIT_TEXT.retry })).toHaveLength(2);
+  it("단계 조회만 실패하면 단계가 필요한 게이트·기능 칸만 다시 시도를 보인다", async () => {
+    render({ members: [PM_ME, DEV], handlers: { "GET /api/projects/77/phases": () => new Response("{}", { status: 500 }) } });
+    expect(await screen.findByText(PROJECT_GATE_TEXT.loadFailed)).toBeTruthy();
+    expect(await saveButton()).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: PROJECT_GATE_TEXT.retry })).toHaveLength(2);
     expect(screen.getAllByText(PROJECT_SETTINGS_EDIT_TEXT.loadFailed)).toHaveLength(1);
-    expect(screen.getByRole("region", { name: DEMO_FEATURES_TEXT.title })).toBeTruthy();
   });
 
   it("설정 이력을 서버 목록으로 보여 준다", async () => {
@@ -317,8 +355,12 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
   ];
 
   /** 설정 화면을 프로젝트 상단 메뉴(layout)와 함께 그린다. PATCH가 성공하면 서버 상세의 기능 목록이 바뀐다 */
-  const renderWithMenu = ({ members = [PM_ME, DEV], patch }: { members?: MemberDto[]; patch?: (body: { version: number; features: string[] }) => Response } = {}) => {
-    let detail = detailDto({ features: ["WBS", "KANBAN", "ISSUE"] });
+  const renderWithMenu = ({
+    members = [PM_ME, DEV],
+    features = ["WBS", "KANBAN", "ISSUE"],
+    patch,
+  }: { members?: MemberDto[]; features?: string[]; patch?: (body: { version: number; features: string[] }) => Response } = {}) => {
+    let detail = detailDto({ features });
     const stub = stubFetch({
       "GET /api/projects/77": () => jsonOk(detail),
       "GET /api/projects/77/phases": () => jsonOk([]),
@@ -326,6 +368,7 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
       "GET /api/projects/creation-options": () => jsonOk(creationOptionsDto()),
       "GET /api/projects/77/members/histories": () => jsonOk(page([])),
       "GET /api/projects/77/setting-histories": () => jsonOk(page([])),
+      "GET /api/projects/77/action-permissions": () => jsonOk([]),
       "PATCH /api/projects/77/settings": ({ body }) => {
         const request = body as { version: number; features: string[] };
         if (patch) return patch(request);
@@ -344,30 +387,62 @@ describe("api 모드 사용 기능 카드 (Figma 멤버 설정화면, FR-PRJ-06�
   };
   const nav = () => screen.getByRole("navigation", { name: PROJECT_MENU_TEXT.nav });
 
-  it("PM이어도 기능 칸은 비활성이고, 눌러도 설정 변경을 보내지 않으며 켜진 메뉴는 유지된다", async () => {
+  it("PM이 누르면 기능 목록만 version과 함께 바로 저장하고 상단 메뉴에 반영한다", async () => {
     const { calls } = renderWithMenu();
     const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
     expect(issue.checked).toBe(true);
-    expect(issue.disabled).toBe(true);
     await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
-    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeTruthy();
-    expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.collab })).toBeNull();
 
+    // 저장 중에 한 번 더 눌러도 요청은 하나다
     fireEvent.click(issue);
-    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    fireEvent.click(issue);
+    expect(await screen.findByText(DEMO_FEATURES_TEXT.saved)).toBeTruthy();
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]).toMatchObject({ path: "/api/projects/77/settings", body: { version: 4, features: ["WBS", "KANBAN"] } });
+    await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeNull());
 
-    expect(patchCalls(calls)).toHaveLength(0);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.issue)).checked).toBe(true);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.board)).checked).toBe(false);
-    expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy();
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(2));
+    expect(patchCalls(calls)[1].body).toEqual({ version: 5, features: ["WBS", "KANBAN", "BOARD"] });
   });
 
-  it("선택하지 않은 기능도 비활성으로 보이고, PM이 아니어도 같은 목록을 본다", async () => {
-    renderWithMenu({ members: [PM_OTHER, DEV] });
-    const deliverable = await featureBox(PROJECT_FEATURE_LABEL.deliverable);
-    expect(deliverable.checked).toBe(false);
-    expect(deliverable.disabled).toBe(true);
-    expect((await featureBox(PROJECT_FEATURE_LABEL.wbs)).disabled).toBe(true);
-    expect(within(card()).getByText(DEMO_FEATURES_TEXT.hint)).toBeTruthy();
+  it("마지막 기능도 끌 수 있고 빈 목록을 보낸다(경계)", async () => {
+    const { calls } = renderWithMenu({ features: ["WBS"] });
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.wbs));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
+    expect(patchCalls(calls)[0].body).toEqual({ version: 4, features: [] });
+  });
+
+  it("단계가 없으면 산출물은 켤 수 없고 이유를 보인다", async () => {
+    renderWithMenu();
+    expect((await featureBox(PROJECT_FEATURE_LABEL.deliverable)).disabled).toBe(true);
+    expect(within(card()).getByText(PROJECT_SETTINGS_EDIT_TEXT.featureNeedsPhases)).toBeTruthy();
+  });
+
+  it("서버가 거부할 기능(단계 없는 산출물·Git)이 켜져 있었으면 빼고 저장한다", async () => {
+    const { calls } = renderWithMenu({ features: ["WBS", "DELIVERABLE", "GIT"] });
+    fireEvent.click(await featureBox(PROJECT_FEATURE_LABEL.board));
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
+    expect(patchCalls(calls)[0].body).toEqual({ version: 4, features: ["WBS", "BOARD"] });
+  });
+
+  it("PM이 아니면 같은 목록을 읽기만 한다", async () => {
+    const { calls } = renderWithMenu({ members: [PM_OTHER, DEV] });
+    const issue = await featureBox(PROJECT_FEATURE_LABEL.issue);
+    expect(issue.checked).toBe(true);
+    expect((within(card()).getAllByRole("checkbox") as HTMLInputElement[]).every((box) => box.disabled)).toBe(true);
+    expect(within(card()).queryByText(DEMO_FEATURES_TEXT.hint)).toBeNull();
+    expect(patchCalls(calls)).toHaveLength(0);
+  });
+
+  it("다른 사람이 먼저 바꿨으면(409) 이유를 알리고 다시 받으며 칸은 그대로다", async () => {
+    const { calls } = renderWithMenu({ patch: () => jsonFail(409, "x") });
+    const board = await featureBox(PROJECT_FEATURE_LABEL.board);
+    const loads = () => calls.filter(({ method, path }) => method === "GET" && path === "/api/projects/77").length;
+    const before = loads();
+    fireEvent.click(board);
+    expect((await within(card()).findByRole("alert")).textContent).toContain("새로고침");
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+    expect((await featureBox(PROJECT_FEATURE_LABEL.board)).checked).toBe(false);
   });
 });

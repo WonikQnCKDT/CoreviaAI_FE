@@ -184,14 +184,14 @@ describe("08 AI 회의록 정리", () => {
 
 describe("제안 API: 액션아이템 → 업무 (FR-DOC-03)", () => {
   const convert = (item: string, extra: Partial<Parameters<typeof convertActionItem>[0]> = {}) =>
-    convertActionItem({ projectId: P1, meetingId: meetingNo("mt1"), actionItemId: itemNo(item), version: 0, assigneeUserId: user("u1"), dueDate: "2026-11-12", estimatedEffort: 2, phaseId: 12, ...extra });
+    convertActionItem({ projectId: P1, meetingId: meetingNo("mt1"), actionItemId: itemNo(item), version: 0, assigneeUserId: user("u1"), dueDate: "2026-11-12", estimatedEffort: 2, phaseId: 102, ...extra });
 
   it("PM이 승인하면 WBS 업무가 생기고 액션아이템이 업무 전환 상태가 된다", async () => {
     const result = must(await convert("ma2"));
     const item = result.meeting.actionItems.find((a) => a.id === itemNo("ma2"));
     expect(item).toMatchObject({ status: "converted", taskId: result.taskId });
     const task = must(await fetchWbsTree({ projectId: P1 })).find((t) => t.id === result.taskId);
-    expect(task).toMatchObject({ name: "보안팀 검토 의견 반영해 권한 체계 설계서 확정", phaseId: 12, endDate: "2026-11-12", estimatedEffort: 2 });
+    expect(task).toMatchObject({ name: "보안팀 검토 의견 반영해 권한 체계 설계서 확정", phaseId: 102, endDate: "2026-11-12", estimatedEffort: 2 });
     expect(result.meeting.version).toBe(1);
   });
 

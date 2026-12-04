@@ -2,45 +2,35 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   fetchCreationOptions,
   fetchProjectDetail,
-  fetchProjectPhases,
   updateProjectSettings,
   type CreationOptions,
   type ProjectActor,
   type ProjectFeature,
   type ProjectSettingsInput,
   type ServerProjectDetail,
-  type ServerProjectPhase,
 } from "@/features/project/api/projectApi";
 import type { MethodKey, Visibility } from "@/types";
 import { PROJECT_SETTINGS_EDIT_TEXT } from "@/features/project/i18n/settings";
 import { actorLabel } from "@/features/project/utils/memberRules";
 import { interpretSettingsFailure } from "@/features/project/utils/settingsFailure";
-import { FEATURE_LABEL, METHOD_LABEL, VISIBILITY_LABEL } from "@/features/project/utils/settingRules";
+import { METHOD_LABEL, VISIBILITY_LABEL } from "@/features/project/utils/settingRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { buildSettingsInput, draftFrom, type SettingsDraft } from "@/features/project/utils/settingsDraft";
 
 /** 서버 프로젝트 설정 편집 (FR-PRJ-14). PM만 저장할 수 있고, 저장은 바뀐 구역만 보낸다. 입력 규칙은 settingsDraft.ts. */
 
-/** 게이트 승인자 후보(PM 제외 멤버). 화면 프로젝트의 멤버에서 만든다(멤버 목록은 멤버 패널이 받는다). */
-export interface GateCandidate {
-  userId: number;
-  name: string;
-}
-
 interface ServerSettingsEditorProps {
   projectId: number;
   /** PM인 경우 true. 아니면 같은 내용을 읽기 전용으로 보여 준다. */
   editable: boolean;
-  gateCandidates: GateCandidate[];
-  /** 저장이 성공하면 화면 프로젝트(PM·액터 표시)와 이력을 다시 맞추라고 알린다. */
   /** 사용 기능 카드 등 다른 곳에서 설정이 바뀌면(version이 오르면) 다시 받는다 */
   refreshKey?: number;
+  /** 저장이 성공하면 화면 프로젝트(PM·액터 표시)와 이력을 다시 맞추라고 알린다. */
   onSaved: () => void;
 }
 
 interface LoadedSettings {
   detail: ServerProjectDetail;
-  phases: ServerProjectPhase[];
   options: CreationOptions;
 }
 
@@ -50,7 +40,7 @@ type Notice = { tone: "ok" | "error"; text: string } | null;
 
 const VISIBILITY_OPTIONS: Visibility[] = ["company", "department", "members"];
 
-const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, refreshKey = 0, onSaved }: ServerSettingsEditorProps) {
+const ServerSettingsEditor = function ({ projectId, editable, refreshKey = 0, onSaved }: ServerSettingsEditorProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,19 +54,17 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, re
     controllerRef.current = controller;
     setState((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
     const signal = controller.signal;
-    const [detail, phases, options] = await Promise.all([
+    const [detail, options] = await Promise.all([
       fetchProjectDetail({ projectId, signal }),
-      fetchProjectPhases({ projectId, signal }),
       fetchCreationOptions({ signal }),
     ]);
     if (signal.aborted) return;
     const fail = (failure: ApiFailure) => setState({ phase: "error", message: interpretSettingsFailure(failure).message });
     if (detail.ok === false) return fail(detail.failure);
-    if (phases.ok === false) return fail(phases.failure);
     if (options.ok === false) return fail(options.failure);
-    const data = { detail: detail.data, phases: phases.data, options: options.data };
+    const data = { detail: detail.data, options: options.data };
     setState({ phase: "ready", data });
-    setDraft(draftFrom(data));
+    setDraft(draftFrom(data.detail));
   }, [projectId]);
 
   useEffect(() => {
@@ -104,9 +92,8 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, re
     );
   }
 
-  const { detail, phases, options } = state.data;
-  const current = draft ?? draftFrom(state.data);
-  const hasPhases = phases.length > 0;
+  const { detail, options } = state.data;
+  const current = draft ?? draftFrom(detail);
   const departmentOption = options.departmentTypes.find(({ value }) => value === detail.departmentType);
   const actorOptions = (departmentOption?.actors ?? []).filter(({ enabled }) => enabled);
   const methodOptions = options.methodologies.filter(({ enabled, value }) => enabled || value === detail.methodology);
@@ -122,7 +109,7 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, re
       setNotice({ tone: "error", text: PROJECT_SETTINGS_EDIT_TEXT.startAfterEnd });
       return;
     }
-    const input = buildSettingsInput({ detail, phases, draft: current });
+    const input = buildSettingsInput({ detail, draft: current });
     if (input === null) {
       setNotice({ tone: "error", text: PROJECT_SETTINGS_EDIT_TEXT.noChange });
       return;
@@ -218,31 +205,7 @@ const ServerSettingsEditor = function ({ projectId, editable, gateCandidates, re
           })}
         </fieldset>
 
-        {/* 사용 기능은 화면 맨 위 '사용 기능' 카드(ServerFeaturesCard)에서 바로 바꾼다 */}
-
-        <fieldset className="space-y-2 xl:col-span-2" disabled={disabled || !hasPhases}>
-          <legend className="text-[12px] font-semibold text-foreground-900">{PROJECT_SETTINGS_EDIT_TEXT.gateTitle}</legend>
-          {hasPhases ? (
-            <>
-              <select
-                className="field text-[12px]"
-                aria-label={PROJECT_SETTINGS_EDIT_TEXT.gateTitle}
-                value={current.gateUserId}
-                onChange={(e) => update({ gateUserId: e.target.value })}
-              >
-                <option value="">{PROJECT_SETTINGS_EDIT_TEXT.gateNone}</option>
-                {gateCandidates.map(({ userId, name }) => (
-                  <option key={userId} value={String(userId)}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[10.5px] text-foreground-500">{PROJECT_SETTINGS_EDIT_TEXT.gateHint}</p>
-            </>
-          ) : (
-            <p className="text-[10.5px] text-foreground-500">{PROJECT_SETTINGS_EDIT_TEXT.gateNoPhases}</p>
-          )}
-        </fieldset>
+        {/* 사용 기능은 화면 맨 위 '사용 기능' 카드(ServerFeaturesCard), 게이트 승인 역할은 ServerGateApproverPanel에 있다 */}
       </div>
 
       {notice && (

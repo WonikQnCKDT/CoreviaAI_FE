@@ -38,8 +38,7 @@ const phase = (overrides: Partial<ServerProjectPhase> = {}): ServerProjectPhase 
   progress: 0,
   status: "notStarted",
   gateStatus: "pending",
-  gateApproverUserId: null,
-  gateApproverName: null,
+  gateApproverActor: null,
   ...overrides,
 });
 
@@ -122,28 +121,33 @@ describe("mergeServerDetail", () => {
     expect(project.members).toEqual([{ userId: "server-5", role: "pm" }]);
   });
 
-  it("기본 단계 이름이면 진행 단계·게이트 승인자를 쓴다", () => {
+  it("기본 단계 이름이면 진행 단계·게이트 승인 역할을 쓴다", () => {
     const { project } = mergeServerDetail({
       detail: detail(),
       phases: [
         phase({ id: 1, name: "분석", stage: "analysis", status: "completed" }),
-        phase({ id: 2, name: "설계", stage: "design", order: 2, status: "inProgress", gateApproverUserId: 21, gateApproverName: "김현업" }),
+        phase({ id: 2, name: "설계", stage: "design", order: 2, status: "inProgress", gateApproverActor: "biz" }),
       ],
       members: [],
       users,
     });
-    expect(project).toMatchObject({ stage: "design", serverStageKnown: true, gateApprovers: { design: "server-21" } });
+    expect(project).toMatchObject({ stage: "design", serverStageKnown: true, gateApproverRole: "biz" });
   });
 
-  it("사용자 정의 단계만 있으면 고정 단계를 모르는 것으로 둔다", () => {
+  it("사용자 정의 단계도 이름과 순서 그대로 쓴다", () => {
     const { project } = mergeServerDetail({
       detail: detail(),
-      phases: [phase({ name: "고객 검수", stage: null, status: "inProgress" })],
+      phases: [phase({ id: 1, name: "분석", stage: "analysis", status: "completed" }), phase({ id: 2, name: "고객 검수", stage: null, status: "inProgress" })],
       members: [],
       users,
     });
-    expect(project.serverStageKnown).toBe(false);
-    expect(project.gateApprovers).toEqual({});
+    expect(project).toMatchObject({ serverStageKnown: true, stage: "custom:고객 검수", stages: ["analysis", "custom:고객 검수"] });
+    expect(project.gateApproverRole).toBeNull();
+  });
+
+  it("폭포수여도 서버가 준 단계가 없으면 기본 5단계로 채우지 않는다", () => {
+    const { project } = mergeServerDetail({ detail: detail(), phases: [], members: [], users });
+    expect(project).toMatchObject({ stages: [], serverStageKnown: false });
   });
 
   it("단계가 없는 프로젝트(빈 배열)도 오류 없이 반영한다", () => {

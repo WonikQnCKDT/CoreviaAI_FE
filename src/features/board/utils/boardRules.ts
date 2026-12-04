@@ -3,38 +3,32 @@ import { translate } from "@/shared/i18n/store";
 import { TASK_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import type { BoardCard, BoardColumn, HistoryActivity, TaskPriority, TaskType } from "@/features/board/api/boardApi";
 import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
-import { hasOwnTaskRole, isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { canDo } from "@/features/project/utils/actionScopes";
+import { canActOnTask, isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 
 /* =====================================================================
- * 권한 (요구사항 명세서 3.3 TSK-01·TSK-02, BE WbsEditor)
+ * 권한 (NFR-05, 요구사항 명세서 3.3 TSK-01·TSK-02, BE ProjectActionGate → WbsEditor)
  * 화면 표시용이다. 최종 판정은 서버가 하고 403이면 그 결과를 따른다.
  * ===================================================================== */
 
 type AssignedTo = Pick<BoardCard, "assignee"> & { assignees?: readonly { id: number; name: string }[] };
 
-/** 담당자 여러 명 중 한 명이면 본인 담당이다 */
-const isOwnTaskEditor = (viewer: WbsViewer, task: AssignedTo) =>
-  hasOwnTaskRole(viewer) &&
-  viewer.userId !== null &&
-  (task.assignee?.id === viewer.userId || (task.assignees ?? []).some((a) => a.id === viewer.userId));
-
-/** 카드 이동: PM 전체, 개발자·QA는 본인 담당 카드만(현업 담당자만 맡았으면 담당이어도 조회만) */
-export const canMoveCard = (viewer: WbsViewer, card: AssignedTo) => isWbsPm(viewer) || isOwnTaskEditor(viewer, card);
+/** 카드 이동: 역할별 권한 표의 '칸반 카드 이동' 범위 */
+export const canMoveCard = (viewer: WbsViewer, card: AssignedTo) => canActOnTask(viewer, "kanbanMove", card);
 
 /** 담당자 이름 목록(없으면 빈 목록). 이름이 비면 #ID */
 export const assigneeNamesOf = (task: AssignedTo) =>
   (task.assignees && task.assignees.length > 0 ? task.assignees : task.assignee ? [task.assignee] : []).map((a) => a.name || `#${a.id}`);
 
-/** 업무 속성(유형·우선순위·완료 조건) 수정: PM이거나 담당 개발자·QA */
-export const canEditAttributes = canMoveCard;
+/** 업무 속성(유형·우선순위·완료 조건) 수정: 역할별 권한 표의 '업무 편집' 범위 */
+export const canEditAttributes = (viewer: WbsViewer, task: AssignedTo) => canActOnTask(viewer, "taskEdit", task);
 
-/** 컬럼 관리: PM만 */
-export const canManageColumns = isWbsPm;
+/** 컬럼 관리: PM만. 서버는 카드 이동 권한도 함께 본다 */
+export const canManageColumns = (viewer: WbsViewer) => isWbsPm(viewer) && canDo(viewer.scopes, "kanbanMove");
 
 export const boardViewerNote = function (viewer: WbsViewer): string | null {
-  if (isWbsPm(viewer)) return null;
-  if (hasOwnTaskRole(viewer)) return BOARD_TEXT.memberNote;
-  return BOARD_TEXT.viewerNote;
+  if (!canDo(viewer.scopes, "kanbanMove")) return BOARD_TEXT.viewerNote;
+  return isWbsPm(viewer) || viewer.scopes.kanbanMove === "all" ? null : BOARD_TEXT.memberNote;
 };
 
 /* =====================================================================

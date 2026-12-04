@@ -3,7 +3,7 @@ import Modal from "@/components/ui/Modal";
 import { useDemoStore } from "@/stores/DemoStore";
 import { descendantsOf } from "@/features/task/utils/taskTree";
 import { formatDate } from "@/utils/date";
-import { STAGE_LABEL } from "@/utils/ui";
+import { stageLabel } from "@/utils/stages";
 import { StatusBadge } from "@/components/ui/Badge";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { TASK_PREDECESSORMODAL_TEXT } from "@/features/task/i18n/literal/predecessorModal";
@@ -60,7 +60,7 @@ export default function PredecessorModal({ open, taskId, onClose }: PredecessorM
       }
     >
       <div className="mb-3 rounded-lg border border-background-200 bg-background-100 px-3 py-2 text-[11.5px] text-foreground-600">
-        {TASK_PREDECESSORMODAL_TEXT.daesangEopmu}<span className="font-medium text-foreground-900">{task.name}</span> · {task.stage ? STAGE_LABEL[task.stage] : ""}
+        {TASK_PREDECESSORMODAL_TEXT.daesangEopmu}<span className="font-medium text-foreground-900">{task.name}</span> · {task.stage ? stageLabel(task.stage) : ""}
       </div>
       <ul className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
         {candidates.map((candidate) => {
@@ -84,7 +84,7 @@ export default function PredecessorModal({ open, taskId, onClose }: PredecessorM
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-medium text-foreground-900">{candidate.name}</span>
                   <span className="mt-0.5 block text-[10.5px] text-foreground-500">
-                    {candidate.stage ? STAGE_LABEL[candidate.stage] : "-"} · {formatDate(candidate.startDate)} ~ {formatDate(candidate.endDate)}
+                    {candidate.stage ? stageLabel(candidate.stage) : "-"} · {formatDate(candidate.startDate)} ~ {formatDate(candidate.endDate)}
                   </span>
                 </span>
                 <StatusBadge status={candidate.status} />

@@ -26,11 +26,12 @@ describe("interpretSettingsFailure (FR-PRJ-14 설정 변경 오류)", () => {
     expect(interpretSettingsFailure(http(409, null)).stale).toBe(true);
   });
 
-  it("생성 후 기능 구성 변경은 고정 안내를 보여주고 화면을 다시 받지 않는다", () => {
-    expect(interpretSettingsFailure(http(409, "PROJECT_FEATURES_IMMUTABLE", "서버 메시지"))).toEqual({
-      message: PROJECT_SETTINGS_EDIT_TEXT.featuresImmutable,
-      stale: false,
+  it("그사이 꺼진 기능(404 FEATURE_DISABLED)은 프로젝트가 없다고 하지 않고 서버 안내를 보이며 다시 받는다", () => {
+    expect(interpretSettingsFailure(http(404, "FEATURE_DISABLED", "이 프로젝트에서 사용하지 않는 기능입니다"))).toEqual({
+      message: "이 프로젝트에서 사용하지 않는 기능입니다",
+      stale: true,
     });
+    expect(interpretSettingsFailure(http(404, "PROJECT_NOT_FOUND", "서버 메시지")).message).toContain("프로젝트를 찾을 수 없거나");
   });
 
   it("운영 방식 변경 불가는 안내 문구로 보여 주고 화면은 그대로 둔다", () => {
@@ -42,8 +43,12 @@ describe("interpretSettingsFailure (FR-PRJ-14 설정 변경 오류)", () => {
 
   it("액터에 멤버가 남아 있으면 해제 방법을 안내한다", () => {
     const view = interpretSettingsFailure(http(409, "ACTOR_HAS_MEMBERS", "서버 메시지"));
-    expect(view.message).toContain("멤버가 있는 액터");
+    expect(view.message).toContain("게이트 승인 역할");
     expect(view.stale).toBe(false);
+  });
+
+  it("승인 역할의 산출물 승인 권한을 낮출 수 없다는 것을 알려 준다", () => {
+    expect(interpretSettingsFailure(http(400, "GATE_APPROVER_REQUIRED", "서버 메시지")).message).toContain("'전체'");
   });
 
   it("화면이 정해 둔 문구가 없는 400은 서버 안내 메시지를 그대로 보여 준다", () => {

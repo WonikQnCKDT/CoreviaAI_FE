@@ -2,6 +2,8 @@ import { analyzeMeetingContent, inferStage } from "@/features/knowledge/utils/ai
 import { kstDateOf } from "@/features/mywork/utils/scheduleRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { stageOfPhase, stagesOf } from "@/mocks/demoApi/phases";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
@@ -26,7 +28,6 @@ const CONTENT_MAX = 50000;
 const ITEM_MAX = 1000;
 const EXTERNAL_MAX = 50;
 const KEYWORD_MAX = 200;
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface MeetingMeta {
@@ -247,13 +248,21 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
       assigneeId: item.assignee,
       dueDate: item.dueDate ?? "",
       estimate: 1,
-      stage: scope.project.method === "waterfall" ? inferStage(item.content) : scope.project.stage,
+      stage: stagesOf(scope.project).find((stage) => stage === inferStage(item.content)) ?? scope.project.stage,
       approved: false,
       taskId: null,
     }));
 
-  const create = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+  /** 작성·수정·삭제·AI 정리의 공통 권한(BE MeetingAccessPolicy.getWritableProject). 막히면 그 응답, 통과하면 null */
+  const denyWrite = (scope: Scope): DemoResult | null => {
     if (scope.role === null) return fail(403, DEMO_TEXT.meetingWriteForbidden);
+    const allowed = demoActionGate(context, scope, "MEETING_EDIT");
+    return allowed.pass === false ? allowed.result : null;
+  };
+
+  const create = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
+    const denied = denyWrite(scope);
+    if (denied) return denied;
     if (!body || typeof body.requestId !== "string" || !UUID.test(body.requestId)) return fail(400, DEMO_TEXT.invalidRequest);
     const input = normalize(scope, body);
     if (!isNormalized(input)) return input;
@@ -290,13 +299,16 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
     return store.write(meta) ? ok(detailDto(state, meta, scope.project, meeting)) : fail(500, DEMO_TEXT.storageFailed);
   };
 
-  const canWrite = (scope: Scope, meta: MeetingMeta, meeting: Meeting) => scope.role === "pm" || (scope.role !== null && authorOf(meta, meeting, scope.project) === scope.me);
+  /** 수정·삭제는 쓸 수 있는 사람 중 작성자 또는 PM(requireEditor) */
+  const denyEdit = (scope: Scope, meta: MeetingMeta, meeting: Meeting): DemoResult | null =>
+    denyWrite(scope) ?? (scope.role === "pm" || authorOf(meta, meeting, scope.project) === scope.me ? null : fail(403, DEMO_TEXT.meetingWriteForbidden));
   /** 업무로 전환한 액션아이템이 있으면 보호(전체 교체·삭제가 그 연결을 지운다) */
   const isProtected = (meeting: Meeting) => meeting.actionItems.some((a) => a.taskId);
 
   const update = (scope: Scope, meeting: Meeting, body: Record<string, unknown> | null): DemoResult => {
     const meta = store.read();
-    if (!canWrite(scope, meta, meeting)) return fail(403, DEMO_TEXT.meetingWriteForbidden);
+    const denied = denyEdit(scope, meta, meeting);
+    if (denied) return denied;
     if (!body || !Number.isInteger(body.version) || (body.version as number) < 0) return fail(400, DEMO_TEXT.invalidRequest);
     const input = normalize(scope, body);
     if (!isNormalized(input)) return input;
@@ -322,7 +334,8 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
 
   const remove = (scope: Scope, meeting: Meeting): DemoResult => {
     const meta = store.read();
-    if (!canWrite(scope, meta, meeting)) return fail(403, DEMO_TEXT.meetingWriteForbidden);
+    const denied = denyEdit(scope, meta, meeting);
+    if (denied) return denied;
     if (isProtected(meeting)) return fail(409, DEMO_TEXT.meetingItemsProtected);
     scope.bridge.update((s) => ({ ...s, meetings: s.meetings.filter((m) => m.id !== meeting.id) }));
     meta.deleted = [...meta.deleted, meeting.id];
@@ -332,7 +345,8 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
   /* ===== AI 회의록 정리 (08 명세, 회의록은 바꾸지 않는다) ===== */
 
   const aiDraft = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
-    if (scope.role === null) return fail(403, DEMO_TEXT.meetingWriteForbidden);
+    const denied = denyWrite(scope);
+    if (denied) return denied;
     if (!body || !filled(body.title, TITLE_MAX) || !isInstant(body.heldAt) || !filled(body.meetingText, CONTENT_MAX)) return fail(400, DEMO_TEXT.invalidRequest);
     const result = analyzeMeetingContent(body.meetingText as string);
     const heldDate = kstDateOf(new Date(body.heldAt as string).toISOString());
@@ -390,15 +404,9 @@ export const createMeetingHandler = function (context: DemoContext): DemoHandler
     const assignee = hasAssignee ? (input.assigneeUserId === null ? null : fromDemoNumber("user", input.assigneeUserId as number)) : item.assigneeId;
     if (assignee && roleOf(scope.project, assignee) === null) return fail(400, DEMO_TEXT.invalidAssignee);
     if (hasAssignee && input.assigneeUserId !== null && !assignee) return fail(400, DEMO_TEXT.invalidAssignee);
-    let stage: StageKey | null = scope.project.method === "waterfall" ? item.stage : null;
-    if (input.phaseId !== undefined && input.phaseId !== null) {
-      const projectNo = toDemoNumber("project", scope.project.id);
-      const phaseId = input.phaseId as number;
-      if (scope.project.method !== "waterfall" || !Number.isInteger(phaseId) || Math.floor(phaseId / 10) !== projectNo || phaseId % 10 < 1 || phaseId % 10 > 5) {
-        return fail(400, DEMO_TEXT.invalidPhase);
-      }
-      stage = STAGES[(phaseId % 10) - 1];
-    }
+    const requested = stageOfPhase(scope.project, input.phaseId);
+    if (requested === undefined) return fail(400, DEMO_TEXT.invalidPhase);
+    const stage: StageKey | null = requested ?? (stagesOf(scope.project).length > 0 ? item.stage : null);
     const estimate = typeof effort === "number" ? Math.round(effort * 10) / 10 : item.estimate;
     const start = due >= TODAY ? TODAY : due;
     const warning = assignee ? overloadWarning(scope.state, assignee, start, due, estimate) : null;

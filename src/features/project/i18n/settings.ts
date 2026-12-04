@@ -32,17 +32,11 @@ export const PROJECT_SETTINGS_EDIT_TEXT = defineLabels("project.settingsEdit", {
   featuresTitle: "기능 모듈",
   featureNeedsPhases: "단계가 있어야 사용할 수 있습니다",
   featureRemoveNote: "기능을 끄면 기존 데이터는 지워지지 않습니다.",
-  featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
-
-  gateTitle: "게이트 승인자 (전체 단계)",
-  gateNone: "지정 안 함",
-  gateNoPhases: "단계가 없는 운영 방식에서는 게이트 승인자를 지정할 수 없습니다.",
-  gateHint: "승인자는 PM을 제외한 멤버 중에서 지정합니다. 모든 단계에 같은 승인자가 지정됩니다.",
 });
 
 export const PROJECT_SETTINGS_HISTORY_TEXT = defineLabels("project.settingsHistory", {
   title: "설정 변경 이력",
-  description: "기본 정보·운영 방식·액터·기능·게이트 승인자 변경 전후 값과 처리자, 일시를 보여 줍니다.",
+  description: "기본 정보·운영 방식·액터·기능·게이트 승인 역할 변경 전후 값과 처리자, 일시를 보여 줍니다.",
   loading: "이력을 불러오는 중입니다",
   failed: "설정 변경 이력을 불러오지 못했습니다",
   retry: "다시 시도",
@@ -52,4 +46,5 @@ export const PROJECT_SETTINGS_HISTORY_TEXT = defineLabels("project.settingsHisto
   by: "처리자 {name}",
   unknownName: "알 수 없음",
   noValue: "없음",
+  personApprover: "사람으로 지정(이전 방식)",
 });

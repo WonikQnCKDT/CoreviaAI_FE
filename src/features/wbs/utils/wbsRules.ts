@@ -1,5 +1,7 @@
 import type { ApiFailure } from "@/shared/api/client";
-import type { ProjectActor, ServerProjectMember } from "@/features/project/api/projectApi";
+import type { ActionPermission, ProjectAction } from "@/features/project/api/actionPermissionApi";
+import type { ProjectActor, ProjectFeature, ServerProjectMember } from "@/features/project/api/projectApi";
+import { actionScopesOf, canDo, canDoOn, type ActionScopes } from "@/features/project/utils/actionScopes";
 import type {
   ApplyDraftBody,
   DraftInput,
@@ -17,7 +19,8 @@ import { formatLabel } from "@/shared/i18n/store";
 import type { TaskStatus } from "@/types";
 
 /* =====================================================================
- * 권한 (요구사항 명세서 3.3 WBS-01, BE WbsEditor)
+ * 권한 (NFR-05, 요구사항 명세서 3.3 WBS-01, BE ProjectActionGate → WbsEditor)
+ * 역할별 권한 표의 범위로 판정한다. 최상위 작업 등록·이동·삭제·담당자 변경은 표와 상관없이 PM만 한다.
  * 화면 표시용 판단일 뿐이다. 최종 판정은 서버가 하고, 서버가 403을 주면 그 결과를 따른다.
  * ===================================================================== */
 
@@ -26,43 +29,56 @@ export interface WbsViewer {
   userId: number | null;
   /** 이 프로젝트에서 맡은 역할 전체. 멤버가 아니면 빈 배열. 허용 권한은 역할들의 합집합이다(FR-PRJ-04) */
   actors: readonly ProjectActor[];
+  /** 맡은 역할로 할 수 있는 행위. 없는 행위는 할 수 없다 */
+  scopes: ActionScopes;
 }
 
-export const wbsViewerOf = (members: readonly ServerProjectMember[], userId: number | null): WbsViewer => ({
+export const wbsViewerOf = function ({
+  members,
   userId,
-  actors: members.find((m) => m.userId === userId)?.actors ?? [],
-});
-
-const OWN_TASK_EDITORS: ProjectActor[] = ["dev", "qa"];
+  permissions,
+  features,
+  readOnly = false,
+}: {
+  members: readonly ServerProjectMember[];
+  userId: number | null;
+  permissions: readonly ActionPermission[];
+  features?: readonly ProjectFeature[];
+  /** 경영진은 멤버여도 프로젝트를 조회만 한다(BE 시스템 역할 판정이 먼저다) */
+  readOnly?: boolean;
+}): WbsViewer {
+  const actors = readOnly ? [] : (members.find((m) => m.userId === userId)?.actors ?? []);
+  return { userId, actors, scopes: actionScopesOf({ permissions, actors, features }) };
+};
 
 export const isWbsPm = (viewer: WbsViewer) => viewer.actors.includes("pm");
 
-/** 본인 담당 업무를 고칠 수 있는 역할(개발자·QA)을 하나라도 맡았는지 */
-export const hasOwnTaskRole = (viewer: WbsViewer) => viewer.actors.some((actor) => OWN_TASK_EDITORS.includes(actor));
+type Assigned = { assignee: { id: number } | null; assignees?: readonly { id: number }[] };
 
-const isOwnTaskEditor = (viewer: WbsViewer, item: WbsItem) =>
-  hasOwnTaskRole(viewer) &&
-  viewer.userId !== null &&
-  (item.assignees.some((a) => a.id === viewer.userId) || item.assignee?.id === viewer.userId);
+/** 업무 하나를 바꾸는 행위. 범위가 전체이거나, 본인이면서 담당자(여러 명이면 그중 한 명)일 때. PM은 권한이 남아 있으면 모든 업무 */
+export const canActOnTask = function (viewer: WbsViewer, action: ProjectAction, task: Assigned): boolean {
+  const { userId, scopes } = viewer;
+  const own = userId !== null && (task.assignee?.id === userId || (task.assignees ?? []).some((a) => a.id === userId));
+  return canDoOn(scopes, action, own || isWbsPm(viewer));
+};
 
 /** 최상위 작업 등록·이동·삭제·담당자 변경: PM만 */
-export const canManageWbs = isWbsPm;
+export const canManageWbs = (viewer: WbsViewer) => isWbsPm(viewer) && canDo(viewer.scopes, "wbsEdit");
 
-/** 하위작업 추가: PM이거나 상위 작업을 담당한 개발자·QA. 하위작업 아래에는 만들 수 없다(2단계) */
-export const canAddSubtask = (viewer: WbsViewer, parent: WbsItem) =>
-  parent.parentTaskId === null && (isWbsPm(viewer) || isOwnTaskEditor(viewer, parent));
+/** 하위작업 추가: 상위 작업을 고칠 수 있는 사람. 하위작업 아래에는 만들 수 없다(2단계) */
+export const canAddSubtask = (viewer: WbsViewer, parent: WbsItem) => parent.parentTaskId === null && canActOnTask(viewer, "wbsEdit", parent);
 
-/** 기본 필드 수정: PM이거나 그 항목을 담당한 개발자·QA */
-export const canEditItem = (viewer: WbsViewer, item: WbsItem) => isWbsPm(viewer) || isOwnTaskEditor(viewer, item);
+/** 기본 필드·선행 작업 수정 */
+export const canEditItem = (viewer: WbsViewer, item: WbsItem) => canActOnTask(viewer, "wbsEdit", item);
 
-/** 진척률: 하위작업이 없는 항목만, PM이거나 담당 개발자·QA */
-export const canEditProgress = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canEditItem(viewer, item);
+/** 진척률: 하위작업이 없는 항목만. 서버는 업무 상세 수정 권한으로 판정한다 */
+export const canEditProgress = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canActOnTask(viewer, "taskEdit", item);
 
 /**
  * WBS에서 상태 바꾸기(2026-11-30 결정). 서버에 WBS 상태 변경 API가 없어 칸반 카드 이동 API(05. 칸반)로 옮긴다.
- * 하위작업이 있는 항목은 상태가 하위작업 기준으로 계산되므로 바꿀 수 없다. 권한은 칸반 카드 이동과 같다(PM이거나 담당 개발자·QA).
+ * 하위작업이 있는 항목은 상태가 하위작업 기준으로 계산되므로 바꿀 수 없다. 권한은 칸반 카드 이동과 같다.
  */
-export const canChangeStatus = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canEditItem(viewer, item);
+export const canChangeStatus = (viewer: WbsViewer, item: WbsItem) => item.subtasks.length === 0 && canActOnTask(viewer, "kanbanMove", item);
 
 /** 바꿀 상태의 첫 컬럼(정렬 순서, 같으면 ID 순). 그 상태의 컬럼이 없으면 null */
 export const firstColumnOfStatus = function (
@@ -73,11 +89,12 @@ export const firstColumnOfStatus = function (
   return candidates[0]?.id ?? null;
 };
 
-/** 개발자·QA가 볼 안내. 현업 담당자·경영진·멤버 아닌 열람자는 조회만 */
+/** 할 수 있는 범위 안내. WBS를 못 고쳐도 진척률·상태를 바꿀 수 있으면 조회만 한다고 하지 않는다 */
 export const viewerNote = function (viewer: WbsViewer): string | null {
-  if (isWbsPm(viewer)) return null;
-  if (hasOwnTaskRole(viewer)) return WBS_TEXT.memberNote;
-  return WBS_TEXT.viewerNote;
+  const { scopes } = viewer;
+  if (canManageWbs(viewer) || scopes.wbsEdit === "all") return null;
+  if (scopes.wbsEdit === "own") return WBS_TEXT.memberNote;
+  return canDo(scopes, "taskEdit") || canDo(scopes, "kanbanMove") ? null : WBS_TEXT.viewerNote;
 };
 
 /* =====================================================================

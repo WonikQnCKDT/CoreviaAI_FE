@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { buildWeeklyReport, defaultReportRange, type WeeklyReportDraft } from "@/features/knowledge/utils/aiDraft";
 import { formatDate } from "@/utils/date";
-import { STAGE_LABEL } from "@/utils/ui";
+import { stageLabelIn } from "@/utils/stages";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILREPORT_TEXT } from "@/features/project/i18n/literal/projectDetailReport";
 
@@ -120,7 +120,7 @@ export default function ReportPage() {
                   <li key={task.id} className="flex items-center gap-2 rounded border border-background-200 px-2.5 py-1.5 text-[11px]">
                     <i className="ri-arrow-right-s-line text-primary-500" />
                     <span className="min-w-0 flex-1 truncate text-foreground-800">{task.name}</span>
-                    <span className="text-[10px] text-foreground-500">{STAGE_LABEL[task.stage || "analysis"]} · {formatDate(task.endDate)}</span>
+                    <span className="text-[10px] text-foreground-500">{[stageLabelIn(project, task.stage), formatDate(task.endDate)].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}
                 {draft.nextWeek.length === 0 && <li className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILREPORT_TEXT.chajuYejeongEopmugaEopsseupnida}</li>}
@@ -134,7 +134,7 @@ export default function ReportPage() {
                   <li key={index} className="flex items-center gap-2 rounded border border-background-200 px-2.5 py-1.5 text-[11px]">
                     <i className="ri-flag-2-line text-amber-500" />
                     <span className="min-w-0 flex-1 text-foreground-800">{m.name}</span>
-                    <span className="text-[10px] text-foreground-500">{STAGE_LABEL[m.stage as keyof typeof STAGE_LABEL]} · {formatDate(m.date)}</span>
+                    <span className="text-[10px] text-foreground-500">{[stageLabelIn(project, m.stage), formatDate(m.date)].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}
                 {draft.milestones.length === 0 && <li className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILREPORT_TEXT.haedangGiganMailseutoniEopsseupnida}</li>}

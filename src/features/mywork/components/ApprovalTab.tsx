@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { formatDate } from "@/utils/date";
-import { STAGE_LABEL } from "@/utils/ui";
+import { stageLabel } from "@/utils/stages";
 import { approvalRequestsForUser } from "@/features/gate/utils/gate";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 
@@ -18,8 +18,8 @@ export default function ApprovalTab() {
   const { projects, deliverables, users, currentUser } = useDemoStore();
 
   const requests = useMemo(
-    () => approvalRequestsForUser(projects, deliverables, currentUser.id),
-    [projects, deliverables, currentUser.id],
+    () => approvalRequestsForUser(projects, deliverables, currentUser),
+    [projects, deliverables, currentUser],
   );
 
   const projectCount = new Set(requests.map((item) => item.project.id)).size;
@@ -99,7 +99,7 @@ export default function ApprovalTab() {
                         <span className="block truncate text-[12px] text-foreground-700">{item.project.name}</span>
                       </td>
                       <td className="td">
-                        <span className="whitespace-nowrap text-[11.5px] text-foreground-700">{STAGE_LABEL[item.stage]}</span>
+                        <span className="whitespace-nowrap text-[11.5px] text-foreground-700">{stageLabel(item.stage)}</span>
                       </td>
                       <td className="td">
                         <span className="flex items-center gap-1.5">

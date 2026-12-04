@@ -1,5 +1,7 @@
 import type { MethodKey, Visibility } from "@/types";
-import type { ProjectFeature, ProjectSettingHistory, ProjectSettingChangeType } from "@/features/project/api/projectApi";
+import type { ProjectSettingChangeType, ProjectSettingHistory, ProjectSettingSnapshot } from "@/features/project/api/projectApi";
+import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
 import { actorLabel } from "@/features/project/utils/memberRules";
 
 /**
@@ -11,25 +13,12 @@ export const METHOD_LABEL: Record<MethodKey, string> = { none: "단계 없음", 
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = { company: "전사", department: "주관 부서", members: "멤버만" };
 
-export const FEATURE_LABEL: Record<ProjectFeature, string> = {
-  wbs: "WBS",
-  kanban: "칸반",
-  board: "보드",
-  meeting: "회의",
-  deliverable: "산출물",
-  issue: "이슈",
-  file: "파일",
-  note: "노트",
-  calendar: "캘린더",
-  git: "Git",
-};
-
 export const SETTING_CHANGE_LABEL: Record<ProjectSettingChangeType, string> = {
   basicInfo: "기본 정보",
   methodology: "운영 방식",
   actors: "액터",
   features: "기능 모듈",
-  gateApprover: "게이트 승인자",
+  gateApprover: "게이트 승인 역할",
 };
 
 /** 같은 집합인지 순서와 상관없이 본다. 서버는 정렬된 목록을 주지 않으므로 비교 전에 정렬한다. */
@@ -73,12 +62,12 @@ export const describeSettingChange = function (history: ProjectSettingHistory, n
   if (known === "features") {
     return {
       label,
-      before: listText(before?.features?.map((feature) => FEATURE_LABEL[feature]), noValueText),
-      after: listText(after?.features?.map((feature) => FEATURE_LABEL[feature]), noValueText),
+      before: listText(before?.features?.map((feature) => PROJECT_FEATURE_LABEL[feature]), noValueText),
+      after: listText(after?.features?.map((feature) => PROJECT_FEATURE_LABEL[feature]), noValueText),
     };
   }
   if (known === "gateApprover") {
-    return { label, before: approverText(before?.gateApproverUserId, noValueText), after: approverText(after?.gateApproverUserId, noValueText) };
+    return { label, before: approverText(before, noValueText), after: approverText(after, noValueText) };
   }
   return { label, before: "-", after: "-" };
 };
@@ -86,4 +75,8 @@ export const describeSettingChange = function (history: ProjectSettingHistory, n
 const visibilityText = (visibility: Visibility | undefined) => (visibility ? VISIBILITY_LABEL[visibility] : "-");
 const methodText = (method: MethodKey | undefined) => (method ? METHOD_LABEL[method] : "-");
 const listText = (items: string[] | undefined, noValueText: string) => (items && items.length > 0 ? items.join(", ") : noValueText);
-const approverText = (userId: number | null | undefined, noValueText: string) => (typeof userId === "number" ? "지정" : noValueText);
+/** 승인자를 사람으로 지정하던 때의 이력에는 사용자 ID만 있어 이름을 보여 줄 수 없다 */
+const approverText = function (snapshot: ProjectSettingSnapshot | null, noValueText: string) {
+  if (snapshot?.gateApproverActor) return actorLabel(snapshot.gateApproverActor);
+  return typeof snapshot?.gateApproverUserId === "number" ? PROJECT_SETTINGS_HISTORY_TEXT.personApprover : noValueText;
+};

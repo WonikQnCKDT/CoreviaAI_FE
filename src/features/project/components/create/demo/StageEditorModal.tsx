@@ -2,6 +2,7 @@ import { useState } from "react";
 import { STAGE_LIMIT } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { formatLabel } from "@/shared/i18n/store";
+import { toStageKeys } from "@/utils/stages";
 
 interface StageEditorModalProps {
   stages: string[];
@@ -33,8 +34,15 @@ export default function StageEditorModal({ stages, onClose, onApply }: StageEdit
 
   const add = () => {
     if (list.length >= STAGE_LIMIT) return;
-    setList((prev) => [...prev, formatLabel(T.phaseDefault, { n: prev.length + 1 })]);
+    setList((prev) => {
+      let n = prev.length + 1;
+      while (prev.includes(formatLabel(T.phaseDefault, { n }))) n += 1;
+      return [...prev, formatLabel(T.phaseDefault, { n })];
+    });
   };
+
+  const names = list.map((stage, index) => stage.trim() || formatLabel(T.phaseDefault, { n: index + 1 }));
+  const duplicated = toStageKeys(names).length < names.length;
 
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground-950/50 px-0 py-0 sm:items-center sm:px-4 sm:py-6">
@@ -67,7 +75,7 @@ export default function StageEditorModal({ stages, onClose, onApply }: StageEdit
           ) : (
             <ul className="space-y-2">
               {list.map((stage, index) => (
-                <li key={`${index}-${stage}`} className="flex items-center gap-1.5">
+                <li key={index} className="flex items-center gap-1.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-background-100 text-[11px] font-semibold text-foreground-600 tabular-nums">
                     {index + 1}
                   </span>
@@ -122,13 +130,17 @@ export default function StageEditorModal({ stages, onClose, onApply }: StageEdit
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-background-200 px-4 py-3">
+          <p role="alert" className="mr-auto text-[11px] text-rose-600">
+            {duplicated ? T.phaseDuplicate : ""}
+          </p>
           <button type="button" className="btn-outline whitespace-nowrap" onClick={onClose}>
             {T.cancel}
           </button>
           <button
             type="button"
             className="btn-primary whitespace-nowrap"
-            onClick={() => onApply(list.map((stage, index) => stage.trim() || formatLabel(T.phaseDefault, { n: index + 1 })))}
+            disabled={duplicated}
+            onClick={() => onApply(names)}
           >
             {T.apply}
           </button>

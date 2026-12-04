@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAdminTemplates, templateBody, toAdminTemplate, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
+import { createAdminTemplate, fetchAdminTemplates, templateBody, toAdminTemplate, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
 
 const ok = (response: unknown) => new Response(JSON.stringify({ success: true, response, error: null }), { status: 200 });
 const fail = (status: number, message: string) =>
@@ -29,21 +29,23 @@ afterEach(() => {
 });
 
 describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
-  it("GET: 서버 enum을 화면 값으로 바꾸고, 모르는 템플릿 키·운영 방식은 버리며, 모르는 액터·기능은 뺀다", async () => {
+  it("GET: 서버 enum을 화면 값으로 바꾸고, 등록된 템플릿 키는 그대로 두며, 키가 없거나 운영 방식을 모르면 버리고, 모르는 액터·기능은 뺀다", async () => {
     fetchMock.mockResolvedValueOnce(
       ok([
         templateDto({ id: 1, templateKey: "EMPTY", name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"], features: ["KANBAN", "SOMETHING"] }),
         templateDto(),
         templateDto({ id: 3, templateKey: "AGILE_X" }),
         templateDto({ id: 4, methodology: "SCRUM" }),
+        templateDto({ id: 5, templateKey: "" }),
       ]),
     );
     const result = await fetchAdminTemplates();
     expect(lastRequest().url.pathname).toBe("/api/admin/project-templates");
-    expect(result.ok === true && result.data.map((t) => t.id)).toEqual([1, 2]);
+    expect(result.ok === true && result.data.map((t) => t.id)).toEqual([1, 2, 3]);
     if (result.ok !== true) return;
     expect(result.data[0]).toMatchObject({ templateKey: "empty", methodology: "none", departmentType: null, actors: ["pm"], features: ["kanban"] });
     expect(result.data[1]).toMatchObject({ templateKey: "itProject", methodology: "waterfall", departmentType: "sw", actors: ["pm", "biz", "dev", "qa"], version: 1 });
+    expect(result.data[2].templateKey).toBe("AGILE_X");
   });
 
   it("PUT: 서버 enum·다듬은 문자열·version으로 보내고 경로는 템플릿 키(IT_PROJECT)", async () => {
@@ -65,8 +67,27 @@ describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
     expect(result.ok === true && result.data.version).toBe(2);
   });
 
+  it("POST: 키와 구성을 version 없이 보내고, 409는 실패 그대로 돌려준다. 등록한 템플릿은 그 키로 수정한다", async () => {
+    const input = { name: " 교육 ", methodology: "waterfall" as const, departmentType: null, phases: ["기획 "], actors: ["pm" as const], features: ["kanban" as const], requiredDeliverables: [] };
+    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, templateKey: "EDU_1", name: "교육", version: 0 })));
+    const created = await createAdminTemplate({ templateKey: " EDU_1 ", input });
+    expect(lastRequest()).toMatchObject({ method: "POST", url: { pathname: "/api/admin/project-templates" } });
+    expect(lastRequest().body).toEqual({
+      templateKey: "EDU_1", name: "교육", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: ["KANBAN"], requiredDeliverables: [],
+    });
+    expect(created.ok === true && created.data).toMatchObject({ id: 3, templateKey: "EDU_1" });
+    fetchMock.mockResolvedValueOnce(fail(409, "이미 사용 중인 템플릿 키입니다"));
+    const taken = await createAdminTemplate({ templateKey: "EDU_1", input });
+    expect(taken.ok === false && taken.failure).toMatchObject({ status: 409 });
+    fetchMock.mockResolvedValueOnce(ok({}));
+    expect((await createAdminTemplate({ templateKey: "EDU_2", input })).ok).toBe(false);
+    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, templateKey: "EDU_1", version: 1 })));
+    await updateAdminTemplate({ templateKey: "EDU_1", version: 0, input });
+    expect(lastRequest().url.pathname).toBe("/api/admin/project-templates/EDU_1");
+  });
+
   it("부서 유형이 없으면 null로 보낸다", () => {
-    expect(templateBody({ name: "빈", methodology: "none", departmentType: null, phases: [], actors: ["pm"], features: ["kanban"], requiredDeliverables: [] }, 0)).toMatchObject({
+    expect(templateBody({ name: "빈", methodology: "none", departmentType: null, phases: [], actors: ["pm"], features: ["kanban"], requiredDeliverables: [] })).toMatchObject({
       methodology: "NONE", departmentType: null, actors: ["PM"],
     });
   });

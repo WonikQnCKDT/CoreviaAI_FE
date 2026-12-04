@@ -92,7 +92,6 @@ interface StoredProject {
   projectId: number;
   projectCode: string;
   pmUserIds: number[];
-  gateApproverUserIds: number[];
 }
 
 export interface DemoDirectoryData {
@@ -201,11 +200,11 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
     ],
     projects: [
       // 활성 PM(1)이 있어 재지정 불가
-      { projectId: 101, projectCode: "PRT-2026-001", pmUserIds: [1], gateApproverUserIds: [3] },
-      // 비활성 PM(15)만 남아 재지정 가능. 게이트 승인자(6)는 새 PM이 될 수 없다
-      { projectId: 104, projectCode: "PRT-2026-004", pmUserIds: [15], gateApproverUserIds: [6] },
+      { projectId: 101, projectCode: "PRT-2026-001", pmUserIds: [1] },
+      // 비활성 PM(15)만 남아 재지정 가능.
+      { projectId: 104, projectCode: "PRT-2026-004", pmUserIds: [15] },
       // PM이 없어 재지정 가능
-      { projectId: 107, projectCode: "PRT-2026-007", pmUserIds: [], gateApproverUserIds: [] },
+      { projectId: 107, projectCode: "PRT-2026-007", pmUserIds: [] },
     ],
   };
 };
@@ -226,7 +225,7 @@ const parse = (raw: unknown): DemoDirectoryData | null => {
   const departments = everyOrNull<StoredDepartment>(raw.departments, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.name === "string" && Number.isInteger(item.version));
   const userHistories = everyOrNull<DemoDirectoryData["userHistories"][number]>(raw.userHistories, (item) => isRecord(item) && Number.isInteger(item.userId) && isRecord(item.entry));
   const accountRequests = everyOrNull<StoredAccountRequest>(raw.accountRequests, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.status === "string");
-  const projects = everyOrNull<StoredProject>(raw.projects, (item) => isRecord(item) && typeof item.projectCode === "string" && Array.isArray(item.pmUserIds) && Array.isArray(item.gateApproverUserIds));
+  const projects = everyOrNull<StoredProject>(raw.projects, (item) => isRecord(item) && typeof item.projectCode === "string" && Array.isArray(item.pmUserIds));
   return users && departments && userHistories && accountRequests && projects ? { users, departments, userHistories, accountRequests, projects } : null;
 };
 
@@ -669,7 +668,6 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     if (!project || project.pmUserIds.some(isActive)) return fail(409, DEMO_TEXT.pmReassignNotAllowed);
     const newPm = data.users.find((user) => user.id === newPmUserId);
     if (!newPm || newPm.status !== "ACTIVE" || newPm.systemRole !== "USER") return fail(400, DEMO_TEXT.invalidProjectMember);
-    if (project.gateApproverUserIds.includes(newPm.id)) return fail(400, DEMO_TEXT.pmTargetIsGateApprover);
     // 새 PM만 남기고 비활성 PM은 멤버에서 뺀다
     project.pmUserIds = [newPm.id];
     return save(data, ok({ projectId: project.projectId, projectCode: project.projectCode, pms: [{ id: newPm.id, name: newPm.name }] }));

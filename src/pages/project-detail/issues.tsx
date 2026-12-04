@@ -7,7 +7,11 @@ import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import type { Issue, IssueKind, IssueSeverity, IssueStatus, StageKey } from "@/types";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
-import { STAGES, STAGE_LABEL } from "@/utils/ui";
+import { projectStages, stageLabelIn } from "@/utils/stages";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { canDo } from "@/features/project/utils/actionScopes";
+import { canContributeToProject } from "@/utils/permission";
 import {
   ISSUE_FLOW,
   ISSUE_KIND_CLASS,
@@ -17,6 +21,7 @@ import {
   ISSUE_STATUS_CLASS,
   ISSUE_STATUS_LABEL,
   canMoveIssue,
+  canProcessIssue,
   canReopenIssue,
   nextIssueStatus,
 } from "@/features/issue/utils/issue";
@@ -41,11 +46,11 @@ export default function IssuesPage() {
   const { projectId } = useParams();
   const { projects, issues, tasks, users, currentUser, addIssue, moveIssueStatus, reopenIssue, saveIssueToKnowledge, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  // 이슈 이동·재오픈 권한은 이 프로젝트에서 맡은 역할 전체로 본다(currentUser.role은 기본값 표시용 대표 역할)
-  const myRoles = useMemo(() => {
-    const member = project?.members.find((m) => m.userId === currentUser.id);
-    return member ? [member.role, ...(member.roles ?? [])] : [];
-  }, [project, currentUser.id]);
+  const participant = canContributeToProject(project, currentUser);
+  const access = useActionScopes(project);
+  const canCreate = canDo(access.scopes, "issueEdit");
+  const member = project?.members.find(({ userId }) => userId === currentUser.id);
+  const viewer = { userId: currentUser.id, roles: member ? [member.role, ...(member.roles ?? [])] : [], scopes: access.scopes };
   const projectIssues = useMemo(
     () => issues.filter((i) => i.projectId === projectId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     [issues, projectId],
@@ -84,6 +89,8 @@ export default function IssuesPage() {
   };
 
   const submit = () => {
+    // 등록 창을 연 뒤 프로젝트에서 빠지거나 권한이 바뀌었을 수 있어 저장할 때도 확인한다
+    if (!canCreate) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILISSUES_TEXT.jemokeulIpryeokhaeJuseyo;
     if (!form.kind) nextErrors.kind = PROJECT_PROJECTDETAILISSUES_TEXT.yuhyeongeulSeontaekhaeJuseyo;
@@ -113,7 +120,7 @@ export default function IssuesPage() {
   };
 
   const handleMove = (issue: Issue) => {
-    const check = canMoveIssue(issue, myRoles);
+    const check = canMoveIssue(issue, viewer);
     if (!check.allowed) {
       setNotice(check.reason);
       return;
@@ -124,7 +131,7 @@ export default function IssuesPage() {
   };
 
   const handleReopen = (issue: Issue) => {
-    if (!canReopenIssue(issue, myRoles)) {
+    if (!canReopenIssue(issue, viewer)) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.jaeopeunGwonhaniEopsseupnidaGyeolhameunQ);
       return;
     }
@@ -133,6 +140,7 @@ export default function IssuesPage() {
   };
 
   const handleKb = (issue: Issue) => {
+    if (!participant) return;
     if (issue.kbDocId) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.imiJisikHeobeueJeojangdoenIsyuipnida);
       return;
@@ -142,9 +150,11 @@ export default function IssuesPage() {
   };
 
   if (!project) return null;
+  const stages = projectStages(project);
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       {notice && (
         <div className="flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-[12px] text-primary-800">
           <i className="ri-information-line mt-0.5" />
@@ -207,21 +217,25 @@ export default function IssuesPage() {
               />
             </div>
           </div>
-          <button type="button" className="btn-primary ml-auto py-1.5" onClick={() => { resetForm(); setFormOpen(true); }}>
-            <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
-          </button>
+          {canCreate && (
+            <button type="button" className="btn-primary ml-auto py-1.5" onClick={() => { resetForm(); setFormOpen(true); }}>
+              <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
+            </button>
+          )}
         </div>
 
         {filtered.length === 0 ? (
           <EmptyState
             icon="ri-bug-line"
             title={projectIssues.length === 0 ? PROJECT_PROJECTDETAILISSUES_TEXT.deungrokdoenIsyugaEopsseupnida : PROJECT_PROJECTDETAILISSUES_TEXT.jogeoneMatneunIsyugaEopsseupnida}
-            description={projectIssues.length === 0 ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
+            description={projectIssues.length === 0 ? (canCreate ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined) : PROJECT_PROJECTDETAILISSUES_TEXT.pilteoreulChogihwahageonaDareunGeomsaeke}
             action={
               projectIssues.length === 0 ? (
-                <button type="button" className="btn-primary" onClick={() => { resetForm(); setFormOpen(true); }}>
-                  <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
-                </button>
+                canCreate && (
+                  <button type="button" className="btn-primary" onClick={() => { resetForm(); setFormOpen(true); }}>
+                    <i className="ri-add-line" /> {BUTTON_TEXT.createIssue}
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
@@ -263,7 +277,7 @@ export default function IssuesPage() {
                       <td className="td">
                         <span className="block max-w-[420px] truncate font-medium text-foreground-900">{issue.title}</span>
                         <span className="mt-0.5 block text-[10.5px] text-foreground-500">
-                          {STAGE_LABEL[issue.stage]} {PROJECT_PROJECTDETAILISSUES_TEXT.deungrok}{formatDate(issue.createdAt)}
+                          {stageLabelIn(project, issue.stage) && `${stageLabelIn(project, issue.stage)} · `}{PROJECT_PROJECTDETAILISSUES_TEXT.deungrok}{formatDate(issue.createdAt)}
                         </span>
                       </td>
                       <td className="td">
@@ -361,12 +375,12 @@ export default function IssuesPage() {
                 {projectTasks.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}
               </select>
             </label>
-            <label className="block min-w-0">
+            {stages.length > 0 && <label className="block min-w-0">
               <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span>
               <select className="field text-[12.5px]" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as StageKey })}>
-                {STAGES.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}
+                {stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}
               </select>
-            </label>
+            </label>}
           </div>
           {form.kind === "defect" && (
             <>
@@ -401,10 +415,10 @@ export default function IssuesPage() {
               <button type="button" className="btn-outline" onClick={() => setSelectedId(null)}>{BUTTON_TEXT.close}</button>
               {selected.kbDocId ? (
                 <Link to={`/knowledge?doc=${selected.kbDocId}`} className="btn-outline"><i className="ri-book-read-line" /> {PROJECT_PROJECTDETAILISSUES_TEXT.kbMunseoBogi}</Link>
-              ) : selected.status === "closed" ? (
+              ) : participant && selected.status === "closed" ? (
                 <button type="button" className="btn-outline" onClick={() => handleKb(selected)}><i className="ri-bookmark-line" /> {BUTTON_TEXT.saveToKb}</button>
               ) : null}
-              {selected.status === "closed" ? (
+              {!canProcessIssue(viewer, selected) ? null : selected.status === "closed" ? (
                 <button type="button" className="btn-primary" onClick={() => handleReopen(selected)}><i className="ri-restart-line" /> {BUTTON_TEXT.reopen}</button>
               ) : (
                 <button type="button" className="btn-primary" onClick={() => handleMove(selected)}>
@@ -431,7 +445,7 @@ export default function IssuesPage() {
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.damdangja}</span><span className="font-medium text-foreground-900">{users.find((u) => u.id === selected.assigneeId)?.name || PROJECT_PROJECTDETAILISSUES_TEXT.mijijeong}</span></p>
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.deungrokja}</span><span className="font-medium text-foreground-900">{users.find((u) => u.id === selected.reporterId)?.name || "-"}</span></p>
               <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.jochiGihan}</span><span className="font-medium text-foreground-900">{formatDate(selected.dueDate)}</span></p>
-              <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span><span className="font-medium text-foreground-900">{STAGE_LABEL[selected.stage]}</span></p>
+              {stages.length > 0 && <p><span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span><span className="font-medium text-foreground-900">{stageLabelIn(project, selected.stage)}</span></p>}
               <p className="sm:col-span-2">
                 <span className="text-foreground-500">{PROJECT_PROJECTDETAILISSUES_TEXT.gwanryeonJakeop}</span>
                 {selected.relatedTaskId ? (
@@ -472,9 +486,9 @@ export default function IssuesPage() {
                 })}
               </ol>
               <p className="mt-2 text-[11px] text-foreground-500">
-                {canMoveIssue(selected, myRoles).allowed
+                {canMoveIssue(selected, viewer).allowed
                   ? PROJECT_PROJECTDETAILISSUES_TEXT.daeumSangtaeroJinhaenghalSuIssseupnidaJo
-                  : canMoveIssue(selected, myRoles).reason}
+                  : canMoveIssue(selected, viewer).reason}
               </p>
             </div>
 

@@ -6,6 +6,7 @@ import KanbanPage from "@/pages/project-detail/kanban";
 import { useDemoStore } from "@/stores/DemoStore";
 import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { permissionsDto } from "@test/support/actionPermissions";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
 /** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
@@ -14,14 +15,14 @@ const ME = 5;
 const detail: ServerProjectDetail = {
   id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: "itProject", methodology: "waterfall",
   visibility: "company", departments: [], pms: [{ id: 1, name: "김피엠" }], startDate: null, endDate: null,
-  createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["kanban"], progress: 0, version: 0,
+  createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["wbs", "kanban"], progress: 0, version: 0,
 };
 
-const SeedServerProject = ({ children }: { children: ReactNode }) => {
+const SeedServerProject = ({ features = detail.features, children }: { features?: ServerProjectDetail["features"]; children: ReactNode }) => {
   const { syncServerProjectDetail } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    syncServerProjectDetail({ detail, phases: [], members: [] });
+    syncServerProjectDetail({ detail: { ...detail, features }, phases: [], members: [] });
     setReady(true);
     // 처음 한 번만 넣는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,8 +55,8 @@ const members = (myActor: string) => ({
 });
 
 const phases = [
-  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverUserId: null },
-  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverUserId: null },
+  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverActor: null },
+  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverActor: null },
 ];
 
 const handlers = (myActor: string, boardBody: unknown = board(), phaseList: unknown = phases) => ({
@@ -66,9 +67,9 @@ const handlers = (myActor: string, boardBody: unknown = board(), phaseList: unkn
 
 const ROUTES = [{ path: "/projects/:projectId/kanban", element: <KanbanPage /> }];
 
-const renderServerWith = (h: Parameters<typeof stubFetch>[0]) => {
+const renderServerWith = (h: Parameters<typeof stubFetch>[0], features?: ServerProjectDetail["features"]) => {
   const stub = stubFetch(h);
-  renderApp({ mode: "api", route: "/projects/77/kanban", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
+  renderApp({ mode: "api", route: "/projects/77/kanban", routes: ROUTES, wrap: (tree) => <SeedServerProject features={features}>{tree}</SeedServerProject> });
   return stub;
 };
 
@@ -444,6 +445,35 @@ describe("api 모드 업무 상세", () => {
     expect(await within(dialog).findByText(TASK_DETAIL_TEXT.concurrent)).toBeTruthy();
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ taskType: "DEFECT", priority: "HIGH", completionCriteria: null, version: 2 });
     await waitFor(() => expect(detailCalls).toBe(2));
+  });
+
+  it("WBS 기능이 꺼진 칸반 프로젝트에서는 PM도 속성을 조회만 하고 카드는 옮길 수 있다(업무 편집은 WBS 기능)", async () => {
+    renderServerWith(
+      {
+        ...handlers("PM"),
+        "GET /api/projects/77/tasks/103": () => jsonOk(taskDetail()),
+        "GET /api/projects/77/tasks/103/histories": () => jsonOk(histories),
+      },
+      ["kanban"],
+    );
+    fireEvent.click(await screen.findByRole("button", { name: `${BOARD_TEXT.openDetail}: API 설계` }));
+    expect(await within(await screen.findByRole("dialog")).findByRole("form", { name: TASK_DETAIL_TEXT.attributes })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: TASK_DETAIL_TEXT.save })).toBeNull();
+    expect(moveSelect("API 설계")).toBeTruthy();
+  });
+
+  it("역할별 권한 표를 따른다: 전체로 올린 개발자는 남의 카드도 옮기고, 권한을 못 받으면 보드 대신 오류와 다시 시도", async () => {
+    let ok = false;
+    renderServerWith({
+      ...handlers("DEVELOPER"),
+      "GET /api/projects/77/action-permissions": () => (ok ? jsonOk(permissionsDto({ "DEVELOPER:KANBAN_MOVE": "ALL" })) : jsonFail(500, "서버 오류")),
+    });
+    const retry = await screen.findByRole("button", { name: BOARD_TEXT.retry });
+    expect(screen.queryByText("API 설계")).toBeNull();
+    ok = true;
+    fireEvent.click(retry);
+    await screen.findByText("API 설계");
+    expect(moveSelect("API 설계")).toBeTruthy();
   });
 
   it("담당이 아닌 개발자는 속성을 조회만 한다", async () => {
