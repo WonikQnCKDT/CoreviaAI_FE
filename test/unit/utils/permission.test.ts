@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isPortfolioProject } from "@/utils/permission";
+import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -135,25 +135,13 @@ describe("canContributeToProject (비멤버 읽기 전용, 3.2)", () => {
   });
 });
 
-describe("포트폴리오 (DSH-02)", () => {
-  const pmUser = user({ id: "u1" });
-  const projects = [
-    project({ id: "a" }),
-    project({ id: "b", pmId: "u2", members: [{ userId: "u2", role: "pm" }, { userId: "u1", role: "dev" }] }),
-    project({ id: "c", dept: "인사팀", visibility: "company", pmId: "u4", members: [{ userId: "u4", role: "pm" }] }),
-    project({ id: "d", visibility: "members", pmId: "u2", members: [{ userId: "u2", role: "pm" }] }),
-  ];
-
-  it("경영진과 PM만 들어갈 수 있고, 일반 사용자·시스템 관리자는 막힌다", () => {
-    expect(canViewPortfolio(projects, exec)).toBe(true);
-    expect(canViewPortfolio(projects, pmUser)).toBe(true);
-    expect(canViewPortfolio(projects, user({ id: "u3", dept: "DX품질팀" }))).toBe(false);
-    expect(canViewPortfolio([project({ pmId: "u13", members: [{ userId: "u13", role: "pm" }] })], admin)).toBe(false);
-  });
-
-  it("경영진은 소속 범위 전체(멤버 전용 포함, 범위 밖 전사 공개는 제외), PM은 본인이 PM인 프로젝트만", () => {
-    expect(projects.filter((p) => isPortfolioProject(p, exec)).map((p) => p.id)).toEqual(["a", "b", "d"]);
-    expect(projects.filter((p) => isPortfolioProject(p, pmUser)).map((p) => p.id)).toEqual(["a"]);
+describe("전체 현황 접근 (DSH-02)", () => {
+  it("시스템 관리자를 뺀 활성 사용자는 모두 들어갈 수 있다", () => {
+    expect(canViewPortfolio(user({ id: "u3" }))).toBe(true);
+    expect(canViewPortfolio(exec)).toBe(true);
+    expect(canViewPortfolio(admin)).toBe(false);
+    expect(canViewPortfolio(user({ active: false }))).toBe(false);
+    expect(canViewPortfolio(null)).toBe(false);
   });
 });
 

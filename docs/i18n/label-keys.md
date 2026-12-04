@@ -1282,8 +1282,7 @@
 | `portfolio.colStageShort` | 단계 | portfolio |
 | `portfolio.deptItemCount` | {projects}개 · 미완료 {openTasks}건 | portfolio |
 | `portfolio.deptProgressTitle` | 부서별 진척률 | portfolio |
-| `portfolio.deptScopeExec` | 소속 범위 부서 단위 집계 | portfolio |
-| `portfolio.deptScopePm` | 프로젝트 주관 부서 단위 집계 | portfolio |
+| `portfolio.deptScope` | 프로젝트 주관 부서 단위 집계 | portfolio |
 | `portfolio.emptyDeptData` | 부서 데이터가 없습니다. | portfolio |
 | `portfolio.emptyProjectsDescription` | 조회 범위에 프로젝트가 없습니다. | portfolio |
 | `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
@@ -1298,17 +1297,16 @@
 | `portfolio.hintOngoing` | 완료 전 · 마감일 이내 | portfolio |
 | `portfolio.lateBadge` | 지연 | portfolio |
 | `portfolio.metricsAria` | 프로젝트 요약 지표 | portfolio |
-| `portfolio.noAccessDescription` | 현재 계정에는 전체 현황 열람 권한이 없습니다. 프로젝트 PM 또는 시스템 관리자에게 권한을 요청해 주세요. | portfolio |
-| `portfolio.noAccessTitle` | 전체 현황은 PM과 경영진만 볼 수 있습니다 | portfolio |
+| `portfolio.noAccessDescription` | 시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다. | portfolio |
+| `portfolio.noAccessTitle` | 시스템 관리자는 전체 현황을 볼 수 없습니다 | portfolio |
 | `portfolio.noIndividualMetric` | 개인별 지표 없음 | portfolio |
 | `portfolio.noMatchDescription` | 상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요. | portfolio |
 | `portfolio.noMatchTitle` | 조건에 맞는 프로젝트가 없습니다 | portfolio |
 | `portfolio.overdueDays` | {days}일 경과 | portfolio |
 | `portfolio.readOnly` | 읽기 전용 | portfolio |
-| `portfolio.requiredRole` | 프로젝트 PM 또는 경영진 | portfolio |
+| `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
 | `portfolio.ruleBasedDemoScore` | 규칙 기반 데모 점수 | portfolio |
-| `portfolio.scopeExec` | 경영진 · 소속 부서 범위 | portfolio |
-| `portfolio.scopePm` | PM · 참여 프로젝트 | portfolio |
+| `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
 | `portfolio.summaryDescription` | 여러 프로젝트의 진척률·마감일·지연·리스크를 한 화면에서 비교합니다. 개인별 성과 비교는 제공하지 않습니다. | portfolio |
 | `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
 | `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |

@@ -112,19 +112,43 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
   return canEditProject(project, user);
 }
 
-/** 포트폴리오: PM이 하나 이상 있거나 경영진인 경우 조회합니다. */
-/** 포트폴리오 대시보드(DSH-02): 경영진과 PM만. 일반 사용자·시스템 관리자는 접근할 수 없다 */
-export function canViewPortfolio(projects: Project[], user: User | undefined | null): boolean {
-  if (!user || !user.active || isSystemAdmin(user)) return false;
-  if (isExecutive(user)) return true;
-  return projects.some((project) => projectRole(project, user.id) === "pm");
+/** 결함 검증·종결은 QA, 일반 이슈·요청 종결은 PM만 가능합니다. */
+export function canAdvanceIssue(
+  project: Project | undefined | null,
+  issue: Issue | undefined | null,
+  user: User | undefined | null,
+): boolean {
+  if (!project || !issue || !user || isExecutive(user)) return false;
+  const role = projectRole(project, user.id);
+  if (role === "pm") return true;
+  const isQa = hasProjectRole(project, user.id, ["qa"]);
+  if (issue.kind === "defect") {
+    if (issue.status === "verifying" || issue.status === "fixing") return isQa;
+    if (issue.status === "confirmed") return isQa || issue.assigneeId === user.id;
+    return issue.assigneeId === user.id;
+  }
+  if (issue.status === "closed") return false;
+  if (isQa) return true;
+  return issue.assigneeId === user.id;
 }
 
-/** 포트폴리오에 보일 프로젝트: 경영진은 소속 범위 전체(멤버 전용 포함), PM은 본인이 PM인 프로젝트만 */
-export function isPortfolioProject(project: Project, user: User): boolean {
-  if (!canViewProject(project, user)) return false;
-  if (isExecutive(user)) return project.serverId !== undefined || isInExecutiveScope(project, user);
-  return projectRole(project, user.id) === "pm";
+export function canReopenIssue(
+  project: Project | undefined | null,
+  issue: Issue | undefined | null,
+  user: User | undefined | null,
+): boolean {
+  if (!project || !issue || !user || isExecutive(user)) return false;
+  if (projectRole(project, user.id) === "pm") return true;
+  if (hasProjectRole(project, user.id, ["qa"]) && issue.kind === "defect") return true;
+  return issue.reporterId === user.id;
+}
+
+/**
+ * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
+ * 보이는 프로젝트는 프로젝트 목록과 같은 범위(canViewProject)다.
+ */
+export function canViewPortfolio(user: User | undefined | null): boolean {
+  return isActive(user) && !isSystemAdmin(user);
 }
 
 /** 경영진에게는 개인 단위 업무량·일지·순위를 노출하지 않습니다. */

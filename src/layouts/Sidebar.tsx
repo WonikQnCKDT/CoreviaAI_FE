@@ -25,9 +25,9 @@ interface NavEntry {
 export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollapse, onResizeStart }: SidebarProps) {
   const location = useLocation();
   const { mode } = useAuth();
-  const { currentUser, projects } = useDemoStore();
+  const { currentUser } = useDemoStore();
 
-  const canPortfolio = canViewPortfolio(projects, currentUser);
+  const canPortfolio = canViewPortfolio(currentUser);
   const isAdmin = canUseSystemAdmin(currentUser);
 
   const mainNav: NavEntry[] = [
