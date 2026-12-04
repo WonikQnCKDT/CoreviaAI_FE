@@ -1342,6 +1342,7 @@
 | `project.create.endDate` | 종료일 (선택) | project.create |
 | `project.create.featureNeedsPhases` | 폭포수 전용 | project.create |
 | `project.create.featureNeedsPhasesHint` | 폭포수처럼 단계가 있는 운영 방식에서만 쓸 수 있는 기능입니다. | project.create |
+| `project.create.featureNeedsWbs` | WBS를 먼저 선택해 주세요 | project.create |
 | `project.create.featuresSection` | 사용 기능 | project.create |
 | `project.create.featuresSelected` | 선택 {count}개 | project.create |
 | `project.create.featureUnavailable` | 준비 중 | project.create |

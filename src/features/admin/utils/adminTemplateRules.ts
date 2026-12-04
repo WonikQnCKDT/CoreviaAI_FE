@@ -1,5 +1,6 @@
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage, failureStatus } from "@/features/admin/utils/adminFormat";
 import type { DepartmentType, ProjectActor, ProjectFeature } from "@/features/project/api/projectApi";
@@ -75,6 +76,10 @@ export const validateTemplate = function (input: TemplateInput, templateKey?: st
   const hasPhases = input.phases.length > 0;
   if (input.features.some((f) => !TEMPLATE_FEATURES.includes(f) || (featureNeedsPhases(f) && !hasPhases))) {
     errors.features = ADMIN_TEMPLATE_TEXT.featureNotAvailable;
+  }
+
+  if (input.features.includes("kanban") && !input.features.includes("wbs")) {
+    errors.features = PROJECT_CREATE_TEXT.featureNeedsWbs;
   }
 
   if (input.requiredDeliverables.length > MAX_DELIVERABLES) {
