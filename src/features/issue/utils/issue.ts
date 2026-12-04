@@ -1,5 +1,6 @@
-import type { Issue, IssueKind, IssueSeverity, IssueStatus, User } from "@/types";
-import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
+import type { Issue, IssueKind, IssueSeverity, IssueStatus, RoleKey } from "@/types";
+import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
+import { ISSUE_TEXT_TEXT } from "@/features/issue/i18n/literal/text";
 
 
 /** 이슈 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
@@ -34,26 +35,32 @@ export function nextIssueStatus(status: IssueStatus): IssueStatus | null {
   return ISSUE_FLOW[index + 1];
 }
 
-/** 다음 상태로 넘어갈 권한이 있는지 확인합니다. */
-export function canMoveIssue(issue: Issue, user: User): { allowed: boolean; reason: string } {
+/**
+ * 다음 상태로 넘어갈 권한이 있는지 확인합니다.
+ * roles는 이 프로젝트에서 맡은 역할 전체다. 허용 권한은 역할들의 합집합이다(FR-PRJ-04).
+ */
+export function canMoveIssue(issue: Issue, roles: readonly RoleKey[]): { allowed: boolean; reason: string } {
   const next = nextIssueStatus(issue.status);
   if (!next) return { allowed: false, reason: ISSUE_TEXT_TEXT.imiJonggyeoldoenIsyuipnida };
-  if (next === "verifying" && issue.kind === "defect" && user.role !== "qa") {
+  const isQa = roles.includes("qa");
+  const isPm = roles.includes("pm");
+  if (next === "verifying" && issue.kind === "defect" && !isQa) {
     return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamGeomjeungeunQamanSuhaenghalSuIss };
   }
   if (next === "closed") {
-    if (issue.kind === "defect" && user.role !== "qa") {
+    if (issue.kind === "defect" && !isQa) {
       return { allowed: false, reason: ISSUE_TEXT_TEXT.gyeolhamJonggyeoleunQamanSuhaenghalSuIss };
     }
-    if (issue.kind !== "defect" && user.role !== "pm") {
+    if (issue.kind !== "defect" && !isPm) {
       return { allowed: false, reason: ISSUE_TEXT_TEXT.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen };
     }
   }
   return { allowed: true, reason: "" };
 }
 
-export function canReopenIssue(issue: Issue, user: User): boolean {
+/** 종결된 이슈를 다시 여는 권한. roles는 맡은 역할 전체다. */
+export function canReopenIssue(issue: Issue, roles: readonly RoleKey[]): boolean {
   if (issue.status !== "closed") return false;
-  if (issue.kind === "defect") return user.role === "qa" || user.role === "pm";
-  return user.role === "pm";
+  if (issue.kind === "defect") return roles.includes("qa") || roles.includes("pm");
+  return roles.includes("pm");
 }
