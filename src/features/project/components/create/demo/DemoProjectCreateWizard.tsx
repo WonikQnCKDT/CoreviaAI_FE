@@ -1,3 +1,4 @@
+import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -122,7 +123,7 @@ export default function DemoProjectCreateWizard() {
   const toggleFeature = (key: FeatureKey) => {
     setForm((prev) => ({
       ...prev,
-      features: prev.features.includes(key) ? prev.features.filter((feature) => feature !== key) : [...prev.features, key],
+      features: toggleFeatureSelection(prev.features, key),
     }));
   };
 
