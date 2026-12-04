@@ -11,6 +11,7 @@ import {
   type ProjectFeature,
   type ProjectTemplate,
 } from "@/features/project/api/projectApi";
+import { toggleFeature } from "@/features/project/utils/featureDependencies";
 import { generateProjectCode, issueYear } from "@/features/project/utils/projectCode";
 import {
   actorsInUse,
@@ -319,7 +320,7 @@ const ServerProjectCreateWizard = function () {
       );
     }
     const actors = selectableActors(options);
-    const features = featureChoices(options, plannedPhases(form, options).length > 0);
+    const features = featureChoices(options, plannedPhases(form, options).length > 0, form.features);
     const permissions = permissionsOf(form, options);
     const inUse = actorsInUse(form);
     const roleOptions = memberRoleOptions(form, options);
@@ -558,7 +559,7 @@ const ServerProjectCreateWizard = function () {
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {features.map(({ value: feature, block }) => {
                 const checked = block === null && form.features.includes(feature);
-                const badge = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : null;
+                const badge = block === "disabled" ? PROJECT_CREATE_TEXT.featureUnavailable : block === "needsPhases" ? PROJECT_CREATE_TEXT.featureNeedsPhases : block === "needsWbs" ? PROJECT_CREATE_TEXT.featureNeedsWbs : null;
                 return (
                   <label
                     key={feature}
@@ -576,10 +577,10 @@ const ServerProjectCreateWizard = function () {
                       checked={checked}
                       disabled={submitting || block !== null}
                       aria-labelledby={`server-create-feature-${feature}`}
-                      aria-describedby={`server-create-feature-${feature}-desc`}
+                      aria-describedby={`server-create-feature-${feature}-desc${badge ? ` server-create-feature-${feature}-hint` : ""}`}
                       onChange={() =>
                         change(
-                          (prev) => ({ ...prev, features: checked ? prev.features.filter((item) => item !== feature) : [...prev.features, feature] }),
+                          (prev) => ({ ...prev, features: toggleFeature(prev.features, feature) }),
                           ["approver", "permissions"],
                         )
                       }
@@ -595,7 +596,7 @@ const ServerProjectCreateWizard = function () {
                         </span>
                         <InfoTip text={PROJECT_FEATURE_DESC[feature]} label={PROJECT_FEATURE_LABEL[feature]} />
                         {badge && (
-                          <span className="ml-auto rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10px] text-foreground-500">{badge}</span>
+                          <span id={`server-create-feature-${feature}-hint`} className="ml-auto rounded border border-background-300 bg-background-50 px-1.5 py-px text-[10px] text-foreground-500">{badge}</span>
                         )}
                       </span>
                       {block === "needsPhases" && <span className="mt-1 block text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.featureNeedsPhasesHint}</span>}
