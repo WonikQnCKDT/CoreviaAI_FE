@@ -37,8 +37,8 @@ describe("uploadBlockReason — 보내기 전 검사", () => {
 
 describe("canDeleteFile", () => {
   const members = [
-    { userId: 1, name: "김피엠", actor: "pm" as const, assignedTaskCount: 0 },
-    { userId: 2, name: "이개발", actor: "dev" as const, assignedTaskCount: 0 },
+    { userId: 1, name: "김피엠", actor: "pm" as const, actors: ["pm" as const], assignedTaskCount: 0 },
+    { userId: 2, name: "이개발", actor: "dev" as const, actors: ["dev" as const], assignedTaskCount: 0 },
   ];
   it("올린 사람과 PM만 참이고, 로그인 사용자를 모르면 거짓", () => {
     expect(canDeleteFile(2, members, { uploaderId: 2 })).toBe(true);

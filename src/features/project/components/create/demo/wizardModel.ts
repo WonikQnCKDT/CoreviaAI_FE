@@ -1,10 +1,11 @@
 import type { ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
+import type { PermissionDraft } from "@/features/project/utils/actionPermissionRules";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { PROJECT_ACTOR_DESC, PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 
 /**
- * 데모 모드 프로젝트 생성 창(Figma 5단계)의 입력 모델과 선택지.
+ * 데모 모드 프로젝트 생성 창(6단계)의 입력 모델과 선택지.
  * 문구는 읽을 때마다 현재 언어로 바꾸도록 getter로 둔다(모듈을 불러올 때 고정하지 않는다).
  */
 
@@ -16,7 +17,8 @@ export type FeatureKey = ProjectFeatureKey;
 
 export interface ProjectMemberDraft {
   userId: string;
-  role: RoleKey;
+  /** 맡을 역할(PM 제외, 만들 때 하나 이상) */
+  roles: RoleKey[];
 }
 
 export interface ProjectFormState {
@@ -25,27 +27,36 @@ export interface ProjectFormState {
   visibility: Visibility;
   startDate: string;
   endDate: string;
-  depts: string[];
+  /** 주관 부서(0개 이상). 데모 저장소는 이름으로 저장한다 */
+  departments: { id: number; name: string }[];
   template: TemplateKey;
   method: MethodOption;
   stages: string[];
   features: FeatureKey[];
   /** PM은 항상 포함되므로 여기에는 PM 외 역할만 담는다 */
   actors: RoleKey[];
+  /** 게이트 승인 역할. 산출물 기능을 켰을 때만 쓴다 */
+  gateApprover: RoleKey | null;
+  /** 역할별 권한에서 고른 값. 기본값과 같은 칸은 저장하지 않는다 */
+  permissionDraft: PermissionDraft;
   members: ProjectMemberDraft[];
 }
 
-export const TOTAL_STEPS = 5;
+export const TOTAL_STEPS = 6;
 
 /** 단계 제목(1부터). 현재 언어로 읽는다 */
 export const stepTitle = (step: number): string =>
-  [DEMO_CREATE_TEXT.stepBasic, DEMO_CREATE_TEXT.stepTemplate, DEMO_CREATE_TEXT.stepActors, DEMO_CREATE_TEXT.stepFeatures, DEMO_CREATE_TEXT.stepMembers][step - 1] ?? "";
+  [
+    DEMO_CREATE_TEXT.stepBasic,
+    DEMO_CREATE_TEXT.stepTemplate,
+    DEMO_CREATE_TEXT.stepFeatures,
+    DEMO_CREATE_TEXT.stepActors,
+    DEMO_CREATE_TEXT.stepPermissions,
+    DEMO_CREATE_TEXT.stepMembers,
+  ][step - 1] ?? "";
 
 /** 프로젝트 단계 상한(관리 템플릿과 같은 20개) */
 export const STAGE_LIMIT = 20;
-
-/** 데모 조직의 부서(샘플 데이터) */
-export const DEPARTMENTS = ["DX기획팀", "DX개발팀", "DX품질팀", "인사팀", "품질경영팀", "설비기술팀", "재무팀", "경영지원팀", "시스템운영팀"];
 
 export const VISIBILITY_OPTIONS: { key: Visibility; readonly label: string; icon: string; readonly tip: string }[] = [
   { key: "company", get label() { return VISIBILITY_LABEL.company; }, icon: "ri-building-4-line", get tip() { return DEMO_CREATE_TEXT.visibilityCompanyTip; } },

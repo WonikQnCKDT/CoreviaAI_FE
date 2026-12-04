@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ServerProjectMember } from "@/features/project/api/projectApi";
 import {
   actorLabel,
+  actorsLabel,
+  assignedActorsOf,
   canManageServerMembers,
   changeTypeLabel,
   formatOccurredAt,
@@ -9,11 +11,18 @@ import {
   isLastPm,
   pmCountOf,
   roleChangeKind,
-  roleOptionsFor,
+  sameActors,
+  sortActors,
 } from "@/features/project/utils/memberRules";
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 
-const member = (userId: number, actor: ServerProjectMember["actor"]): ServerProjectMember => ({ userId, name: `u${userId}`, actor, assignedTaskCount: 0 });
+const member = (userId: number, actor: ServerProjectMember["actor"], actors: ServerProjectMember["actors"] = [actor]): ServerProjectMember => ({
+  userId,
+  name: `u${userId}`,
+  actor,
+  actors,
+  assignedTaskCount: 0,
+});
 
 describe("canManageServerMembers", () => {
   const members = [member(5, "pm"), member(11, "dev")];
@@ -51,25 +60,37 @@ describe("PM 수와 마지막 PM", () => {
   });
 });
 
-describe("roleOptionsFor", () => {
-  it("지정한 액터만 중복 없이 지정 순서대로 준다", () => {
-    expect(roleOptionsFor(member(1, "dev"), ["pm", "dev", "qa", "dev"])).toEqual(["pm", "dev", "qa"]);
+describe("복수 역할", () => {
+  it("중복을 빼고 서버 순서로 맞춰 첫 번째가 대표 역할이 된다(입력은 바꾸지 않는다)", () => {
+    const input = ["qa", "dev", "pm", "dev"] as const;
+    expect(sortActors(input)).toEqual(["pm", "dev", "qa"]);
+    expect(input).toEqual(["qa", "dev", "pm", "dev"]);
+    expect(sortActors(["customerLiaison", "biz"])).toEqual(["biz", "customerLiaison"]);
+    expect(sortActors([])).toEqual([]);
   });
 
-  it("현재 역할이 지정 목록에 없으면 맨 앞에 둔다", () => {
-    expect(roleOptionsFor(member(1, "biz"), ["pm", "dev"])).toEqual(["biz", "pm", "dev"]);
+  it("순서·중복과 관계없이 같은 역할 묶음인지 본다", () => {
+    expect(sameActors(["qa", "dev"], ["dev", "qa", "qa"])).toBe(true);
+    expect(sameActors(["dev"], ["dev", "qa"])).toBe(false);
+    expect(sameActors(["dev"], [])).toBe(false);
   });
 
-  it("지정 액터가 비어 있어도 현재 역할은 보인다", () => {
-    expect(roleOptionsFor(member(1, "qa"), [])).toEqual(["qa"]);
+  it("이름은 대표 역할부터 나열한다", () => {
+    expect(actorsLabel(["dev", "biz"])).toBe("현업 담당자, 개발자");
+  });
+
+  it("프로젝트 지정에서 빠진 역할은 변경 시작값에서 뺀다(모두 빠졌으면 빈 값)", () => {
+    expect(assignedActorsOf(member(1, "biz", ["biz", "dev"]), ["pm", "dev"])).toEqual(["dev"]);
+    expect(assignedActorsOf(member(1, "biz"), ["pm", "dev"])).toEqual([]);
   });
 });
 
 describe("roleChangeKind", () => {
-  it("→ PM은 PM 추가, PM → 다른 역할은 PM 해제, 그 밖은 역할 변경", () => {
-    expect(roleChangeKind("dev", "pm")).toBe("pmAdd");
-    expect(roleChangeKind("pm", "qa")).toBe("pmRelease");
-    expect(roleChangeKind("dev", "qa")).toBe("role");
+  it("PM이 새로 들어오면 PM 추가, 빠지면 PM 해제, PM이 그대로면 역할 변경", () => {
+    expect(roleChangeKind(["dev"], ["pm", "dev"])).toBe("pmAdd");
+    expect(roleChangeKind(["pm", "qa"], ["qa"])).toBe("pmRelease");
+    expect(roleChangeKind(["dev"], ["dev", "qa"])).toBe("role");
+    expect(roleChangeKind(["pm"], ["pm", "dev"])).toBe("role");
   });
 });
 

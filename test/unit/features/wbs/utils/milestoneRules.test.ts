@@ -58,10 +58,10 @@ describe("taskSummaryLabel", () => {
 
 describe("canManageMilestones (3.3 WBS-04: PM만 C·U·D)", () => {
   it("PM만 true", () => {
-    expect(canManageMilestones({ userId: 5, actor: "pm" })).toBe(true);
-    expect(canManageMilestones({ userId: 5, actor: "dev" })).toBe(false);
-    expect(canManageMilestones({ userId: 5, actor: "qa" })).toBe(false);
-    expect(canManageMilestones({ userId: 5, actor: null })).toBe(false);
+    expect(canManageMilestones({ userId: 5, actors: ["pm"] })).toBe(true);
+    expect(canManageMilestones({ userId: 5, actors: ["dev"] })).toBe(false);
+    expect(canManageMilestones({ userId: 5, actors: ["qa"] })).toBe(false);
+    expect(canManageMilestones({ userId: 5, actors: [] })).toBe(false);
   });
 });
 

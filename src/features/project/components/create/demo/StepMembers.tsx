@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import InfoTip from "@/components/ui/InfoTip";
-import { ROLE_LABEL } from "@/utils/ui";
+import MemberRolePicker from "@/features/project/components/members/MemberRolePicker";
 import type { RoleKey, User } from "@/types";
 import type { ProjectMemberDraft } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
@@ -13,7 +13,7 @@ interface StepMembersProps {
   members: ProjectMemberDraft[];
   actors: RoleKey[];
   onToggle: (userId: string) => void;
-  onChangeRole: (userId: string, role: RoleKey) => void;
+  onChangeRoles: (userId: string, roles: RoleKey[]) => void;
 }
 
 export default function StepMembers({
@@ -22,7 +22,7 @@ export default function StepMembers({
   members,
   actors,
   onToggle,
-  onChangeRole,
+  onChangeRoles,
 }: StepMembersProps) {
   const [query, setQuery] = useState("");
 
@@ -91,7 +91,7 @@ export default function StepMembers({
               const member = members.find((item) => item.userId === user.id);
               const disabled = roleOptions.length === 0;
               return (
-                <li key={user.id} className={`flex items-center gap-2 px-3 py-2.5 ${member ? "bg-primary-50/50" : ""}`}>
+                <li key={user.id} className={`flex flex-wrap items-center gap-2 px-3 py-2.5 ${member ? "bg-primary-50/50" : ""}`}>
                   <button
                     type="button"
                     onClick={() => onToggle(user.id)}
@@ -111,19 +111,14 @@ export default function StepMembers({
                       {user.dept} · {user.job}
                     </span>
                   </span>
-                  <select
-                    className="field w-auto min-w-[104px] max-w-[130px] shrink-0 text-[11.5px]"
-                    value={member?.role || roleOptions[0] || ""}
-                    disabled={!member}
-                    aria-label={formatLabel(T.memberRole, { name: user.name })}
-                    onChange={(event) => onChangeRole(user.id, event.target.value as RoleKey)}
-                  >
-                    {roleOptions.map((role) => (
-                      <option key={role} value={role}>
-                        {ROLE_LABEL[role]}
-                      </option>
-                    ))}
-                  </select>
+                  {member && (
+                    <MemberRolePicker
+                      label={formatLabel(T.memberRole, { name: user.name })}
+                      options={roleOptions}
+                      value={member.roles}
+                      onChange={(roles) => onChangeRoles(user.id, roles)}
+                    />
+                  )}
                 </li>
               );
             })}

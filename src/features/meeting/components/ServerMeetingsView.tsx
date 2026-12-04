@@ -38,7 +38,7 @@ import {
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { kstDateOf, kstTimeOf, kstToday } from "@/features/mywork/utils/scheduleRules";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
-import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import type { Project } from "@/types";
@@ -153,7 +153,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   };
 
   const members = list.phase === "ready" ? list.members : [];
-  const viewer: WbsViewer = { userId, actor: members.find((m) => m.userId === userId)?.actor ?? null };
+  const viewer = wbsViewerOf(members, userId);
 
   const run = async function <T>(action: MeetingAction, request: () => Promise<ApiResult<T>>, onSuccess: (data: T) => void, inDialog: boolean): Promise<boolean> {
     if (busyRef.current) return false;

@@ -159,16 +159,16 @@ describe("단계 (사용자 정의 단계)", () => {
   it("단계 순서로 정렬하고, 기본 폭포수 이름만 고정 단계 키로 바꾼다", async () => {
     fetchMock.mockResolvedValue(
       ok([
-        { id: 2, name: "설계", phaseOrder: 2, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null },
-        { id: 1, name: " 분석 ", phaseOrder: 1, progress: 50, status: "IN_PROGRESS", gateStatus: "PENDING", gateApproverUserId: 21, gateApproverName: "김현업" },
-        { id: 3, name: "고객 검수", phaseOrder: 3, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null },
+        { id: 2, name: "설계", phaseOrder: 2, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null },
+        { id: 1, name: " 분석 ", phaseOrder: 1, progress: 50, status: "IN_PROGRESS", gateStatus: "PENDING", gateApproverActor: "BUSINESS_OWNER" },
+        { id: 3, name: "고객 검수", phaseOrder: 3, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null },
       ]),
     );
     const result = await fetchProjectPhases({ projectId: 1 });
-    expect(result.ok === true && result.data.map(({ id, name, stage, progress }) => ({ id, name, stage, progress }))).toEqual([
-      { id: 1, name: "분석", stage: "analysis", progress: 50 },
-      { id: 2, name: "설계", stage: "design", progress: 0 },
-      { id: 3, name: "고객 검수", stage: null, progress: 0 },
+    expect(result.ok === true && result.data.map(({ id, name, stage, progress, gateApproverActor }) => ({ id, name, stage, progress, gateApproverActor }))).toEqual([
+      { id: 1, name: "분석", stage: "analysis", progress: 50, gateApproverActor: "biz" },
+      { id: 2, name: "설계", stage: "design", progress: 0, gateApproverActor: null },
+      { id: 3, name: "고객 검수", stage: null, progress: 0, gateApproverActor: null },
     ]);
   });
 
@@ -179,7 +179,7 @@ describe("단계 (사용자 정의 단계)", () => {
 
   it("단계 추가·이름 변경·순서 변경·삭제 경로와 본문", async () => {
     fetchMock.mockImplementation(async () =>
-      ok({ id: 7, name: "검수", phaseOrder: 6, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverUserId: null, gateApproverName: null }),
+      ok({ id: 7, name: "검수", phaseOrder: 6, progress: 0, status: "NOT_STARTED", gateStatus: "PENDING", gateApproverActor: null }),
     );
     await createProjectPhase({ projectId: 1, name: " 검수 " });
     expect(lastRequest()).toMatchObject({ method: "POST", body: { name: "검수" } });
@@ -213,8 +213,9 @@ describe("생성", () => {
     departmentType: "sw",
     actors: ["pm", "biz", "dev", "dev"],
     features: ["wbs", "kanban", "deliverable"],
-    members: [{ userId: 11, actor: "dev" }],
-    gateApproverUserId: null,
+    members: [{ userId: 11, actors: ["dev"] }],
+    gateApproverActor: null,
+    permissions: [],
     ...overrides,
   });
 
@@ -234,8 +235,18 @@ describe("생성", () => {
       departmentType: "SW",
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER"],
       features: ["WBS", "KANBAN", "DELIVERABLE"],
-      members: [{ userId: 11, actor: "DEVELOPER" }],
-      gateApproverUserId: null,
+      members: [{ userId: 11, actors: ["DEVELOPER"] }],
+      gateApproverActor: null,
+      permissions: [],
+    });
+  });
+
+  it("게이트 승인 역할과 권한은 서버 코드로 바꿔 보낸다", async () => {
+    fetchMock.mockResolvedValue(ok(detailDto()));
+    await createProject({ input: input({ gateApproverActor: "biz", permissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] }) });
+    expect(lastRequest().body).toMatchObject({
+      gateApproverActor: "BUSINESS_OWNER",
+      permissions: [{ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }],
     });
   });
 
@@ -354,28 +365,47 @@ describe("멤버", () => {
     expect(result).toEqual({
       ok: true,
       data: [
-        { userId: 5, name: "홍길동", actor: "pm", assignedTaskCount: 2 },
-        { userId: 11, name: "이개발", actor: "dev", assignedTaskCount: 0 },
+        { userId: 5, name: "홍길동", actor: "pm", actors: ["pm"], assignedTaskCount: 2 },
+        { userId: 11, name: "이개발", actor: "dev", actors: ["dev"], assignedTaskCount: 0 },
       ],
     });
   });
 
   it("초대·역할 변경은 서버 액터로 보낸다", async () => {
     fetchMock.mockImplementation(async () => ok([{ userId: 31, name: "박품질", actor: "QA", assignedTaskCount: 0 }]));
-    const invited = await inviteProjectMembers({ projectId: 1, members: [{ userId: 31, actor: "qa" }] });
-    expect(lastRequest()).toMatchObject({ method: "POST", body: { members: [{ userId: 31, actor: "QA" }] } });
-    expect(invited.ok === true && invited.data).toEqual([{ userId: 31, name: "박품질", actor: "qa", assignedTaskCount: 0 }]);
+    const invited = await inviteProjectMembers({ projectId: 1, members: [{ userId: 31, actors: ["qa"] }] });
+    expect(lastRequest()).toMatchObject({ method: "POST", body: { members: [{ userId: 31, actors: ["QA"] }] } });
+    expect(invited.ok === true && invited.data).toEqual([{ userId: 31, name: "박품질", actor: "qa", actors: ["qa"], assignedTaskCount: 0 }]);
 
     fetchMock.mockImplementation(async () => ok({ userId: 31, name: "박품질", actor: "PM", assignedTaskCount: 0 }));
-    const changed = await changeProjectMemberRole({ projectId: 1, userId: 31, actor: "pm" });
-    expect(lastRequest()).toMatchObject({ method: "PATCH", body: { actor: "PM" } });
+    const changed = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["pm"] });
+    expect(lastRequest()).toMatchObject({ method: "PATCH", body: { actors: ["PM"] } });
     expect(lastRequest().url.pathname).toBe("/api/projects/1/members/31/role");
     expect(changed.ok === true && changed.data).toMatchObject({ actor: "pm" });
   });
 
+  it("복수 역할은 중복 없이 전체를 보내고, 응답의 actors를 그대로 읽는다(모르는 값은 빼고, 없으면 대표 역할 하나)", async () => {
+    const member = { userId: 31, name: "박품질", actor: "BUSINESS_OWNER", assignedTaskCount: 0 };
+    fetchMock.mockImplementation(async () => ok({ ...member, actors: ["BUSINESS_OWNER", "DEVELOPER", "FUTURE_ACTOR"] }));
+    const changed = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["biz", "dev", "dev"] });
+    expect(lastRequest()).toMatchObject({ method: "PATCH", body: { actors: ["BUSINESS_OWNER", "DEVELOPER"] } });
+    expect(changed.ok === true && changed.data).toMatchObject({ actor: "biz", actors: ["biz", "dev"] });
+
+    for (const actors of [undefined, null, []]) {
+      fetchMock.mockImplementation(async () => ok({ ...member, actors }));
+      const single = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["biz"] });
+      expect(single.ok === true && single.data).toMatchObject({ actor: "biz", actors: ["biz"] });
+    }
+
+    // 첫 번째 역할을 몰라도 아는 역할이 있으면 그 역할로 본다
+    fetchMock.mockImplementation(async () => ok({ ...member, actor: "FUTURE_ACTOR", actors: ["FUTURE_ACTOR", "DEVELOPER"] }));
+    const known = await changeProjectMemberRole({ projectId: 1, userId: 31, actors: ["dev"] });
+    expect(known.ok === true && known.data).toMatchObject({ actor: "dev", actors: ["dev"] });
+  });
+
   it("마지막 PM 해제는 409", async () => {
     fetchMock.mockResolvedValue(fail(409, "프로젝트에는 PM이 1명 이상 있어야 합니다"));
-    expect(await changeProjectMemberRole({ projectId: 1, userId: 5, actor: "dev" })).toMatchObject({ ok: false, failure: { status: 409 } });
+    expect(await changeProjectMemberRole({ projectId: 1, userId: 5, actors: ["dev"] })).toMatchObject({ ok: false, failure: { status: 409 } });
   });
 
   it("제외 409(미완료 담당 업무)는 재배정할 업무 목록을 함께 받는다 (C안)", async () => {

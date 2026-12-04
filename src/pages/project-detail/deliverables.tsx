@@ -9,9 +9,10 @@ import type { Deliverable, StageKey } from "@/types";
 import { STAGES, STAGE_LABEL } from "@/utils/ui";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
 import { DELIVERABLE_STATUS_CLASS, DELIVERABLE_STATUS_LABEL, blockingDeliverables } from "@/features/gate/utils/deliverable";
-import { gateApproverId, gateStageInfo } from "@/features/gate/utils/gate";
+import { gateApproverUsers, gateStageInfo, submitterOf } from "@/features/gate/utils/gate";
 import { canReviewDeliverable } from "@/utils/permission";
 import GateApproverPanel from "@/features/gate/components/GateApproverPanel";
+import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILDELIVERABLES_TEXT } from "@/features/project/i18n/literal/projectDetailDeliverables";
 import { formatLabel } from "@/shared/i18n/store";
@@ -59,7 +60,8 @@ export default function DeliverablesPage() {
 
   if (!project) return null;
 
-  const stageGate = gateStageInfo(project, project.stage, deliverables, gateRecords, users);
+  const stageGate = gateStageInfo(project, project.stage, deliverables, gateRecords);
+  const approverNames = gateApproverUsers(project, users).map(({ name }) => name).join(", ");
 
   const submitVersion = () => {
     if (!versionTarget) return;
@@ -164,11 +166,7 @@ export default function DeliverablesPage() {
           ) : (
             <div className="space-y-2.5">
               {stageItems.map((item) => {
-                const latest = item.versions[item.versions.length - 1];
-                const itemApproverId = gateApproverId(project, item.stage, item);
-                const canReview = item.status === "submitted" && canReviewDeliverable(project, currentUser, itemApproverId);
-                const approver = users.find((u) => u.id === itemApproverId);
-                const submitter = latest ? users.find((u) => u.id === latest.submitterId) : null;
+                const canReview = item.status === "submitted" && canReviewDeliverable(project, currentUser, submitterOf(item));
                 const delayed = item.actualDate && item.actualDate > item.plannedDate;
                 return (
                   <article key={item.id} className="card px-4 py-3">
@@ -181,7 +179,7 @@ export default function DeliverablesPage() {
                           <Badge className="border-background-300 bg-background-50 text-foreground-600">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjae}{item.currentVersion}</Badge>
                         </div>
                         <p className="mt-1 text-[11px] text-foreground-500">
-                          {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuja}{approver?.name || "-"} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.gyehoek}{formatDate(item.plannedDate)} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.silje}{formatDate(item.actualDate)}
+                          {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuja}{approverNames || "-"} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.gyehoek}{formatDate(item.plannedDate)} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.silje}{formatDate(item.actualDate)}
                           {delayed && <span className="ml-1 font-medium text-amber-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.gyehoekDaebi}{diffDays(item.plannedDate, item.actualDate!)}{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.ilJiyeon}</span>}
                         </p>
                         {item.reviewComment && (
@@ -239,12 +237,9 @@ export default function DeliverablesPage() {
 
         <div className="space-y-3">
           <div className="card px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geiteuSeunginja}</p>
-              <span className="text-[10px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.pmiDangyebyeolroJijeong}</span>
-            </div>
+            <p className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geiteuSeunginja}</p>
             <div className="mt-2.5">
-              <GateApproverPanel project={project} editable={isPm} compact showBulk={false} />
+              <GateApproverPanel project={project} />
             </div>
           </div>
 
@@ -264,7 +259,7 @@ export default function DeliverablesPage() {
                   </div>
                   <p className="mt-0.5 text-[10.5px] leading-4 text-foreground-600">{record.comment}</p>
                   <p className="mt-0.5 text-[10px] text-foreground-500">
-                    {users.find((u) => u.id === record.approverId)?.name || "-"} · {record.decidedAt.slice(0, 10)}
+                    {record.approverRole ? ROLE_LABEL[record.approverRole] : users.find((u) => u.id === record.approverId)?.name || "-"} · {record.decidedAt.slice(0, 10)}
                   </p>
                 </li>
               ))}

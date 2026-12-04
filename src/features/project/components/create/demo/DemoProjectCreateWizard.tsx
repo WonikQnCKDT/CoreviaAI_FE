@@ -15,19 +15,28 @@ import {
   findTemplate,
   stepTitle,
   type FeatureKey,
-  type MethodOption,
   type ProjectFormState,
   type TemplateKey,
 } from "@/features/project/components/create/demo/wizardModel";
+import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
+import { toActionPermissionDtos } from "@/features/project/api/projectApi";
+import { creationPermissions } from "@/features/project/utils/actionPermissionDefaults";
+import { permissionKey } from "@/features/project/utils/actionPermissionRules";
+import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
+import { sortActors } from "@/features/project/utils/memberRules";
 import type { RoleKey } from "@/types";
 import "@/features/project/components/create/demo/create.css";
+
+/** 참여 역할 단계. 게이트 승인 역할도 여기서 고른다 */
+const ACTORS_STEP = 4;
 
 const UNSAVED_MESSAGE = () => T.unsaved;
 
 /**
- * 데모 모드 프로젝트 생성 창(Figma '프로젝트 생성' 5단계: 기본 정보 → 템플릿·운영 방식 → 참여 역할 → 사용 기능 → 멤버 초대).
- * 샘플 저장소에만 만들고 서버를 부르지 않는다. 게이트 승인자는 생성 후 '멤버·설정'에서 지정한다.
+ * 데모 모드 프로젝트 생성 창(6단계: 기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 역할별 권한 → 멤버 초대).
+ * 샘플 저장소에만 만들고 서버를 부르지 않는다. 운영 방식은 템플릿의 것을 쓴다.
  */
 export default function DemoProjectCreateWizard() {
   const navigate = useNavigate();
@@ -45,17 +54,19 @@ export default function DemoProjectCreateWizard() {
       visibility: "company",
       startDate: "",
       endDate: "",
-      depts: currentUser.dept ? [currentUser.dept] : [],
+      departments: [],
       template: preset.key,
       method: preset.method,
       stages: [...preset.stages],
       features: [...preset.features],
       actors: ["biz", "dev", "qa"],
+      gateApprover: null,
+      permissionDraft: {},
       members: [],
     };
   });
 
-  const dirty = Boolean(form.name.trim() || form.code.trim() || form.members.length > 0 || step > 1);
+  const dirty = Boolean(form.name.trim() || form.code.trim() || form.departments.length > 0 || form.members.length > 0 || step > 1);
 
   useEffect(() => {
     if (dirty) setUnsavedGuard(UNSAVED_MESSAGE());
@@ -89,6 +100,11 @@ export default function DemoProjectCreateWizard() {
   }, [form, duplicate]);
 
   const basicValid = Object.keys(errors).length === 0;
+  // 산출물은 단계가 있는 템플릿에서만 켤 수 있고, 켜면 승인 역할이 꼭 있어야 한다
+  const needsApprover = form.method === "waterfall" && form.features.includes("deliverable");
+  const approverRole = needsApprover ? form.gateApprover : null;
+  const approverMissing = needsApprover && approverRole === null;
+  const permissions = creationPermissions({ actors: ["pm", ...form.actors], features: form.features, draft: form.permissionDraft, gateApprover: approverRole });
   const isLast = step === TOTAL_STEPS;
 
   const patchForm = (patch: Partial<ProjectFormState>) => {
@@ -109,15 +125,6 @@ export default function DemoProjectCreateWizard() {
     setForm((prev) => ({ ...prev, template: preset.key, stages: [...preset.stages], features: [...preset.features], method: preset.method }));
   };
 
-  // 산출물은 폭포수에서만 쓸 수 있어 다른 운영 방식으로 바꾸면 선택을 푼다
-  const changeMethod = (method: MethodOption) => {
-    setForm((prev) => ({
-      ...prev,
-      method,
-      features: method === "waterfall" ? prev.features : prev.features.filter((feature) => feature !== "deliverable"),
-    }));
-  };
-
   const changeStages = (stages: string[]) => setForm((prev) => ({ ...prev, stages }));
 
   const toggleFeature = (key: FeatureKey) => {
@@ -127,7 +134,7 @@ export default function DemoProjectCreateWizard() {
     }));
   };
 
-  // 역할을 빼면 그 역할로 초대한 멤버도 함께 뺀다. PM은 항상 포함한다
+  // 역할을 빼면 멤버에게서도 빼고, 맡은 역할이 없어진 멤버는 초대에서 뺀다. PM은 항상 포함한다
   const toggleActor = (role: RoleKey) => {
     if (role === "pm") return;
     setForm((prev) => {
@@ -135,7 +142,10 @@ export default function DemoProjectCreateWizard() {
       return {
         ...prev,
         actors: removing ? prev.actors.filter((item) => item !== role) : [...prev.actors, role],
-        members: removing ? prev.members.filter((m) => m.role !== role) : prev.members,
+        gateApprover: removing && prev.gateApprover === role ? null : prev.gateApprover,
+        members: removing
+          ? prev.members.map((m) => ({ ...m, roles: m.roles.filter((item) => item !== role) })).filter((m) => m.roles.length > 0)
+          : prev.members,
       };
     });
   };
@@ -150,12 +160,12 @@ export default function DemoProjectCreateWizard() {
       if (roleOptions.length === 0) return prev;
       const user = users.find((item) => item.id === userId);
       const role = user && roleOptions.includes(user.role) ? user.role : roleOptions[0];
-      return { ...prev, members: [...prev.members, { userId, role }] };
+      return { ...prev, members: [...prev.members, { userId, roles: [role] }] };
     });
   };
 
-  const changeMemberRole = (userId: string, role: RoleKey) => {
-    setForm((prev) => ({ ...prev, members: prev.members.map((member) => (member.userId === userId ? { ...member, role } : member)) }));
+  const changeMemberRoles = (userId: string, roles: RoleKey[]) => {
+    setForm((prev) => ({ ...prev, members: prev.members.map((member) => (member.userId === userId ? { ...member, roles } : member)) }));
   };
 
   const goTo = (target: number) => {
@@ -170,6 +180,10 @@ export default function DemoProjectCreateWizard() {
         return;
       }
       setCodeCheck("available");
+    }
+    if (step === ACTORS_STEP && approverMissing) {
+      setSubmitted(true);
+      return;
     }
     setSubmitted(false);
     setStep((prev) => Math.min(prev + 1, TOTAL_STEPS));
@@ -192,6 +206,13 @@ export default function DemoProjectCreateWizard() {
       setSubmitted(true);
       return;
     }
+    if (approverMissing) {
+      setStep(ACTORS_STEP);
+      setSubmitted(true);
+      return;
+    }
+    // 역할을 모두 끈 멤버가 있으면 만들지 않는다(안내는 멤버 줄에 이미 보인다)
+    if (form.members.some(({ roles }) => roles.length === 0)) return;
     // 기간은 선택 입력이다. 비우면 오늘부터 90일로 데모 일정을 만든다
     const startDate = form.startDate || TODAY;
     let endDate = form.endDate || addDays(startDate, 90);
@@ -199,15 +220,17 @@ export default function DemoProjectCreateWizard() {
     const id = createProject({
       name: form.name.trim(),
       code: form.code.trim().toUpperCase(),
-      dept: form.depts[0] || currentUser.dept,
-      depts: form.depts.length > 0 ? form.depts : [currentUser.dept],
+      dept: form.departments[0]?.name ?? "",
+      depts: form.departments.map(({ name }) => name),
       startDate,
       endDate,
       pmId: currentUser.id,
       visibility: form.visibility,
       actors: ["pm", ...form.actors],
-      members: form.members,
+      members: form.members.map(({ userId, roles }) => ({ userId, role: sortActors(roles)[0], roles: sortActors(roles) })),
       features: [...form.features],
+      gateApproverRole: approverRole,
+      actionScopes: Object.fromEntries(toActionPermissionDtos(permissions.changes).map(({ actor, action, scope }) => [`${actor}:${action}`, scope])),
     });
     clearUnsavedGuard(UNSAVED_MESSAGE());
     navigate(`/projects/${id}`);
@@ -251,17 +274,41 @@ export default function DemoProjectCreateWizard() {
               onChange={patchForm}
             />
           )}
-          {step === 2 && <StepTemplate form={form} onSelectTemplate={selectTemplate} onMethodChange={changeMethod} onStagesChange={changeStages} />}
-          {step === 3 && <StepActors actors={form.actors} pmName={currentUser.name} onToggle={toggleActor} />}
-          {step === 4 && <StepFeatures features={form.features} method={form.method} onToggle={toggleFeature} />}
+          {step === 2 && <StepTemplate form={form} onSelectTemplate={selectTemplate} onStagesChange={changeStages} />}
+          {step === 3 && <StepFeatures features={form.features} method={form.method} onToggle={toggleFeature} />}
+          {step === ACTORS_STEP && (
+            <StepActors
+              actors={form.actors}
+              pmName={currentUser.name}
+              onToggle={toggleActor}
+              needsApprover={needsApprover}
+              approver={form.gateApprover}
+              approverError={submitted && approverMissing ? (form.actors.length === 0 ? PROJECT_CREATE_TEXT.approverNeedsActor : PROJECT_CREATE_TEXT.approverRequired) : undefined}
+              onApproverChange={(gateApprover) => patchForm({ gateApprover })}
+            />
+          )}
           {step === 5 && (
+            <div className="space-y-2">
+              <p className="text-[11px] text-foreground-600">{ACTION_PERMISSION_TEXT.hint}</p>
+              <div className="overflow-hidden rounded-xl border border-background-200">
+                <ActionPermissionTable
+                  table={permissions.table}
+                  draft={permissions.draft}
+                  editable
+                  gateApprover={approverRole}
+                  onChange={(cell, scope) => setForm((prev) => ({ ...prev, permissionDraft: { ...prev.permissionDraft, [permissionKey(cell)]: scope } }))}
+                />
+              </div>
+            </div>
+          )}
+          {step === 6 && (
             <StepMembers
               users={users}
               currentUserId={currentUser.id}
               members={form.members}
               actors={form.actors}
               onToggle={toggleMember}
-              onChangeRole={changeMemberRole}
+              onChangeRoles={changeMemberRoles}
             />
           )}
         </div>
@@ -284,6 +331,9 @@ export default function DemoProjectCreateWizard() {
               <span role="alert" className="text-[11.5px] text-rose-600">
                 {T.checkRequired}
               </span>
+            )}
+            {isLast && form.members.some(({ roles }) => roles.length === 0) && (
+              <span className="text-[11.5px] text-rose-600">{PROJECT_CREATE_TEXT.memberRoleRequired}</span>
             )}
             <button type="button" className="btn-primary whitespace-nowrap" onClick={isLast ? handleCreate : goNext}>
               {isLast ? T.create : T.next}

@@ -136,7 +136,14 @@ const MemberHistoryList = function ({ projectId, refreshKey }: MemberHistoryList
                 </Badge>
                 <span className="font-medium text-foreground-900">{history.userName || PROJECT_MEMBER_TEXT.unknownName}</span>
                 <span className="text-foreground-600">
-                  {actorLabel(history.beforeActor)} <span aria-hidden="true">→</span> {actorLabel(history.afterActor)}
+                  {/* 서버 이력은 첫 번째 역할만 남긴다. 그 역할이 그대로면 함께 맡은 역할만 바뀐 것이다 */}
+                  {history.beforeActor !== null && history.beforeActor === history.afterActor ? (
+                    PROJECT_MEMBER_TEXT.historySubRoles
+                  ) : (
+                    <>
+                      {actorLabel(history.beforeActor)} <span aria-hidden="true">→</span> {actorLabel(history.afterActor)}
+                    </>
+                  )}
                 </span>
                 <span className="text-foreground-500">
                   {formatLabel(PROJECT_MEMBER_TEXT.historyBy, { name: history.changedByName || PROJECT_MEMBER_TEXT.unknownName })}

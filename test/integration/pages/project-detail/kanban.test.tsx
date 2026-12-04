@@ -54,8 +54,8 @@ const members = (myActor: string) => ({
 });
 
 const phases = [
-  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverUserId: null },
-  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverUserId: null },
+  { id: 1, name: "설계", sortOrder: 1, status: "IN_PROGRESS", gateApproverActor: null },
+  { id: 2, name: "개발", sortOrder: 2, status: "WAITING", gateApproverActor: null },
 ];
 
 const handlers = (myActor: string, boardBody: unknown = board(), phaseList: unknown = phases) => ({
@@ -151,6 +151,17 @@ describe("api 모드 칸반 (서버 프로젝트)", () => {
     await screen.findByText("API 설계");
     expect(screen.getByText(BOARD_TEXT.viewerNote)).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "'API 설계' 카드를 옮길 컬럼" })).toBeNull();
+  });
+
+  it("현업 담당자와 개발자를 함께 맡으면 개발자처럼 본인 카드를 옮길 수 있다", async () => {
+    const list = members("BUSINESS_OWNER");
+    renderServerWith({
+      ...handlers("BUSINESS_OWNER", board([card({ assignee: { id: ME, name: "홍길동" } })])),
+      "GET /api/projects/77/members": () => jsonOk({ ...list, items: [{ ...list.items[0], actors: ["BUSINESS_OWNER", "DEVELOPER"] }, list.items[1]] }),
+    });
+    await screen.findByText("API 설계");
+    expect(screen.getByText(BOARD_TEXT.memberNote)).toBeTruthy();
+    expect(moveSelect("API 설계")).toBeTruthy();
   });
 
   it("담당자 필터를 바꾸면 그 담당자로 서버에 다시 묻는다", async () => {

@@ -1,10 +1,10 @@
-import DeptMultiSelect from "@/features/project/components/create/demo/DeptMultiSelect";
+import ServerDepartmentSelect from "@/features/project/components/create/ServerDepartmentSelect";
 import {
-  DEPARTMENTS,
   VISIBILITY_OPTIONS,
   type ProjectFormState,
 } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 
 export type CodeCheckState = "idle" | "available" | "duplicate";
 
@@ -28,6 +28,12 @@ export default function StepBasicInfo({
   onChange,
 }: StepBasicInfoProps) {
   const showError = (key: string) => submitted && Boolean(errors[key]);
+  const toggleDepartment = (id: number, name: string) =>
+    onChange({
+      departments: form.departments.some((department) => department.id === id)
+        ? form.departments.filter((department) => department.id !== id)
+        : [...form.departments, { id, name }],
+    });
 
   return (
     <div className="space-y-3.5">
@@ -86,23 +92,17 @@ export default function StepBasicInfo({
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div className="min-w-0">
-          <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{T.depts}</span>
-          <DeptMultiSelect
-            value={form.depts}
-            options={DEPARTMENTS}
-            onChange={(depts) => onChange({ depts })}
-          />
+      <div className="min-w-0">
+        <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">PM</span>
+        <div className="field flex items-center gap-2 bg-background-100 text-foreground-600">
+          <i className="ri-user-star-line text-[13px] text-primary-600" aria-hidden="true" />
+          <span className="truncate text-[12.5px]">{pmLabel}</span>
         </div>
+      </div>
 
-        <div className="min-w-0">
-          <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">PM</span>
-          <div className="field flex items-center gap-2 bg-background-100 text-foreground-600">
-            <i className="ri-user-star-line text-[13px] text-primary-600" aria-hidden="true" />
-            <span className="truncate text-[12.5px]">{pmLabel}</span>
-          </div>
-        </div>
+      <div className="min-w-0">
+        <span className="mb-1.5 block text-[12px] font-medium text-foreground-700">{PROJECT_CREATE_TEXT.departmentsSection}</span>
+        <ServerDepartmentSelect selectedIds={form.departments.map(({ id }) => id)} onToggle={toggleDepartment} />
       </div>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">

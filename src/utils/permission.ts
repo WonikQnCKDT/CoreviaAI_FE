@@ -21,6 +21,12 @@ export function projectRole(project: Project | undefined | null, userId: string 
   return project.members.find((m) => m.userId === userId)?.role ?? null;
 }
 
+/** 맡은 역할 중 하나라도 해당하는지. 역할이 여러 개면 허용 권한은 합집합이다(FR-PRJ-04) */
+export function hasProjectRole(project: Project, userId: string, roles: readonly RoleKey[]): boolean {
+  const member = project.members.find((m) => m.userId === userId);
+  return member !== undefined && [member.role, ...(member.roles ?? [])].some((role) => roles.includes(role));
+}
+
 export function isProjectMember(project: Project | undefined | null, userId: string | undefined): boolean {
   return projectRole(project, userId) !== null;
 }
@@ -59,6 +65,15 @@ export function canViewProject(project: Project | undefined | null, user: User |
   return false;
 }
 
+/**
+ * 게시글·이슈를 쓰고 바꿀 수 있는지. 공개 범위로 보기만 하는 비멤버와 경영진은 읽기 전용이다(요구사항 3.2).
+ * 글 작성자라도 프로젝트에서 빠지면 바꿀 수 없다.
+ */
+export function canContributeToProject(project: Project | undefined | null, user: User | undefined | null): boolean {
+  if (!project || !user || !user.active || isExecutive(user) || isSystemAdmin(user)) return false;
+  return isProjectMember(project, user.id);
+}
+
 /** 경영진은 읽기 전용이므로 어떤 편집 권한도 갖지 않습니다. */
 export function canEditProject(project: Project | undefined | null, user: User | undefined | null): boolean {
   if (!project || !user || isExecutive(user)) return false;
@@ -83,7 +98,7 @@ export function canEditTask(
   if (!project || !task || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
-  if (role === "dev" || role === "qa") return isAssignedTo(task, user.id);
+  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(task, user.id);
   return false;
 }
 
@@ -96,7 +111,7 @@ export function canAddSubtask(
   if (!project || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
-  if (role === "dev" || role === "qa") return isAssignedTo(parentTask, user.id);
+  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(parentTask, user.id);
   return false;
 }
 
@@ -114,28 +129,23 @@ export function canApproveRisk(project: Project | undefined | null, user: User |
   return canEditProject(project, user) && !isExecutive(user);
 }
 
+/** 게이트 승인 역할을 맡은 멤버인지. PM은 다른 역할을 함께 맡아도 승인할 수 없다 */
+export function isGateApprover(project: Project | undefined | null, userId: string | undefined): boolean {
+  if (!project?.gateApproverRole || !userId || project.pmId === userId) return false;
+  return hasProjectRole(project, userId, [project.gateApproverRole]) && !hasProjectRole(project, userId, ["pm"]);
+}
+
 /**
- * 산출물 승인·반려는 해당 게이트에 지정된 승인자만 가능합니다.
- * 직무(현업 담당자 등)를 이유로 자동 부여하지 않으며,
- * 승인자 미지정 상태에서는 누구도 승인할 수 없습니다(자동 승인 없음).
+ * 산출물 승인·반려는 게이트 승인 역할을 맡은 멤버만 가능하고, 본인이 제출한 것은 승인할 수 없습니다.
+ * 승인 역할이 지정되지 않으면 누구도 승인할 수 없습니다(자동 승인 없음).
  */
 export function canReviewDeliverable(
   project: Project | undefined | null,
   user: User | undefined | null,
-  gateApproverId?: string | null,
+  submitterId: string | null,
 ): boolean {
-  if (!project || !user || isExecutive(user)) return false;
-  if (!gateApproverId) return false;
-  if (gateApproverId === project.pmId) return false;
-  return gateApproverId === user.id;
-}
-
-/** 게이트 승인자 지정·변경은 현재 PM만 수행합니다. */
-export function canAssignGateApprover(
-  project: Project | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  return canEditProject(project, user);
+  if (!user || !user.active || isExecutive(user)) return false;
+  return isGateApprover(project, user.id) && submitterId !== user.id;
 }
 
 /** 단계 전환(게이트 실행)은 PM만 가능합니다. */
@@ -152,13 +162,14 @@ export function canAdvanceIssue(
   if (!project || !issue || !user || isExecutive(user)) return false;
   const role = projectRole(project, user.id);
   if (role === "pm") return true;
+  const isQa = hasProjectRole(project, user.id, ["qa"]);
   if (issue.kind === "defect") {
-    if (issue.status === "verifying" || issue.status === "fixing") return role === "qa";
-    if (issue.status === "confirmed") return role === "qa" || issue.assigneeId === user.id;
+    if (issue.status === "verifying" || issue.status === "fixing") return isQa;
+    if (issue.status === "confirmed") return isQa || issue.assigneeId === user.id;
     return issue.assigneeId === user.id;
   }
   if (issue.status === "closed") return false;
-  if (role === "qa") return true;
+  if (isQa) return true;
   return issue.assigneeId === user.id;
 }
 
@@ -169,7 +180,7 @@ export function canReopenIssue(
 ): boolean {
   if (!project || !issue || !user || isExecutive(user)) return false;
   if (projectRole(project, user.id) === "pm") return true;
-  if (projectRole(project, user.id) === "qa" && issue.kind === "defect") return true;
+  if (hasProjectRole(project, user.id, ["qa"]) && issue.kind === "defect") return true;
   return issue.reporterId === user.id;
 }
 

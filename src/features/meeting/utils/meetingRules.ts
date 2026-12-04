@@ -2,7 +2,7 @@ import type { ApiFailure } from "@/shared/api/client";
 import type { MeetingActionItem, MeetingDetail, MeetingDraft, MeetingInput } from "@/features/meeting/api/meetingApi";
 import { MEETING_FORM_TEXT, MEETING_TASK_TEXT, MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import { kstDateOf, kstInstant, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
-import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { isWbsPm, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 import type { AuthMode } from "@/features/auth/authContext";
 import { fromDemoNumber } from "@/shared/demo/demoIds";
 
@@ -11,16 +11,16 @@ import { fromDemoNumber } from "@/shared/demo/demoIds";
  * 화면 표시용이다. 최종 판정은 서버가 하고 403이면 그 결과를 따른다.
  * ===================================================================== */
 
-export const canCreateMeeting = (viewer: WbsViewer) => viewer.actor !== null;
+export const canCreateMeeting = (viewer: WbsViewer) => viewer.actors.length > 0;
 
 export const canEditMeeting = (viewer: WbsViewer, meeting: Pick<MeetingDetail, "authorUserId">) =>
-  viewer.actor !== null && viewer.userId !== null && (viewer.actor === "pm" || meeting.authorUserId === viewer.userId);
+  viewer.actors.length > 0 && viewer.userId !== null && (isWbsPm(viewer) || meeting.authorUserId === viewer.userId);
 
 /** 액션아이템 → 업무 승인: PM만(3.3 DOC-03 A) */
-export const canConvertActionItem = (viewer: WbsViewer) => viewer.actor === "pm";
+export const canConvertActionItem = isWbsPm;
 
 /** 지식 허브 저장: 멤버(3.3 KB-01 C). 경영진·멤버 아닌 열람자는 조회만 */
-export const canSaveKnowledge = (viewer: WbsViewer) => viewer.actor !== null;
+export const canSaveKnowledge = (viewer: WbsViewer) => viewer.actors.length > 0;
 
 /**
  * AI 출처 결정사항, AI 출처·업무 전환/제외된 액션아이템이 있으면 서버가 수정·삭제를 409(MEETING_ITEMS_PROTECTED)로 막는다.
