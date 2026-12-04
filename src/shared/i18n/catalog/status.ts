@@ -8,7 +8,7 @@ import type {
   MethodKey,
   Priority,
   RoleKey,
-  StageKey,
+  BuiltInStageKey,
   SystemRole,
   TaskStatus,
   Visibility,
@@ -85,7 +85,7 @@ export const VISIBILITY_LABEL: Record<Visibility, string> = defineLabels("status
   members: "멤버 전용",
 });
 
-export const STAGE_LABEL: Record<StageKey, string> = defineLabels("status.stage", {
+export const STAGE_LABEL: Record<BuiltInStageKey, string> = defineLabels("status.stage", {
   analysis: "분석",
   design: "설계",
   dev: "개발",

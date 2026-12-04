@@ -1,5 +1,5 @@
-import type { Deliverable, DeliverableStatus, StageKey } from "@/types";
-import { STAGES } from "@/utils/ui";
+import type { Deliverable, DeliverableStatus, Project, StageKey } from "@/types";
+import { projectStages } from "@/utils/stages";
 
 /** 산출물 상태 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
 export { DELIVERABLE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
@@ -11,10 +11,11 @@ export const DELIVERABLE_STATUS_CLASS: Record<DeliverableStatus, string> = {
   rejected: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-export function nextStage(stage: StageKey): StageKey | null {
-  const index = STAGES.findIndex((s) => s.key === stage);
-  if (index < 0 || index >= STAGES.length - 1) return null;
-  return STAGES[index + 1].key;
+/** 프로젝트의 현재 단계 다음 단계. 마지막 단계면 null */
+export function nextStage(project: Project): StageKey | null {
+  const stages = projectStages(project);
+  const index = stages.findIndex((s) => s.key === project.stage);
+  return index < 0 ? null : stages[index + 1]?.key ?? null;
 }
 
 /** 현재 단계에서 다음 단계로 넘어가기 위해 승인이 필요한 산출물 */

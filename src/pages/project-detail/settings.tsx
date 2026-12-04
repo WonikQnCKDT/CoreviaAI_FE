@@ -78,8 +78,8 @@ export default function ProjectSettingsPage() {
         )}
       </div>
 
-      {/* 생성 때 고른 기능. 이후에는 바꿀 수 없고 메뉴는 이 목록으로만 연다 */}
-      <ServerFeaturesCard key={`features-${serverId}`} projectId={serverId} refreshKey={historyKey} />
+      {/* 켜고 끈 기능은 상단 메뉴에 바로 반영된다 */}
+      <ServerFeaturesCard key={`features-${serverId}`} projectId={serverId} editable={isPm && !executive} refreshKey={historyKey} onSaved={refreshHistory} />
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_300px]">
         <section className="card px-4 py-4" aria-label={PROJECT_SETTINGS_TEXT.gateSectionTitle}>

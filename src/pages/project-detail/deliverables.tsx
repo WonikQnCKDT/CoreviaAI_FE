@@ -6,10 +6,13 @@ import Avatar from "@/components/ui/Avatar";
 import Modal from "@/components/ui/Modal";
 import EmptyState from "@/components/ui/EmptyState";
 import type { Deliverable, StageKey } from "@/types";
-import { STAGES, STAGE_LABEL } from "@/utils/ui";
+import { projectStages, stageLabel } from "@/utils/stages";
 import { diffDays, formatDate, TODAY } from "@/utils/date";
-import { DELIVERABLE_STATUS_CLASS, DELIVERABLE_STATUS_LABEL, blockingDeliverables } from "@/features/gate/utils/deliverable";
+import { DELIVERABLE_STATUS_CLASS, DELIVERABLE_STATUS_LABEL, blockingDeliverables, nextStage } from "@/features/gate/utils/deliverable";
 import { gateApproverUsers, gateStageInfo, submitterOf } from "@/features/gate/utils/gate";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { canDo, canDoOn } from "@/features/project/utils/actionScopes";
 import { canReviewDeliverable } from "@/utils/permission";
 import GateApproverPanel from "@/features/gate/components/GateApproverPanel";
 import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
@@ -32,6 +35,11 @@ export default function DeliverablesPage() {
   } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
   const isPm = project?.pmId === currentUser.id;
+  const access = useActionScopes(project);
+  /** 본인 범위면 내가 제출한 산출물과 아직 아무도 제출하지 않은 산출물만 */
+  const canSubmit = (item: Deliverable) => canDoOn(access.scopes, "deliverableSubmit", [null, currentUser.id].includes(submitterOf(item)));
+  const canReviewItem = (item: Deliverable) =>
+    item.status === "submitted" && canDo(access.scopes, "deliverableReview") && canReviewDeliverable(project, currentUser, submitterOf(item));
 
   const [stage, setStage] = useState<StageKey>(project?.stage || "analysis");
   const [versionTarget, setVersionTarget] = useState<Deliverable | null>(null);
@@ -64,7 +72,8 @@ export default function DeliverablesPage() {
   const approverNames = gateApproverUsers(project, users).map(({ name }) => name).join(", ");
 
   const submitVersion = () => {
-    if (!versionTarget) return;
+    // 창을 연 뒤 권한이 바뀌었을 수 있어 저장할 때도 확인한다
+    if (!versionTarget || !canSubmit(versionTarget)) return;
     if (!versionFile.trim()) {
       setVersionError(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.rokeolDemoPailmyeongeulIpryeokhageonaPai);
       return;
@@ -78,7 +87,7 @@ export default function DeliverablesPage() {
   };
 
   const submitReview = () => {
-    if (!reviewTarget) return;
+    if (!reviewTarget || !canReviewItem(reviewTarget)) return;
     if (!reviewComment.trim()) {
       setReviewError(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.geomsuUigyeoneunPilsuipnida);
       return;
@@ -98,20 +107,21 @@ export default function DeliverablesPage() {
     const result = advanceProjectStage(project.id);
     showNotice(result.message, !result.ok);
     if (result.ok) {
-      const nextIndex = STAGES.findIndex((s) => s.key === project.stage) + 1;
-      if (nextIndex < STAGES.length) setStage(STAGES[nextIndex].key);
+      const next = nextStage(project);
+      if (next) setStage(next);
     }
   };
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       <div className="flex flex-wrap items-center gap-2">
         <div>
           <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmulGeomsu}</h3>
           <p className="mt-0.5 text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangyebyeolPilsuSanchulmuliModuSeungindo}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <Badge className="border-primary-200 bg-primary-50 text-primary-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjaeDangye}{STAGE_LABEL[project.stage]}</Badge>
+          <Badge className="border-primary-200 bg-primary-50 text-primary-700">{PROJECT_PROJECTDETAILDELIVERABLES_TEXT.hyeonjaeDangye}{stageLabel(project.stage)}</Badge>
           <Badge className={stageGate.state.className}>{stageGate.state.label}</Badge>
           <button type="button" className="btn-primary py-1.5" onClick={handleAdvance} disabled={!isPm}>
             <i className="ri-arrow-right-double-line" /> {BUTTON_TEXT.advanceStage}
@@ -131,7 +141,7 @@ export default function DeliverablesPage() {
         <div className="space-y-3">
           <div className="card px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {STAGES.map((s, index) => {
+              {projectStages(project).map((s, index) => {
                 const items = projectDeliverables.filter((d) => d.stage === s.key && d.required);
                 const approved = items.filter((d) => d.status === "approved").length;
                 const active = stage === s.key;
@@ -162,11 +172,11 @@ export default function DeliverablesPage() {
           )}
 
           {stageItems.length === 0 ? (
-            <div className="card"><EmptyState icon="ri-file-list-3-line" title={formatLabel(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.p1DangyeSanchulmuliEopsseupnida, { p1: STAGE_LABEL[stage] })} description={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmulMokrokiJeonguidoemyeonGeomsuHe} /></div>
+            <div className="card"><EmptyState icon="ri-file-list-3-line" title={formatLabel(PROJECT_PROJECTDETAILDELIVERABLES_TEXT.p1DangyeSanchulmuliEopsseupnida, { p1: stageLabel(stage) })} description={PROJECT_PROJECTDETAILDELIVERABLES_TEXT.sanchulmulMokrokiJeonguidoemyeonGeomsuHe} /></div>
           ) : (
             <div className="space-y-2.5">
               {stageItems.map((item) => {
-                const canReview = item.status === "submitted" && canReviewDeliverable(project, currentUser, submitterOf(item));
+                const canReview = canReviewItem(item);
                 const delayed = item.actualDate && item.actualDate > item.plannedDate;
                 return (
                   <article key={item.id} className="card px-4 py-3">
@@ -190,9 +200,11 @@ export default function DeliverablesPage() {
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <button type="button" className="btn-outline py-1.5" onClick={() => { setVersionTarget(item); setVersionNote(""); setVersionFile(""); setVersionError(""); }}>
-                          <i className="ri-upload-2-line" /> {BUTTON_TEXT.submitNewVersion}
-                        </button>
+                        {canSubmit(item) && (
+                          <button type="button" className="btn-outline py-1.5" onClick={() => { setVersionTarget(item); setVersionNote(""); setVersionFile(""); setVersionError(""); }}>
+                            <i className="ri-upload-2-line" /> {BUTTON_TEXT.submitNewVersion}
+                          </button>
+                        )}
                         {canReview && (
                           <>
                             <button type="button" className="btn-primary py-1.5" onClick={() => { setReviewTarget(item); setReviewDecision("approved"); setReviewComment(""); setReviewError(""); }}>{BUTTON_TEXT.review}</button>
@@ -255,7 +267,7 @@ export default function DeliverablesPage() {
                     <Badge className={record.decision === "approved" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}>
                       {record.decision === "approved" ? PROJECT_PROJECTDETAILDELIVERABLES_TEXT.seungin : PROJECT_PROJECTDETAILDELIVERABLES_TEXT.chadan}
                     </Badge>
-                    <span className="text-[11.5px] font-medium text-foreground-900">{STAGE_LABEL[record.stage]} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangye}</span>
+                    <span className="text-[11.5px] font-medium text-foreground-900">{stageLabel(record.stage)} {PROJECT_PROJECTDETAILDELIVERABLES_TEXT.dangye}</span>
                   </div>
                   <p className="mt-0.5 text-[10.5px] leading-4 text-foreground-600">{record.comment}</p>
                   <p className="mt-0.5 text-[10px] text-foreground-500">

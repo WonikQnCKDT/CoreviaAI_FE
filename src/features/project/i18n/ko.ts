@@ -29,6 +29,7 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
   actorAuto: "자동",
   pmAutoNote: "PM은 {name} 님으로 자동 지정됩니다.",
   featureUnavailable: "준비 중",
+  featureNeedsWbs: "WBS를 먼저 선택해 주세요",
   featureNeedsPhases: "폭포수 전용",
   featureNeedsPhasesHint: "단계가 있는 템플릿에서만 쓸 수 있는 기능입니다.",
   pmSection: "PM",

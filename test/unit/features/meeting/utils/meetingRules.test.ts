@@ -20,6 +20,7 @@ import {
   sameMeetingInput,
   validateMeetingForm,
 } from "@/features/meeting/utils/meetingRules";
+import { viewerOf } from "@test/support/actionPermissions";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -30,13 +31,21 @@ const meeting = (overrides: Partial<MeetingDetail> = {}): MeetingDetail => ({
 
 describe("권한 표시", () => {
   it("작성은 멤버, 수정·삭제는 작성자 또는 PM", () => {
-    expect(canCreateMeeting({ userId: 5, actors: ["biz"] })).toBe(true);
-    expect(canCreateMeeting({ userId: 5, actors: [] })).toBe(false);
-    expect(canEditMeeting({ userId: 11, actors: ["dev"] }, meeting())).toBe(true);
-    expect(canEditMeeting({ userId: 5, actors: ["pm"] }, meeting())).toBe(true);
-    expect(canEditMeeting({ userId: 12, actors: ["qa"] }, meeting())).toBe(false);
+    expect(canCreateMeeting(viewerOf(5, ["biz"]))).toBe(true);
+    expect(canCreateMeeting(viewerOf(5, []))).toBe(false);
+    expect(canEditMeeting(viewerOf(11, ["dev"]), meeting())).toBe(true);
+    expect(canEditMeeting(viewerOf(5, ["pm"]), meeting())).toBe(true);
+    expect(canEditMeeting(viewerOf(12, ["qa"]), meeting())).toBe(false);
     // 작성자라도 멤버가 아니게 됐으면 못 고친다
-    expect(canEditMeeting({ userId: 11, actors: [] }, meeting())).toBe(false);
+    expect(canEditMeeting(viewerOf(11, []), meeting())).toBe(false);
+  });
+
+  it("회의록 편집이 없음이면 작성자·PM도 쓰지 못하고, 전체여도 남의 회의록은 PM만 고친다", () => {
+    const none = viewerOf(11, ["dev"], { "dev:meetingEdit": "none" });
+    expect(canCreateMeeting(none)).toBe(false);
+    expect(canEditMeeting(none, meeting())).toBe(false);
+    expect(canEditMeeting(viewerOf(5, ["pm"], { "pm:meetingEdit": "none" }), meeting())).toBe(false);
+    expect(canEditMeeting(viewerOf(12, ["qa"], { "qa:meetingEdit": "all" }), meeting())).toBe(false);
   });
 
   it("AI 결정사항·AI/전환/제외 액션아이템이 있으면 보호", () => {
@@ -168,10 +177,10 @@ describe("AI 회의록 정리 (FR-DOC-02)", () => {
 
 describe("액션아이템 → 업무·지식 허브 저장", () => {
   it("업무 승인은 PM만, 지식 허브 저장은 멤버만", () => {
-    expect(canConvertActionItem({ userId: 5, actors: ["pm"] })).toBe(true);
-    expect(canConvertActionItem({ userId: 5, actors: ["dev"] })).toBe(false);
-    expect(canSaveKnowledge({ userId: 5, actors: ["biz"] })).toBe(true);
-    expect(canSaveKnowledge({ userId: 5, actors: [] })).toBe(false);
+    expect(canConvertActionItem(viewerOf(5, ["pm"]))).toBe(true);
+    expect(canConvertActionItem(viewerOf(5, ["dev"]))).toBe(false);
+    expect(canSaveKnowledge(viewerOf(5, ["biz"]))).toBe(true);
+    expect(canSaveKnowledge(viewerOf(5, []))).toBe(false);
   });
 
   it("기한은 필수, 예상 공수는 비우거나 0.1 이상(소수 첫째 자리로 반올림)", () => {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import ServerMilestonePanel from "@/features/wbs/components/ServerMilestonePanel";
 import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { viewerOf } from "@test/support/actionPermissions";
 
 const milestone = (id: number, name: string) => ({
   id, name, targetDate: "2026-12-10", source: "manual", dDay: 11, delayed: false, linkedTaskCount: 0, incompleteTaskCount: 0, tasks: [], version: 1,
@@ -12,7 +13,7 @@ const renderPanel = (focusId?: number | null) =>
   renderApp({
     mode: "api",
     route: "/",
-    routes: [{ path: "/", element: <ServerMilestonePanel projectId={77} tree={[]} viewer={{ userId: 1, actors: [] }} focusId={focusId} /> }],
+    routes: [{ path: "/", element: <ServerMilestonePanel projectId={77} tree={[]} viewer={viewerOf(1, [])} focusId={focusId} /> }],
   });
 
 beforeEach(() => {

@@ -1,5 +1,6 @@
 import type { MethodKey, Visibility } from "@/types";
-import type { ProjectFeature, ProjectSettingChangeType, ProjectSettingHistory, ProjectSettingSnapshot } from "@/features/project/api/projectApi";
+import type { ProjectSettingChangeType, ProjectSettingHistory, ProjectSettingSnapshot } from "@/features/project/api/projectApi";
+import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
 import { actorLabel } from "@/features/project/utils/memberRules";
 
@@ -11,19 +12,6 @@ import { actorLabel } from "@/features/project/utils/memberRules";
 export const METHOD_LABEL: Record<MethodKey, string> = { none: "단계 없음", waterfall: "폭포수", agile: "애자일" };
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = { company: "전사", department: "주관 부서", members: "멤버만" };
-
-export const FEATURE_LABEL: Record<ProjectFeature, string> = {
-  wbs: "WBS",
-  kanban: "칸반",
-  board: "보드",
-  meeting: "회의",
-  deliverable: "산출물",
-  issue: "이슈",
-  file: "파일",
-  note: "노트",
-  calendar: "캘린더",
-  git: "Git",
-};
 
 export const SETTING_CHANGE_LABEL: Record<ProjectSettingChangeType, string> = {
   basicInfo: "기본 정보",
@@ -74,8 +62,8 @@ export const describeSettingChange = function (history: ProjectSettingHistory, n
   if (known === "features") {
     return {
       label,
-      before: listText(before?.features?.map((feature) => FEATURE_LABEL[feature]), noValueText),
-      after: listText(after?.features?.map((feature) => FEATURE_LABEL[feature]), noValueText),
+      before: listText(before?.features?.map((feature) => PROJECT_FEATURE_LABEL[feature]), noValueText),
+      after: listText(after?.features?.map((feature) => PROJECT_FEATURE_LABEL[feature]), noValueText),
     };
   }
   if (known === "gateApprover") {
