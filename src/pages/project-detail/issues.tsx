@@ -41,6 +41,11 @@ export default function IssuesPage() {
   const { projectId } = useParams();
   const { projects, issues, tasks, users, currentUser, addIssue, moveIssueStatus, reopenIssue, saveIssueToKnowledge, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
+  // 이슈 이동·재오픈 권한은 이 프로젝트에서 맡은 역할 전체로 본다(currentUser.role은 기본값 표시용 대표 역할)
+  const myRoles = useMemo(() => {
+    const member = project?.members.find((m) => m.userId === currentUser.id);
+    return member ? [member.role, ...(member.roles ?? [])] : [];
+  }, [project, currentUser.id]);
   const projectIssues = useMemo(
     () => issues.filter((i) => i.projectId === projectId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     [issues, projectId],
@@ -108,7 +113,7 @@ export default function IssuesPage() {
   };
 
   const handleMove = (issue: Issue) => {
-    const check = canMoveIssue(issue, currentUser);
+    const check = canMoveIssue(issue, myRoles);
     if (!check.allowed) {
       setNotice(check.reason);
       return;
@@ -119,7 +124,7 @@ export default function IssuesPage() {
   };
 
   const handleReopen = (issue: Issue) => {
-    if (!canReopenIssue(issue, currentUser)) {
+    if (!canReopenIssue(issue, myRoles)) {
       setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.jaeopeunGwonhaniEopsseupnidaGyeolhameunQ);
       return;
     }
@@ -467,9 +472,9 @@ export default function IssuesPage() {
                 })}
               </ol>
               <p className="mt-2 text-[11px] text-foreground-500">
-                {canMoveIssue(selected, currentUser).allowed
+                {canMoveIssue(selected, myRoles).allowed
                   ? PROJECT_PROJECTDETAILISSUES_TEXT.daeumSangtaeroJinhaenghalSuIssseupnidaJo
-                  : canMoveIssue(selected, currentUser).reason}
+                  : canMoveIssue(selected, myRoles).reason}
               </p>
             </div>
 
