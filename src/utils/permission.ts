@@ -112,37 +112,6 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
   return canEditProject(project, user);
 }
 
-/** 결함 검증·종결은 QA, 일반 이슈·요청 종결은 PM만 가능합니다. */
-export function canAdvanceIssue(
-  project: Project | undefined | null,
-  issue: Issue | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !issue || !user || isExecutive(user)) return false;
-  const role = projectRole(project, user.id);
-  if (role === "pm") return true;
-  const isQa = hasProjectRole(project, user.id, ["qa"]);
-  if (issue.kind === "defect") {
-    if (issue.status === "verifying" || issue.status === "fixing") return isQa;
-    if (issue.status === "confirmed") return isQa || issue.assigneeId === user.id;
-    return issue.assigneeId === user.id;
-  }
-  if (issue.status === "closed") return false;
-  if (isQa) return true;
-  return issue.assigneeId === user.id;
-}
-
-export function canReopenIssue(
-  project: Project | undefined | null,
-  issue: Issue | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !issue || !user || isExecutive(user)) return false;
-  if (projectRole(project, user.id) === "pm") return true;
-  if (hasProjectRole(project, user.id, ["qa"]) && issue.kind === "defect") return true;
-  return issue.reporterId === user.id;
-}
-
 /**
  * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
  * 보이는 프로젝트는 프로젝트 목록과 같은 범위(canViewProject)다.
