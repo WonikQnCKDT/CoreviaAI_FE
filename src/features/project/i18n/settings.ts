@@ -32,7 +32,6 @@ export const PROJECT_SETTINGS_EDIT_TEXT = defineLabels("project.settingsEdit", {
   featuresTitle: "기능 모듈",
   featureNeedsPhases: "단계가 있어야 사용할 수 있습니다",
   featureRemoveNote: "기능을 끄면 기존 데이터는 지워지지 않습니다.",
-  featuresImmutable: "프로젝트 생성 후에는 기능 구성을 변경할 수 없습니다",
 });
 
 export const PROJECT_SETTINGS_HISTORY_TEXT = defineLabels("project.settingsHistory", {

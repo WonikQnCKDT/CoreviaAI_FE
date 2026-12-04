@@ -16,7 +16,6 @@ export interface SettingsFailureView {
 
 const CODE_TEXT: Record<string, string> = {
   METHODOLOGY_CHANGE_NOT_ALLOWED: PROJECT_SETTINGS_EDIT_TEXT.methodologyLocked,
-  PROJECT_FEATURES_IMMUTABLE: PROJECT_SETTINGS_EDIT_TEXT.featuresImmutable,
   ACTOR_HAS_MEMBERS: "멤버가 맡고 있거나 게이트 승인 역할인 액터는 해제할 수 없습니다. 멤버의 역할이나 게이트 승인 역할을 먼저 바꿔 주세요.",
   PM_ACTOR_REQUIRED: "PM은 필수 액터라 선택을 해제할 수 없습니다.",
   // 화면은 빈 승인 역할을 보내지 않으므로, 이 코드는 승인 역할의 산출물 승인 권한을 낮추려 할 때만 온다
@@ -34,7 +33,8 @@ export const interpretSettingsFailure = function (failure: ApiFailure): Settings
   const { status, code, message } = failure;
   if (code === "CONCURRENT_MODIFICATION" || (status === 409 && code === null)) return { message: STALE_TEXT, stale: true };
   if (status === 403) return { message: PM_ONLY_TEXT, stale: true };
-  if (status === 404) return { message: GONE_TEXT, stale: true };
+  // 그사이 PM이 끈 기능의 설정을 저장하면 404지만 프로젝트는 그대로 있다
+  if (status === 404) return { message: (code === "FEATURE_DISABLED" && message) || GONE_TEXT, stale: true };
   if (code !== null && Object.hasOwn(CODE_TEXT, code)) return { message: CODE_TEXT[code], stale: false };
   return { message: message || AUTH_TEXT.unknown, stale: false };
 };
