@@ -159,7 +159,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       methodology: "NONE",
       phases: [],
       // 회귀(SCRUM-98): 템플릿 기본 기능이 빠지지 않고 간다
-      features: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"],
+      features: ["BOARD", "MEETING", "ISSUE", "FILE", "NOTE"],
     });
     // 샘플 ID(u1·u2 같은 문자열)가 본문 어디에도 없다.
     expect(JSON.stringify(post?.body)).not.toMatch(/"u\d+"/);
@@ -182,8 +182,14 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
     // 4단계(기능 구성) — 빈 템플릿(단계 없음): 기본 기능 체크, 산출물은 단계 필요로 비활성, Git은 준비 중으로 비활성
     goStep("사용 기능");
-    expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toHaveProperty("checked", true);
+    expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toMatchObject({ checked: false, disabled: true });
     expect(checkbox(PROJECT_FEATURE_LABEL.wbs)).toMatchObject({ checked: false, disabled: false });
+    fireEvent.click(checkbox(PROJECT_FEATURE_LABEL.wbs));
+    expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toMatchObject({ checked: false, disabled: false });
+    fireEvent.click(checkbox(PROJECT_FEATURE_LABEL.kanban));
+    expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toHaveProperty("checked", true);
+    fireEvent.click(checkbox(PROJECT_FEATURE_LABEL.wbs));
+    expect(checkbox(PROJECT_FEATURE_LABEL.kanban)).toMatchObject({ checked: false, disabled: true });
     expect(checkbox(PROJECT_FEATURE_LABEL.deliverable)).toMatchObject({ checked: false, disabled: true });
     expect(checkbox(PROJECT_FEATURE_LABEL.git)).toMatchObject({ checked: false, disabled: true });
     expect(checkbox(PROJECT_FEATURE_LABEL.calendar)).toMatchObject({ checked: false, disabled: true });
@@ -501,9 +507,9 @@ describe("데모 모드 프로젝트 생성 (Figma 5단계)", () => {
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepActors })).toBeTruthy();
     expect(screen.getByText(DEMO_CREATE_TEXT.auto)).toBeTruthy();
     next();
-    // 4단계: 사용 기능 — 기본 초안은 5개가 미리 선택돼 있다
+    // 4단계: 사용 기능 — WBS가 없는 기본 초안은 칸반을 제외한 4개가 선택돼 있다
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepFeatures })).toBeTruthy();
-    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 5 }))).toBeTruthy();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 4 }))).toBeTruthy();
     next();
     // 5단계: 멤버 초대 — 마지막 단계라 '다음 단계' 대신 '프로젝트 생성'
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepMembers })).toBeTruthy();

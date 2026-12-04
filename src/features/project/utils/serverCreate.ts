@@ -1,4 +1,5 @@
 import type { ApiFailure } from "@/shared/api/client";
+import { normalizeFeatures } from "@/features/project/utils/featureDependencies";
 import {
   PROJECT_CODE_PATTERN,
   type CreationOptions,
@@ -79,14 +80,15 @@ export const hasPhases = (form: Pick<ServerCreateForm, "template" | "methodology
   plannedPhases(form, options).length > 0;
 
 /** 기능을 고를 수 없는 이유. disabled: 서버가 아직 열지 않은 기능(예: Git 연동), needsPhases: 단계가 있어야 하는 기능 */
-export type FeatureBlock = "disabled" | "needsPhases" | null;
+export type FeatureBlock = "disabled" | "needsPhases" | "needsWbs" | null;
 
 /** 기능 선택지 전체와 고를 수 있는지(BE ProjectFeature.selectableFor와 같은 규칙: enabled && (!requiresPhases || 단계 있음)) */
-export const featureChoices = function (options: CreationOptions, withPhases: boolean): { value: ProjectFeature; block: FeatureBlock }[] {
+export const featureChoices = function (options: CreationOptions, withPhases: boolean, selected: readonly ProjectFeature[] = ["wbs"]): { value: ProjectFeature; block: FeatureBlock }[] {
   return options.features.map(({ value, enabled, requiresPhases }) => {
     let block: FeatureBlock = null;
     if (!enabled) block = "disabled";
     else if (requiresPhases && !withPhases) block = "needsPhases";
+    else if (value === "kanban" && !selected.includes("wbs")) block = "needsWbs";
     return { value, block };
   });
 };
@@ -134,7 +136,7 @@ export const applyTemplate = function (form: ServerCreateForm, template: Project
   const wanted = new Set<ProjectActor>(["pm", ...(found?.defaultActors ?? []), ...actorsInUse(form)]);
   const actors = actorValues.filter((actor) => wanted.has(actor));
   const allowedFeatures = selectableFeatures(options, hasPhases({ template, methodology }, options));
-  const features = (found?.defaultFeatures ?? []).filter((feature) => allowedFeatures.includes(feature));
+  const features = normalizeFeatures((found?.defaultFeatures ?? []).filter((feature) => allowedFeatures.includes(feature)));
   return keepValidApprover({ ...form, template, methodology, actors, features }, options);
 };
 
@@ -161,7 +163,7 @@ export const initialForm = function (options: CreationOptions, suggestedCode: st
 /** 운영 방식을 바꿔 단계가 없어지면 단계가 필요한 기능(예: 산출물·게이트)을 선택 해제하고 게이트 승인자를 지운다. */
 export const changeMethodology = function (form: ServerCreateForm, methodology: MethodKey, options: CreationOptions): ServerCreateForm {
   const allowed = selectableFeatures(options, hasPhases({ template: form.template, methodology }, options));
-  return keepValidApprover({ ...form, methodology, features: form.features.filter((feature) => allowed.includes(feature)) }, options);
+  return keepValidApprover({ ...form, methodology, features: normalizeFeatures(form.features.filter((feature) => allowed.includes(feature))) }, options);
 };
 
 /** PM은 해제할 수 없고, 멤버 역할로 쓰는 액터도 해제할 수 없다(멤버 역할을 먼저 바꾸거나 제외). 막히면 그대로 돌려준다. */
@@ -259,7 +261,7 @@ export const toCreateInput = function (form: ServerCreateForm, options: Creation
     methodology: form.methodology,
     departmentType: "sw",
     actors: form.actors,
-    features: form.features.filter((feature) => allowedFeatures.includes(feature)),
+    features: normalizeFeatures(form.features.filter((feature) => allowedFeatures.includes(feature))),
     members: form.members.map(({ userId, actor }) => ({ userId, actor })),
     gateApproverUserId: phases.length > 0 && approverIsMember ? form.gateApproverUserId : null,
     phases,
