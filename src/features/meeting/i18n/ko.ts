@@ -37,6 +37,7 @@ export const MEETING_TEXT = defineLabels("meeting.server", {
   updated: "'{name}' 회의록을 수정했습니다.",
   deleted: "'{name}' 회의록을 삭제했습니다.",
   memberOnly: "회의록 작성은 프로젝트 멤버만 할 수 있습니다.",
+  viewerNote: "현재 역할로는 회의록을 조회만 할 수 있습니다.",
   editorOnly: "수정·삭제는 작성자 또는 PM만 할 수 있습니다.",
   protected: "AI 정리 항목이나 업무로 전환된 액션아이템이 있어 이 화면에서 수정·삭제할 수 없습니다.",
   forbidden: "이 회의록을 작성·수정할 권한이 없습니다. 새로 불러왔습니다.",

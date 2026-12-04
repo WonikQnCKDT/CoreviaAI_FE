@@ -1,5 +1,4 @@
-import type { Issue, Project, RoleKey, Task, User } from "@/types";
-import { isAssignedTo } from "@/utils/assignee";
+import type { Project, RoleKey, User } from "@/types";
 
 /** 시스템 역할 문구는 다국어 라벨 카탈로그에 있다. 기존 import 경로를 유지하려고 다시 내보낸다. */
 export { SYSTEM_ROLE_LABEL } from "@/shared/i18n/catalog/status";
@@ -84,46 +83,6 @@ export function canManageMembers(project: Project | undefined | null, user: User
   return canEditProject(project, user);
 }
 
-/** WBS 편집(업무 추가·삭제·일정/계층 변경)은 PM만 수행합니다. */
-export function canEditWbs(project: Project | undefined | null, user: User | undefined | null): boolean {
-  return canEditProject(project, user);
-}
-
-/** 개발자·QA는 본인 담당 업무만 수정하고 진척을 입력할 수 있습니다. */
-export function canEditTask(
-  project: Project | undefined | null,
-  task: Task | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !task || !user || isExecutive(user)) return false;
-  const role = projectRole(project, user.id);
-  if (role === "pm") return true;
-  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(task, user.id);
-  return false;
-}
-
-/** 하위작업 추가: PM은 전체, 개발자·QA는 본인 담당 업무에만 가능합니다. */
-export function canAddSubtask(
-  project: Project | undefined | null,
-  parentTask: Task | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !user || isExecutive(user)) return false;
-  const role = projectRole(project, user.id);
-  if (role === "pm") return true;
-  if (hasProjectRole(project, user.id, ["dev", "qa"])) return isAssignedTo(parentTask, user.id);
-  return false;
-}
-
-/** 칸반 상태 변경: PM 전체, 개발자·QA 본인 담당 업무만 가능합니다. */
-export function canChangeTaskStatus(
-  project: Project | undefined | null,
-  task: Task | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  return canEditTask(project, task, user);
-}
-
 /** AI 리스크 대응 제안 승인은 PM만 가능합니다. */
 export function canApproveRisk(project: Project | undefined | null, user: User | undefined | null): boolean {
   return canEditProject(project, user) && !isExecutive(user);
@@ -151,37 +110,6 @@ export function canReviewDeliverable(
 /** 단계 전환(게이트 실행)은 PM만 가능합니다. */
 export function canTransitionStage(project: Project | undefined | null, user: User | undefined | null): boolean {
   return canEditProject(project, user);
-}
-
-/** 결함 검증·종결은 QA, 일반 이슈·요청 종결은 PM만 가능합니다. */
-export function canAdvanceIssue(
-  project: Project | undefined | null,
-  issue: Issue | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !issue || !user || isExecutive(user)) return false;
-  const role = projectRole(project, user.id);
-  if (role === "pm") return true;
-  const isQa = hasProjectRole(project, user.id, ["qa"]);
-  if (issue.kind === "defect") {
-    if (issue.status === "verifying" || issue.status === "fixing") return isQa;
-    if (issue.status === "confirmed") return isQa || issue.assigneeId === user.id;
-    return issue.assigneeId === user.id;
-  }
-  if (issue.status === "closed") return false;
-  if (isQa) return true;
-  return issue.assigneeId === user.id;
-}
-
-export function canReopenIssue(
-  project: Project | undefined | null,
-  issue: Issue | undefined | null,
-  user: User | undefined | null,
-): boolean {
-  if (!project || !issue || !user || isExecutive(user)) return false;
-  if (projectRole(project, user.id) === "pm") return true;
-  if (hasProjectRole(project, user.id, ["qa"]) && issue.kind === "defect") return true;
-  return issue.reporterId === user.id;
 }
 
 /** 포트폴리오: PM이 하나 이상 있거나 경영진인 경우 조회합니다. */

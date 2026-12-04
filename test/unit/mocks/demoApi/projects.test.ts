@@ -17,12 +17,14 @@ import {
 import { fetchTaskPredecessors, replaceTaskPredecessors } from "@/features/wbs/api/dependencyApi";
 import { createMilestone, deleteMilestone, fetchMilestones, replaceMilestoneTasks } from "@/features/wbs/api/milestoneApi";
 import { createBoardColumn, deleteBoardColumn, fetchBoard, fetchTaskDetail, fetchTaskHistories, moveBoardCard } from "@/features/board/api/boardApi";
+import { fetchProjectPhases } from "@/features/project/api/projectApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
 import { connectDemoStore } from "@/stores/demoStoreBridge";
 import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
+import { toStageKeys } from "@/utils/stages";
 
 /**
  * 데모 WBS·칸반·업무 상세 API — 04·05 명세 규칙(담당자 여러 명은 2026-11-30 결정).
@@ -40,8 +42,8 @@ let now: Date;
 
 const P1 = 1;
 const P3 = 3;
-const PHASE_ANALYSIS = 11;
-const PHASE_DEV = 13;
+const PHASE_ANALYSIS = 101;
+const PHASE_DEV = 103;
 const user = (id: string) => toDemoNumber("user", id);
 const task = (id: string) => toDemoNumber("task", id);
 /** 데모 API는 데모 저장소의 로그인 사용자(currentUserId)로 권한을 판정한다 */
@@ -310,12 +312,12 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     const before = flatten(must(await fetchWbsTree({ projectId: P1 }))).length;
     const draft = must(await generate());
     expect(draft.tasks.length).toBeGreaterThan(5);
-    expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set([11, 12, 13, 14, 15]));
+    expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set([101, 102, 103, 104, 105]));
     expect(draft.draftToken).toMatch(/^[0-9a-f]{32}$/);
     expect(draft.expiresAt).toBe("2026-11-08T04:00:00.000Z");
     expect(draft.warnings.join(" ")).toContain("데모 모드 결과");
     // 단계의 첫 작업은 앞 단계 마지막 작업에 이어진다
-    expect(draft.tasks.find((t) => t.phaseId === 12)?.dependencies).toHaveLength(1);
+    expect(draft.tasks.find((t) => t.phaseId === 102)?.dependencies).toHaveLength(1);
     expect(flatten(must(await fetchWbsTree({ projectId: P1 }))).length).toBe(before);
   });
 
@@ -386,5 +388,44 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     const parent = flatten(must(await fetchWbsTree({ projectId: P1 }))).find((t) => t.name === a.name && t.source === "aiDraft");
     expect(parent?.subtasks.map((s) => s.name)).toEqual(["인터뷰 정리"]);
     expect(parent).toMatchObject({ startDate: a.startDate, endDate: a.endDate, scheduleDerived: true });
+  });
+});
+
+describe("직접 정한 단계(SCRUM-188)", () => {
+  const useStages = (patch: Partial<DemoState["projects"][number]>) => {
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, ...patch } : p)) };
+  };
+
+  it("단계 목록·업무 등록·AI 초안이 프로젝트가 정한 단계를 쓴다", async () => {
+    const stages = toStageKeys(["기획", "test", "개발"]);
+    useStages({ stages, stage: stages[1] });
+    const phases = must(await fetchProjectPhases({ projectId: P1 }));
+    expect(phases.map(({ name, status }) => [name, status])).toEqual([["기획", "completed"], ["test", "inProgress"], ["개발", "notStarted"]]);
+
+    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: phases[0].id, fields: fields() }));
+    expect(state.tasks.find((t) => toDemoNumber("task", t.id) === created.taskId)?.stage).toBe("custom:기획");
+
+    const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }));
+    expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set(phases.map(({ id }) => id)));
+    expect(draft.tasks[0].name).toBe("기획 수행");
+  });
+
+  it("20단계의 마지막 단계에도 업무를 넣고, 그다음 번호와 다른 프로젝트의 단계는 400", async () => {
+    const stages = toStageKeys(Array.from({ length: 20 }, (_, i) => `단계 ${i + 1}`));
+    useStages({ stages, stage: stages[0] });
+    const last = must(await fetchProjectPhases({ projectId: P1 }))[19];
+    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: last.id, fields: fields() }));
+    expect(find(created.tasks, created.taskId)?.phaseId).toBe(last.id);
+    for (const phaseId of [last.id + 1, P3 * 100 + 1, 0]) {
+      expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId, fields: fields() }))).toBe(400);
+    }
+  });
+
+  it("단계 없는 프로젝트는 빈 목록을 주고, 업무는 단계 없이 만들며 AI 초안은 404", async () => {
+    useStages({ method: "none" });
+    expect(must(await fetchProjectPhases({ projectId: P1 }))).toEqual([]);
+    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: null, fields: fields() }));
+    expect(find(created.tasks, created.taskId)?.phaseId).toBeNull();
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }))).toBe(404);
   });
 });

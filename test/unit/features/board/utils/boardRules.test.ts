@@ -16,6 +16,7 @@ import {
   validateColumnInput,
 } from "@/features/board/utils/boardRules";
 import { applyLabels } from "@/shared/i18n/store";
+import { viewerOf } from "@test/support/actionPermissions";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -35,27 +36,38 @@ const col = (overrides: Partial<BoardColumn> = {}): BoardColumn => ({
 describe("권한 표시 (3.3 TSK-02)", () => {
   const mine = { assignee: { id: 11, name: "" } };
   it("PM은 모든 카드, 개발자·QA는 본인 카드만, 현업 담당자는 담당이어도 못 옮긴다", () => {
-    expect(canMoveCard({ userId: 5, actors: ["pm"] }, { assignee: null })).toBe(true);
-    expect(canMoveCard({ userId: 11, actors: ["dev"] }, mine)).toBe(true);
-    expect(canMoveCard({ userId: 11, actors: ["qa"] }, mine)).toBe(true);
-    expect(canMoveCard({ userId: 12, actors: ["dev"] }, mine)).toBe(false);
-    expect(canMoveCard({ userId: 11, actors: ["biz"] }, mine)).toBe(false);
-    expect(canMoveCard({ userId: 11, actors: [] }, mine)).toBe(false);
+    expect(canMoveCard(viewerOf(5, ["pm"]), { assignee: null })).toBe(true);
+    expect(canMoveCard(viewerOf(11, ["dev"]), mine)).toBe(true);
+    expect(canMoveCard(viewerOf(11, ["qa"]), mine)).toBe(true);
+    expect(canMoveCard(viewerOf(12, ["dev"]), mine)).toBe(false);
+    expect(canMoveCard(viewerOf(11, ["biz"]), mine)).toBe(false);
+    expect(canMoveCard(viewerOf(11, []), mine)).toBe(false);
   });
 
   it("현업 담당자와 개발자·QA를 함께 맡으면 본인 카드를 옮길 수 있다(권한은 합집합)", () => {
     for (const actors of [["biz", "dev"], ["biz", "qa"], ["biz", "dev", "qa"]] as const) {
-      expect(canMoveCard({ userId: 11, actors }, mine)).toBe(true);
-      expect(canMoveCard({ userId: 12, actors }, mine)).toBe(false);
-      expect(boardViewerNote({ userId: 11, actors })).toBe(BOARD_TEXT.memberNote);
+      expect(canMoveCard(viewerOf(11, actors), mine)).toBe(true);
+      expect(canMoveCard(viewerOf(12, actors), mine)).toBe(false);
+      expect(boardViewerNote(viewerOf(11, actors))).toBe(BOARD_TEXT.memberNote);
     }
+  });
+
+  it("카드 이동 권한을 바꾸면 따른다: 전체는 남의 카드까지, 없음은 본인 카드도 못 옮긴다", () => {
+    const all = viewerOf(12, ["dev"], { "dev:kanbanMove": "all" });
+    expect(canMoveCard(all, mine)).toBe(true);
+    expect(boardViewerNote(all)).toBeNull();
+    expect(canManageColumns(all)).toBe(false);
+    expect(canMoveCard(viewerOf(11, ["dev"], { "dev:kanbanMove": "none" }), mine)).toBe(false);
+    expect(canManageColumns(viewerOf(5, ["pm"], { "pm:kanbanMove": "none" }))).toBe(false);
+    // PM은 본인 범위로 낮춰도 모든 카드를 옮긴다(서버 WbsEditor와 같음)
+    expect(canMoveCard(viewerOf(5, ["pm"], { "pm:kanbanMove": "own" }), mine)).toBe(true);
   });
 
   it("담당자가 여러 명이면 그중 한 명인 개발자·QA도 옮길 수 있다", () => {
     const shared = { assignee: { id: 12, name: "" }, assignees: [{ id: 12, name: "" }, { id: 11, name: "" }] };
-    expect(canMoveCard({ userId: 11, actors: ["dev"] }, shared)).toBe(true);
-    expect(canMoveCard({ userId: 13, actors: ["dev"] }, shared)).toBe(false);
-    expect(canMoveCard({ userId: 11, actors: ["dev"] }, { assignee: null, assignees: [] })).toBe(false);
+    expect(canMoveCard(viewerOf(11, ["dev"]), shared)).toBe(true);
+    expect(canMoveCard(viewerOf(13, ["dev"]), shared)).toBe(false);
+    expect(canMoveCard(viewerOf(11, ["dev"]), { assignee: null, assignees: [] })).toBe(false);
   });
 
   it("담당자 이름은 여러 명 모두, 없으면 assignee 한 명, 이름이 비면 #ID", () => {
@@ -65,11 +77,11 @@ describe("권한 표시 (3.3 TSK-02)", () => {
   });
 
   it("컬럼 관리는 PM만, 안내 문구는 역할별", () => {
-    expect(canManageColumns({ userId: 5, actors: ["pm"] })).toBe(true);
-    expect(canManageColumns({ userId: 11, actors: ["dev"] })).toBe(false);
-    expect(boardViewerNote({ userId: 5, actors: ["pm"] })).toBeNull();
-    expect(boardViewerNote({ userId: 11, actors: ["dev"] })).toBe(BOARD_TEXT.memberNote);
-    expect(boardViewerNote({ userId: 11, actors: ["biz"] })).toBe(BOARD_TEXT.viewerNote);
+    expect(canManageColumns(viewerOf(5, ["pm"]))).toBe(true);
+    expect(canManageColumns(viewerOf(11, ["dev"]))).toBe(false);
+    expect(boardViewerNote(viewerOf(5, ["pm"]))).toBeNull();
+    expect(boardViewerNote(viewerOf(11, ["dev"]))).toBe(BOARD_TEXT.memberNote);
+    expect(boardViewerNote(viewerOf(11, ["biz"]))).toBe(BOARD_TEXT.viewerNote);
   });
 });
 

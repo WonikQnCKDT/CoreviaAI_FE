@@ -13,6 +13,7 @@ import {
   validatePredecessorSelection,
 } from "@/features/wbs/utils/dependencyRules";
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { viewerOf } from "@test/support/actionPermissions";
 
 const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   assignees: [],
@@ -47,11 +48,11 @@ const predecessor = (overrides: Partial<Predecessor> = {}): Predecessor => ({
   ...overrides,
 });
 
-const PM: WbsViewer = { userId: 5, actors: ["pm"] };
-const DEV: WbsViewer = { userId: 5, actors: ["dev"] };
-const QA: WbsViewer = { userId: 5, actors: ["qa"] };
-const BIZ: WbsViewer = { userId: 5, actors: ["biz"] };
-const OUTSIDER: WbsViewer = { userId: 5, actors: [] };
+const PM: WbsViewer = viewerOf(5, ["pm"]);
+const DEV: WbsViewer = viewerOf(5, ["dev"]);
+const QA: WbsViewer = viewerOf(5, ["qa"]);
+const BIZ: WbsViewer = viewerOf(5, ["biz"]);
+const OUTSIDER: WbsViewer = viewerOf(5, []);
 
 const http = (status: number, message = ""): ApiFailure => ({ kind: "http", status, message }) as ApiFailure;
 

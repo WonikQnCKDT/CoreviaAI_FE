@@ -1,7 +1,9 @@
 import { buildWbsDraft } from "@/features/knowledge/utils/aiDraft";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
-import type { Project, RoleKey, StageKey } from "@/types";
+import { phaseName, stagesOf } from "@/mocks/demoApi/phases";
+import type { BuiltInStageKey, Project, RoleKey, StageKey } from "@/types";
 import { addDays, diffDays } from "@/utils/date";
+import { isBuiltInStage } from "@/utils/stages";
 
 /**
  * 데모 AI WBS 초안(04 명세 POST .../wbs/ai-draft, .../ai-draft/apply)의 계산 부분.
@@ -10,10 +12,9 @@ import { addDays, diffDays } from "@/utils/date";
  * 응답 모양은 BE develop WbsDraftResponse(stages[].phaseId·phaseName)를 따른다(Confluence 04의 stageCode가 아님).
  */
 
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
-const STAGE_NAME: Record<StageKey, string> = { analysis: "분석", design: "설계", dev: "개발", test: "테스트", deploy: "이행" };
-/** 단계별 제안 역할(BE ProjectActor 값) */
-const STAGE_ROLE: Record<StageKey, RoleKey> = { analysis: "pm", design: "dev", dev: "dev", test: "qa", deploy: "pm" };
+/** 단계별 제안 역할(BE ProjectActor 값). 직접 정한 단계는 PM */
+const STAGE_ROLE: Record<BuiltInStageKey, RoleKey> = { analysis: "pm", design: "dev", dev: "dev", test: "qa", deploy: "pm" };
+const roleOfStage = (stage: StageKey): RoleKey => (isBuiltInStage(stage) ? STAGE_ROLE[stage] : "pm");
 const ACTOR: Record<RoleKey, string> = { pm: "PM", biz: "BUSINESS_OWNER", dev: "DEVELOPER", qa: "QA" };
 
 const MAX_TASKS = 200;
@@ -69,23 +70,24 @@ export interface DraftContext {
   members: { userNo: number; roles: RoleKey[] }[];
 }
 
-/** 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 다섯 단계로 나눈다 */
+/** 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 프로젝트 단계 수로 나눈다 */
 export const buildDraftProposal = function (context: DraftContext, input: DraftInputBody) {
   const { project, today } = context;
   const template = buildWbsDraft(project, input.projectPurpose || input.requirementsText);
   const start = isDate(project.startDate) && project.startDate > today ? project.startDate : addDays(today, 1);
   const end = isDate(project.endDate) && project.endDate > start ? project.endDate : addDays(start, 90);
   const total = Math.max(diffDays(start, end), 20);
-  const segment = Math.max(Math.floor(total / STAGES.length), 4);
+  const projectStageKeys = stagesOf(project);
+  const segment = Math.floor(total / projectStageKeys.length);
   const lastDay = (offset: number) => (addDays(start, offset) > end ? end : addDays(start, offset));
-  const suggest = (stage: StageKey) => context.members.find((m) => m.roles.includes(STAGE_ROLE[stage]))?.userNo ?? null;
+  const suggest = (stage: StageKey) => context.members.find((m) => m.roles.includes(roleOfStage(stage)))?.userNo ?? null;
 
   let seq = 0;
   let previousLast: string | null = null;
-  const stages = STAGES.map((stage, index) => {
+  const stages = projectStageKeys.map((stage, index) => {
     const items = template.tasks.filter((t) => t.stage === stage);
     const stageStart = index * segment;
-    const share = Math.max(Math.floor(segment / Math.max(items.length, 1)), 2);
+    const share = Math.max(Math.floor(segment / Math.max(items.length, 1)), 1);
     const tasks = items.map((item, itemIndex) => {
       seq += 1;
       const tempId = `T-${String(seq).padStart(3, "0")}`;
@@ -100,15 +102,15 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
         description: item.description,
         estimatedPersonDays: item.estimate,
         suggestedAssigneeId: suggest(stage),
-        suggestedRole: ACTOR[STAGE_ROLE[stage]],
+        suggestedRole: ACTOR[roleOfStage(stage)],
         startDate: from,
         endDate: to < from ? from : to,
         dependencies,
         subtasks: [],
-        reason: demoText(DEMO_TEXT.draftStageReason, { stage: STAGE_NAME[stage] }),
+        reason: demoText(DEMO_TEXT.draftStageReason, { stage: phaseName(stage) }),
       };
     });
-    return { phaseId: context.phaseIdOf(stage), phaseName: STAGE_NAME[stage], tasks };
+    return { phaseId: context.phaseIdOf(stage), phaseName: phaseName(stage), tasks };
   });
 
   const milestones = template.milestones.map((m, index) => ({
@@ -116,7 +118,7 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
     name: m.name,
     targetDate: lastDay((index + 1) * segment - 1),
     relatedTaskIds: stages[index]?.tasks.map((t) => t.tempId) ?? [],
-    reason: demoText(DEMO_TEXT.draftMilestoneReason, { stage: STAGE_NAME[m.stage] }),
+    reason: demoText(DEMO_TEXT.draftMilestoneReason, { stage: phaseName(m.stage) }),
   }));
 
   const effort = stages.flatMap((s) => s.tasks).reduce((sum, t) => sum + t.estimatedPersonDays, 0);
@@ -131,7 +133,7 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
     },
     warnings: [DEMO_TEXT.ruleBasedDraft],
     suggestions: input.constraints.length > 0 ? [DEMO_TEXT.draftConstraintsNote] : [],
-    assumptions: [demoText(DEMO_TEXT.draftPeriodAssumption, { start, end })],
+    assumptions: [demoText(DEMO_TEXT.draftPeriodAssumption, { start, end, count: projectStageKeys.length })],
     clarificationQuestions: input.requirementsText ? [] : [DEMO_TEXT.draftNeedsRequirements],
   };
 };

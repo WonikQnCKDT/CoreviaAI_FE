@@ -1,5 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { classifyJournal, condense } from "@/features/mywork/utils/journalSummary";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { everyOrNull, fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { bumpTaskVersion, taskVersionOf, workMetaStore } from "@/mocks/demoApi/workMeta";
@@ -563,6 +564,12 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     const taskId = fromDemoNumber("task", number);
     const task = bridge.read().tasks.find((t) => t.id === taskId && !t.personal);
     if (!task) return fail(404, DEMO_TEXT.taskNotFound);
+    // 업무일지로 진척률을 바꾸는 것도 업무 수정이다(BE WorklogTaskService)
+    const state = bridge.read();
+    const project = state.projects.find((p) => p.id === task.projectId);
+    if (!project) return fail(404, DEMO_TEXT.taskNotFound);
+    const allowed = demoActionGate(context, { state, project, me }, "TASK_EDIT");
+    if (allowed.pass === false) return allowed.result;
     if (!assigneesOf(task).includes(me)) return fail(403, DEMO_TEXT.assigneeOnly);
     const data = store.read();
     const entry = data.entries.find((e) => e.userId === me && e.logDate === logDate && e.taskId === task.id);

@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
-import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import {
   convertActionItem,
   createMeeting,
@@ -37,7 +36,9 @@ import {
 } from "@/features/meeting/utils/meetingRules";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { kstDateOf, kstTimeOf, kstToday } from "@/features/mywork/utils/scheduleRules";
+import { fetchActionPermissions, type ActionPermission } from "@/features/project/api/actionPermissionApi";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
+import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
@@ -49,7 +50,7 @@ type ListState =
   | { phase: "loading" }
   | { phase: "unavailable" }
   | { phase: "error"; message: string }
-  | { phase: "ready"; items: MeetingSummary[]; nextCursor: string | null; members: ServerProjectMember[] };
+  | { phase: "ready"; items: MeetingSummary[]; nextCursor: string | null; members: ServerProjectMember[]; permissions: ActionPermission[] };
 
 type DetailState = { phase: "idle" } | { phase: "loading" } | { phase: "error"; message: string } | { phase: "ready"; meeting: MeetingDetail };
 type Notice = { tone: "success" | "warning" | "error"; text: string } | null;
@@ -63,7 +64,7 @@ const heldText = (iso: string) => (iso ? `${kstDateOf(iso)} ${kstTimeOf(iso)}` :
 export default function ServerMeetingsView({ project }: { project: Project & { serverId: number } }) {
   const projectId = project.serverId;
   const { mode } = useAuth();
-  const userId = useViewerUserId();
+  const { userId, readOnly } = useViewerAccess(projectId);
   // 업무로 만들기·KB 저장은 서버 API가 없어(docs/backend-requests.md 14-3) api 모드에서는 비활성으로 둔다
   const serverPending = mode === "api";
   const [list, setList] = useState<ListState>({ phase: "loading" });
@@ -94,7 +95,11 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
     listController.current = controller;
     const { signal } = controller;
     setList((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
-    Promise.all([fetchMeetings({ projectId, keyword: appliedKeyword, signal }), fetchAllProjectMembers({ projectId, signal })]).then(([page, members]) => {
+    Promise.all([
+      fetchMeetings({ projectId, keyword: appliedKeyword, signal }),
+      fetchAllProjectMembers({ projectId, signal }),
+      fetchActionPermissions({ projectId, signal }),
+    ]).then(([page, members, permissions]) => {
       if (signal.aborted) return;
       if (page.ok === false) {
         if (page.failure.kind === "http" && page.failure.status === 404) setList({ phase: "unavailable" });
@@ -105,7 +110,17 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
         setList({ phase: "error", message: interpretMeetingFailure("load", members.failure).message });
         return;
       }
-      setList({ phase: "ready", items: page.data.items, nextCursor: page.data.hasNext ? page.data.nextCursor : null, members: members.data });
+      if (permissions.ok === false) {
+        setList({ phase: "error", message: interpretMeetingFailure("load", permissions.failure).message });
+        return;
+      }
+      setList({
+        phase: "ready",
+        items: page.data.items,
+        nextCursor: page.data.hasNext ? page.data.nextCursor : null,
+        members: members.data,
+        permissions: permissions.data,
+      });
       setSelectedId((prev) => (prev !== null && page.data.items.some((m) => m.id === prev) ? prev : (page.data.items[0]?.id ?? null)));
     });
   }, [projectId, appliedKeyword]);
@@ -153,7 +168,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   };
 
   const members = list.phase === "ready" ? list.members : [];
-  const viewer = wbsViewerOf(members, userId);
+  const viewer = wbsViewerOf({ members, userId, readOnly, permissions: list.phase === "ready" ? list.permissions : [] });
 
   const run = async function <T>(action: MeetingAction, request: () => Promise<ApiResult<T>>, onSuccess: (data: T) => void, inDialog: boolean): Promise<boolean> {
     if (busyRef.current) return false;
@@ -331,7 +346,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
             )}
           </div>
         </div>
-        {!editable && <p className="text-[11.5px] text-foreground-500">{MEETING_TEXT.editorOnly}</p>}
+        {!editable && canCreateMeeting(viewer) && <p className="text-[11.5px] text-foreground-500">{MEETING_TEXT.editorOnly}</p>}
         {serverPending && (canConvert || canSaveKnowledge(viewer)) && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{MEETING_TEXT.serverPending}</p>}
         {editable && locked && <p className="rounded-md bg-amber-50 px-3 py-2 text-[12px] text-amber-800">{MEETING_TEXT.protected}</p>}
 
@@ -394,7 +409,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
             <i className="ri-add-line" /> {MEETING_TEXT.add}
           </button>
         ) : (
-          <span className="text-[11.5px] text-foreground-500">{MEETING_TEXT.memberOnly}</span>
+          <span className="text-[11.5px] text-foreground-500">{viewer.actors.length > 0 ? MEETING_TEXT.viewerNote : MEETING_TEXT.memberOnly}</span>
         )}
       </div>
 

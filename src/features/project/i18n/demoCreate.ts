@@ -59,6 +59,7 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   phaseDown: "아래로 이동",
   phaseDelete: "단계 삭제",
   phaseAdd: "단계 추가",
+  phaseDuplicate: "같은 이름의 단계가 있습니다.",
   phasesEmpty: "등록된 단계가 없습니다.",
   apply: "적용",
   soon: "준비 중",
