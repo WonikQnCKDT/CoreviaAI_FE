@@ -128,7 +128,7 @@ describe("ServerLabelsPanel 다국어 라벨 관리 (FR-ADM-06, NFR-20, SCRUM-16
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ textKo: "저장", textEn: "Save", textZhTw: "儲存", version: 0 });
     expect(within(row).getByText("Save")).toBeTruthy();
     // 저장 후 포커스는 그 줄의 [수정]으로 돌아온다
-    expect(document.activeElement).toBe(within(row).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.editAria, { key: "button.save" }) }));
+    await waitFor(() => expect(document.activeElement).toBe(within(row).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.editAria, { key: "button.save" }) })));
   });
 
   it("[취소]는 저장 없이 원래 문구로 돌아가고, 저장 중에는 다른 줄 수정을 시작하지 않는다", async () => {
