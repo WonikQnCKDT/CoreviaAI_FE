@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { actorsFor, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
@@ -46,7 +47,7 @@ describe("템플릿 검증 (서버 UpdateProjectTemplateRequest·ProjectTemplate
 
   it("기능: 단계가 없으면 산출물·게이트를 쓸 수 없고, 고를 수 없는 기능(git)도 거부", () => {
     expect(validateTemplate(base({ phases: [], requiredDeliverables: [] })).features).toBe(ADMIN_TEMPLATE_TEXT.featureNotAvailable);
-    expect(validateTemplate(base({ phases: [], features: ["kanban"], requiredDeliverables: [] })).features).toBeUndefined();
+    expect(validateTemplate(base({ phases: [], features: ["kanban"], requiredDeliverables: [] })).features).toBe(PROJECT_CREATE_TEXT.featureNeedsWbs);
     expect(validateTemplate(base({ features: ["git"] })).features).toBe(ADMIN_TEMPLATE_TEXT.featureNotAvailable);
   });
 

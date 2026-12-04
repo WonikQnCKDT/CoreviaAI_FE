@@ -83,7 +83,7 @@ describe("initialForm·applyTemplate", () => {
 
   it("빈 템플릿으로 바꾸면 단계 없음과 그 기본 기능이 된다", () => {
     const form = applyTemplate(initialForm(options(), "X1"), "empty", options());
-    expect(form).toMatchObject({ template: "empty", methodology: "none", actors: ["pm"], features: ["kanban", "board"] });
+    expect(form).toMatchObject({ template: "empty", methodology: "none", actors: ["pm"], features: ["board"] });
   });
 
   it("템플릿 기본 운영 방식이 비활성이면 첫 활성 운영 방식을 쓴다", () => {
@@ -110,6 +110,10 @@ describe("initialForm·applyTemplate", () => {
 });
 
 describe("단계 유무와 기능 선택 (BE ProjectFeature.selectableFor와 같은 규칙)", () => {
+  it("WBS가 없으면 칸반을 선택할 수 없다", () => {
+    expect(featureChoices(options(), true, []).find(({ value }) => value === "kanban")?.block).toBe("needsWbs");
+    expect(featureChoices(options(), true, ["wbs"]).find(({ value }) => value === "kanban")?.block).toBeNull();
+  });
   it("폭포수 + 기본 단계가 있는 템플릿이면 단계 있음, 단계 없음 운영 방식이면 템플릿과 무관하게 단계 없음", () => {
     expect(plannedPhases({ template: "itProject", methodology: "waterfall" }, options())).toEqual(["분석", "설계", "개발", "테스트", "이행"]);
     expect(hasPhases({ template: "itProject", methodology: "waterfall" }, options())).toBe(true);
