@@ -4,7 +4,8 @@ import InfoTip from "@/components/ui/InfoTip";
 import { EFFORT_TOOLTIP, effortDetailText } from "@/features/task/utils/effort";
 import { useDemoStore } from "@/stores/DemoStore";
 import { addDays, TODAY } from "@/utils/date";
-import { ROLE_LABEL, STAGE_LABEL } from "@/utils/ui";
+import { stageLabel } from "@/utils/stages";
+import { ROLE_LABEL } from "@/utils/ui";
 import AssigneeMultiSelect from "@/features/task/components/AssigneeMultiSelect";
 import type { Priority, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -99,7 +100,7 @@ export default function TaskFormModal({ open, onClose, projectId, stage, parentI
     <Modal
       open={open}
       title={parentId ? TASK_TASKFORMMODAL_TEXT.hawijakeopChuga : TASK_TASKFORMMODAL_TEXT.jakeopChuga}
-      description={formatLabel(TASK_TASKFORMMODAL_TEXT.p1DangyeP2EEopmureulChugahapnida, { p1: STAGE_LABEL[stage], p2: parentName ? formatLabel(TASK_TASKFORMMODAL_TEXT.sangwiP1, { p1: parentName }) : "" })}
+      description={formatLabel(TASK_TASKFORMMODAL_TEXT.p1DangyeP2EEopmureulChugahapnida, { p1: stageLabel(stage), p2: parentName ? formatLabel(TASK_TASKFORMMODAL_TEXT.sangwiP1, { p1: parentName }) : "" })}
       onClose={onClose}
       footer={
         <>

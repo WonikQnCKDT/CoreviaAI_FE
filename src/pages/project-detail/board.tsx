@@ -6,7 +6,9 @@ import Modal from "@/components/ui/Modal";
 import EmptyState from "@/components/ui/EmptyState";
 import type { BoardPost } from "@/types";
 import { formatDate } from "@/utils/date";
-import { canContributeToProject } from "@/utils/permission";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { canDo, canDoOn } from "@/features/project/utils/actionScopes";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILBOARD_TEXT } from "@/features/project/i18n/literal/projectDetailBoard";
 import { formatLabel } from "@/shared/i18n/store";
@@ -26,9 +28,10 @@ export default function BoardPage() {
   const { projectId } = useParams();
   const { projects, boardPosts, users, currentUser, addBoardPost, updateBoardPost, deleteBoardPost, togglePinPost } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
-  const canWrite = canContributeToProject(project, currentUser);
+  const access = useActionScopes(project);
+  const canWrite = canDo(access.scopes, "boardPost");
   const isPm = canWrite && project?.pmId === currentUser.id;
-  const canManagePost = (post: BoardPost) => canWrite && (isPm || post.authorId === currentUser.id);
+  const canManagePost = (post: BoardPost) => canDoOn(access.scopes, "boardPost", post.authorId === currentUser.id);
 
   const [filter, setFilter] = useState<"all" | "notice" | "share">("all");
   const [formOpen, setFormOpen] = useState(false);
@@ -73,8 +76,9 @@ export default function BoardPage() {
   };
 
   const submit = () => {
-    // 작성 창을 연 뒤 프로젝트에서 빠졌을 수 있어 저장할 때도 확인한다
-    if (!canWrite) return;
+    // 작성 창을 연 뒤 프로젝트에서 빠지거나 권한이 바뀌었을 수 있어 저장할 때도 확인한다
+    const editing = boardPosts.find((p) => p.id === form.id);
+    if (!canWrite || (editing && !canManagePost(editing))) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim()) nextErrors.title = PROJECT_PROJECTDETAILBOARD_TEXT.jemokeulIpryeokhaeJuseyo;
     if (!form.body.trim()) nextErrors.body = PROJECT_PROJECTDETAILBOARD_TEXT.naeyongeulIpryeokhaeJuseyo;
@@ -104,6 +108,7 @@ export default function BoardPage() {
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       <div className="flex flex-wrap items-center gap-2">
         <div>
           <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILBOARD_TEXT.gesipan}</h3>
@@ -178,7 +183,7 @@ export default function BoardPage() {
                     </span>
                   </button>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    {isPm && canManage && post.type === "notice" && (
+                    {isPm && post.type === "notice" && (
                       <button
                         type="button"
                         onClick={() => togglePinPost(post.id)}

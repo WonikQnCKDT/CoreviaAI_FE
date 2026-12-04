@@ -1,14 +1,17 @@
 import { sameActors, sortActors } from "@/features/project/utils/memberRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { DEMO_PROJECT_STORAGE_KEY, demoActionScopesOf } from "@/mocks/demoApi/actionGate";
 import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { stagesOf } from "@/mocks/demoApi/phases";
 import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
+import { readDemoTemplates } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
-import type { DemoState, MethodKey, Project, ProjectFeatureKey, RoleKey, StageKey, Task, Visibility } from "@/types";
+import type { DemoState, MethodKey, Project, ProjectFeatureKey, RoleKey, Task, Visibility } from "@/types";
 import { TODAY } from "@/utils/date";
 import { projectDepts } from "@/utils/permission";
 
@@ -19,8 +22,6 @@ import { projectDepts } from "@/utils/permission";
  * PM은 복수다(역할 변경으로 추가·해제). 데모 저장소의 pmId(대표 PM)는 PM 멤버 중 하나로 맞춘다.
  */
 
-const STORAGE_KEY = "coreviaai-demo-api-project-v1";
-const STAGES: StageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 const ACTOR_TO_DTO: Record<RoleKey, string> = { pm: "PM", biz: "BUSINESS_OWNER", dev: "DEVELOPER", qa: "QA" };
 const ACTOR_FROM_DTO: Record<string, RoleKey> = { PM: "pm", BUSINESS_OWNER: "biz", DEVELOPER: "dev", QA: "qa" };
 const VISIBILITY_TO_DTO: Record<Visibility, string> = { company: "COMPANY", department: "DEPARTMENT", members: "MEMBERS_ONLY" };
@@ -96,7 +97,7 @@ interface Scope {
 }
 
 export const createProjectSettingsHandler = function (context: DemoContext): DemoHandler {
-  const store = storedData(context.storage, STORAGE_KEY, parse, empty);
+  const store = storedData(context.storage, DEMO_PROJECT_STORAGE_KEY, parse, empty);
   const now = () => context.now().toISOString();
 
   /** 프로젝트 API는 USER·EXECUTIVE만(시스템 관리자 404). 멤버 전용 프로젝트는 멤버만 본다 */
@@ -309,12 +310,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     });
   };
 
-  /** 기본값에서 바꾼 권한. 멤버·설정에서 저장한 적이 없으면 생성 화면에서 고른 값 */
-  const actionScopesOf = (meta: ProjectMeta, project: Project): DemoActionScopes => {
-    const saved = isRecord(meta.actionScopes) ? meta.actionScopes[project.id] : undefined;
-    if (isRecord(saved)) return saved;
-    return isRecord(project.initialActionScopes) ? project.initialActionScopes : {};
-  };
+  const actionScopesOf = (meta: ProjectMeta, project: Project) => demoActionScopesOf(meta.actionScopes, project);
 
   /* ===== 설정 변경 (03 FR-PRJ-14, PM만) ===== */
 
@@ -333,7 +329,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       const features = [...new Set(body.features as string[])];
       const current = effectiveFeatures(project).map((f) => FEATURE_TO_DTO[f]);
       if (!sameList(features, current)) {
-        const selectable = FEATURE_OPTIONS.filter((o) => o.enabled && (!o.requiresPhases || project.method === "waterfall")).map((o) => o.value);
+        const selectable = FEATURE_OPTIONS.filter((o) => o.enabled && (!o.requiresPhases || stagesOf(project).length > 0)).map((o) => o.value);
         if (!features.every((f) => selectable.includes(f))) return fail(400, DEMO_TEXT.invalidFeature, "FEATURE_NOT_AVAILABLE");
         next = { ...next, features: features.map((f) => FEATURE_FROM_DTO[f]) };
         changes.push({ changeType: "FEATURES", before: { features: current }, after: { features } });
@@ -514,19 +510,16 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
   const creationOptions = (): DemoResult =>
     ok({
-      templates: [
-        { value: "EMPTY", name: "빈 템플릿", defaultMethodology: "NONE", defaultDepartmentType: null, defaultPhases: [], defaultActors: ["PM"], defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"], requiredDeliverables: [] },
-        {
-          value: "IT_PROJECT",
-          name: "IT 프로젝트",
-          defaultMethodology: "WATERFALL",
-          defaultDepartmentType: "SW",
-          defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
-          defaultActors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
-          defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE", "NOTE"],
-          requiredDeliverables: [],
-        },
-      ],
+      templates: readDemoTemplates(context).map((template) => ({
+        value: template.templateKey,
+        name: template.name,
+        defaultMethodology: template.methodology,
+        defaultDepartmentType: template.departmentType,
+        defaultPhases: template.phases,
+        defaultActors: template.actors,
+        defaultFeatures: template.features,
+        requiredDeliverables: template.requiredDeliverables,
+      })),
       methodologies: [
         { value: "NONE", enabled: true },
         { value: "WATERFALL", enabled: true },

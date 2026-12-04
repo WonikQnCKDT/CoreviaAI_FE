@@ -8,8 +8,8 @@ import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import {
   buildApplyBody,
+  canManageWbs,
   interpretDraftFailure,
-  isWbsPm,
   toReview,
   validateDraftInput,
   type ReviewMilestone,
@@ -81,7 +81,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     </Link>
   );
 
-  if (!isWbsPm(viewer)) {
+  if (!canManageWbs(viewer)) {
     return <EmptyState icon="ri-lock-line" title={WBS_DRAFT_TEXT.pmOnly} action={backLink} />;
   }
   if (phases.length === 0) {

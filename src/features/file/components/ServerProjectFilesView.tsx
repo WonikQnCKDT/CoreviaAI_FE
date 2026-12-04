@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import { deleteProjectFile, downloadProjectFile, fetchProjectFiles, type ProjectFile } from "@/features/file/api/projectFileApi";
 import UploadList from "@/features/file/components/UploadList";
 import { useFileUploads } from "@/features/file/hooks/useFileUploads";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
-import { canDeleteFile, fileFailureMessage, formatFileSize, interpretListFailure, MAX_FILE_BYTES, type ListFailure } from "@/features/file/utils/projectFileRules";
+import { canDeleteFile, canUploadFile, fileFailureMessage, formatFileSize, interpretListFailure, MAX_FILE_BYTES, type ListFailure } from "@/features/file/utils/projectFileRules";
 import { saveBlob } from "@/features/file/utils/saveBlob";
 import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
+import { fetchActionPermissions, type ActionPermission } from "@/features/project/api/actionPermissionApi";
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
+import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
+import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
 type ListState =
   | { phase: "loading" }
   | ListFailure
-  | { phase: "ready"; items: ProjectFile[]; nextCursor: string | null; members: ServerProjectMember[] };
+  | { phase: "ready"; items: ProjectFile[]; nextCursor: string | null; members: ServerProjectMember[]; permissions: ActionPermission[] };
 type Notice = { tone: "success" | "error"; text: string } | null;
 
 /**
@@ -25,7 +27,7 @@ type Notice = { tone: "success" | "error"; text: string } | null;
  * 서버에 폴더 API가 없어 폴더 UI는 두지 않는다(2026-12-03 결정).
  */
 export default function ServerProjectFilesView({ projectId }: { projectId: number }) {
-  const viewerId = useViewerUserId();
+  const { userId, readOnly } = useViewerAccess(projectId);
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -45,11 +47,16 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     // 이미 보이는 목록은 새로 받는 동안 그대로 둔다
     setList((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
     // 응답에는 올린 사람 ID만 있어 멤버 목록에서 이름과 PM 여부를 찾는다
-    Promise.all([fetchProjectFiles({ projectId, signal }), fetchAllProjectMembers({ projectId, signal })]).then(([page, members]) => {
+    Promise.all([
+      fetchProjectFiles({ projectId, signal }),
+      fetchAllProjectMembers({ projectId, signal }),
+      fetchActionPermissions({ projectId, signal }),
+    ]).then(([page, members, permissions]) => {
       if (signal.aborted) return;
       if (page.ok === false) setList(interpretListFailure(page.failure));
       else if (members.ok === false) setList({ phase: "error", message: fileFailureMessage(members.failure) });
-      else setList({ phase: "ready", ...page.data, members: members.data });
+      else if (permissions.ok === false) setList({ phase: "error", message: fileFailureMessage(permissions.failure) });
+      else setList({ phase: "ready", ...page.data, members: members.data, permissions: permissions.data });
     });
   }, [projectId]);
 
@@ -65,7 +72,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
 
   const addFile = (file: ProjectFile) =>
     setList((prev) => (prev.phase === "ready" ? { ...prev, items: [file, ...prev.items.filter((item) => item.id !== file.id)] } : prev));
-  const uploads = useFileUploads({ projectId, onUploaded: addFile, onUncertain: load });
+  const uploads = useFileUploads({ projectId, onUploaded: addFile, onStale: load });
 
   const pickFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
@@ -155,7 +162,9 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     );
   }
 
-  const { items, nextCursor, members } = list;
+  const { items, nextCursor, members, permissions } = list;
+  const viewer = wbsViewerOf({ members, userId, permissions, readOnly });
+  const uploadable = canUploadFile(viewer);
   const nameOf = (userId: number) => members.find((member) => member.userId === userId)?.name;
 
   return (
@@ -165,10 +174,14 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
           <h3 className="text-sm font-semibold text-foreground-950">{PROJECT_FILE_TEXT.title}</h3>
           <p className="mt-0.5 text-xs text-foreground-500">{formatLabel(PROJECT_FILE_TEXT.description, { size: formatFileSize(MAX_FILE_BYTES) })}</p>
         </div>
-        <input ref={inputRef} type="file" multiple className="hidden" aria-label={PROJECT_FILE_TEXT.uploadInput} onChange={pickFiles} />
-        <button type="button" className="btn-primary" disabled={uploads.running} onClick={() => inputRef.current?.click()}>
-          <i className="ri-upload-2-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.upload}
-        </button>
+        {uploadable && (
+          <>
+            <input ref={inputRef} type="file" multiple className="hidden" aria-label={PROJECT_FILE_TEXT.uploadInput} onChange={pickFiles} />
+            <button type="button" className="btn-primary" disabled={uploads.running} onClick={() => inputRef.current?.click()}>
+              <i className="ri-upload-2-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.upload}
+            </button>
+          </>
+        )}
       </div>
 
       {notice && (
@@ -188,7 +201,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       <UploadList items={uploads.items} running={uploads.running} onCancel={uploads.cancel} onClose={uploads.clear} />
 
       {items.length === 0 && !nextCursor ? (
-        <EmptyState icon="ri-folder-3-line" title={PROJECT_FILE_TEXT.empty} description={PROJECT_FILE_TEXT.emptyHint} />
+        <EmptyState icon="ri-folder-3-line" title={PROJECT_FILE_TEXT.empty} description={uploadable ? PROJECT_FILE_TEXT.emptyHint : undefined} />
       ) : (
         <section className="card overflow-hidden" aria-label={PROJECT_FILE_TEXT.listAria}>
           <div className="overflow-x-auto">
@@ -233,7 +246,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                           >
                             {busy ? PROJECT_FILE_TEXT.downloading : PROJECT_FILE_TEXT.download}
                           </button>
-                          {canDeleteFile(viewerId, members, file) && (
+                          {canDeleteFile(viewer, file) && (
                             <button
                               type="button"
                               className="btn-ghost whitespace-nowrap px-2 py-1 text-xs text-rose-600"

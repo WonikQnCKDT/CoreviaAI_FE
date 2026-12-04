@@ -54,3 +54,9 @@ export const PROJECT_ACTION_LABEL: Record<ProjectAction, string> = defineLabels(
   issueEdit: "이슈 등록·수정",
   fileUpload: "파일 업로드",
 });
+
+/** 게시판·이슈·산출물·업무 상세에서 내 권한을 확인하지 못했을 때 */
+export const ACTION_ACCESS_TEXT = defineLabels("project.actionAccess", {
+  failed: "내 권한을 확인하지 못해 지금은 조회만 할 수 있습니다.",
+  retry: "다시 시도",
+});

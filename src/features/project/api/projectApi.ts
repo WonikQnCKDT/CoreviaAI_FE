@@ -1,6 +1,7 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
 import { ACTION_TO_DTO, SCOPE_TO_DTO, type PermissionScope, type ProjectAction } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
+import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
 
 /**
  * 프로젝트 API (Confluence 03. 프로젝트 (API) v9, FR-PRJ-01·04·05, FR-AIR-03).
@@ -13,7 +14,8 @@ import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from
  * ===================================================================== */
 
 type VisibilityDto = "COMPANY" | "DEPARTMENT" | "MEMBERS_ONLY";
-export type TemplateDto = "EMPTY" | "IT_PROJECT";
+/** 관리자가 등록한 템플릿 키도 올 수 있어 정해진 목록이 아니다(FR-PRJ-09, SCRUM-188) */
+export type TemplateDto = string;
 export type MethodologyDto = "NONE" | "WATERFALL" | "AGILE";
 export type DepartmentTypeDto = "SW" | "MANUFACTURING";
 export type ActorDto = "PM" | "BUSINESS_OWNER" | "DEVELOPER" | "QA" | "DEPT_STAFF" | "CUSTOMER_LIAISON";
@@ -77,7 +79,7 @@ interface OptionDto<T extends string> {
 
 /**
  * BE CreationOptionsResponse 그대로(TemplateOptionResponse·MethodologyOptionResponse·DepartmentTypeOptionResponse·
- * ActorOptionResponse·FeatureOptionResponse record). 화면이 쓰지 않는 필드(템플릿 name·필수 산출물 등)도 계약 확인용으로 적어 둔다.
+ * ActorOptionResponse·FeatureOptionResponse record). 화면이 쓰지 않는 필드(필수 산출물 등)도 계약 확인용으로 적어 둔다.
  */
 interface CreationOptionsDto {
   templates: {
@@ -131,7 +133,9 @@ interface OverloadDto {
  * ===================================================================== */
 
 export type ProjectStatus = "planned" | "inProgress" | "onHold" | "completed" | "cancelled";
-export type ProjectTemplate = "empty" | "itProject";
+export type BuiltInTemplate = "empty" | "itProject";
+/** 기본 템플릿 둘은 화면 이름을, 관리자가 등록한 템플릿은 서버 키(영문 대문자)를 그대로 쓴다 */
+export type ProjectTemplate = BuiltInTemplate | (string & {});
 export type PhaseStatus = "notStarted" | "inProgress" | "completed";
 export type GateStatus = "pending" | "passed" | "rejected";
 export type DepartmentType = "sw" | "manufacturing";
@@ -225,6 +229,8 @@ export interface CreationOption<T> {
 export interface CreationOptions {
   templates: {
     value: ProjectTemplate;
+    /** 관리자가 정한 이름. 기본 템플릿 둘은 화면 라벨을 쓴다 */
+    name: string;
     defaultMethodology: MethodKey;
     defaultActors: ProjectActor[];
     defaultFeatures: ProjectFeature[];
@@ -258,8 +264,11 @@ export interface RiskOverloads {
 
 const VISIBILITY_FROM_DTO: Record<VisibilityDto, Visibility> = { COMPANY: "company", DEPARTMENT: "department", MEMBERS_ONLY: "members" };
 const VISIBILITY_TO_DTO: Record<Visibility, VisibilityDto> = { company: "COMPANY", department: "DEPARTMENT", members: "MEMBERS_ONLY" };
-export const TEMPLATE_FROM_DTO: Record<TemplateDto, ProjectTemplate> = { EMPTY: "empty", IT_PROJECT: "itProject" };
-export const TEMPLATE_TO_DTO: Record<ProjectTemplate, TemplateDto> = { empty: "EMPTY", itProject: "IT_PROJECT" };
+const TEMPLATE_FROM_DTO: Record<string, BuiltInTemplate> = { EMPTY: "empty", IT_PROJECT: "itProject" };
+const TEMPLATE_TO_DTO: Record<BuiltInTemplate, TemplateDto> = { empty: "EMPTY", itProject: "IT_PROJECT" };
+export const isBuiltInTemplate = (template: ProjectTemplate): template is BuiltInTemplate => Object.hasOwn(TEMPLATE_TO_DTO, template);
+export const templateFromDto = (key: TemplateDto): ProjectTemplate => (Object.hasOwn(TEMPLATE_FROM_DTO, key) ? TEMPLATE_FROM_DTO[key] : key);
+export const templateToDto = (template: ProjectTemplate): TemplateDto => (isBuiltInTemplate(template) ? TEMPLATE_TO_DTO[template] : template);
 export const METHOD_FROM_DTO: Record<MethodologyDto, MethodKey> = { NONE: "none", WATERFALL: "waterfall", AGILE: "agile" };
 export const METHOD_TO_DTO: Record<MethodKey, MethodologyDto> = { none: "NONE", waterfall: "WATERFALL", agile: "AGILE" };
 export const DEPT_TYPE_FROM_DTO: Record<DepartmentTypeDto, DepartmentType> = { SW: "sw", MANUFACTURING: "manufacturing" };
@@ -339,7 +348,6 @@ const TASK_STATUS_FROM_DTO: Partial<Record<TaskStatusDto, AssignedTask["status"]
  * 기본 폭포수 단계 이름(BE ProjectTemplate IT_PROJECT 기본값) → 화면의 고정 단계 키.
  * 단계 이름은 사용자 정의라 이 이름이 아니면 고정 단계로 보지 않는다.
  */
-const DEFAULT_STAGE_BY_NAME: Record<string, StageKey> = { 분석: "analysis", 설계: "design", 개발: "dev", 테스트: "test", 이행: "deploy" };
 
 const has = <T extends string>(map: Record<T, unknown>, value: unknown): value is T =>
   typeof value === "string" && Object.hasOwn(map, value);
@@ -358,7 +366,7 @@ const toSummary = function (dto: ProjectSummaryDto): ServerProjectSummary {
     code,
     name,
     status: has(STATUS_FROM_DTO, status) ? STATUS_FROM_DTO[status] : "planned",
-    template: has(TEMPLATE_FROM_DTO, template) ? TEMPLATE_FROM_DTO[template] : "empty",
+    template: template ? templateFromDto(template) : "empty",
     // 모르는 운영 방식은 단계 없음으로 본다(단계·게이트를 가정하지 않는 쪽이 안전하다).
     methodology: has(METHOD_FROM_DTO, methodology) ? METHOD_FROM_DTO[methodology] : "none",
     // 모르는 공개 범위는 가장 좁은 범위로 본다.
@@ -391,7 +399,7 @@ const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
   return {
     id,
     name: trimmed,
-    stage: Object.hasOwn(DEFAULT_STAGE_BY_NAME, trimmed) ? DEFAULT_STAGE_BY_NAME[trimmed] : null,
+    stage: BUILT_IN_STAGE_BY_NAME.get(trimmed) ?? null,
     order: phaseOrder,
     progress: Number.isFinite(progress) ? progress : 0,
     status: has(PHASE_STATUS_FROM_DTO, status) ? PHASE_STATUS_FROM_DTO[status] : "notStarted",
@@ -435,9 +443,10 @@ const toHistory = function (dto: MemberHistoryDto): MemberHistory {
 const toCreationOptions = function ({ templates, methodologies, departmentTypes, features }: CreationOptionsDto): CreationOptions {
   return {
     templates: (templates ?? [])
-      .filter(({ value }) => has(TEMPLATE_FROM_DTO, value))
-      .map(({ value, defaultMethodology, defaultActors, defaultFeatures, defaultPhases }) => ({
-        value: TEMPLATE_FROM_DTO[value],
+      .filter(({ value }) => typeof value === "string" && value !== "")
+      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases }) => ({
+        value: templateFromDto(value),
+        name: name || value,
         defaultMethodology: has(METHOD_FROM_DTO, defaultMethodology) ? METHOD_FROM_DTO[defaultMethodology] : "none",
         defaultActors: toActors(defaultActors),
         defaultFeatures: toFeatures(defaultFeatures),
@@ -648,7 +657,7 @@ export const createProject = async function ({ input, signal }: { input: NewProj
       endDate: endDate || null,
       departmentIds: [...new Set(departmentIds)],
       visibility: VISIBILITY_TO_DTO[visibility],
-      template: TEMPLATE_TO_DTO[template],
+      template: templateToDto(template),
       methodology: METHOD_TO_DTO[methodology],
       departmentType: DEPT_TYPE_TO_DTO[departmentType],
       actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]),

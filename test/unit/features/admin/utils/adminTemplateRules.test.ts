@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
+import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, templateKeyError, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
-import { actorsFor, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 const base = (overrides: Partial<TemplateInput> = {}): TemplateInput => ({
@@ -92,5 +92,25 @@ describe("빈 템플릿 단계 (SCRUM-173)", () => {
 
   it("다른 템플릿은 단계를 가질 수 있다", () => {
     expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), "itProject").phases).toBeUndefined();
+  });
+});
+
+describe("템플릿 키 (서버 CreateProjectTemplateRequest와 같은 형식, SCRUM-188)", () => {
+  it.each(["AB", "A1", "A_", `A${"B".repeat(19)}`, " EDU_1 "])("허용: %s", (key) => {
+    expect(templateKeyError(key)).toBeNull();
+  });
+
+  it.each(["A", `A${"B".repeat(20)}`, "edu", "1AB", "_AB", "A-B", "A B", "가나"])("거부: %s", (key) => {
+    expect(templateKeyError(key)).toBe(ADMIN_TEMPLATE_TEXT.keyInvalid);
+  });
+
+  it("비었거나 공백뿐이면 입력하라고 안내한다", () => {
+    expect(templateKeyError("")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
+    expect(templateKeyError("  ")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
+  });
+
+  it("등록 실패: 409만 키 중복이고 나머지는 서버 메시지를 보인다", () => {
+    expect(interpretTemplateCreateFailure(http(409))).toEqual({ message: ADMIN_TEMPLATE_TEXT.keyDuplicate, keyTaken: true });
+    expect(interpretTemplateCreateFailure(http(404, "없음"))).toEqual({ message: "없음", keyTaken: false });
   });
 });

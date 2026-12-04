@@ -159,7 +159,7 @@ export const interpretScheduleFailure = function (action: ScheduleAction, failur
   if (action === "load") return { message: common(failure), reload: false };
   // 404: 일정 없음(SCHEDULE_NOT_FOUND), 업무 없음(WBS_TASK_NOT_FOUND), 기능 꺼짐
   if (status === 404) return { message: action === "saveEvent" ? SCHEDULE_TEXT.notFound : WORKLOG_TEXT.taskNotFound, reload: true };
-  // 403: 담당이 아닌 업무(WBS_TASK_ASSIGNEE_ONLY) — 재배정됐을 수 있다
+  // 403: 담당이 아니거나(WBS_TASK_ASSIGNEE_ONLY) 업무 편집 권한이 없음(PROJECT_ACTION_FORBIDDEN)
   if (status === 403) return { message: WORKLOG_TEXT.notAssignee, reload: true };
   // 409: 업무·연결 기록 version 불일치, 잠금 실패
   if (status === 409) return { message: action === "saveTaskLog" ? WORKLOG_TEXT.concurrent : SCHEDULE_TEXT.concurrent, reload: true };

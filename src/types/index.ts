@@ -2,7 +2,9 @@ export type TaskStatus = "todo" | "progress" | "review" | "done";
 
 export type Priority = "high" | "normal" | "low";
 
-export type StageKey = "analysis" | "design" | "dev" | "test" | "deploy";
+export type BuiltInStageKey = "analysis" | "design" | "dev" | "test" | "deploy";
+/** 기본 폭포수 단계 또는 사용자가 정한 단계(utils/stages) */
+export type StageKey = BuiltInStageKey | `custom:${string}`;
 
 export type Health = "normal" | "caution" | "danger" | "done";
 
@@ -69,6 +71,8 @@ export interface Project {
   pmId: string;
   method: MethodKey;
   stage: StageKey;
+  /** 정해 둔 단계 순서(생성 화면에서 골랐거나 서버에서 받은 값). 없으면 기본 5단계. method가 none이면 쓰지 않는다 */
+  stages?: StageKey[];
   startDate: string;
   endDate: string;
   status: Health;

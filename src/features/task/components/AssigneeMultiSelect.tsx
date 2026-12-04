@@ -17,6 +17,7 @@ interface AssigneeMultiSelectProps {
   placeholder?: string;
   /** 목록이 좁은 공간에 들어갈 때 사용합니다. */
   compact?: boolean;
+  disabled?: boolean;
 }
 
 /**
@@ -29,6 +30,7 @@ export default function AssigneeMultiSelect({
   onChange,
   placeholder = TASK_ASSIGNEEMULTISELECT_TEXT.damdangjareulSeontaekhaseyoBoksuSeontaek,
   compact = false,
+  disabled = false,
 }: AssigneeMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +57,7 @@ export default function AssigneeMultiSelect({
   }, [open]);
 
   const toggle = (memberId: string) => {
+    if (disabled) return;
     if (value.includes(memberId)) onChange(value.filter((id) => id !== memberId));
     else onChange([...value, memberId]);
   };
@@ -63,10 +66,11 @@ export default function AssigneeMultiSelect({
     <div ref={containerRef} className="relative">
       <button
         type="button"
+        disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className={`flex w-full cursor-pointer flex-wrap items-center gap-1 rounded-md border border-background-300 bg-background-50 text-left transition hover:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-200 ${
+        className={`flex w-full cursor-pointer flex-wrap items-center gap-1 rounded-md border border-background-300 bg-background-50 text-left transition enabled:hover:border-primary-300 disabled:cursor-default disabled:bg-background-100 focus:outline-none focus:ring-2 focus:ring-primary-200 ${
           compact ? "px-2 py-1.5" : "min-h-[34px] px-2 py-1.5"
         }`}
       >
@@ -79,18 +83,20 @@ export default function AssigneeMultiSelect({
               className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-800"
             >
               <span className="truncate">{member.name}</span>
-              <span
-                role="button"
-                tabIndex={-1}
-                aria-label={formatLabel(TASK_ASSIGNEEMULTISELECT_TEXT.p1DamdangjaHaeje, { p1: member.name })}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  toggle(member.id);
-                }}
-                className="flex h-3.5 w-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary-600 hover:bg-primary-200/70 hover:text-primary-900"
-              >
-                <i className="ri-close-line text-[11px]" aria-hidden="true" />
-              </span>
+              {!disabled && (
+                <span
+                  role="button"
+                  tabIndex={-1}
+                  aria-label={formatLabel(TASK_ASSIGNEEMULTISELECT_TEXT.p1DamdangjaHaeje, { p1: member.name })}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggle(member.id);
+                  }}
+                  className="flex h-3.5 w-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary-600 hover:bg-primary-200/70 hover:text-primary-900"
+                >
+                  <i className="ri-close-line text-[11px]" aria-hidden="true" />
+                </span>
+              )}
             </span>
           ))
         )}
@@ -99,7 +105,7 @@ export default function AssigneeMultiSelect({
         </span>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-lg border border-background-300 bg-background-50 shadow-panel">
           <div className="flex items-center justify-between gap-2 border-b border-background-200 px-2.5 py-1.5">
             <span className="text-[10.5px] font-medium text-foreground-500">

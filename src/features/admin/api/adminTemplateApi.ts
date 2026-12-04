@@ -8,8 +8,8 @@ import {
   FEATURE_TO_DTO,
   METHOD_FROM_DTO,
   METHOD_TO_DTO,
-  TEMPLATE_FROM_DTO,
-  TEMPLATE_TO_DTO,
+  templateFromDto,
+  templateToDto,
   type ActorDto,
   type DepartmentType,
   type DepartmentTypeDto,
@@ -66,7 +66,7 @@ export interface AdminProjectTemplate {
   version: number;
 }
 
-/** PUT 본문(화면 값). 저장 전에 adminTemplateRules.validateTemplate으로 확인한다 */
+/** 등록·수정 본문(화면 값). 저장 전에 adminTemplateRules.validateTemplate으로 확인한다 */
 export interface TemplateInput {
   name: string;
   methodology: MethodKey;
@@ -81,10 +81,10 @@ const has = <K extends string>(map: Record<K, unknown>, key: unknown): key is K 
 const strings = (list: unknown) => (Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : []);
 
 export const toAdminTemplate = function (dto: ProjectTemplateDto): AdminProjectTemplate | null {
-  if (!dto || typeof dto.id !== "number" || !has(TEMPLATE_FROM_DTO, dto.templateKey) || !has(METHOD_FROM_DTO, dto.methodology)) return null;
+  if (!dto || typeof dto.id !== "number" || typeof dto.templateKey !== "string" || !dto.templateKey || !has(METHOD_FROM_DTO, dto.methodology)) return null;
   return {
     id: dto.id,
-    templateKey: TEMPLATE_FROM_DTO[dto.templateKey],
+    templateKey: templateFromDto(dto.templateKey),
     name: typeof dto.name === "string" ? dto.name : "",
     methodology: METHOD_FROM_DTO[dto.methodology],
     departmentType: has(DEPT_TYPE_FROM_DTO, dto.departmentType) ? DEPT_TYPE_FROM_DTO[dto.departmentType] : null,
@@ -109,9 +109,8 @@ export const fetchAdminTemplates = async function ({ signal }: { signal?: AbortS
   };
 };
 
-/** 화면 값 → PUT 본문. 이름·단계·산출물은 앞뒤 공백을 지운다(서버도 같은 규칙으로 정규화한다) */
-export const templateBody = (input: TemplateInput, version: number) => ({
-  version,
+/** 화면 값 → 등록·수정 공통 본문. 이름·단계·산출물은 앞뒤 공백을 지운다(서버도 같은 규칙으로 정규화한다) */
+export const templateBody = (input: TemplateInput) => ({
   name: input.name.trim(),
   methodology: METHOD_TO_DTO[input.methodology],
   departmentType: input.departmentType ? DEPT_TYPE_TO_DTO[input.departmentType] : null,
@@ -120,6 +119,35 @@ export const templateBody = (input: TemplateInput, version: number) => ({
   features: input.features.map((f) => FEATURE_TO_DTO[f]),
   requiredDeliverables: input.requiredDeliverables.map((d) => ({ phaseName: d.phaseName.trim(), name: d.name.trim() })),
 });
+
+/** 성공 응답이 깨졌으면 가짜 성공 대신 실패로 돌려 목록을 다시 받게 한다 */
+const toSavedTemplate = function (result: ApiResult<ProjectTemplateDto>): ApiResult<AdminProjectTemplate> {
+  if (result.ok === false) return result;
+  const template = toAdminTemplate(result.data);
+  return template ? { ok: true, data: template } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
+};
+
+/**
+ * POST /api/admin/project-templates — 새 템플릿 등록(SCRUM-188). 키는 등록 후 바꿀 수 없다.
+ * 400: 키 형식·수정과 같은 구성 검증, 409: 이미 있는 키(TEMPLATE_KEY_DUPLICATED)
+ */
+export const createAdminTemplate = async function ({
+  templateKey,
+  input,
+  signal,
+}: {
+  templateKey: string;
+  input: TemplateInput;
+  signal?: AbortSignal;
+}): Promise<ApiResult<AdminProjectTemplate>> {
+  const result = await apiRequest<ProjectTemplateDto>({
+    method: "POST",
+    path: "/admin/project-templates",
+    body: { templateKey: templateKey.trim(), ...templateBody(input) },
+    signal,
+  });
+  return toSavedTemplate(result);
+};
 
 /**
  * PUT /api/admin/project-templates/{templateKey} — 템플릿 행 잠금 후 version 비교(다르면 409 CONCURRENT_MODIFICATION).
@@ -138,12 +166,9 @@ export const updateAdminTemplate = async function ({
 }): Promise<ApiResult<AdminProjectTemplate>> {
   const result = await apiRequest<ProjectTemplateDto>({
     method: "PUT",
-    path: `/admin/project-templates/${encodeURIComponent(TEMPLATE_TO_DTO[templateKey])}`,
-    body: templateBody(input, version),
+    path: `/admin/project-templates/${encodeURIComponent(templateToDto(templateKey))}`,
+    body: { version, ...templateBody(input) },
     signal,
   });
-  if (result.ok === false) return result;
-  const template = toAdminTemplate(result.data);
-  // 성공 응답이 깨졌으면 가짜 성공 대신 실패로 돌려 목록을 다시 받게 한다
-  return template ? { ok: true, data: template } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
+  return toSavedTemplate(result);
 };

@@ -41,7 +41,7 @@ export const PROJECT_PROJECTDETAILISSUES_TEXT = defineLabels("screen.project.pro
   damdangja: "담당자",
   jochiGihan: "조치 기한",
   jaeopeun: "재오픈",
-  deungrok: "· 등록",
+  deungrok: "등록",
   mijijeong: "미지정",
   gwonhanGyuchikGyeolhamGeomjeungJonggyeol: "권한 규칙: 결함 검증·종결은 QA, 일반 이슈·요청 종결은 PM만 가능합니다. 종결 후 재오픈하면 횟수가 기록됩니다.",
   isyuGyeolhamDeungrok: "이슈·결함 등록",

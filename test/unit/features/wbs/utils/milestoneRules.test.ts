@@ -9,6 +9,7 @@ import {
   taskSummaryLabel,
   validateMilestoneForm,
 } from "@/features/wbs/utils/milestoneRules";
+import { viewerOf } from "@test/support/actionPermissions";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -58,10 +59,10 @@ describe("taskSummaryLabel", () => {
 
 describe("canManageMilestones (3.3 WBS-04: PM만 C·U·D)", () => {
   it("PM만 true", () => {
-    expect(canManageMilestones({ userId: 5, actors: ["pm"] })).toBe(true);
-    expect(canManageMilestones({ userId: 5, actors: ["dev"] })).toBe(false);
-    expect(canManageMilestones({ userId: 5, actors: ["qa"] })).toBe(false);
-    expect(canManageMilestones({ userId: 5, actors: [] })).toBe(false);
+    expect(canManageMilestones(viewerOf(5, ["pm"]))).toBe(true);
+    expect(canManageMilestones(viewerOf(5, ["dev"]))).toBe(false);
+    expect(canManageMilestones(viewerOf(5, ["qa"]))).toBe(false);
+    expect(canManageMilestones(viewerOf(5, []))).toBe(false);
   });
 });
 

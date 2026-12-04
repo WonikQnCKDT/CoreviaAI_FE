@@ -46,6 +46,10 @@ export const DEMO_TEXT = {
   menuNotFound: "메뉴를 찾을 수 없습니다.",
   /** 404 TEMPLATE_NOT_FOUND */
   templateNotFound: "프로젝트 템플릿을 찾을 수 없습니다.",
+  /** 400 템플릿 키 형식 */
+  templateKeyInvalid: "템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요",
+  /** 409 TEMPLATE_KEY_DUPLICATED */
+  templateKeyDuplicated: "이미 사용 중인 템플릿 키입니다",
   /** 400 INVALID_TEMPLATE_CONFIG 등 템플릿 규칙 위반 */
   invalidTemplateConfig: "템플릿 구성이 올바르지 않습니다.",
   /** 400 INVALID_PERIOD */
@@ -106,6 +110,8 @@ export const DEMO_TEXT = {
   pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
   /** 400 DUPLICATE_ACTION_PERMISSION */
   duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
+  /** 403 PROJECT_ACTION_FORBIDDEN */
+  actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
   /** 400 INVALID_WBS_HIERARCHY */
@@ -193,7 +199,7 @@ export const DEMO_TEXT = {
   draftNeedsRequirements: "요구사항 문서가 없어 일반적인 단계별 작업으로 제안했습니다. 주요 기능 목록을 알려 주시겠어요?",
   draftStageReason: "{stage} 단계 기본 작업 틀",
   draftMilestoneReason: "{stage} 단계 종료 확인",
-  draftPeriodAssumption: "{start} ~ {end} 기간을 다섯 단계로 나눴습니다.",
+  draftPeriodAssumption: "{start} ~ {end} 기간을 {count}개 단계로 나눴습니다.",
 
   /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
   fileNotFound: "프로젝트 파일을 찾을 수 없습니다",
