@@ -1,6 +1,7 @@
 import type { FeatureKey } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_FEATURES_TEXT } from "@/features/project/i18n/demoCreate";
 import { PROJECT_SETTINGS_EDIT_TEXT } from "@/features/project/i18n/settings";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { TOGGLEABLE_FEATURES, type BlockedFeatures } from "@/features/project/utils/projectFeatures";
 
 export type FeaturesNotice = { tone: "ok" | "error"; text: string } | null;
@@ -36,7 +37,9 @@ export default function ProjectFeaturesCard({ selected, editable, busy, blocked,
         {TOGGLEABLE_FEATURES.map((feature) => {
           const on = selected.includes(feature.key);
           const reason = blocked[feature.key];
-          const locked = !editable || (reason !== undefined && !on);
+          const needsWbs = feature.key === "kanban" && !on && !selected.includes("wbs");
+          const wbsRequired = feature.key === "wbs" && on && selected.includes("kanban");
+          const locked = !editable || (reason !== undefined && !on) || needsWbs || wbsRequired;
           return (
             <label
               key={feature.key}
@@ -60,6 +63,8 @@ export default function ProjectFeaturesCard({ selected, editable, busy, blocked,
                 <span id={`project-feature-${feature.key}-desc`} className="mt-0.5 block text-[10.5px] leading-4 text-foreground-500">
                   {feature.tip}
                   {reason && <span className="mt-0.5 block text-amber-700">{BLOCK_TEXT[reason]}</span>}
+                  {needsWbs && <span className="mt-0.5 block text-amber-700">{PROJECT_CREATE_TEXT.featureNeedsWbs}</span>}
+                  {wbsRequired && <span className="mt-0.5 block text-amber-700">칸반을 먼저 꺼 주세요.</span>}
                 </span>
               </span>
             </label>

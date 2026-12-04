@@ -100,7 +100,7 @@ export const TEMPLATES: TemplateMeta[] = [
     icon: "ri-file-copy-2-line",
     get tip() { return DEMO_CREATE_TEXT.templateDefaultTip; },
     get stages() { return []; },
-    features: ["kanban", "board", "meeting", "issue", "file"],
+    features: ["board", "meeting", "issue", "file"],
     actors: ALL_ACTORS,
     method: "none",
   },

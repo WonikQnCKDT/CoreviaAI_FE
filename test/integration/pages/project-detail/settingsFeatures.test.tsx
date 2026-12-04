@@ -51,7 +51,7 @@ describe("데모 멤버·설정 사용 기능 카드 (데모 API)", () => {
     await waitFor(() => expect(within(region).getAllByRole("checkbox").length).toBeGreaterThanOrEqual(8));
     const boxes = within(region).getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.filter((box) => box.checked)).toHaveLength(8);
-    expect(boxes.every((box) => !box.disabled)).toBe(true);
+    expect(boxes.filter((box) => box.disabled)).toHaveLength(1);
     expect(within(region).queryByRole("checkbox", { name: /^Git/, checked: true })).toBeNull();
     expect(within(region).getByText(DEMO_FEATURES_TEXT.hint)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -68,12 +68,15 @@ describe("데모 멤버·설정 사용 기능 카드 (데모 API)", () => {
     await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.issues })).toBeTruthy());
   });
 
-  it("WBS·칸반을 모두 끄면 '업무 계획' 메뉴가 사라지고, 칸반만 켜면 칸반으로 열린다", async () => {
+  it("칸반이 켜져 있으면 WBS를 끌 수 없고, WBS 없이 칸반을 켤 수 없다", async () => {
     renderSettings();
-    await toggle(PROJECT_FEATURE_LABEL.wbs, false);
+    expect((await screen.findByRole("checkbox", { name: new RegExp(PROJECT_FEATURE_LABEL.wbs) }) as HTMLInputElement).disabled).toBe(true);
     await toggle(PROJECT_FEATURE_LABEL.kanban, false);
+    await toggle(PROJECT_FEATURE_LABEL.wbs, false);
     await waitFor(() => expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeNull());
+    expect((screen.getByRole("checkbox", { name: new RegExp(PROJECT_FEATURE_LABEL.kanban) }) as HTMLInputElement).disabled).toBe(true);
+    await toggle(PROJECT_FEATURE_LABEL.wbs, true);
     await toggle(PROJECT_FEATURE_LABEL.kanban, true);
-    await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan }).getAttribute("href")).toBe("/projects/p1/kanban"));
+    await waitFor(() => expect(within(nav()).getByRole("link", { name: PROJECT_MENU_TEXT.workPlan })).toBeTruthy());
   });
 });

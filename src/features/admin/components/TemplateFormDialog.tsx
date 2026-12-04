@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
 import { createAdminTemplate, updateAdminTemplate, type AdminProjectTemplate, type TemplateInput } from "@/features/admin/api/adminTemplateApi";
+import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
+import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { ADMIN_TEMPLATE_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import {
   actorsFor,
@@ -123,7 +125,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
   const toggleActor = (actor: ProjectActor) =>
     update({ actors: input.actors.includes(actor) ? input.actors.filter((a) => a !== actor) : [...input.actors, actor] });
   const toggleFeature = (feature: ProjectFeature) =>
-    update({ features: input.features.includes(feature) ? input.features.filter((f) => f !== feature) : [...input.features, feature] });
+    update({ features: toggleFeatureSelection(input.features, feature) });
   const setDeliverable = (index: number, patch: Partial<{ phaseName: string; name: string }>) =>
     update({ requiredDeliverables: input.requiredDeliverables.map((d, i) => (i === index ? { ...d, ...patch } : d)) });
 
@@ -331,7 +333,8 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
           <legend className={sectionTitle}>{ADMIN_TEMPLATE_TEXT.features}</legend>
           <div className="flex flex-wrap gap-2">
             {TEMPLATE_FEATURES.map((feature) => {
-              const blocked = featureNeedsPhases(feature) && !hasPhases;
+              const needsWbs = feature === "kanban" && !input.features.includes("wbs");
+              const blocked = (featureNeedsPhases(feature) && !hasPhases) || needsWbs;
               return (
                 <label key={feature} className={`flex min-h-[24px] items-center gap-1 rounded-md border border-background-300 px-2 py-1 text-xs ${blocked ? "text-foreground-400" : ""}`}>
                   <input
@@ -344,7 +347,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
                   {PROJECT_FEATURE_LABEL[feature]}
                   {blocked && (
                     <span id={`template-feature-${feature}-hint`} className="text-[10.5px]">
-                      ({ADMIN_TEMPLATE_TEXT.featureNeedsPhases})
+                      ({needsWbs ? PROJECT_CREATE_TEXT.featureNeedsWbs : ADMIN_TEMPLATE_TEXT.featureNeedsPhases})
                     </span>
                   )}
                 </label>
