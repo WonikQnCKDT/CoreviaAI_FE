@@ -56,7 +56,7 @@ const renderLayout = (route: string) =>
               <Route path="gantt" element={screenOf("간트")} />
               <Route path="kanban" element={<><WorkPlanTabs projectId="77" active="kanban" />{screenOf("칸반")}</>} />
               <Route path="issues" element={screenOf("이슈")} />
-              <Route path="collab/meeting" element={screenOf("회의록")} />
+      <Route path="notes" element={screenOf("노트")} />
               <Route path="collab/board" element={screenOf("게시판")} />
               <Route path="collab/deliverables" element={screenOf("산출물")} />
               <Route path="risk" element={screenOf("리스크")} />
@@ -90,7 +90,7 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     await screen.findByText("개요 화면");
     await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.issues)).toBeTruthy());
     expect(menuLink(PROJECT_MENU_TEXT.workPlan)?.getAttribute("href")).toBe("/projects/77/wbs");
-    expect(menuLink(PROJECT_MENU_TEXT.collab)?.getAttribute("href")).toBe("/projects/77/collab/meeting");
+    expect(menuLink(PROJECT_MENU_TEXT.collab)?.getAttribute("href")).toBe("/projects/77/collab/board");
   });
 
   it("끈 모듈의 메뉴는 숨기고, 공통 메뉴(개요·리스크·리포트)는 남긴다", async () => {

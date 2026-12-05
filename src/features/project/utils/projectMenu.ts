@@ -11,7 +11,6 @@ const FEATURE_OF_PATH: Record<string, ProjectFeatureKey> = {
   gantt: "wbs",
   kanban: "kanban",
   issues: "issue",
-  "collab/meeting": "meeting",
   "collab/board": "board",
   "collab/deliverables": "deliverable",
   files: "file",

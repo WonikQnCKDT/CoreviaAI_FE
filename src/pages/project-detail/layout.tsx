@@ -36,7 +36,7 @@ const group = (name: keyof typeof PROJECT_MENU_TEXT, basePath: string, children?
 });
 
 const OVERVIEW_BASE = "";
-const COLLAB_BASE = "collab/meeting";
+const COLLAB_BASE = "collab";
 
 const TABS: TabItem[] = [
   group("overview", OVERVIEW_BASE, [item("overview", ""), item("missing", "missing")]),
@@ -45,7 +45,6 @@ const TABS: TabItem[] = [
   group("files", "files"),
   group("projectNotes", "notes"),
   group("collab", COLLAB_BASE, [
-    item("meeting", "collab/meeting"),
     item("board", "collab/board"),
     item("deliverables", "collab/deliverables"),
   ]),

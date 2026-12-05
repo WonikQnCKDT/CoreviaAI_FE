@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Editor } from "@tiptap/react";
 import { Badge } from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
 import type { MeetingDraft, MeetingInput } from "@/features/meeting/api/meetingApi";
@@ -7,6 +8,8 @@ import { interpretAiDraftFailure, mergeDraftIntoForm, validateMeetingForm, type 
 import { kstInstant } from "@/features/mywork/utils/scheduleRules";
 import type { ApiResult } from "@/shared/api/client";
 import type { ServerProjectMember } from "@/features/project/api/projectApi";
+import NoteEditor from "@/features/note/components/NoteEditor";
+import type { Note } from "@/features/note/types";
 
 interface Props {
   mode: "create" | "edit";
@@ -30,6 +33,7 @@ export default function MeetingFormDialog({ mode, initial, members, existingPeop
   const [localError, setLocalError] = useState("");
   const [ai, setAi] = useState<AiState>({ phase: "idle" });
   const aiController = useRef<AbortController | null>(null);
+  const editorRef = useRef<Editor | null>(null);
   // 창을 닫으면 진행 중인 AI 요청을 멈춘다
   useEffect(() => () => aiController.current?.abort(), []);
   const set = <K extends keyof MeetingForm>(key: K, value: MeetingForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -48,7 +52,8 @@ export default function MeetingFormDialog({ mode, initial, members, existingPeop
 
   const runAi = async () => {
     if (!onAiDraft) return;
-    if (!form.title.trim() || !form.content.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(form.date) || !/^\d{2}:\d{2}$/.test(form.time)) {
+    const content = editorRef.current?.getMarkdown() ?? form.content;
+    if (!form.title.trim() || !content.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(form.date) || !/^\d{2}:\d{2}$/.test(form.time)) {
       setAi({ phase: "error", message: MEETING_FORM_TEXT.aiNeedsText });
       return;
     }
@@ -56,21 +61,22 @@ export default function MeetingFormDialog({ mode, initial, members, existingPeop
     const controller = new AbortController();
     aiController.current = controller;
     setAi({ phase: "loading" });
-    const result = await onAiDraft({ title: form.title, heldAt: kstInstant(form.date, form.time), meetingText: form.content, signal: controller.signal });
+    const result = await onAiDraft({ title: form.title, heldAt: kstInstant(form.date, form.time), meetingText: content, signal: controller.signal });
     if (controller.signal.aborted) return;
     setAi(result.ok === true ? { phase: "ready", draft: result.data } : { phase: "error", message: interpretAiDraftFailure(result.failure) });
   };
 
   const applyAi = () => {
     if (ai.phase !== "ready") return;
-    setForm((prev) => mergeDraftIntoForm(prev, ai.draft, people.map((p) => p.userId)));
+    const next = mergeDraftIntoForm(form, ai.draft, people.map((p) => p.userId));
+    setForm(next);
     setAi({ phase: "applied" });
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    const checked = validateMeetingForm(form, people.map((p) => p.userId));
+    const checked = validateMeetingForm({ ...form, content: editorRef.current?.getMarkdown() ?? form.content }, people.map((p) => p.userId));
     if (checked.ok === false) {
       setLocalError(checked.message);
       return;
@@ -131,14 +137,24 @@ export default function MeetingFormDialog({ mode, initial, members, existingPeop
 
         <div className="space-y-1.5">
           <div className="flex items-end justify-between gap-2">
-            <label htmlFor="meeting-content" className="text-[12px] font-medium text-foreground-700">{MEETING_FORM_TEXT.content}</label>
+            <span className="text-[12px] font-medium text-foreground-700">{MEETING_FORM_TEXT.content}</span>
             {onAiDraft && (
               <button type="button" className="btn-outline py-1 text-[12px]" onClick={() => void runAi()} disabled={submitting || ai.phase === "loading"}>
                 <i className="ri-sparkling-2-line" aria-hidden="true" /> {ai.phase === "loading" ? MEETING_FORM_TEXT.aiOrganizing : MEETING_FORM_TEXT.aiOrganize}
               </button>
             )}
           </div>
-          <textarea id="meeting-content" className="field w-full text-[13px]" rows={6} maxLength={50000} value={form.content} onChange={(e) => set("content", e.target.value)} />
+          <div className="rounded-md border border-background-300 px-3 py-2" aria-label={MEETING_FORM_TEXT.content}>
+            <NoteEditor
+              note={{ id: `meeting-${mode}-${form.date}`, ownerId: "", title: form.title, markdown: form.content, folderId: null, order: 0, tags: [], links: [], createdAt: "", updatedAt: "" } satisfies Note}
+              hideTitle
+              bodyLabel={MEETING_FORM_TEXT.content}
+              onTitleChange={() => undefined}
+              onMarkdownChange={(markdown) => set("content", markdown)}
+              onDirty={() => undefined}
+              onEditorReady={(editor) => { editorRef.current = editor; }}
+            />
+          </div>
           {ai.phase === "loading" && <p role="status" className="text-[12px] text-foreground-500">{MEETING_FORM_TEXT.aiOrganizing}</p>}
           {ai.phase === "error" && <p role="alert" className="text-[12px] text-rose-700">{ai.message}</p>}
           {ai.phase === "applied" && <p role="status" className="text-[12px] text-emerald-700">{MEETING_FORM_TEXT.aiApplied}</p>}
