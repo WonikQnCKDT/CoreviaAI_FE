@@ -39,7 +39,7 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
 
   const loadPhases = useCallback(async () => {
     const result = await fetchProjectPhases({ projectId });
-    if (result.ok) setPhases(result.data ?? []);
+    if (result.ok === true) setPhases(result.data ?? []);
     else setError(result.failure.kind === "http" ? (result.failure.message ?? "단계 정보를 불러오지 못했습니다.") : "단계 정보를 불러오지 못했습니다.");
   }, [projectId]);
 
@@ -60,7 +60,7 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
 
   const loadHistory = async (phaseId: number) => {
     const result = await fetchProjectPhaseGateHistories({ projectId, phaseId, size: 50 });
-    if (!result.ok) {
+    if (result.ok === false) {
       setError(result.failure.kind === "http" ? (result.failure.message ?? "이력을 불러오지 못했습니다.") : "이력을 불러오지 못했습니다.");
       return;
     }

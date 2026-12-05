@@ -78,7 +78,7 @@ export async function fetchNotes(folderId: number | null, signal?: AbortSignal):
       path: `/me/notes${query({ folderId, cursor, size: 100 })}`,
       signal,
     });
-    if (!result.ok) return result;
+    if (result.ok === false) return { ok: false, failure: result.failure };
     items.push(...(result.data?.items ?? []));
     if (!result.data?.hasNext || !result.data.nextCursor) break;
     cursor = result.data.nextCursor;
@@ -133,7 +133,7 @@ export const fetchNotesSharedWithMe = async function (signal?: AbortSignal): Pro
       path: `/me/shared-notes${query({ cursor, size: 100 })}`,
       signal,
     });
-    if (!result.ok) return result;
+    if (result.ok === false) return { ok: false, failure: result.failure };
     items.push(...(result.data?.items ?? []).map(({ id, title, updatedAt }) => ({
       id,
       title,
