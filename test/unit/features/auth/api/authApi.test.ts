@@ -22,6 +22,7 @@ describe("authApi 계약", () => {
           name: "관리자",
           systemRole: "SYSTEM_ADMIN",
           mustChangePassword: true,
+          additionalRoles: [],
         }),
     });
 
@@ -41,6 +42,7 @@ describe("authApi 계약", () => {
         name: "관리자",
         systemRole: "admin",
         mustChangePassword: true,
+        additionalRoles: [],
       },
     });
   });
