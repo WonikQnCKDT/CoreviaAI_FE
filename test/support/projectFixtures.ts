@@ -16,6 +16,7 @@ export const creationOptionsDto = () => ({
       defaultPhases: [],
       defaultActors: ["PM"],
       defaultFeatures: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE", "NOTE"],
+      defaultPermissions: [],
       requiredDeliverables: [],
     },
     {
@@ -26,6 +27,7 @@ export const creationOptionsDto = () => ({
       defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
       defaultActors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
       defaultFeatures: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE", "NOTE"],
+      defaultPermissions: [{ actor: "DEVELOPER", action: "TASK_EDIT", scope: "ALL" }],
       requiredDeliverables: [],
     },
   ],
