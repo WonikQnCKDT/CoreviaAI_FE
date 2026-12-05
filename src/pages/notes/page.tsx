@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { useAuth } from "@/features/auth/authContext";
 import DemoNotesPage from "@/features/note/components/DemoNotesPage";
 import ApiNotesPage from "@/features/note/components/ApiNotesPage";
+import ServerNotesPage from "@/features/note/components/ServerNotesPage";
+import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
 import { useDemoStore } from "@/stores/DemoStore";
 
 /**
@@ -10,6 +13,17 @@ import { useDemoStore } from "@/stores/DemoStore";
 export default function NotesPage() {
   const { mode } = useAuth();
   const { currentUser } = useDemoStore();
-  if (mode !== "demo") return <ApiNotesPage />;
+  const [apiView, setApiView] = useState<"notes" | "templates">("notes");
+  if (mode !== "demo") {
+    return (
+      <div className="space-y-4">
+        <div role="tablist" className="flex gap-2">
+          <button type="button" role="tab" aria-selected={apiView === "notes"} className={apiView === "notes" ? "btn-primary" : "btn-outline"} onClick={() => setApiView("notes")}>내 노트</button>
+          <button type="button" role="tab" aria-selected={apiView === "templates"} className={apiView === "templates" ? "btn-primary" : "btn-outline"} onClick={() => setApiView("templates")}>{SERVER_NOTES_TEXT.templates}</button>
+        </div>
+        {apiView === "notes" ? <ApiNotesPage /> : <ServerNotesPage templatesOnly />}
+      </div>
+    );
+  }
   return <DemoNotesPage key={currentUser.id} />;
 }
