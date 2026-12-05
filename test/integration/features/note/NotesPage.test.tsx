@@ -542,7 +542,7 @@ describe("노트 화면 (api 모드)", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
     expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
-    expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.create })).toBeTruthy();
+    expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.newTemplate })).toBeTruthy();
   });
 });
 describe("업무 상세의 연결 노트", () => {
