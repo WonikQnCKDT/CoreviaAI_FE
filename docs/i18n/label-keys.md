@@ -1276,20 +1276,30 @@
 | `note.server.apply` | 이 템플릿으로 노트 만들기 | note.server |
 | `note.server.cancel` | 취소 | note.server |
 | `note.server.chooseTemplate` | 템플릿을 선택해 주세요. | note.server |
+| `note.server.completion` | 완료 상태 | note.server |
 | `note.server.confirmDelete` | 이 항목을 삭제하시겠습니까? | note.server |
 | `note.server.contentLabel` | 본문 | note.server |
 | `note.server.create` | 새 노트 | note.server |
 | `note.server.createSystem` | 시스템 템플릿 만들기 | note.server |
+| `note.server.createWorklogNote` | 업무일지 만들기 | note.server |
 | `note.server.delete` | 삭제 | note.server |
+| `note.server.durationMinutes` | 소요 시간 (분) | note.server |
 | `note.server.edit` | 편집 | note.server |
 | `note.server.empty` | 노트가 없습니다. | note.server |
 | `note.server.failed` | 요청을 처리하지 못했습니다. | note.server |
+| `note.server.kindBlank` | 빈 노트 | note.server |
+| `note.server.kindCustom` | 사용자 지정 | note.server |
+| `note.server.kindMeeting` | 회의록 | note.server |
+| `note.server.kindWeeklyReport` | 주간 보고서 | note.server |
+| `note.server.kindWorklog` | 업무일지 | note.server |
+| `note.server.linkedTask` | 연결 업무 (선택) | note.server |
 | `note.server.loadFailed` | 노트를 불러오지 못했습니다. | note.server |
 | `note.server.loading` | 노트를 불러오는 중입니다. | note.server |
 | `note.server.newTemplate` | 빈 템플릿 만들기 | note.server |
 | `note.server.personal` | 개인 템플릿 | note.server |
 | `note.server.preview` | 미리보기 | note.server |
 | `note.server.previewTitle` | 미리보기 제목 | note.server |
+| `note.server.progress` | 진척률 (%) | note.server |
 | `note.server.project` | 프로젝트 템플릿 | note.server |
 | `note.server.projectSelect` | 프로젝트 선택 | note.server |
 | `note.server.refresh` | 새로고침 | note.server |
@@ -1303,11 +1313,13 @@
 | `note.server.system` | 시스템 템플릿 | note.server |
 | `note.server.templateApplied` | 템플릿으로 새 노트를 만들었습니다. | note.server |
 | `note.server.templateContent` | 템플릿 본문 | note.server |
+| `note.server.templateKind` | 템플릿 종류 | note.server |
 | `note.server.templateName` | 템플릿 이름 | note.server |
 | `note.server.templates` | 템플릿 | note.server |
 | `note.server.templateSaved` | 템플릿을 저장했습니다. | note.server |
 | `note.server.title` | 내 노트 | note.server |
 | `note.server.titleLabel` | 제목 | note.server |
+| `note.server.worklogRequired` | 진척률과 소요 시간을 입력해 주세요. | note.server |
 | `note.shareAdded` | 노트를 공유했습니다. | note |
 | `note.sharedNotes` | 나에게 공유된 노트 | note |
 | `note.shareProject` | 프로젝트 | note |
@@ -3134,7 +3146,6 @@
 | `wbs.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
 | `wbs.server.updated` | '{name}'을(를) 수정했습니다. | wbs.server |
 | `wbs.server.viewerNote` | 현재 역할로는 WBS를 조회만 할 수 있습니다. | wbs.server |
-
 ## BE에 이미 시드됨 (V9 공통 코드 라벨)
 
 FE가 공통 코드와 같은 값을 표시할 때 이 키를 그대로 씁니다. 등록할 필요가 없습니다.
