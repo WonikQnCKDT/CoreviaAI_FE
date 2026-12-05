@@ -3,11 +3,14 @@ import Modal from "@/components/ui/Modal";
 import * as templateApi from "@/features/note/api/noteTemplateApi";
 import type { NoteTemplate, TemplateKind, TemplateScope, WorklogFields } from "@/features/note/api/noteTemplateApi";
 import NoteTemplatePreview from "@/features/note/components/NoteTemplatePreview";
+import { useAuth } from "@/features/auth/authContext";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_TEMPLATE_TEXT as T, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { Note } from "@/features/note/types";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useDemoStore } from "@/stores/DemoStore";
+import { isSystemAdmin } from "@/utils/permission";
 
 interface NoteTemplateDialogProps {
   open: boolean;
@@ -94,7 +97,11 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
   const projects = useTemplateProjects(open && scope === "PROJECT");
   const projectList = projects.status === "ready" ? projects.projects : [];
   const project = projectList.find((item) => item.id === projectId) ?? null;
-  const writable = scope === "PERSONAL" || (scope === "PROJECT" && Boolean(project?.canManage));
+  const { mode, account } = useAuth();
+  const { currentUser } = useDemoStore();
+  // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
+  const systemAdmin = mode === "api" ? account?.systemRole === "admin" : isSystemAdmin(currentUser);
+  const writable = scope === "PERSONAL" || (scope === "PROJECT" && Boolean(project?.canManage)) || (scope === "SYSTEM" && systemAdmin);
   const items = list.status === "ready" ? list.items : [];
   const selected = items.find((item) => item.id === selectedId) ?? null;
 
@@ -211,20 +218,15 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
     if (!name || name.length > templateApi.TEMPLATE_NAME_MAX) return setForm({ ...form, error: T.nameInvalid });
     if (form.content.length > templateApi.TEMPLATE_CONTENT_MAX) return setForm({ ...form, error: T.contentTooLong });
     void runOnce(async () => {
+      const input = { name, content: form.content };
       const result =
         form.templateId === null
-          ? await templateApi.createTemplate({
-              scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL",
-              projectId: projectId ?? undefined,
-              kind: form.kind,
-              name,
-              content: form.content,
-            })
-          : await templateApi.updateTemplate({
-              templateId: form.templateId,
-              name,
-              content: form.content,
-            });
+          ? scope === "SYSTEM"
+            ? await templateApi.createSystemTemplate({ ...input, kind: form.kind })
+            : await templateApi.createTemplate({ ...input, scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL", projectId: projectId ?? undefined, kind: form.kind })
+          : scope === "SYSTEM"
+            ? await templateApi.updateSystemTemplate({ ...input, templateId: form.templateId })
+            : await templateApi.updateTemplate({ ...input, templateId: form.templateId });
       if (result.ok === false) return notifyFailure(result.failure);
       const saved = result.data;
       setList((prev) =>
@@ -244,9 +246,8 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
   const remove = () =>
     void runOnce(async () => {
       if (!selected) return;
-      const result = await templateApi.deleteTemplate({
-        templateId: selected.id,
-      });
+      const remover = selected.scope === "SYSTEM" ? templateApi.deleteSystemTemplate : templateApi.deleteTemplate;
+      const result = await remover({ templateId: selected.id });
       if (result.ok === false) return notifyFailure(result.failure);
       const rest = items.filter((item) => item.id !== selected.id);
       setList({ status: "ready", items: rest });

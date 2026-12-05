@@ -6,8 +6,7 @@ import type { Editor } from "@tiptap/core";
 import { useLocation } from "react-router-dom";
 import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
-import { NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
-import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
+import { NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest } from "@/shared/api/client";
@@ -718,38 +717,38 @@ describe("노트 화면 (api 모드)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
     expect(await within(dialog()).findByText(NOTE_TEXT.linkTargetsFailed)).toBeTruthy();
   });
-  it("내 노트와 템플릿 화면을 전환할 수 있다", async () => {
+  it("노트 화면 하나에서 템플릿 창을 연다(노트·템플릿 탭 없음)", async () => {
     const { unexpected } = apiHandlers();
-    renderApp({ mode: "api", route: "/notes", routes });
-    expect(screen.getByRole("tab", { name: NOTE_TEXT.myNotes })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
-    expect((await screen.findAllByRole("button", { name: NOTE_TEXT.newNote })).length).toBeGreaterThan(0);
+    await renderApi();
+    expect(screen.queryByRole("tab", { name: NOTE_TEXT.myNotes })).toBeNull();
     expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
-    expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
-    expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.newTemplate })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
+    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.dialogTitle });
+    expect(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabSystem })).toBeTruthy();
+    fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
+    expect(await within(templates).findByRole("button", { name: NOTE_TEMPLATE_TEXT.newTemplate })).toBeTruthy();
     expect(unexpected).toEqual([]);
   });
 });
 describe("업무일지 템플릿 FE-BE 계약", () => {
   it("미리보기와 노트 생성에 업무일지 필드를 보낸다", async () => {
     const { calls, unexpected } = apiHandlers({
-      "GET /api/me/note-templates": () => jsonOk({ items: [{ id: 8, scope: "PERSONAL", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{linkedTask}} {{progress}} {{duration}} {{completion}}", updatedAt: "2026-12-05T00:00:00Z" }], nextCursor: null, hasNext: false }),
+      "GET /api/me/note-templates": ({ url }) =>
+        jsonOk({ items: url.search.includes("scope=PERSONAL") ? [{ id: 8, scope: "PERSONAL", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{linkedTask}} {{progress}} {{duration}} {{completion}}", updatedAt: "2026-12-05T00:00:00Z" }] : [], nextCursor: null, hasNext: false }),
       "GET /api/me/note-templates/8/preview": () => jsonOk({ content: "SCRUM-194 75% 90분 완료" }),
-      "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: null, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
+      "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: 1, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
     });
-    renderApp({ mode: "api", route: "/notes", routes });
-    fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
-    await waitFor(() => expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply })).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply }));
-    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.linkedTask), { target: { value: "SCRUM-194" } });
-    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.progress), { target: { value: "75" } });
-    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.durationMinutes), { target: { value: "90" } });
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getAllByRole("button", { name: SERVER_NOTES_TEXT.preview }).at(-1)!);
+    await renderApi();
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
+    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.dialogTitle });
+    fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
+    fireEvent.click(await within(templates).findByRole("button", { name: /^업무일지/ }));
+    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.linkedTask), { target: { value: "SCRUM-194" } });
+    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });
+    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.durationMinutes), { target: { value: "90" } });
+    fireEvent.click(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.completed));
     await waitFor(() => expect(calls.some((call) => call.method === "GET" && call.path.includes("linkedTask=SCRUM-194") && call.path.includes("progress=75") && call.path.includes("durationMinutes=90") && call.path.includes("completed=true"))).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.createWorklogNote }));
+    fireEvent.click(within(templates).getByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote }));
     await waitFor(() => expect(calls.find((call) => call.method === "POST" && call.path === "/api/me/note-templates/8/notes")?.body).toMatchObject({ worklogFields: { linkedTask: "SCRUM-194", progress: 75, durationMinutes: 90, completed: true } }));
     expect(unexpected).toEqual([]);
   });
