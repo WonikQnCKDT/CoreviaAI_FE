@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/authContext";
+import type { ApiFailure } from "@/shared/api/client";
 import {
   completeProjectPhase,
   decideProjectPhaseGate,
@@ -44,12 +45,12 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
 
   useEffect(() => { void loadPhases(); }, [loadPhases]);
 
-  const run = async (action: () => Promise<{ ok: boolean; failure?: { message: string | null } }>, success: string) => {
+  const run = async (action: () => Promise<{ ok: true; data: unknown } | { ok: false; failure: ApiFailure }>, success: string) => {
     setBusy(true);
     setError("");
     setNotice("");
     const result = await action();
-    if (!result.ok) setError(result.failure?.message ?? "요청을 처리하지 못했습니다. 권한과 입력값을 확인해 주세요.");
+    if (result.ok === false) setError(result.failure.kind === "http" ? (result.failure.message ?? "요청을 처리하지 못했습니다.") : "요청을 처리하지 못했습니다. 권한과 입력값을 확인해 주세요.");
     else {
       setNotice(success);
       await loadPhases();
