@@ -136,9 +136,15 @@ const MemberHistoryList = function ({ projectId, refreshKey }: MemberHistoryList
                 </Badge>
                 <span className="font-medium text-foreground-900">{history.userName || PROJECT_MEMBER_TEXT.unknownName}</span>
                 <span className="text-foreground-600">
-                  {history.beforeActors.map(actorLabel).join(", ") || "—"}
-                  <span aria-hidden="true"> → </span>
-                  {history.afterActors.map(actorLabel).join(", ") || "—"}
+                  {!history.beforeActors && !history.afterActors && history.beforeActor !== null && history.beforeActor === history.afterActor ? (
+                    PROJECT_MEMBER_TEXT.historySubRoles
+                  ) : (
+                    <>
+                      {(history.beforeActors ?? (history.beforeActor ? [history.beforeActor] : [])).map(actorLabel).join(", ") || "—"}
+                      <span aria-hidden="true"> → </span>
+                      {(history.afterActors ?? (history.afterActor ? [history.afterActor] : [])).map(actorLabel).join(", ") || "—"}
+                    </>
+                  )}
                 </span>
                 <span className="text-foreground-500">
                   {formatLabel(PROJECT_MEMBER_TEXT.historyBy, { name: history.changedByName || PROJECT_MEMBER_TEXT.unknownName })}
