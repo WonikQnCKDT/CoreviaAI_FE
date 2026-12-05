@@ -6,8 +6,6 @@ import {
   checkFolderName,
   checkImportFile,
   checkTag,
-  deleteFolder,
-  deleteNote,
   dropPositionFor,
   folderItemCount,
   folderMoveTargets,
@@ -28,7 +26,6 @@ import {
   searchNotes,
   shiftItem,
   titleFromFileName,
-  toggleLink,
   treeChildren,
   updateNote,
 } from "@/features/note/utils/noteRules";
@@ -65,10 +62,10 @@ describe("ownedBy (본인만 조회)", () => {
 });
 
 describe("폴더", () => {
-  it("이름은 비울 수 없고 50자까지 된다", () => {
+  it("이름은 비울 수 없고 100자까지 된다", () => {
     expect(checkFolderName("  ")).toBe("empty");
-    expect(checkFolderName("가".repeat(50))).toBe("ok");
-    expect(checkFolderName("가".repeat(51))).toBe("tooLong");
+    expect(checkFolderName("가".repeat(100))).toBe("ok");
+    expect(checkFolderName("가".repeat(101))).toBe("tooLong");
   });
 
   it("폴더를 만들면 같은 부모의 마지막 순서가 되고, 이름의 제어 문자·앞뒤 공백은 지운다", () => {
@@ -88,18 +85,6 @@ describe("폴더", () => {
     expect(renameFolder(base(), "u1", "a", "가").folders[0].name).toBe("가");
     expect(renameFolder(base(), "u1", "a", " ").folders[0].name).toBe("a");
     expect(renameFolder(base(), "u1", "x", "가").folders[4].name).toBe("x");
-  });
-
-  it("삭제하면 하위 폴더·노트를 함께 지우고 지운 노트 id를 돌려준다", () => {
-    const { state, removedNoteIds } = deleteFolder(base(), "u1", "a");
-    expect(state.folders.map((item) => item.id)).toEqual(["d", "x"]);
-    expect(state.notes.map((item) => item.id)).toEqual(["n3", "nx"]);
-    expect(removedNoteIds).toEqual(["n1", "n2"]);
-  });
-
-  it("다른 사람 폴더는 지우지 않는다", () => {
-    const state = base();
-    expect(deleteFolder(state, "u1", "x")).toEqual({ state, removedNoteIds: [] });
   });
 
   it("이동: 자기 자신·하위 폴더 안으로는 못 옮기고, 최상위·다른 폴더로는 옮긴다", () => {
@@ -140,11 +125,10 @@ describe("노트", () => {
     expect(updated?.updatedAt).toBe(NOW);
   });
 
-  it("다른 사람 노트는 고치거나·옮기거나·지우지 않는다", () => {
+  it("다른 사람 노트는 고치거나 옮기지 않는다", () => {
     const state = base();
     expect(updateNote(state, "u1", "nx", { title: "탈취" }, NOW).notes.find((item) => item.id === "nx")?.title).toBe("nx");
     expect(moveNote(state, "u1", "nx", "a", NOW).notes.find((item) => item.id === "nx")?.folderId).toBe("x");
-    expect(deleteNote(state, "u1", "nx").notes).toHaveLength(4);
   });
 
   it("옮기기: 내 폴더·최상위로만, 같은 곳이면 수정 시각을 바꾸지 않는다", () => {
@@ -206,12 +190,6 @@ describe("태그·연결", () => {
     expect(checkTag(Array.from({ length: 9 }, (_, index) => `t${index}`), "새").check).toBe("ok");
   });
 
-  it("연결은 켜고 끄며, 같은 항목은 한 번만 들어간다", () => {
-    const once = toggleLink([], { kind: "task", id: "t1" });
-    expect(once).toEqual([{ kind: "task", id: "t1" }]);
-    expect(toggleLink(once, { kind: "schedule", id: "t1" })).toHaveLength(2);
-    expect(toggleLink(once, { kind: "task", id: "t1" })).toEqual([]);
-  });
 });
 
 describe("링크 주소", () => {

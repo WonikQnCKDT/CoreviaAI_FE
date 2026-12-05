@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import ToolbarMenu, { MenuDivider, MenuItem } from "@/features/note/components/ToolbarMenu";
 import { NOTE_TEXT } from "@/features/note/i18n/ko";
-import { isSafeLinkUrl } from "@/features/note/utils/noteRules";
 
 export type SaveStatus = "saved" | "saving" | "failed";
 
@@ -21,17 +20,18 @@ const keepSelection = (event: { preventDefault: () => void }) => event.preventDe
 
 /**
  * 노트 서식 도구(Figma '노트' 툴바). Markdown으로 저장할 수 있는 서식만 둔다.
+ * 블록 넣기(표·체크리스트·인용·구분선·코드 블록)는 한 묶음으로 밖에 두고, 목록은 버튼 하나에서 글머리·번호를 고른다.
  * 공개 범위는 MVP에서 '나만 보기' 하나라 바꾸는 메뉴 없이 표시만 한다.
  */
 export default function NoteToolbar({ editor, saveStatus, onExport, onImport, onOpenNewWindow }: NoteToolbarProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [linkValue, setLinkValue] = useState("");
-  const [linkError, setLinkError] = useState("");
   // 커서가 움직이면 굵게·목록 같은 버튼의 눌림 상태를 다시 그린다
   const active = useEditorState({
     editor,
     selector: ({ editor: instance }) => ({
       taskList: Boolean(instance?.isActive("taskList")),
+      blockquote: Boolean(instance?.isActive("blockquote")),
+      codeBlock: Boolean(instance?.isActive("codeBlock")),
       bold: Boolean(instance?.isActive("bold")),
       italic: Boolean(instance?.isActive("italic")),
       underline: Boolean(instance?.isActive("underline")),
@@ -41,30 +41,19 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
     }),
   });
 
-  const toggleButton = (label: string, icon: string, active: boolean, run: () => void) => (
-    <button type="button" onMouseDown={keepSelection} className={`${ICON_BTN} ${active ? "bg-surface-selected text-fg-selected" : ""}`} aria-label={label} aria-pressed={active} title={label} disabled={!editor} onClick={run}>
+  const toggleButton = (label: string, icon: string, pressed: boolean, run: () => void) => (
+    <button type="button" onMouseDown={keepSelection} className={`${ICON_BTN} ${pressed ? "bg-surface-selected text-fg-selected" : ""}`} aria-label={label} aria-pressed={pressed} title={label} disabled={!editor} onClick={run}>
+      <i className={icon} aria-hidden="true" />
+    </button>
+  );
+  const actionButton = (label: string, icon: string, run: () => void) => (
+    <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={label} title={label} disabled={!editor} onClick={run}>
       <i className={icon} aria-hidden="true" />
     </button>
   );
 
-  const applyLink = (close: () => void) => {
-    if (!editor) return;
-    const url = linkValue.trim();
-    if (!isSafeLinkUrl(url)) {
-      setLinkError(NOTE_TEXT.linkInvalid);
-      return;
-    }
-    // 고른 글자가 있으면 그 글자를 링크로, 없으면 주소를 글자로 넣어 링크로 만든다
-    if (editor.state.selection.empty && !editor.isActive("link")) {
-      editor.chain().focus().insertContent({ type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] }).run();
-    } else {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-    }
-    setLinkValue("");
-    setLinkError("");
-    close();
-  };
-
+  const listActive = Boolean(active?.bulletList || active?.orderedList);
+  const listIcon = active?.orderedList ? "ri-list-ordered" : "ri-list-unordered";
   const statusText = saveStatus === "saving" ? NOTE_TEXT.saving : saveStatus === "failed" ? NOTE_TEXT.saveFailed : NOTE_TEXT.saved;
 
   return (
@@ -81,18 +70,15 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
         </span>
 
         <Separator />
-        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.insertTable} title={NOTE_TEXT.insertTable} disabled={!editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
-          <i className="ri-table-line" aria-hidden="true" />
-        </button>
+        {actionButton(NOTE_TEXT.insertTable, "ri-table-line", () => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
         {toggleButton(NOTE_TEXT.checklist, "ri-checkbox-circle-line", Boolean(active?.taskList), () => editor?.chain().focus().toggleTaskList().run())}
+        {toggleButton(NOTE_TEXT.quote, "ri-double-quotes-l", Boolean(active?.blockquote), () => editor?.chain().focus().toggleBlockquote().run())}
+        {actionButton(NOTE_TEXT.divider, "ri-separator", () => editor?.chain().focus().setHorizontalRule().run())}
+        {toggleButton(NOTE_TEXT.codeBlock, "ri-code-box-line", Boolean(active?.codeBlock), () => editor?.chain().focus().toggleCodeBlock().run())}
 
         <Separator />
-        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.undo} title={NOTE_TEXT.undo} disabled={!editor} onClick={() => editor?.chain().focus().undo().run()}>
-          <i className="ri-arrow-go-back-line" aria-hidden="true" />
-        </button>
-        <button type="button" onMouseDown={keepSelection} className={ICON_BTN} aria-label={NOTE_TEXT.redo} title={NOTE_TEXT.redo} disabled={!editor} onClick={() => editor?.chain().focus().redo().run()}>
-          <i className="ri-arrow-go-forward-line" aria-hidden="true" />
-        </button>
+        {actionButton(NOTE_TEXT.undo, "ri-arrow-go-back-line", () => editor?.chain().focus().undo().run())}
+        {actionButton(NOTE_TEXT.redo, "ri-arrow-go-forward-line", () => editor?.chain().focus().redo().run())}
 
         <Separator />
         <ToolbarMenu label={NOTE_TEXT.blockStyle} panelClassName="w-40" trigger={<><span className="text-[12px]">Aa</span><i className="ri-arrow-down-s-line text-[12px]" aria-hidden="true" /></>}>
@@ -111,38 +97,24 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
         {toggleButton(NOTE_TEXT.strike, "ri-strikethrough", Boolean(active?.strike), () => editor?.chain().focus().toggleStrike().run())}
 
         <Separator />
-        {toggleButton(NOTE_TEXT.bulletList, "ri-list-unordered", Boolean(active?.bulletList), () => editor?.chain().focus().toggleBulletList().run())}
-        {toggleButton(NOTE_TEXT.orderedList, "ri-list-ordered", Boolean(active?.orderedList), () => editor?.chain().focus().toggleOrderedList().run())}
-
-        <ToolbarMenu label={NOTE_TEXT.more} panelClassName="w-60" trigger={<><span className="text-[12px]">{NOTE_TEXT.more}</span><i className="ri-arrow-down-s-line text-[12px]" aria-hidden="true" /></>}>
+        <ToolbarMenu
+          label={NOTE_TEXT.listMenu}
+          panelClassName="w-40"
+          triggerClassName={`flex h-7 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-md px-1 text-[15px] hover:bg-surface-strong ${listActive ? "bg-surface-selected text-fg-selected" : "text-fg"}`}
+          trigger={<><i className={listIcon} aria-hidden="true" /><i className="ri-arrow-down-s-line text-[12px]" aria-hidden="true" /></>}
+        >
           {(close) => (
             <>
-              <MenuItem icon="ri-double-quotes-l" label={NOTE_TEXT.quote} onClick={() => { editor?.chain().focus().toggleBlockquote().run(); close(); }} />
-              <MenuItem icon="ri-code-box-line" label={NOTE_TEXT.codeBlock} onClick={() => { editor?.chain().focus().toggleCodeBlock().run(); close(); }} />
-              <MenuItem icon="ri-separator" label={NOTE_TEXT.divider} onClick={() => { editor?.chain().focus().setHorizontalRule().run(); close(); }} />
-              <MenuDivider />
-              <div className="px-1 pb-1 pt-0.5">
-                <label htmlFor="note-link-url" className="mb-1 block px-1 text-[10.5px] font-medium text-fg-tertiary">
-                  {NOTE_TEXT.linkLabel}
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    id="note-link-url"
-                    value={linkValue}
-                    onChange={(event) => { setLinkValue(event.target.value); setLinkError(""); }}
-                    onKeyDown={(event) => { if (event.key === "Enter") applyLink(close); }}
-                    placeholder="https://"
-                    aria-invalid={Boolean(linkError)}
-                    aria-describedby={linkError ? "note-link-error" : undefined}
-                    className="field h-7 min-w-0 flex-1 py-0 text-[11.5px]"
-                  />
-                  <button type="button" className="btn-primary h-7 shrink-0 px-2 py-0 text-[11px]" onClick={() => applyLink(close)}>
-                    {NOTE_TEXT.linkApply}
-                  </button>
-                </div>
-                {linkError && <p id="note-link-error" role="alert" className="mt-1 px-1 text-[10.5px] text-danger">{linkError}</p>}
-              </div>
-              <MenuItem icon="ri-link-unlink" label={NOTE_TEXT.linkRemove} onClick={() => { editor?.chain().focus().unsetLink().run(); close(); }} />
+              <MenuItem icon="ri-list-unordered" label={NOTE_TEXT.bulletList} selected={Boolean(active?.bulletList)} onClick={() => { editor?.chain().focus().toggleBulletList().run(); close(); }} />
+              <MenuItem icon="ri-list-ordered" label={NOTE_TEXT.orderedList} selected={Boolean(active?.orderedList)} onClick={() => { editor?.chain().focus().toggleOrderedList().run(); close(); }} />
+            </>
+          )}
+        </ToolbarMenu>
+
+        <ToolbarMenu label={NOTE_TEXT.more} panelClassName="w-56" trigger={<><span className="text-[12px]">{NOTE_TEXT.more}</span><i className="ri-arrow-down-s-line text-[12px]" aria-hidden="true" /></>}>
+          {(close) => (
+            <>
+              <MenuItem icon="ri-link-unlink" label={NOTE_TEXT.linkRemove} onClick={() => { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); close(); }} />
               <MenuDivider />
               <MenuItem icon="ri-download-2-line" label={NOTE_TEXT.exportMd} onClick={() => { close(); onExport(); }} />
               <MenuItem icon="ri-upload-2-line" label={NOTE_TEXT.importMd} onClick={() => { close(); fileRef.current?.click(); }} />

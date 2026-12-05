@@ -9,6 +9,7 @@ import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
+import { createNoteHandler } from "@/mocks/demoApi/notes";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
 import { createRiskHandler } from "@/mocks/demoApi/risk";
@@ -48,6 +49,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createErrorLogHandler(),
     createDirectoryHandler(context),
     createMyworkHandler(context),
+    createNoteHandler(context),
     createProjectSettingsHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),
