@@ -275,7 +275,7 @@ describe("생성", () => {
     expect(lastRequest().url.pathname).toBe("/api/projects/creation-options");
     expect(result.ok === true && result.data).toEqual({
       templates: [
-        { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [] },
+        { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [], defaultPermissions: [] },
         {
           value: "itProject",
           name: "IT 프로젝트 템플릿",
@@ -283,6 +283,7 @@ describe("생성", () => {
           defaultActors: ["pm", "biz", "dev", "qa"],
           defaultFeatures: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"],
           defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
+          defaultPermissions: [{ actor: "dev", action: "taskEdit", scope: "all" }],
         },
       ],
       methodologies: [

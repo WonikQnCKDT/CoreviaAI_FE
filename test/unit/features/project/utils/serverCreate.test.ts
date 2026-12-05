@@ -36,9 +36,10 @@ const options = (overrides: Partial<CreationOptions> = {}): CreationOptions => (
       defaultMethodology: "waterfall",
       defaultActors: ["pm", "biz", "dev", "qa"],
       defaultFeatures: ["wbs", "kanban", "deliverable", "git"],
+      defaultPermissions: [],
       defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
     },
-    { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board"], defaultPhases: [] },
+    { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board"], defaultPhases: [], defaultPermissions: [] },
   ],
   methodologies: [
     { value: "none", enabled: true },
@@ -95,7 +96,7 @@ describe("initialForm·applyTemplate", () => {
 
   it("단계가 없는 템플릿 기본값에 단계가 필요한 기능이 있으면 자동 체크하지 않는다", () => {
     const opts = options({
-      templates: [{ value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["wbs", "deliverable"], defaultPhases: [] }],
+      templates: [{ value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["wbs", "deliverable"], defaultPhases: [], defaultPermissions: [] }],
     });
     expect(initialForm(opts, "X1").features).toEqual(["wbs"]);
   });
