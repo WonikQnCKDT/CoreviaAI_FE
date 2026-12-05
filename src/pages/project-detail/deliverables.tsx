@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "@/features/auth/authContext";
+import ProjectPhaseGatePanel from "@/features/project/components/ProjectPhaseGatePanel";
 import { useParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge } from "@/components/ui/Badge";
@@ -23,6 +25,7 @@ import { formatLabel } from "@/shared/i18n/store";
 
 export default function DeliverablesPage() {
   const { projectId } = useParams();
+  const { mode } = useAuth();
   const {
     projects,
     deliverables,
@@ -66,6 +69,7 @@ export default function DeliverablesPage() {
   const blockers = project ? blockingDeliverables(project.id, project.stage, deliverables) : [];
   const records = gateRecords.filter((g) => g.projectId === projectId);
 
+  if (mode === "api") return <ProjectPhaseGatePanel projectId={Number(projectId)} />;
   if (!project) return null;
 
   const stageGate = gateStageInfo(project, project.stage, deliverables, gateRecords);
