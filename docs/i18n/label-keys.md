@@ -78,6 +78,8 @@
 | `account.submitted` | 신청을 접수했습니다. 승인 전에는 로그인할 수 없습니다. | account |
 | `account.submitting` | 신청 중 | account |
 | `account.versionConflict` | 다른 관리자가 먼저 처리했습니다. 목록을 다시 불러 주세요. | account |
+| `admin.accountTypeExternal` | 외부 협력사 | admin |
+| `admin.accountTypeInternal` | 사내 | admin |
 | `admin.activateConfirmBody` | 활성화하면 다시 로그인할 수 있습니다. | admin |
 | `admin.activateConfirmTitle` | 계정 활성화 | admin |
 | `admin.activateDepartmentLead` | {name} 부서를 활성화합니다. | admin |
@@ -122,8 +124,10 @@
 | `admin.code.sortOrderRange` | 정렬 순서는 0 이상 9999 이하의 정수로 입력해 주세요. | admin.code |
 | `admin.code.sortOrderRequired` | 정렬 순서를 입력해 주세요. | admin.code |
 | `admin.code.title` | 공통 코드 | admin.code |
+| `admin.colAccountType` | 계정 유형 | admin |
 | `admin.colActiveMembers` | 활성 인원 | admin |
 | `admin.colDepartment` | 부서 | admin |
+| `admin.colExternalExpiry` | 만료일 | admin |
 | `admin.colHubAdmin` | 지식 허브 관리자 | admin |
 | `admin.colJobTitle` | 직무 | admin |
 | `admin.colLastLogin` | 마지막 로그인 | admin |
@@ -188,9 +192,23 @@
 | `admin.errorLog.toDate` | 종료일 | admin.errorLog |
 | `admin.errorLog.user` | 사용자 | admin.errorLog |
 | `admin.errorLog.userIdFallback` | 사용자 #{id} | admin.errorLog |
+| `admin.externalAccountButton` | 외부 계정 설정 | admin |
+| `admin.externalAccountDescription` | 계정 유형과 외부 사용자의 만료일 및 접근 가능한 프로젝트를 설정합니다. | admin |
+| `admin.externalAccountSaved` | 계정 유형과 외부 접근 범위를 저장했습니다. | admin |
+| `admin.externalAccountSaveFailed` | 외부 계정 설정을 저장하지 못했습니다. | admin |
+| `admin.externalAccountTitle` | 외부 계정 설정 | admin |
+| `admin.externalExpiryRequired` | 사용 만료일을 선택해 주세요. | admin |
+| `admin.externalProjectRequired` | 프로젝트를 하나 이상 선택해 주세요. | admin |
+| `admin.externalProjectsEmpty` | 선택할 수 있는 프로젝트가 없습니다. | admin |
+| `admin.externalProjectsHint` | 외부 사용자는 선택한 프로젝트만 조회할 수 있습니다. | admin |
+| `admin.externalProjectsLoadFailed` | 프로젝트 목록을 불러오지 못했습니다. | admin |
+| `admin.externalProjectsLoading` | 프로젝트 목록을 불러오는 중입니다. | admin |
+| `admin.fieldAccountType` | 계정 유형 | admin |
 | `admin.fieldDepartmentName` | 부서 이름 | admin |
 | `admin.fieldDepartmentOptional` | 부서 (선택) | admin |
 | `admin.fieldDepartmentSelect` | 부서 선택 | admin |
+| `admin.fieldExternalExpiresOn` | 사용 만료일 | admin |
+| `admin.fieldExternalProjects` | 허용 프로젝트 | admin |
 | `admin.fieldJobTitleOptional` | 직무 (선택) | admin |
 | `admin.fieldLoginId` | 아이디 | admin |
 | `admin.fieldName` | 이름 | admin |
