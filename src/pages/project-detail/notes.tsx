@@ -84,7 +84,7 @@ export default function ProjectNotesPage() {
     setLoading(true);
     setError("");
     const ids = await fetchProjectNoteIds(serverId, signal);
-    if (!ids.ok) {
+    if (ids.ok === false) {
       if (!signal?.aborted) setError((ids.failure.kind === "http" ? ids.failure.message : null) ?? "프로젝트 노트를 불러오지 못했습니다.");
       setLoading(false);
       return;
@@ -127,19 +127,30 @@ export default function ProjectNotesPage() {
     }
     setSaving(true);
     setError("");
-    const result = creating
-      ? await createProjectNote(serverId, title, content)
-      : selectedNote && !selectedNote.readOnly
-        ? await updateNote(selectedNote.id, { title, content })
-        : null;
-    if (!result || !result.ok) {
-      setError(result && !result.ok ? ((result.failure.kind === "http" ? result.failure.message : null) ?? "노트를 저장하지 못했습니다.") : "읽기 전용 노트입니다.");
+    let newId: number;
+    if (creating) {
+      const result = await createProjectNote(serverId, title, content);
+      if (result.ok === false) {
+        setError((result.failure.kind === "http" ? result.failure.message : null) ?? "노트를 저장하지 못했습니다.");
+        setSaving(false);
+        return;
+      }
+      newId = result.data;
+    } else if (selectedNote && !selectedNote.readOnly) {
+      const result = await updateNote(selectedNote.id, { title, content });
+      if (result.ok === false) {
+        setError((result.failure.kind === "http" ? result.failure.message : null) ?? "노트를 저장하지 못했습니다.");
+        setSaving(false);
+        return;
+      }
+      newId = selectedNote.id;
+    } else {
+      setError("읽기 전용 노트입니다.");
       setSaving(false);
       return;
     }
-    const newId = creating ? result.data : selectedNote?.id;
     setCreating(false);
-    if (newId != null) setSelectedId(newId);
+    setSelectedId(newId);
     await loadNotes();
     setSaving(false);
   };
@@ -147,7 +158,7 @@ export default function ProjectNotesPage() {
   const remove = async () => {
     if (!selectedNote || selectedNote.readOnly || !window.confirm("이 노트를 삭제할까요?")) return;
     const result = await deleteNote(selectedNote.id);
-    if (!result.ok) {
+    if (result.ok === false) {
       setError((result.failure.kind === "http" ? result.failure.message : null) ?? "노트를 삭제하지 못했습니다.");
       return;
     }
@@ -158,8 +169,8 @@ export default function ProjectNotesPage() {
   const download = async () => {
     if (!selectedNote) return;
     const result = await exportNoteMarkdown(selectedNote.id);
-    if (!result.ok || !result.data) {
-      setError(result.ok ? "파일을 내보내지 못했습니다." : ((result.failure.kind === "http" ? result.failure.message : null) ?? "파일을 내보내지 못했습니다."));
+    if (result.ok === false) {
+      setError((result.failure.kind === "http" ? result.failure.message : null) ?? "파일을 내보내지 못했습니다.");
       return;
     }
     const url = URL.createObjectURL(result.data);
