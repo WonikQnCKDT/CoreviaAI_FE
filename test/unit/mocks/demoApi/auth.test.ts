@@ -29,7 +29,7 @@ describe("01 로그인·내 계정·로그아웃", () => {
   it("시드 계정은 공통 데모 비밀번호로 로그인하고, 세션이 생겨 내 계정을 받는다", async () => {
     expect(statusOf(await fetchMyAccount())).toBe(401);
     const account = must(await login("seoyeon.kim"));
-    expect(account).toEqual({ userId: 1, loginId: "seoyeon.kim", name: "김서연", systemRole: "user", mustChangePassword: false });
+    expect(account).toEqual({ userId: 1, loginId: "seoyeon.kim", name: "김서연", systemRole: "user", mustChangePassword: false, additionalRoles: [] });
     expect(must(await fetchMyAccount()).userId).toBe(1);
     expect(must(await login("junho.baek")).systemRole).toBe("admin");
     expect(must(await login("minseok.jang")).systemRole).toBe("exec");
