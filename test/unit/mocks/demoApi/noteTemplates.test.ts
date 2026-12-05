@@ -212,3 +212,28 @@ describe("미리보기·노트 만들기", () => {
     expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: mine.id, folderId: null, title: "" }))).toMatchObject({ status: 404 });
   });
 });
+
+describe("시스템 기본 템플릿 관리(관리자 API)", () => {
+  it("시스템 관리자는 만들고 고치고 지운다. 만든 템플릿은 모두의 기본 템플릿 목록에 보인다", async () => {
+    asUser("u13");
+    const created = must(await templateApi.createSystemTemplate({ kind: "MEETING", name: "  분기 회의  ", content: "# {{title}}" }));
+    expect(created).toMatchObject({ scope: "SYSTEM", kind: "MEETING", name: "분기 회의", projectId: null });
+    asUser("u1");
+    expect(must(await templateApi.fetchTemplates({ scope: "SYSTEM" }))[0].name).toBe("분기 회의");
+    asUser("u13");
+    expect(must(await templateApi.updateSystemTemplate({ templateId: created.id, name: "분기 회의록", content: "본문" }))).toMatchObject({ name: "분기 회의록", content: "본문" });
+    must(await templateApi.deleteSystemTemplate({ templateId: created.id }));
+    expect(must(await templateApi.fetchTemplates({ scope: "SYSTEM" })).map((item) => item.name)).not.toContain("분기 회의록");
+  });
+
+  it("관리자가 아니면 403, 시스템 템플릿이 아닌 ID는 404, 종류가 없거나 이름이 비면 400", async () => {
+    const meeting = await systemTemplate("회의록");
+    expect(failureOf(await templateApi.updateSystemTemplate({ templateId: meeting.id, name: "x", content: "" }))).toMatchObject({ status: 403, message: DEMO_TEXT.adminOnly });
+    expect(failureOf(await templateApi.createSystemTemplate({ kind: "CUSTOM", name: "x", content: "" }))).toMatchObject({ status: 403 });
+    const personal = must(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "내 것", content: "" }));
+    asUser("u13");
+    expect(failureOf(await templateApi.deleteSystemTemplate({ templateId: personal.id }))).toMatchObject({ status: 404, message: DEMO_TEXT.noteTemplateNotFound });
+    expect(failureOf(await apiRequest({ method: "POST", path: "/admin/note-templates", body: { name: "종류 없음" } }))).toMatchObject({ status: 400 });
+    expect(failureOf(await templateApi.createSystemTemplate({ kind: "CUSTOM", name: " ", content: "" }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateNameRequired });
+  });
+});

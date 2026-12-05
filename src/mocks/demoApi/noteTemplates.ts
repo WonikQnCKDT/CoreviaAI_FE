@@ -11,6 +11,7 @@ import { hasProjectRole } from "@/utils/permission";
  * - PERSONAL: 본인 것만(남의 것은 404). PROJECT: 볼 수 있는 프로젝트면 읽고(아니면 404), PM만 쓴다(403). SYSTEM: 모두 읽고 쓰기는 403.
  * - 범위와 projectId·sourceNoteId 조합이 맞지 않으면 400(NOTE_TEMPLATE_SCOPE_INVALID).
  * - 템플릿으로 노트 만들기는 데모 노트 API(POST /me/notes)에 채운 본문을 넘긴다(복사본이라 템플릿을 고쳐도 노트는 그대로).
+ * - 시스템 기본 템플릿 관리(/admin/note-templates)는 시스템 관리자만 한다(아니면 403). 시스템 템플릿이 아닌 ID는 404.
  * - 자리표시자 {{이름}}을 값으로 바꾸고, 모르는 자리표시자는 그대로 둔다(서버 NoteTemplateRenderer와 같다).
  */
 
@@ -365,13 +366,42 @@ export const createNoteTemplateHandler = function (context: DemoContext, notes: 
     );
   };
 
+  /* ----- 시스템 기본 템플릿 관리(관리자 API) ----- */
+  const admin = (demo: DemoState, me: string, method: string, rawId: string | undefined, body: Record<string, unknown> | null): DemoResult => {
+    if (demo.users.find((user) => user.id === me)?.systemRole !== "admin") return fail(403, DEMO_TEXT.adminOnly);
+    const data = store.read();
+    const contentRaw = body?.content ?? null;
+    if (contentRaw !== null && (typeof contentRaw !== "string" || contentRaw.length > CONTENT_MAX)) return fail(400, DEMO_TEXT.invalidRequest);
+    if (rawId === undefined) {
+      if (method !== "POST") return fail(404, DEMO_TEXT.notFound);
+      const kind = KINDS.find((item) => item === body?.kind);
+      if (!kind) return fail(400, DEMO_TEXT.invalidRequest);
+      const name = nameOf(body?.name);
+      if (!name) return fail(400, DEMO_TEXT.noteTemplateNameRequired);
+      const created: StoredTemplate = { id: data.nextId, scope: "SYSTEM", ownerId: null, projectId: null, kind, name, content: (contentRaw as string | null) ?? "", updatedAt: context.now().toISOString() };
+      return save({ nextId: data.nextId + 1, templates: [...data.templates, created] }, ok(dto(created)));
+    }
+    const id = parsePositiveInt(rawId);
+    const template = data.templates.find((item) => item.id === id && item.scope === "SYSTEM");
+    if (!template) return fail(404, DEMO_TEXT.noteTemplateNotFound);
+    if (method === "DELETE") return save({ ...data, templates: data.templates.filter((item) => item.id !== template.id) }, ok(null));
+    if (method !== "PATCH") return fail(404, DEMO_TEXT.notFound);
+    const nameRaw = body?.name ?? null;
+    const name = nameRaw === null ? template.name : nameOf(nameRaw);
+    if (!name) return fail(400, DEMO_TEXT.noteTemplateNameRequired);
+    const updated: StoredTemplate = { ...template, name, content: (contentRaw as string | null) ?? template.content, updatedAt: context.now().toISOString() };
+    return save({ ...data, templates: data.templates.map((item) => (item.id === template.id ? updated : item)) }, ok(dto(updated)));
+  };
+
   return ({ method, url, body }) => {
     const path = url.pathname;
-    if (path !== "/me/note-templates" && !path.startsWith("/me/note-templates/")) return null;
+    const adminMatch = /^\/admin\/note-templates(?:\/([^/]+))?$/.exec(path);
+    if (!adminMatch && path !== "/me/note-templates" && !path.startsWith("/me/note-templates/")) return null;
     const bridge = demoStoreBridge();
     if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);
     const demo = bridge.read();
     const me = demo.currentUserId;
+    if (adminMatch) return admin(demo, me, method, adminMatch[1], body);
     if (path === "/me/note-templates") {
       if (method === "GET") return list(demo, me, url.searchParams);
       if (method === "POST") return create(demo, me, body);

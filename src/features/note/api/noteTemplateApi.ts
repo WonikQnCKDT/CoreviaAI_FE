@@ -202,3 +202,14 @@ export const createNoteFromTemplate = async function ({
     toNote,
   );
 };
+
+/* ===== 시스템 기본 템플릿 관리(시스템 관리자만. 서버 /api/admin/note-templates) ===== */
+
+export const createSystemTemplate = async ({ kind, name, content }: { kind: TemplateKind; name: string; content: string }) =>
+  one(await apiRequest<NoteTemplateDto>({ method: "POST", path: "/admin/note-templates", body: { kind, name: name.trim(), content } }));
+
+export const updateSystemTemplate = async ({ templateId, name, content }: { templateId: string; name: string; content: string }) =>
+  one(await apiRequest<NoteTemplateDto>({ method: "PATCH", path: `/admin/note-templates/${enc(templateId)}`, body: { name: name.trim(), content } }));
+
+export const deleteSystemTemplate = async ({ templateId }: { templateId: string }) =>
+  map(await apiRequest<null>({ method: "DELETE", path: `/admin/note-templates/${enc(templateId)}` }), () => null);

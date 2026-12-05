@@ -248,4 +248,22 @@ describe("노트 템플릿 (api 모드)", () => {
     await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ scope: "PROJECT", projectId: 7, kind: "CUSTOM", name: "스프린트 회고", content: "" }));
     expect(await within(dialog()).findByRole("button", { name: /^스프린트 회고/ })).toBeTruthy();
   });
+
+  it("시스템 관리자는 기본 템플릿을 관리 API로 고친다. 일반 사용자는 고칠 수 없다", async () => {
+    const { calls } = apiHandlers({
+      "GET /api/me/note-templates/3/preview": () => jsonOk({ content: "# 회의록" }),
+      "PATCH /api/admin/note-templates/3": ({ body }) => jsonOk({ ...systemDtos[0], ...(body as object), updatedAt: "2026-12-05T00:00:00Z" }),
+    });
+    renderApp({ mode: "api", route: "/notes", routes, auth: { account: { userId: 13, loginId: "admin", name: "관리자", systemRole: "admin", mustChangePassword: false } } });
+    await screen.findByLabelText(NOTE_TEXT.titleLabel);
+    openTemplates();
+    await pick("회의록");
+    expect(within(dialog()).queryByText(T.readOnlySystem)).toBeNull();
+    expect(within(dialog()).getByRole("button", { name: T.newTemplate })).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: new RegExp(T.edit) }));
+    fireEvent.change(within(dialog()).getByLabelText(T.name), { target: { value: "회의록(표준)" } });
+    fireEvent.click(within(dialog()).getByRole("button", { name: T.save }));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")).toEqual({ method: "PATCH", path: "/api/admin/note-templates/3", body: { name: "회의록(표준)", content: "# {{title}}" } }));
+    expect(await within(dialog()).findByRole("button", { name: /^회의록\(표준\)/ })).toBeTruthy();
+  });
 });
