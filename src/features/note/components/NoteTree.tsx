@@ -19,6 +19,8 @@ interface NoteTreeProps {
   onOpenNote: (id: string) => void;
   onAction: (action: TreeAction, kind: "folder" | "note", id: string) => void;
   onReorder: (dragged: TreeItemRef, target: TreeItemRef, position: DropPosition) => void;
+  /** 옮기거나 지울 수 없는 폴더(기본 폴더 수신함) */
+  lockedFolderId?: string | null;
 }
 
 const ROW = "flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md py-1.5 pr-8 text-[12.5px]";
@@ -32,7 +34,7 @@ const sameRef = (a: TreeItemRef | null, b: TreeItemRef) => a !== null && a.kind 
  * 폴더·노트 계층(Figma 노트 트리). 직접 정렬일 때 항목을 끌어서 앞·뒤나 폴더 안으로 옮긴다.
  * 놓을 자리는 선(앞·뒤)이나 테두리(폴더 안)로 보이고, 같은 일을 키보드로 할 수 있게 메뉴에 위로·아래로 이동을 둔다.
  */
-export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, activeNoteId, expandedIds, onToggleFolder, onSelectFolder, onOpenNote, onAction, onReorder }: NoteTreeProps) {
+export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, activeNoteId, expandedIds, onToggleFolder, onSelectFolder, onOpenNote, onAction, onReorder, lockedFolderId = null }: NoteTreeProps) {
   const draggable = sortMode === "manual";
   const [dragging, setDragging] = useState<TreeItemRef | null>(null);
   const [drop, setDrop] = useState<{ ref: TreeItemRef; position: DropPosition } | null>(null);
@@ -81,6 +83,23 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
           onDragEnd: reset,
         }
       : {};
+
+  /** 기본 폴더는 끌 수 없고, 다른 항목을 그 안에만 놓을 수 있다 */
+  const lockedDropHandlers = function (ref: TreeItemRef) {
+    const handlers = dragHandlers(ref);
+    if (!("draggable" in handlers)) return handlers;
+    const { draggable: _draggable, onDragStart: _onDragStart, ...rest } = handlers;
+    return {
+      ...rest,
+      onDragOver: (event: DragEvent<HTMLDivElement>) => {
+        if (!canDropOn(ref)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "move";
+        if (!drop || !sameRef(drop.ref, ref) || drop.position !== "inside") setDrop({ ref, position: "inside" });
+      },
+    };
+  };
 
   const dropMark = (ref: TreeItemRef) => {
     if (!drop || !sameRef(drop.ref, ref)) return null;
@@ -135,13 +154,14 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
 
   const renderFolder = (folder: NoteFolder) => {
     const ref: TreeItemRef = { kind: "folder", id: folder.id };
+    const locked = folder.id === lockedFolderId;
     const expanded = expandedIds.includes(folder.id);
     const selected = folder.id === selectedFolderId;
     const children = treeChildren(state, folder.id, sortMode, titleOf);
     const hasChildren = children.length > 0;
     return (
       <li key={folder.id}>
-        <div {...dragHandlers(ref)} data-testid={`tree-folder-${folder.id}`} className={`group relative flex items-center ${sameRef(dragging, ref) ? "opacity-50" : ""}`}>
+        <div {...(locked ? lockedDropHandlers(ref) : dragHandlers(ref))} data-testid={`tree-folder-${folder.id}`} className={`group relative flex items-center ${sameRef(dragging, ref) ? "opacity-50" : ""}`}>
           {dropMark(ref)}
           <button
             type="button"
@@ -170,10 +190,10 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
                   <MenuItem icon="ri-file-add-line" label={NOTE_TEXT.newNote} onClick={() => { close(); onAction("newNote", "folder", folder.id); }} />
                   <MenuItem icon="ri-folder-add-line" label={NOTE_TEXT.newSubfolder} onClick={() => { close(); onAction("newSubfolder", "folder", folder.id); }} />
                   <MenuItem icon="ri-edit-line" label={NOTE_TEXT.rename} onClick={() => { close(); onAction("rename", "folder", folder.id); }} />
-                  <MenuItem icon="ri-folder-transfer-line" label={NOTE_TEXT.move} onClick={() => { close(); onAction("move", "folder", folder.id); }} />
-                  {orderItems("folder", folder.id, close)}
-                  <MenuDivider />
-                  <MenuItem icon="ri-delete-bin-line" label={NOTE_TEXT.delete} danger onClick={() => { close(); onAction("delete", "folder", folder.id); }} />
+                  {!locked && <MenuItem icon="ri-folder-transfer-line" label={NOTE_TEXT.move} onClick={() => { close(); onAction("move", "folder", folder.id); }} />}
+                  {!locked && orderItems("folder", folder.id, close)}
+                  {!locked && <MenuDivider />}
+                  {!locked && <MenuItem icon="ri-delete-bin-line" label={NOTE_TEXT.delete} danger onClick={() => { close(); onAction("delete", "folder", folder.id); }} />}
                 </>
               )}
             </ToolbarMenu>

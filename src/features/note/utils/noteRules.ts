@@ -6,7 +6,8 @@ import type { DropPosition, Note, NoteFolder, NoteLink, NotesSortMode, NotesStat
  */
 
 export const NOTE_TITLE_MAX = 200;
-export const FOLDER_NAME_MAX = 50;
+/** 서버 검증과 같다(NoteFolderRequest name ≤ 100) */
+export const FOLDER_NAME_MAX = 100;
 export const TAG_MAX = 30;
 export const TAGS_PER_NOTE_MAX = 10;
 /** 불러올 수 있는 .md 파일 크기(1MB) */
@@ -159,17 +160,6 @@ export const renameFolder = function (state: NotesState, ownerId: string, folder
   };
 };
 
-/** 폴더와 그 아래 하위 폴더·노트를 함께 지운다. 지운 노트 id를 함께 돌려준다 */
-export const deleteFolder = function (state: NotesState, ownerId: string, folderId: string): { state: NotesState; removedNoteIds: string[] } {
-  if (!state.folders.some((folder) => folder.id === folderId && folder.ownerId === ownerId)) return { state, removedNoteIds: [] };
-  const ids = folderWithDescendants(state.folders, folderId);
-  const removedNoteIds = state.notes.filter((note) => note.folderId !== null && ids.has(note.folderId)).map((note) => note.id);
-  return {
-    state: { folders: state.folders.filter((folder) => !ids.has(folder.id)), notes: state.notes.filter((note) => !removedNoteIds.includes(note.id)) },
-    removedNoteIds,
-  };
-};
-
 /** 폴더를 다른 폴더(또는 최상위) 아래로 옮긴다. 자기 자신·하위 폴더 안으로는 옮기지 않는다 */
 export const moveFolder = function (state: NotesState, ownerId: string, folderId: string, parentId: string | null): NotesState {
   const target = state.folders.find((folder) => folder.id === folderId && folder.ownerId === ownerId);
@@ -277,11 +267,6 @@ export const shiftItem = function (state: NotesState, ownerId: string, item: Tre
   return placeInOrder(state, parentId, siblings);
 };
 
-export const deleteNote = (state: NotesState, ownerId: string, noteId: string): NotesState => ({
-  ...state,
-  notes: state.notes.filter((note) => !(note.id === noteId && note.ownerId === ownerId)),
-});
-
 export type TagCheck = "ok" | "empty" | "tooLong" | "duplicate" | "full";
 
 /** 태그: 앞의 '#'와 공백을 빼고 30자 이하, 노트당 10개, 중복 불가 */
@@ -293,12 +278,6 @@ export const checkTag = function (tags: readonly string[], raw: string): { check
   if (tags.length >= TAGS_PER_NOTE_MAX) return { check: "full", tag };
   return { check: "ok", tag };
 };
-
-/** 업무·일정 연결을 켜고 끈다(같은 항목은 한 번만) */
-export const toggleLink = (links: readonly NoteLink[], link: NoteLink): NoteLink[] =>
-  links.some((item) => item.kind === link.kind && item.id === link.id)
-    ? links.filter((item) => !(item.kind === link.kind && item.id === link.id))
-    : [...links, link];
 
 /* ===== .md 파일 ===== */
 
@@ -345,7 +324,7 @@ const parseFolder = function (raw: unknown): NoteFolder | null {
 };
 
 const parseLink = function (raw: unknown): NoteLink | null {
-  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule" && raw.kind !== "note")) return null;
+  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule" && raw.kind !== "milestone" && raw.kind !== "note")) return null;
   const id = str(raw.id);
   return id ? { kind: raw.kind, id } : null;
 };
