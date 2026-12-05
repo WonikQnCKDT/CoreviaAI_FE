@@ -219,8 +219,8 @@ export interface MemberHistory {
   changeType: MemberChangeType | string;
   beforeActor: ProjectActor | null;
   afterActor: ProjectActor | null;
-  beforeActors: ProjectActor[];
-  afterActors: ProjectActor[];
+  beforeActors?: ProjectActor[];
+  afterActors?: ProjectActor[];
   changedBy: number;
   changedByName: string;
   occurredAt: string;
@@ -440,8 +440,8 @@ const toHistory = function (dto: MemberHistoryDto): MemberHistory {
     changeType: has(CHANGE_TYPE_FROM_DTO, changeType) ? CHANGE_TYPE_FROM_DTO[changeType] : changeType,
     beforeActor: toActor(beforeActor),
     afterActor: toActor(afterActor),
-    beforeActors: toActors(beforeActors ?? (beforeActor ? [beforeActor] : [])),
-    afterActors: toActors(afterActors ?? (afterActor ? [afterActor] : [])),
+    beforeActors: beforeActors == null ? undefined : toActors(beforeActors),
+    afterActors: afterActors == null ? undefined : toActors(afterActors),
     changedBy,
     changedByName,
     occurredAt,
