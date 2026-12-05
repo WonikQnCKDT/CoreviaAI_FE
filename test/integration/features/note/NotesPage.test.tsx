@@ -7,6 +7,7 @@ import { useLocation } from "react-router-dom";
 import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
 import { NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
+import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { useDemoStore } from "@/stores/DemoStore";
 import { formatLabel } from "@/shared/i18n/store";
@@ -532,9 +533,11 @@ describe("4. 태그와 태그 검색", () => {
 });
 
 describe("노트 화면 (api 모드)", () => {
-  it("서버 노트 API가 없어 준비 중 화면을 보인다", () => {
+  it("서버 노트와 템플릿 화면을 표시한다", () => {
     renderNotes("/notes", "api");
-    expect(screen.getByText(NOTE_TEXT.comingSoonDescription)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.title })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
+    expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.create })).toBeTruthy();
     expect(screen.queryByLabelText(NOTE_TEXT.titleLabel)).toBeNull();
   });
 });
