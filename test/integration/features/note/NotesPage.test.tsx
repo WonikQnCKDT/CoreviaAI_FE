@@ -532,10 +532,11 @@ describe("4. 태그와 태그 검색", () => {
 });
 
 describe("노트 화면 (api 모드)", () => {
-  it("서버 노트 API가 없어 준비 중 화면을 보인다", () => {
+  it("서버 노트 화면과 새 노트 동작을 보여준다", () => {
     renderNotes("/notes", "api");
-    expect(screen.getByText(NOTE_TEXT.comingSoonDescription)).toBeTruthy();
-    expect(screen.queryByLabelText(NOTE_TEXT.titleLabel)).toBeNull();
+    expect(screen.getByRole("button", { name: NOTE_TEXT.myNotes })).toBeTruthy();
+    expect(screen.getByRole("button", { name: NOTE_TEXT.newNote })).toBeTruthy();
+    expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
   });
 });
 
