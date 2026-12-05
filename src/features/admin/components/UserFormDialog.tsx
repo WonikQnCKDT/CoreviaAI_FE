@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
 import {
   createAdminUser,
+  fetchAllAdminProjectOptions,
   updateAdminUserProfile,
+  type AccountTypeDto,
+  type AdminProjectOption,
   type AdminUser,
 } from "@/features/admin/api/adminApi";
 import type { DepartmentNode } from "@/features/admin/hooks/useDepartments";
@@ -37,13 +40,24 @@ interface FormValues {
   systemRole: SystemRole;
   departmentId: string;
   jobTitle: string;
+  accountType: AccountTypeDto;
+  externalExpiresOn: string;
+  externalProjectIds: number[];
 }
 
 const MAX_LENGTH = 50;
 const LOGIN_ID_PATTERN = /^[A-Za-z0-9._-]{1,50}$/;
 const ROLES: SystemRole[] = ["user", "exec", "admin"];
 
-const EMPTY: FormValues = { loginId: "", name: "", systemRole: "user", departmentId: "", jobTitle: "" };
+const todayLocal = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+
+const EMPTY: FormValues = {
+  loginId: "", name: "", systemRole: "user", departmentId: "", jobTitle: "",
+  accountType: "INTERNAL", externalExpiresOn: "", externalProjectIds: [],
+};
 
 const valuesFrom = function (mode: UserFormMode | null): FormValues {
   if (!mode || mode.kind === "create") return EMPTY;
@@ -54,6 +68,9 @@ const valuesFrom = function (mode: UserFormMode | null): FormValues {
     systemRole,
     departmentId: departmentId === null ? "" : String(departmentId),
     jobTitle: jobTitle ?? "",
+    accountType: "INTERNAL",
+    externalExpiresOn: "",
+    externalProjectIds: [],
   };
 };
 
@@ -61,6 +78,9 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
   const [values, setValues] = useState<FormValues>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submit, setSubmit] = useState<SubmitState>({ phase: "idle" });
+  const [projects, setProjects] = useState<AdminProjectOption[]>([]);
+  const [projectsState, setProjectsState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [reloadProjects, setReloadProjects] = useState(0);
   const controllerRef = useRef<AbortController | null>(null);
   const creating = mode?.kind === "create";
   const submitting = submit.phase === "submitting";
@@ -75,6 +95,25 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
+  useEffect(() => {
+    if (!creating || values.accountType !== "EXTERNAL") {
+      setProjectsState("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setProjectsState("loading");
+    fetchAllAdminProjectOptions({ signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.ok === true) {
+        setProjects(result.data);
+        setProjectsState("ready");
+      } else {
+        setProjectsState("error");
+      }
+    });
+    return () => controller.abort();
+  }, [creating, values.accountType, reloadProjects]);
+
   // 비활성 부서에는 새로 배치할 수 없다. 단, 수정 중인 사용자의 현재 부서는 그대로 보여준다.
   const departmentOptions = departments.filter(
     ({ department }) => department.status === "active" || String(department.id) === values.departmentId,
@@ -88,7 +127,7 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
   };
 
   const validate = (): FieldErrors => {
-    const { loginId, name, departmentId, jobTitle } = values;
+    const { loginId, name, departmentId, jobTitle, accountType, externalExpiresOn, externalProjectIds } = values;
     const found: FieldErrors = {};
     if (creating) {
       if (!loginId.trim()) found.loginId = ADMIN_TEXT.loginIdRequired;
@@ -98,6 +137,10 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
     else if (name.trim().length > MAX_LENGTH) found.name = ADMIN_TEXT.nameTooLong;
     if (needsDepartment && !departmentId) found.departmentId = ADMIN_TEXT.departmentRequired;
     if (jobTitle.trim().length > MAX_LENGTH) found.jobTitle = ADMIN_TEXT.jobTitleTooLong;
+    if (creating && accountType === "EXTERNAL") {
+      if (!externalExpiresOn) found.externalExpiresOn = ADMIN_TEXT.externalExpiryRequired;
+      if (externalProjectIds.length === 0) found.externalProjectIds = ADMIN_TEXT.externalProjectRequired;
+    }
     return found;
   };
 
@@ -107,17 +150,27 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
+    if (creating && values.accountType === "EXTERNAL" && projectsState !== "ready") return;
 
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
     setSubmit({ phase: "submitting" });
 
-    const { loginId, name, systemRole, departmentId, jobTitle } = values;
+    const { loginId, name, systemRole, departmentId, jobTitle, accountType, externalExpiresOn, externalProjectIds } = values;
     const department = departmentId ? Number(departmentId) : null;
     if (mode.kind === "create") {
       const result = await createAdminUser({
-        input: { loginId, name, systemRole, departmentId: department, jobTitle },
+        input: {
+          loginId,
+          name,
+          systemRole,
+          departmentId: department,
+          jobTitle,
+          accountType,
+          externalExpiresOn: accountType === "EXTERNAL" ? externalExpiresOn : null,
+          externalProjectIds: accountType === "EXTERNAL" ? externalProjectIds : [],
+        },
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -243,7 +296,7 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
               id="user-role"
               className="field text-sm"
               value={values.systemRole}
-              disabled={submitting}
+              disabled={submitting || values.accountType === "EXTERNAL"}
               onChange={(event) => update("systemRole", event.target.value as SystemRole)}
             >
               {ROLES.map((role) => (
@@ -253,6 +306,81 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
               ))}
             </select>
           </div>
+        )}
+        {creating && (
+          <>
+            <div className="min-w-0">
+              <label htmlFor="user-account-type" className="mb-1 block text-xs font-medium text-foreground-800">{ADMIN_TEXT.fieldAccountType}</label>
+              <select
+                id="user-account-type"
+                className="field text-sm"
+                value={values.accountType}
+                disabled={submitting}
+                onChange={(event) => {
+                  const accountType = event.target.value as AccountTypeDto;
+                  setValues((current) => ({
+                    ...current,
+                    accountType,
+                    ...(accountType === "EXTERNAL" ? { systemRole: "user" as const } : {}),
+                  }));
+                  setErrors((current) => ({ ...current, externalExpiresOn: undefined, externalProjectIds: undefined }));
+                }}
+              >
+                <option value="INTERNAL">{ADMIN_TEXT.accountTypeInternal}</option>
+                <option value="EXTERNAL">{ADMIN_TEXT.accountTypeExternal}</option>
+              </select>
+            </div>
+            {values.accountType === "EXTERNAL" && (
+              <>
+                <div className="min-w-0">
+                  <label htmlFor="user-external-expiry" className="mb-1 block text-xs font-medium text-foreground-800">{ADMIN_TEXT.fieldExternalExpiresOn}</label>
+                  <input
+                    id="user-external-expiry"
+                    type="date"
+                    min={todayLocal()}
+                    className={fieldClass("externalExpiresOn")}
+                    value={values.externalExpiresOn}
+                    disabled={submitting}
+                    onChange={(event) => update("externalExpiresOn", event.target.value)}
+                  />
+                  {errorText("externalExpiresOn")}
+                </div>
+                {projectsState === "error" && (
+                  <div role="alert" className="text-xs text-rose-600 sm:col-span-2">
+                    {ADMIN_TEXT.externalProjectsLoadFailed}
+                    <button type="button" className="ml-2 underline" disabled={submitting} onClick={() => setReloadProjects((value) => value + 1)}>{ADMIN_TEXT.retry}</button>
+                  </div>
+                )}
+                <fieldset className="min-w-0 sm:col-span-2" disabled={submitting || projectsState !== "ready"}>
+                  <legend className="text-xs font-medium text-foreground-800">{ADMIN_TEXT.fieldExternalProjects}</legend>
+                  <p className="mt-1 text-xs text-foreground-500">{ADMIN_TEXT.externalProjectsHint}</p>
+                  {projectsState === "loading" && <p role="status" className="py-3 text-xs text-foreground-500">{ADMIN_TEXT.externalProjectsLoading}</p>}
+                  {projectsState === "ready" && projects.length === 0 && <p className="py-3 text-xs text-foreground-500">{ADMIN_TEXT.externalProjectsEmpty}</p>}
+                  {projectsState === "ready" && projects.length > 0 && (
+                    <div className="mt-2 max-h-48 space-y-1 overflow-y-auto rounded-md border border-background-300 p-2">
+                      {projects.map((project) => (
+                        <label key={project.id} className="flex items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-background-100">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5"
+                            checked={values.externalProjectIds.includes(project.id)}
+                            onChange={() => update(
+                              "externalProjectIds",
+                              values.externalProjectIds.includes(project.id)
+                                ? values.externalProjectIds.filter((id) => id !== project.id)
+                                : [...values.externalProjectIds, project.id],
+                            )}
+                          />
+                          <span><span className="font-mono text-xs text-foreground-500">{project.code}</span> {project.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {errorText("externalProjectIds")}
+                </fieldset>
+              </>
+            )}
+          </>
         )}
         <div className="min-w-0">
           <label htmlFor="user-departmentId" className="mb-1 block text-xs font-medium text-foreground-800">

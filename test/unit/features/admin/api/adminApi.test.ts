@@ -110,6 +110,9 @@ describe("fetchAdminUsers (GET /api/admin/users)", () => {
             departmentName: null,
             jobTitle: "백엔드 개발",
             lastLoginAt: null,
+            accountType: "INTERNAL",
+            externalExpiresOn: null,
+            externalProjectIds: [],
             // 응답에 additionalRoles가 없으면(SCRUM-196 전 서버) 빈 목록
             additionalRoles: [],
             updatedAt: "2026-11-12T03:00:00Z",
@@ -142,7 +145,7 @@ describe("fetchAdminUsers (GET /api/admin/users)", () => {
 });
 
 describe("createAdminUser (POST /api/admin/users)", () => {
-  it("명세의 5개 필드만 보내고 앞뒤 공백을 지우며 빈 직무는 null로 보낸다", async () => {
+  it("내부 계정 기본값과 프로필 필드를 보내고 앞뒤 공백을 지우며 빈 직무는 null로 보낸다", async () => {
     fetchMock.mockResolvedValue(ok(userDto({ jobTitle: null })));
     await createAdminUser({
       input: { loginId: " hong.gd ", name: " 홍길동 ", systemRole: "user", departmentId: 3, jobTitle: "   " },
@@ -150,7 +153,16 @@ describe("createAdminUser (POST /api/admin/users)", () => {
     const { method, body, url } = lastRequest();
     expect(method).toBe("POST");
     expect(url.pathname).toBe("/api/admin/users");
-    expect(body).toEqual({ loginId: "hong.gd", name: "홍길동", systemRole: "USER", departmentId: 3, jobTitle: null });
+    expect(body).toEqual({
+      loginId: "hong.gd",
+      name: "홍길동",
+      systemRole: "USER",
+      departmentId: 3,
+      jobTitle: null,
+      accountType: "INTERNAL",
+      externalExpiresOn: null,
+      externalProjectIds: [],
+    });
   });
 
   it("시스템 관리자는 부서 없이 보낼 수 있다", async () => {

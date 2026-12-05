@@ -8,7 +8,7 @@ import { adminErrorMessage, failureStatus } from "@/features/admin/utils/adminFo
  * 400처럼 한 status에 여러 상황이 있으면 서버 메시지를 그대로 보여 준다.
  */
 
-export type UserFormField = "loginId" | "name" | "departmentId" | "jobTitle";
+export type UserFormField = "loginId" | "name" | "departmentId" | "jobTitle" | "externalExpiresOn" | "externalProjectIds";
 
 export interface UserFailureView {
   message: string;
