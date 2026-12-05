@@ -7,6 +7,8 @@ import { SCHEDULE_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
+vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
+
 /**
  * api 모드 내 업무를 데모 화면과 맞춘 부분(2026-11-30 결정): 필터 기준 안내, 완료 처리 버튼, 상단 [업무일지 작성],
  * 개인 일정 삭제 버튼(서버 삭제 API가 정책 보류라 api 모드는 끄고 안내, 삭제 함수를 받으면 동작).

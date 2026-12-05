@@ -7,6 +7,8 @@ import { resetCodeCache } from "@/shared/codes/codeStore";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
+vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
+
 /**
  * api 모드 업무일지 AI 요약(Figma '업무일지 AI 요약 화면', Confluence 06-2 POST /api/me/worklogs/summary, SCRUM-126).
  * 기준 응답: BE develop WorklogSummaryResponse.

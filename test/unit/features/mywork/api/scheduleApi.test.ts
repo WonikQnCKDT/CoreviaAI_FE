@@ -103,7 +103,7 @@ describe("캘린더 프로젝트 항목", () => {
 describe("업무일지", () => {
   it("그날 일지가 없으면(404) 빈 일지로 본다, 다른 실패는 그대로", async () => {
     stubFetch({ "GET /api/me/worklogs/2026-12-01": () => jsonFail(404, "업무일지를 찾을 수 없습니다") });
-    expect(await fetchWorklog({ logDate: "2026-12-01" })).toEqual({ ok: true, data: { logDate: "2026-12-01", content: "" } });
+    expect(await fetchWorklog({ logDate: "2026-12-01" })).toEqual({ ok: true, data: { logDate: "2026-12-01", content: "", projectId: null } });
     stubFetch({ "GET /api/me/worklogs/2026-12-01": () => jsonFail(500, "x") });
     expect(await fetchWorklog({ logDate: "2026-12-01" })).toMatchObject({ ok: false });
   });
@@ -113,8 +113,8 @@ describe("업무일지", () => {
       "PUT /api/me/worklogs/2026-12-01": () => jsonOk({ logDate: "2026-12-01", content: "# 오늘", createdAt: "", updatedAt: "" }),
       "GET /api/me/worklogs": () => jsonOk([{ logDate: "2026-11-30", content: "" }, { logDate: "bad" }]),
     });
-    expect(await saveWorklog({ logDate: "2026-12-01", content: "# 오늘" })).toEqual({ ok: true, data: { logDate: "2026-12-01", content: "# 오늘" } });
-    expect(calls[0].body).toEqual({ content: "# 오늘" });
+    expect(await saveWorklog({ logDate: "2026-12-01", content: "# 오늘" })).toEqual({ ok: true, data: { logDate: "2026-12-01", content: "# 오늘", projectId: null } });
+    expect(calls[0].body).toEqual({ content: "# 오늘", projectId: null });
     expect(await fetchWorklogDates({ from: "2026-11-01", to: "2026-12-01" })).toEqual({ ok: true, data: ["2026-11-30"] });
     expect(calls[1].path).toBe("/api/me/worklogs?from=2026-11-01&to=2026-12-01");
   });
