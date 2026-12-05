@@ -93,8 +93,11 @@ const AuthProvider = function ({ children }: { children: ReactNode }) {
     async ({ loginId, password, signal }) => {
       const result = await loginRequest({ loginId: loginId.trim(), password, signal });
       if (result.ok === false) return toSignInOutcome(result.failure);
-      applyAccount(result.data);
-      return { kind: "success", mustChangePassword: result.data.mustChangePassword };
+      // 로그인 응답은 인증만 처리한다. 역할별 UI는 서버의 로그인 사용자 조회 계약을 사용한다.
+      const accountResult = AUTH_MODE === "api" ? await fetchMyAccount({ signal }) : null;
+      const account = accountResult?.ok === true ? accountResult.data : result.data;
+      applyAccount(account);
+      return { kind: "success", mustChangePassword: account.mustChangePassword };
     },
     [applyAccount],
   );
