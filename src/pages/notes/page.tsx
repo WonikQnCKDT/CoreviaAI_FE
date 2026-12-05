@@ -1,7 +1,6 @@
-import ComingSoon from "@/components/ui/ComingSoon";
 import { useAuth } from "@/features/auth/authContext";
 import DemoNotesPage from "@/features/note/components/DemoNotesPage";
-import { NOTE_TEXT } from "@/features/note/i18n/ko";
+import ApiNotesPage from "@/features/note/components/ApiNotesPage";
 import { useDemoStore } from "@/stores/DemoStore";
 
 /**
@@ -11,14 +10,6 @@ import { useDemoStore } from "@/stores/DemoStore";
 export default function NotesPage() {
   const { mode } = useAuth();
   const { currentUser } = useDemoStore();
-  if (mode !== "demo") {
-    return (
-      <ComingSoon
-        title={NOTE_TEXT.comingSoonTitle}
-        description={NOTE_TEXT.comingSoonDescription}
-        features={[NOTE_TEXT.comingSoonFeatureTree, NOTE_TEXT.comingSoonFeatureEditor, NOTE_TEXT.comingSoonFeatureLinks]}
-      />
-    );
-  }
+  if (mode !== "demo") return <ApiNotesPage />;
   return <DemoNotesPage key={currentUser.id} />;
 }
