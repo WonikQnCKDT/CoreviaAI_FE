@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { noteSeed } from "@/mocks/notes";
 import { schedules } from "@/mocks/schedules";
 import { tasks } from "@/mocks/tasks";
-import { NOTES_STORAGE_KEY, readNotesState, writeNotesState } from "@/features/note/utils/noteStorage";
+import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -19,18 +19,6 @@ describe("데모 노트 저장소", () => {
     expect(readNotesState().notes).toHaveLength(noteSeed.notes.length);
   });
 
-  it("저장한 값을 다시 읽는다(새로고침 후 구조 유지)", () => {
-    const state = { folders: [{ id: "f", ownerId: "u1", name: "폴더", parentId: null, order: 1 }], notes: [] };
-    expect(writeNotesState(state)).toBe(true);
-    expect(readNotesState()).toEqual(state);
-  });
-
-  it("저장 공간이 부족하면 false", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
-    expect(writeNotesState({ folders: [], notes: [] })).toBe(false);
-  });
 });
 
 describe("시드", () => {

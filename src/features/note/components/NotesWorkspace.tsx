@@ -1,0 +1,568 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type { Editor } from "@tiptap/react";
+import * as noteApi from "@/features/note/api/noteApi";
+import NoteEditor from "@/features/note/components/NoteEditor";
+import NoteFolderPanel from "@/features/note/components/NoteFolderPanel";
+import NoteLinkBar from "@/features/note/components/NoteLinkBar";
+import NoteTabBar from "@/features/note/components/NoteTabBar";
+import NoteTagBar from "@/features/note/components/NoteTagBar";
+import NoteToolbar from "@/features/note/components/NoteToolbar";
+import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
+import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
+import { NOTE_TEXT } from "@/features/note/i18n/ko";
+import type { LinkCandidate, Note, NoteFolder, NoteLink, NotesState } from "@/features/note/types";
+import { noteFailureMessage } from "@/features/note/utils/noteFailure";
+import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
+import type { ApiFailure } from "@/shared/api/client";
+import { formatLabel } from "@/shared/i18n/store";
+import "@/features/note/components/notes.css";
+
+interface NotesWorkspaceProps {
+  /** 데모 API만 지원하는 기능(태그, 끌어서 순서 바꾸기, 노트 ↔ 노트 연결)을 쓴다 */
+  demoExtras: boolean;
+  /** 연결 후보를 찾는 기준 날짜(YYYY-MM-DD, 한국 날짜) */
+  today: string;
+  /** 주소의 ?note= 값을 노트 ID로 바꾼다(데모는 예전 문자열 ID도 받는다). 모르는 값이면 null */
+  resolveNoteParam: (raw: string) => string | null;
+}
+
+type TreeState = { status: "loading" } | { status: "failed"; message: string } | { status: "ready" };
+type DetailStatus = "loading" | "failed" | "ready";
+
+/** 넓은 화면(1024px 이상)이면 폴더 패널을 옆에 둔다. 좁은 화면에서는 노트를 고르면 패널을 닫는다 */
+const isWide = () => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1024px)").matches;
+/** 제목 입력을 멈춘 뒤 저장까지 기다리는 시간 */
+const TITLE_SAVE_DELAY_MS = 600;
+const SERVER_LINK_KINDS: NoteLink["kind"][] = ["task", "milestone", "schedule"];
+
+const downloadMarkdown = function (fileName: string, markdown: string) {
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+};
+
+const updatedLabel = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+};
+
+const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...list, ...ids]));
+
+/**
+ * 개인 노트 화면(FR-PSN-05, SCRUM-178, Figma '노트'). api·데모 모드가 같은 화면을 쓰고
+ * 노트 API(/me/note-folders, /me/notes)로 읽고 쓴다(데모는 데모 API가 같은 형식으로 답한다).
+ *
+ * - 목록은 본문 없이 받고, 노트를 열 때 본문·연결을 받는다. 검색은 제목·태그와 열어 본 노트의 본문에서 찾는다.
+ * - 제목·본문은 입력을 멈추면 자동 저장한다(노트마다 요청을 순서대로 보낸다, useNoteSaver).
+ * - 서버 API에 없는 기능(태그, 끌어서 순서 바꾸기, 노트 ↔ 노트 연결)은 데모에서만 동작하고, api 모드는 비활성·안내한다.
+ */
+export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const [tree, setTree] = useState<TreeState>({ status: "loading" });
+  const [state, setState] = useState<NotesState>({ folders: [], notes: [] });
+  const [defaultFolderId, setDefaultFolderId] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [details, setDetails] = useState<Record<string, DetailStatus>>({});
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [panelOpen, setPanelOpen] = useState(isWide);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [toast, setToast] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const toastTimer = useRef<number | null>(null);
+  const opened = useRef(false);
+  const busyRef = useRef(false);
+
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 2800);
+  }, []);
+  const notifyFailure = useCallback(
+    (failure: ApiFailure) => {
+      const message = noteFailureMessage(failure);
+      if (message) notify(message);
+    },
+    [notify],
+  );
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
+  const patchNote = useCallback((noteId: string, patch: Partial<Note>) => {
+    setState((prev) => ({ ...prev, notes: prev.notes.map((note) => (note.id === noteId ? { ...note, ...patch } : note)) }));
+  }, []);
+
+  const saver = useNoteSaver({
+    onSaved: (saved) => patchNote(saved.id, { updatedAt: saved.updatedAt }),
+    onFailed: notifyFailure,
+  });
+
+  /** 버튼 작업 하나를 끝날 때까지 다시 누르지 못하게 한다(중복 생성·삭제 방지) */
+  const runOnce = useCallback(async (work: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  /* ----- 목록 ----- */
+
+  const loadTree = useCallback(async (signal?: AbortSignal) => {
+    const [folders, notes] = await Promise.all([noteApi.fetchFolders({ signal }), noteApi.fetchAllNotes({ signal })]);
+    if (signal?.aborted) return null;
+    if (folders.ok === false) return folders.failure;
+    if (notes.ok === false) return notes.failure;
+    setDefaultFolderId(folders.data.defaultFolderId);
+    setTruncated(notes.data.truncated);
+    // 이미 연 노트는 화면 값(제목·본문·연결)을 그대로 두고 위치·순서·태그·수정 시각만 서버 값으로 맞춘다
+    setState((prev) => ({
+      folders: folders.data.folders,
+      notes: notes.data.notes.map((fresh) => {
+        const known = prev.notes.find((note) => note.id === fresh.id);
+        return known ? { ...known, folderId: fresh.folderId, order: fresh.order, tags: fresh.tags, updatedAt: fresh.updatedAt } : fresh;
+      }),
+    }));
+    return true;
+  }, []);
+
+  const reloadTree = useCallback(
+    (signal?: AbortSignal) => {
+      setTree({ status: "loading" });
+      void loadTree(signal).then((result) => {
+        if (result === null) return;
+        if (result === true) setTree({ status: "ready" });
+        else setTree({ status: "failed", message: noteFailureMessage(result) ?? NOTE_TEXT.treeLoadFailed });
+      });
+    },
+    [loadTree],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    reloadTree(controller.signal);
+    return () => controller.abort();
+  }, [reloadTree]);
+
+  /* ----- 노트 열기 ----- */
+
+  const loadDetail = useCallback(
+    (noteId: string) => {
+      setDetails((prev) => ({ ...prev, [noteId]: "loading" }));
+      void Promise.all([noteApi.fetchNote({ noteId }), noteApi.fetchLinks({ noteId })]).then(([note, links]) => {
+        if (note.ok === false || links.ok === false) {
+          setDetails((prev) => ({ ...prev, [noteId]: "failed" }));
+          return;
+        }
+        patchNote(noteId, { title: note.data.title, markdown: note.data.markdown, createdAt: note.data.createdAt, updatedAt: note.data.updatedAt, tags: note.data.tags, links: links.data });
+        setDetails((prev) => ({ ...prev, [noteId]: "ready" }));
+      });
+    },
+    [patchNote],
+  );
+
+  const openNote = useCallback(
+    (noteId: string) => {
+      const note = state.notes.find((item) => item.id === noteId);
+      if (!note) return;
+      setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
+      setActiveId(noteId);
+      setSelectedFolderId(note.folderId);
+      setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id)));
+      if (!details[noteId] || details[noteId] === "failed") loadDetail(noteId);
+    },
+    [state, details, loadDetail],
+  );
+
+  // 목록을 받으면 한 번, 주소의 노트(?note=) 또는 최근 수정한 노트를 연다
+  useEffect(() => {
+    if (tree.status !== "ready" || opened.current) return;
+    opened.current = true;
+    const raw = searchParams.get("note");
+    const requested = raw ? resolveNoteParam(raw) : null;
+    const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    if (first) openNote(first.id);
+  }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
+
+  const titleOf = useCallback((note: Note) => noteDisplayTitle(note, state.notes, (index) => formatLabel(NOTE_TEXT.untitled, { index })), [state.notes]);
+  const activeNote = state.notes.find((note) => note.id === activeId) ?? null;
+  const activeStatus: DetailStatus | null = activeId ? (details[activeId] ?? "loading") : null;
+
+  const closeTabs = (ids: readonly string[]) => {
+    const index = activeId ? openIds.indexOf(activeId) : -1;
+    const rest = openIds.filter((id) => !ids.includes(id));
+    setOpenIds(rest);
+    if (activeId && ids.includes(activeId)) setActiveId(rest[Math.min(Math.max(index, 0), rest.length - 1)] ?? null);
+  };
+
+  /* ----- 만들기·바꾸기 ----- */
+
+  const createNote = (folderId: string | null) =>
+    void runOnce(async () => {
+      const result = await noteApi.createNote({ folderId: folderId ?? defaultFolderId, title: NOTE_TEXT.newNote });
+      if (result.ok === false) return notifyFailure(result.failure);
+      const note = result.data;
+      setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
+      setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
+      setOpenIds((prev) => [...prev, note.id]);
+      setActiveId(note.id);
+      setSelectedFolderId(note.folderId);
+      if (note.folderId) setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id), note.folderId as string));
+    });
+
+  const replaceFolder = (folder: NoteFolder) => setState((prev) => ({ ...prev, folders: prev.folders.map((item) => (item.id === folder.id ? folder : item)) }));
+
+  const onCreateFolder = (parentId: string | null, name: string) =>
+    void runOnce(async () => {
+      const result = await noteApi.createFolder({ parentId, name });
+      if (result.ok === false) return notifyFailure(result.failure);
+      setState((prev) => ({ ...prev, folders: [...prev.folders, result.data] }));
+      if (parentId) setExpandedIds((prev) => addUnique(prev, parentId));
+      notify(NOTE_TEXT.toastFolderCreated);
+    });
+
+  const onRenameFolder = (folderId: string, name: string) =>
+    void runOnce(async () => {
+      const result = await noteApi.renameFolder({ folderId, name });
+      if (result.ok === false) return notifyFailure(result.failure);
+      replaceFolder(result.data);
+      notify(NOTE_TEXT.toastFolderRenamed);
+    });
+
+  const onMoveFolder = (folderId: string, parentId: string | null) =>
+    void runOnce(async () => {
+      const result = await noteApi.moveFolder({ folderId, parentId });
+      if (result.ok === false) return notifyFailure(result.failure);
+      replaceFolder(result.data);
+      if (parentId) setExpandedIds((prev) => addUnique(prev, parentId));
+      notify(NOTE_TEXT.toastMoved);
+    });
+
+  const onDeleteFolder = (folderId: string) =>
+    void runOnce(async () => {
+      const result = await noteApi.deleteFolder({ folderId });
+      if (result.ok === false) return notifyFailure(result.failure);
+      setState((prev) => ({ ...prev, folders: prev.folders.filter((folder) => folder.id !== folderId) }));
+      if (selectedFolderId === folderId) setSelectedFolderId(null);
+      notify(NOTE_TEXT.toastFolderDeleted);
+    });
+
+  const onRenameNote = (noteId: string, title: string) =>
+    void runOnce(async () => {
+      const result = await noteApi.updateNote({ noteId, patch: { title } });
+      if (result.ok === false) return notifyFailure(result.failure);
+      patchNote(noteId, { title: result.data.title, updatedAt: result.data.updatedAt });
+      notify(NOTE_TEXT.toastNoteRenamed);
+    });
+
+  const onMoveNote = (noteId: string, folderId: string | null) =>
+    void runOnce(async () => {
+      if (folderId === null) return;
+      const result = await noteApi.updateNote({ noteId, patch: { folderId } });
+      if (result.ok === false) return notifyFailure(result.failure);
+      patchNote(noteId, { folderId: result.data.folderId, updatedAt: result.data.updatedAt });
+      notify(NOTE_TEXT.toastMoved);
+    });
+
+  const onDeleteNote = (noteId: string) =>
+    void runOnce(async () => {
+      saver.drop(noteId);
+      const result = await noteApi.deleteNote({ noteId });
+      if (result.ok === false) return notifyFailure(result.failure);
+      setState((prev) => ({ ...prev, notes: prev.notes.filter((note) => note.id !== noteId) }));
+      closeTabs([noteId]);
+      notify(NOTE_TEXT.toastNoteDeleted);
+    });
+
+  /** 데모 확장: 끌어서 순서 바꾸기. 서버가 정한 순서를 다시 받는다 */
+  const afterReorder = async (result: Awaited<ReturnType<typeof noteApi.reorderTree>>) => {
+    if (result.ok === false) return notifyFailure(result.failure);
+    const reloaded = await loadTree();
+    if (reloaded !== true && reloaded !== null) notifyFailure(reloaded);
+  };
+
+  /* ----- 본문 ----- */
+
+  const onTitleChange = (noteId: string, title: string) => {
+    patchNote(noteId, { title });
+    saver.queue(noteId, { title }, TITLE_SAVE_DELAY_MS);
+  };
+
+  const onMarkdownChange = (noteId: string, markdown: string) => {
+    if (markdown.length > noteApi.NOTE_CONTENT_MAX) {
+      saver.markFailed();
+      notify(NOTE_TEXT.contentTooLong);
+      return;
+    }
+    patchNote(noteId, { markdown });
+    saver.queue(noteId, { content: markdown });
+  };
+
+  const exportNote = () => {
+    if (!activeNote) return;
+    const markdown = editor && !editor.isDestroyed ? editor.getMarkdown() : activeNote.markdown;
+    const title = titleOf(activeNote);
+    const fileName = markdownFileName(title);
+    downloadMarkdown(fileName, noteMarkdownForExport(title, markdown));
+    notify(formatLabel(NOTE_TEXT.toastExported, { file: fileName }));
+  };
+
+  const importNote = async (file: File) => {
+    if (!activeNote || !editor || editor.isDestroyed) return;
+    const check = checkImportFile(file);
+    if (check !== "ok") {
+      notify(check === "type" ? NOTE_TEXT.toastImportType : check === "size" ? NOTE_TEXT.toastImportSize : NOTE_TEXT.toastImportEmpty);
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      notify(NOTE_TEXT.toastImportFailed);
+      return;
+    }
+    if (!text.trim()) {
+      notify(NOTE_TEXT.toastImportEmpty);
+      return;
+    }
+    // 편집기 스키마를 거쳐 허용한 서식만 남긴 뒤 Markdown으로 다시 저장한다
+    editor.commands.setContent(text, { contentType: "markdown" });
+    const markdown = editor.getMarkdown();
+    if (markdown.length > noteApi.NOTE_CONTENT_MAX) {
+      saver.markFailed();
+      notify(NOTE_TEXT.contentTooLong);
+      return;
+    }
+    const title = activeNote.title.trim() ? undefined : titleFromFileName(file.name);
+    patchNote(activeNote.id, { markdown, ...(title ? { title } : {}) });
+    saver.queue(activeNote.id, { content: markdown, ...(title ? { title } : {}) });
+    notify(NOTE_TEXT.toastImported);
+  };
+
+  const openNewWindow = () => {
+    if (!activeNote) return;
+    const base = __BASE_PATH__.replace(/\/$/, "");
+    window.open(`${window.location.origin}${base}/notes?note=${encodeURIComponent(activeNote.id)}`, "_blank", "noopener,noreferrer");
+  };
+
+  /* ----- 태그(데모 확장) ----- */
+
+  const saveTags = (noteId: string, makeTags: (tags: string[]) => string[]) =>
+    void runOnce(async () => {
+      const current = state.notes.find((note) => note.id === noteId);
+      if (!current) return;
+      const result = await noteApi.updateNote({ noteId, patch: { tags: makeTags(current.tags) } });
+      if (result.ok === false) return notifyFailure(result.failure);
+      patchNote(noteId, { tags: result.data.tags, updatedAt: result.data.updatedAt });
+    });
+
+  /* ----- 연결 ----- */
+
+  const targets = useLinkTargets(today);
+  const linkKinds: NoteLink["kind"][] = demoExtras ? [...SERVER_LINK_KINDS, "note"] : SERVER_LINK_KINDS;
+  const folderLabel = useCallback((folderId: string | null) => folderPath(state.folders, folderId).map((folder) => folder.name).join(" / ") || NOTE_TEXT.rootFolder, [state.folders]);
+
+  const candidates = useMemo<LinkCandidate[]>(() => {
+    const projectTargets = targets.status === "ready" ? targets.targets : [];
+    if (!demoExtras) return projectTargets;
+    const notes = state.notes.filter((note) => note.id !== activeId).map((note): LinkCandidate => ({ kind: "note", id: note.id, name: titleOf(note), detail: folderLabel(note.folderId) }));
+    return [...projectTargets, ...notes];
+  }, [targets, demoExtras, state.notes, activeId, titleOf, folderLabel]);
+
+  const resolveLink = (link: NoteLink) => candidates.find((candidate) => candidate.kind === link.kind && candidate.id === link.id);
+
+  const toggleLink = async (note: Note, link: NoteLink) => {
+    if (linkBusy) return;
+    setLinkBusy(true);
+    const existing = note.links.find((item) => item.kind === link.kind && item.id === link.id);
+    if (existing) {
+      // 서버 연결 ID가 없으면(받은 적 없는 연결) 지울 수 없다. 화면에서만 지우지 않는다
+      const result = existing.linkId ? await noteApi.removeLink({ noteId: note.id, linkId: existing.linkId }) : null;
+      if (result === null) notify(NOTE_TEXT.errorUnknown);
+      else if (result.ok === false) notifyFailure(result.failure);
+      else patchNote(note.id, { links: note.links.filter((item) => item !== existing) });
+    } else {
+      const result = await noteApi.addLink({ noteId: note.id, link });
+      if (result.ok === false) notifyFailure(result.failure);
+      else patchNote(note.id, { links: [...note.links, result.data] });
+    }
+    setLinkBusy(false);
+  };
+
+  const openLink = (target: LinkCandidate) => {
+    if (target.kind === "note") openNote(target.id);
+    else if (target.href) navigate(target.href);
+  };
+
+  const tabs = openIds
+    .map((id) => state.notes.find((note) => note.id === id))
+    .filter((note): note is Note => Boolean(note))
+    .map((note) => ({ id: note.id, title: titleOf(note) }));
+
+  if (tree.status === "loading" && state.folders.length === 0) {
+    return (
+      <p role="status" className="px-1 py-6 text-[12.5px] text-fg-subtle">
+        {NOTE_TEXT.loading}
+      </p>
+    );
+  }
+  if (tree.status === "failed") {
+    return (
+      <div role="alert" className="card flex flex-col items-start gap-2 px-5 py-5">
+        <p className="text-[13px] text-fg">{tree.message}</p>
+        <button type="button" className="btn-outline" onClick={() => reloadTree()}>
+          {NOTE_TEXT.retry}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="note-shell flex h-[calc(100vh-136px)] min-h-[620px] items-stretch gap-3">
+      {panelOpen && (
+        <aside className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:fixed max-lg:inset-y-16 max-lg:left-0 max-lg:z-50 max-lg:rounded-none">
+          <NoteFolderPanel
+            state={state}
+            titleOf={titleOf}
+            selectedFolderId={selectedFolderId}
+            activeNoteId={activeId}
+            expandedIds={expandedIds}
+            manualSort={demoExtras}
+            tagSearch={demoExtras}
+            defaultFolderId={defaultFolderId}
+            onToggleFolder={(id) => setExpandedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))}
+            onSelectFolder={(id) => {
+              setSelectedFolderId(id);
+              setExpandedIds((prev) => addUnique(prev, id));
+            }}
+            onExpandAll={() => setExpandedIds(state.folders.map((folder) => folder.id))}
+            onCollapseAll={() => setExpandedIds([])}
+            onOpenNote={(id) => {
+              openNote(id);
+              if (!isWide()) setPanelOpen(false);
+            }}
+            onCreateNote={createNote}
+            onCreateFolder={onCreateFolder}
+            onRenameFolder={onRenameFolder}
+            onRenameNote={onRenameNote}
+            onMoveFolder={onMoveFolder}
+            onMoveNote={onMoveNote}
+            onDeleteFolder={onDeleteFolder}
+            onDeleteNote={onDeleteNote}
+            onReorder={(dragged, target, position) =>
+              void runOnce(async () => {
+                await afterReorder(await noteApi.reorderTree({ dragged, target, position }));
+                if (position === "inside") setExpandedIds((prev) => addUnique(prev, target.id));
+              })
+            }
+            onShift={(item, direction) => void runOnce(async () => afterReorder(await noteApi.shiftTreeItem({ item, direction })))}
+            onClosePanel={() => setPanelOpen(false)}
+          />
+          {truncated && <p className="border-t border-line-subtle px-3 py-2 text-[10.5px] text-fg-subtle">{NOTE_TEXT.listTruncated}</p>}
+        </aside>
+      )}
+
+      <section aria-label={NOTE_TEXT.panelTitle} aria-busy={busy || undefined} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+        <NoteTabBar
+          tabs={tabs}
+          activeId={activeId}
+          savingId={saver.status === "saving" ? activeId : null}
+          panelOpen={panelOpen}
+          onSelect={openNote}
+          onClose={(id) => closeTabs([id])}
+          onNew={() => createNote(selectedFolderId)}
+          onOpenPanel={() => setPanelOpen(true)}
+        />
+        {activeNote && activeStatus === "ready" ? (
+          <>
+            <div className="min-w-0 max-w-full overflow-hidden border-b border-line-subtle px-3 py-2">
+              <NoteToolbar editor={editor} saveStatus={saver.status} onExport={exportNote} onImport={(file) => void importNote(file)} onOpenNewWindow={openNewWindow} />
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto w-full max-w-[700px] px-5 py-8 md:px-6">
+                <NoteEditor
+                  key={activeNote.id}
+                  note={activeNote}
+                  onTitleChange={(title) => onTitleChange(activeNote.id, title)}
+                  onMarkdownChange={(markdown) => onMarkdownChange(activeNote.id, markdown)}
+                  onDirty={saver.markDirty}
+                  onEditorReady={setEditor}
+                />
+                <NoteLinkBar
+                  links={activeNote.links}
+                  resolve={resolveLink}
+                  candidates={candidates}
+                  kinds={linkKinds}
+                  pendingKinds={demoExtras ? [] : ["note"]}
+                  candidateStatus={targets.status}
+                  busy={linkBusy}
+                  onToggle={(link) => void toggleLink(activeNote, link)}
+                  onOpen={openLink}
+                />
+                <NoteTagBar
+                  tags={activeNote.tags}
+                  disabled={!demoExtras}
+                  onAdd={(tag) => saveTags(activeNote.id, (tags) => (tags.includes(tag) ? tags : [...tags, tag]))}
+                  onRemove={(tag) => saveTags(activeNote.id, (tags) => tags.filter((item) => item !== tag))}
+                />
+                <p className="mt-4 flex items-center gap-1.5 text-[10.5px] text-fg-placeholder">
+                  <i className="ri-save-3-line" aria-hidden="true" /> {formatLabel(NOTE_TEXT.footerSaved, { at: updatedLabel(activeNote.updatedAt) })}
+                </p>
+              </div>
+            </div>
+          </>
+        ) : activeNote && activeStatus === "failed" ? (
+          <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <p className="text-[13px] text-fg">{NOTE_TEXT.noteLoadFailed}</p>
+            <button type="button" className="btn-outline" onClick={() => loadDetail(activeNote.id)}>
+              {NOTE_TEXT.retry}
+            </button>
+          </div>
+        ) : activeNote ? (
+          <p role="status" className="flex flex-1 items-center justify-center text-[12.5px] text-fg-subtle">
+            {NOTE_TEXT.loading}
+          </p>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-subtle text-fg-placeholder">
+              <i className="ri-sticky-note-line text-[22px]" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[13.5px] font-semibold text-fg-strong">{NOTE_TEXT.emptyTitle}</p>
+              <p className="mt-1 text-[12px] leading-5 text-fg-subtle">{NOTE_TEXT.emptyDescription}</p>
+            </div>
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => createNote(selectedFolderId)}>
+              <i className="ri-pencil-line" aria-hidden="true" /> {NOTE_TEXT.newNote}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {toast && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-fg-strong px-3.5 py-2 text-[12px] font-medium text-fg-on-action shadow-panel">
+          <i className="ri-information-line text-[14px]" aria-hidden="true" /> {toast}
+        </div>
+      )}
+    </div>
+  );
+}

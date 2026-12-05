@@ -28,6 +28,12 @@ interface NoteFolderPanelProps {
   onReorder: (dragged: TreeItemRef, target: TreeItemRef, position: DropPosition) => void;
   onShift: (item: TreeItemRef, direction: -1 | 1) => void;
   onClosePanel: () => void;
+  /** 끌어서 정한 순서(직접 정렬)를 쓸 수 있음. 서버 API에 순서 저장이 없어 api 모드는 false */
+  manualSort: boolean;
+  /** #태그 검색 안내를 보일지(태그를 쓸 수 있는 모드) */
+  tagSearch: boolean;
+  /** 기본 폴더(수신함). 옮기거나 지울 수 없다 */
+  defaultFolderId: string | null;
 }
 
 type Dialog =
@@ -40,7 +46,7 @@ type Dialog =
 
 const ACTION_BTN = "flex h-8 w-full cursor-pointer items-center justify-center rounded-md text-[15px] text-fg hover:bg-surface-strong";
 const ROOT = "__root__";
-const NEXT_SORT: Record<NotesSortMode, NotesSortMode> = { manual: "updated", updated: "name", name: "manual" };
+const SORT_ORDER: NotesSortMode[] = ["manual", "updated", "name"];
 const SORT_ICON: Record<NotesSortMode, string> = { manual: "ri-drag-move-2-line", updated: "ri-sort-desc", name: "ri-sort-asc" };
 const sortLabel = (mode: NotesSortMode) => (mode === "manual" ? NOTE_TEXT.sortManual : mode === "updated" ? NOTE_TEXT.sortUpdated : NOTE_TEXT.sortName);
 
@@ -48,7 +54,9 @@ const sortLabel = (mode: NotesSortMode) => (mode === "manual" ? NOTE_TEXT.sortMa
 export default function NoteFolderPanel(props: NoteFolderPanelProps) {
   const { state, titleOf, selectedFolderId, activeNoteId, expandedIds } = props;
   const [query, setQuery] = useState("");
-  const [sortMode, setSortMode] = useState<NotesSortMode>("manual");
+  const sortModes = props.manualSort ? SORT_ORDER : SORT_ORDER.filter((mode) => mode !== "manual");
+  const [sortMode, setSortMode] = useState<NotesSortMode>(sortModes[0]);
+  const nextSort = () => setSortMode((prev) => sortModes[(sortModes.indexOf(prev) + 1) % sortModes.length]);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState("");
 
@@ -92,7 +100,13 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
       }
       if (dialog.mode === "createFolder") props.onCreateFolder(dialog.parentId, dialog.value);
       else props.onRenameFolder(dialog.id, dialog.value);
-    } else if (dialog.mode === "renameNote") props.onRenameNote(dialog.id, dialog.value);
+    } else if (dialog.mode === "renameNote") {
+      if (!dialog.value.trim()) {
+        setError(NOTE_TEXT.noteNameEmpty);
+        return;
+      }
+      props.onRenameNote(dialog.id, dialog.value.trim());
+    }
     else if (dialog.mode === "moveFolder") props.onMoveFolder(dialog.id, dialog.target);
     else if (dialog.mode === "moveNote") props.onMoveNote(dialog.id, dialog.target);
     else if (dialog.mode === "deleteFolder") props.onDeleteFolder(dialog.id);
@@ -114,6 +128,8 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
   const isDelete = dialog?.mode === "deleteFolder" || dialog?.mode === "deleteNote";
   const isMove = dialog?.mode === "moveFolder" || dialog?.mode === "moveNote";
   const moveTargets = dialog?.mode === "moveFolder" ? folderMoveTargets(state.folders, dialog.id) : state.folders;
+  // 노트는 폴더 안에만 둔다(서버: 폴더를 정하지 않으면 기본 폴더). 폴더는 최상위로도 옮길 수 있다
+  const moveOptions = [...(dialog?.mode === "moveFolder" ? [{ id: ROOT, label: NOTE_TEXT.rootFolder }] : []), ...moveTargets.map((folder) => ({ id: folder.id, label: pathLabel(folder.id) }))];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -133,7 +149,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={NOTE_TEXT.searchPlaceholder}
+            placeholder={props.tagSearch ? NOTE_TEXT.searchPlaceholder : NOTE_TEXT.searchPlaceholderPlain}
             aria-label={NOTE_TEXT.search}
             className="w-full rounded-full border border-line bg-surface py-1.5 pl-8 pr-8 text-[12px] text-fg outline-none placeholder:text-fg-placeholder focus:border-line-focus"
           />
@@ -150,7 +166,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.newFolder} aria-label={NOTE_TEXT.newFolder} onClick={() => open({ mode: "createFolder", parentId: selectedFolderId, value: "" })}>
             <i className="ri-folder-add-line" aria-hidden="true" />
           </button>
-          <button type="button" className={ACTION_BTN} title={sortLabel(sortMode)} aria-label={sortLabel(sortMode)} onClick={() => setSortMode((prev) => NEXT_SORT[prev])}>
+          <button type="button" className={ACTION_BTN} title={sortLabel(sortMode)} aria-label={sortLabel(sortMode)} onClick={nextSort}>
             <i className={SORT_ICON[sortMode]} aria-hidden="true" />
           </button>
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={() => (expandedIds.length > 0 ? props.onCollapseAll() : props.onExpandAll())}>
@@ -205,6 +221,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             onOpenNote={props.onOpenNote}
             onAction={onAction}
             onReorder={props.onReorder}
+            lockedFolderId={props.defaultFolderId}
           />
         )}
       </nav>
@@ -261,7 +278,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
           <fieldset>
             <legend className="mb-2 text-[11.5px] font-medium text-fg-muted">{NOTE_TEXT.moveTarget}</legend>
             <div className="max-h-[45vh] space-y-0.5 overflow-y-auto">
-              {[{ id: ROOT, label: NOTE_TEXT.rootFolder }, ...moveTargets.map((folder) => ({ id: folder.id, label: pathLabel(folder.id) }))].map((option) => (
+              {moveOptions.map((option) => (
                 <label key={option.id} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-fg hover:bg-surface-hover">
                   <input
                     type="radio"

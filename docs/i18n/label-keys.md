@@ -1153,7 +1153,13 @@
 | `mywork.worklog.today` | 오늘 | mywork.worklog |
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
+| `note.addColumnEnd` | 맨 오른쪽에 열 추가 | note |
+| `note.addColumnLeft` | 왼쪽에 열 추가 | note |
+| `note.addColumnRight` | 오른쪽에 열 추가 | note |
 | `note.addLink` | 연결 추가 | note |
+| `note.addRowAbove` | 위에 행 추가 | note |
+| `note.addRowBelow` | 아래에 행 추가 | note |
+| `note.addRowEnd` | 맨 아래에 행 추가 | note |
 | `note.addShare` | 공유 추가 | note |
 | `note.addTag` | 추가 | note |
 | `note.blockStyle` | 문단 스타일 | note |
@@ -1175,11 +1181,15 @@
 | `note.comingSoonTitle` | 노트 | note |
 | `note.confirmDelete` | 삭제 | note |
 | `note.confirmMove` | 이동 | note |
+| `note.contentTooLong` | 노트 본문은 50,000자까지 저장할 수 있습니다. | note |
 | `note.createFolderAction` | 폴더 만들기 | note |
 | `note.delete` | 삭제 | note |
+| `note.deleteColumn` | 열 삭제 | note |
 | `note.deleteFolderAction` | 폴더 삭제 | note |
-| `note.deleteFolderBody` | '{name}' 폴더와 그 안의 하위 폴더·노트를 함께 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
+| `note.deleteFolderBody` | '{name}' 폴더를 삭제합니다. 하위 폴더나 노트가 있으면 먼저 옮기거나 삭제해 주세요. | note |
 | `note.deleteNoteBody` | '{name}' 노트를 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
+| `note.deleteRow` | 행 삭제 | note |
+| `note.deleteTable` | 표 삭제 | note |
 | `note.dialogDeleteFolder` | 폴더 삭제 | note |
 | `note.dialogDeleteNote` | 노트 삭제 | note |
 | `note.dialogMoveFolder` | 폴더 이동 | note |
@@ -1191,14 +1201,18 @@
 | `note.dragHint` | 노트와 폴더를 끌어서 순서를 바꾸거나 폴더 안으로 옮길 수 있습니다. 항목 메뉴의 위로·아래로 이동으로도 바꿀 수 있습니다. | note |
 | `note.emptyDescription` | 왼쪽 폴더에서 노트를 선택하거나 새 노트를 만들어 주세요. | note |
 | `note.emptyTitle` | 열린 노트가 없습니다 | note |
+| `note.errorNetwork` | 서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. | note |
+| `note.errorServer` | 서버 오류로 요청을 마치지 못했습니다. 잠시 후 다시 시도해 주세요. | note |
+| `note.errorTimeout` | 응답이 늦어 요청을 마치지 못했습니다. 다시 시도해 주세요. | note |
+| `note.errorUnknown` | 요청을 처리하지 못했습니다. 다시 시도해 주세요. | note |
 | `note.expandFolder` | {name} 펼치기 | note |
 | `note.exportMd` | .md로 내보내기 | note |
 | `note.folderCreated` | 폴더를 만들었습니다. | note |
 | `note.folderName` | 폴더 이름 | note |
 | `note.folderNameEmpty` | 폴더 이름을 입력해 주세요. | note |
-| `note.folderNameTooLong` | 폴더 이름은 50자 이하로 입력해 주세요. | note |
+| `note.folderNameTooLong` | 폴더 이름은 100자 이하로 입력해 주세요. | note |
 | `note.footerCount` | 폴더 {folders}개 · 노트 {notes}개 | note |
-| `note.footerSaved` | 최근 수정 {at} · 이 브라우저에 자동 저장됩니다. | note |
+| `note.footerSaved` | 최근 수정 {at} | note |
 | `note.heading1` | 제목1 | note |
 | `note.heading2` | 제목2 | note |
 | `note.heading3` | 제목3 | note |
@@ -1208,24 +1222,26 @@
 | `note.italic` | 기울임 | note |
 | `note.itemMenu` | {name} 메뉴 | note |
 | `note.linkAll` | 전체 | note |
-| `note.linkApply` | 링크 적용 | note |
-| `note.linkDialogDescription` | 내가 담당한 업무, 내 일정, 내 다른 노트 중에서 이름으로 찾아 고릅니다. | note |
-| `note.linkDialogTitle` | 업무·일정·노트 연결 | note |
+| `note.linkDialogDescription` | 이름으로 찾아 고릅니다. 업무·일정·마일스톤은 오늘 앞뒤 6개월 안의 항목에서 찾습니다. | note |
+| `note.linkDialogTitle` | 항목 연결 | note |
 | `note.linkDone` | 완료 | note |
-| `note.linkInvalid` | http://, https://, mailto: 로 시작하는 주소만 연결할 수 있습니다. | note |
 | `note.linkKind` | 연결할 항목 종류 | note |
-| `note.linkLabel` | 링크 주소 | note |
-| `note.linkMissing` | 삭제된 항목 | note |
+| `note.linkMilestones` | 마일스톤 | note |
+| `note.linkMissing` | 찾을 수 없는 항목 | note |
 | `note.linkMore` | 그 밖에 {count}개가 더 있습니다. 검색어로 좁혀 주세요. | note |
 | `note.linkNotes` | 노트 | note |
 | `note.linkRemove` | 링크 해제 | note |
 | `note.linkResults` | 검색 결과 | note |
 | `note.linkSchedules` | 일정 | note |
-| `note.linkSearch` | 연결할 업무·일정·노트 검색 | note |
+| `note.linkSearch` | 연결할 항목 검색 | note |
 | `note.linkSearchEmpty` | 검색 결과가 없습니다. | note |
-| `note.linksEmpty` | 연결된 업무·일정·노트가 없습니다. | note |
-| `note.linksTitle` | 연결된 업무·일정·노트 | note |
+| `note.linksEmpty` | 연결된 항목이 없습니다. | note |
+| `note.linksLoading` | 연결 항목을 불러오는 중입니다 | note |
+| `note.linksTitle` | 연결 항목 | note |
+| `note.linkTargetsFailed` | 연결할 업무·일정·마일스톤을 불러오지 못했습니다. | note |
 | `note.linkTasks` | 업무 | note |
+| `note.listMenu` | 목록 | note |
+| `note.listTruncated` | 노트가 많아 최근에 만든 2,000개까지만 보입니다. | note |
 | `note.loadFailed` | 노트 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | note |
 | `note.loading` | 노트를 불러오는 중입니다 | note |
 | `note.loadNotesFailed` | 노트를 불러오지 못했습니다. 다시 시도해 주세요. | note |
@@ -1244,8 +1260,11 @@
 | `note.noOpenTabs` | 노트를 선택하거나 새 노트를 만들어 주세요. | note |
 | `note.noteCreated` | 노트를 만들었습니다. | note |
 | `note.noteDeleted` | 노트를 삭제했습니다. | note |
+| `note.noteLoadFailed` | 노트를 불러오지 못했습니다. | note |
 | `note.noteName` | 노트 이름 | note |
+| `note.noteNameEmpty` | 노트 이름을 입력해 주세요. | note |
 | `note.noteSaved` | 노트를 저장했습니다. | note |
+| `note.openMilestone` | {name} 마일스톤 열기 | note |
 | `note.openNewWindow` | 새 창으로 열기 | note |
 | `note.openNote` | {name} 노트 열기 | note |
 | `note.openPanel` | 폴더 패널 열기 | note |
@@ -1271,8 +1290,9 @@
 | `note.saveNote` | 저장 | note |
 | `note.saving` | 저장 중… | note |
 | `note.search` | 노트 검색 | note |
-| `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색하고, #태그로 쓰면 그 태그가 붙은 노트만 찾습니다. | note |
+| `note.searchEmpty` | 검색 결과가 없습니다. | note |
 | `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
+| `note.searchPlaceholderPlain` | 노트 검색 | note |
 | `note.server.apply` | 이 템플릿으로 노트 만들기 | note.server |
 | `note.server.cancel` | 취소 | note.server |
 | `note.server.chooseTemplate` | 템플릿을 선택해 주세요. | note.server |
@@ -1320,6 +1340,7 @@
 | `note.server.title` | 내 노트 | note.server |
 | `note.server.titleLabel` | 제목 | note.server |
 | `note.server.worklogRequired` | 진척률과 소요 시간을 입력해 주세요. | note.server |
+| `note.serverPending` | 서버 지원 전 | note |
 | `note.shareAdded` | 노트를 공유했습니다. | note |
 | `note.sharedNotes` | 나에게 공유된 노트 | note |
 | `note.shareProject` | 프로젝트 | note |
@@ -1327,12 +1348,23 @@
 | `note.shareTargetId` | 공유 대상 ID | note |
 | `note.shareTargetType` | 공유 대상 유형 | note |
 | `note.shareUser` | 사용자 | note |
+| `note.slashHintBullet` | 점 목록 | note |
+| `note.slashHintCode` | 코드 | note |
+| `note.slashHintDivider` | 가로선 | note |
+| `note.slashHintH1` | 큰 제목 | note |
+| `note.slashHintH2` | 중간 제목 | note |
+| `note.slashHintH3` | 작은 제목 | note |
+| `note.slashHintOrdered` | 1. 2. 3. | note |
+| `note.slashHintQuote` | 인용문 | note |
+| `note.slashHintTable` | 3 x 3 표 | note |
+| `note.slashHintTask` | 할 일 목록 | note |
+| `note.slashMenu` | 넣을 블록 | note |
 | `note.slashTable` | 표 | note |
-| `note.slashTitle` | 블록 선택 | note |
 | `note.sortManual` | 정렬: 직접 정렬(끌어서 순서 변경) | note |
 | `note.sortName` | 정렬: 이름순 | note |
 | `note.sortUpdated` | 정렬: 최근 수정순 | note |
 | `note.strike` | 취소선 | note |
+| `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
 | `note.tagDuplicate` | 이미 있는 태그입니다. | note |
 | `note.tagFull` | 태그는 노트당 10개까지 넣을 수 있습니다. | note |
@@ -1340,6 +1372,7 @@
 | `note.tagInputHint` | 태그 입력 후 Enter | note |
 | `note.tagsEmpty` | 태그는 넣지 않아도 됩니다. 넣으면 왼쪽 검색에서 태그 이름(#태그)으로 찾을 수 있습니다. | note |
 | `note.tagsLabel` | 태그 | note |
+| `note.tagsServerPending` | 서버 지원 전이라 태그를 쓸 수 없습니다. | note |
 | `note.tagTooLong` | 태그는 30자 이하로 입력해 주세요. | note |
 | `note.task.open` | {name} 노트 열기 | note.task |
 | `note.task.title` | 연결 노트 | note.task |
@@ -1357,9 +1390,9 @@
 | `note.toastMoved` | 옮겼습니다. | note |
 | `note.toastNoteDeleted` | 노트를 삭제했습니다. | note |
 | `note.toastNoteRenamed` | 노트 이름을 바꿨습니다. | note |
-| `note.toastStorageFull` | 이 브라우저에 저장하지 못했습니다. 저장 공간을 확인해 주세요. | note |
 | `note.toggleAll` | 전체 접기 또는 펼치기 | note |
 | `note.toolbarLabel` | 서식 도구 | note |
+| `note.treeLoadFailed` | 노트 목록을 불러오지 못했습니다. | note |
 | `note.underline` | 밑줄 | note |
 | `note.undo` | 실행 취소 | note |
 | `note.unsavedDot` | 저장 중 | note |

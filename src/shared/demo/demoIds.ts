@@ -8,7 +8,20 @@ import { clearDemoFiles } from "@/shared/demo/demoFileStorage";
  * 데모 전용 값이라 api 모드에서는 쓰지 않는다.
  */
 
-export type DemoIdKind = "project" | "task" | "user" | "schedule" | "notification" | "meeting" | "milestone" | "actionItem" | "knowledgeDoc" | "riskResponse";
+export type DemoIdKind =
+  | "project"
+  | "task"
+  | "user"
+  | "schedule"
+  | "notification"
+  | "meeting"
+  | "milestone"
+  | "actionItem"
+  | "knowledgeDoc"
+  | "riskResponse"
+  | "note"
+  | "noteFolder"
+  | "noteLink";
 
 const PREFIX: Record<DemoIdKind, string> = {
   project: "p",
@@ -21,6 +34,10 @@ const PREFIX: Record<DemoIdKind, string> = {
   actionItem: "ma",
   knowledgeDoc: "kd",
   riskResponse: "rs",
+  // 노트 시드 ID(nt-project-1 등)는 숫자 형식이 아니어서 대응표 번호를 쓴다
+  note: "nt",
+  noteFolder: "nf",
+  noteLink: "nl",
 };
 
 /** 시드 ID(접두어 + 숫자)로 쓰는 범위의 끝. 그 위는 대응표 번호 */

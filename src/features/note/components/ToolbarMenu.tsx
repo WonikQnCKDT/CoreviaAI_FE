@@ -96,12 +96,14 @@ export default function ToolbarMenu({ label, trigger, children, panelClassName =
   );
 }
 
-export function MenuItem({ icon, label, hint, danger, onClick }: { icon?: string; label: string; hint?: string; danger?: boolean; onClick: () => void }) {
+/** selected: 지금 적용된 항목(목록 종류 등). 오른쪽에 체크 표시를 하고 눌림 상태로 읽힌다 */
+export function MenuItem({ icon, label, hint, danger, selected, onClick }: { icon?: string; label: string; hint?: string; danger?: boolean; selected?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
+      aria-pressed={selected === undefined ? undefined : selected}
       className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] ${
         danger ? "text-danger hover:bg-danger-soft" : "text-fg hover:bg-surface-hover"
       }`}
@@ -109,6 +111,7 @@ export function MenuItem({ icon, label, hint, danger, onClick }: { icon?: string
       {icon && <i className={`${icon} w-4 shrink-0 text-center text-[14px] ${danger ? "" : "text-fg-subtle"}`} aria-hidden="true" />}
       <span className="flex-1 truncate">{label}</span>
       {hint && <span className="shrink-0 text-[10.5px] text-fg-placeholder">{hint}</span>}
+      {selected && <i className="ri-check-line shrink-0 text-[14px] text-fg-selected" aria-hidden="true" />}
     </button>
   );
 }
