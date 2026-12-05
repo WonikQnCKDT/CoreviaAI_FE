@@ -99,6 +99,9 @@ export default function ApiNotesPage() {
     return () => controller.abort();
   }, []);
 
+  const activeNoteId = active?.id;
+  const activeIsReadOnly = active?.readOnly;
+
   useEffect(() => {
     if (!active || active.readOnly) {
       setShares([]);
