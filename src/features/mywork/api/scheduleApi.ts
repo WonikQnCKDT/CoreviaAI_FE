@@ -45,6 +45,7 @@ interface CalendarPageDto {
 interface WorklogDto {
   logDate: string;
   content: string | null;
+  projectId?: number | null;
 }
 
 interface WorklogTaskDto {
@@ -109,6 +110,8 @@ export interface CalendarProjectItem {
 export interface Worklog {
   logDate: string;
   content: string;
+  /** null이면 개인 일지, 양수면 해당 프로젝트 노트 */
+  projectId: number | null;
 }
 
 export interface WorklogTaskEntry {
@@ -280,7 +283,7 @@ export const fetchWorklogs = async function ({ from, to, signal }: { from: strin
   const result = await apiRequest<WorklogDto[]>({ path: `/me/worklogs?${query({ from, to })}`, signal });
   return mapResult(result, (list) =>
     (Array.isArray(list) ? list : [])
-      .map((w) => ({ logDate: text(w?.logDate), content: text(w?.content) }))
+      .map((w) => ({ logDate: text(w?.logDate), content: text(w?.content), projectId: positive(w?.projectId) ? w.projectId : null }))
       .filter((w) => /^\d{4}-\d{2}-\d{2}$/.test(w.logDate)),
   );
 };
@@ -288,14 +291,31 @@ export const fetchWorklogs = async function ({ from, to, signal }: { from: strin
 /** GET /api/me/worklogs/{logDate} — 그날 일지가 없으면 404를 빈 일지로 바꾼다 */
 export const fetchWorklog = async function ({ logDate, signal }: { logDate: string; signal?: AbortSignal }): Promise<ApiResult<Worklog>> {
   const result = await apiRequest<WorklogDto>({ path: `/me/worklogs/${enc(logDate)}`, signal });
-  if (result.ok === false && result.failure.kind === "http" && result.failure.status === 404) return { ok: true, data: { logDate, content: "" } };
-  return mapResult(result, (dto) => ({ logDate, content: text(dto?.content) }));
+  if (result.ok === false && result.failure.kind === "http" && result.failure.status === 404) return { ok: true, data: { logDate, content: "", projectId: null } };
+  return mapResult(result, (dto) => ({ logDate, content: text(dto?.content), projectId: positive(dto?.projectId) ? dto.projectId : null }));
 };
 
 /** PUT /api/me/worklogs/{logDate} — 없으면 만들고 있으면 덮어쓴다(같은 내용 재전송은 변화 없음) */
-export const saveWorklog = async function ({ logDate, content, signal }: { logDate: string; content: string; signal?: AbortSignal }) {
-  const result = await apiRequest<WorklogDto>({ method: "PUT", path: `/me/worklogs/${enc(logDate)}`, body: { content }, signal });
-  return mapResult(result, (dto) => ({ logDate, content: text(dto?.content) }));
+export const saveWorklog = async function ({ logDate, content, projectId = null, signal }: { logDate: string; content: string; projectId?: number | null; signal?: AbortSignal }) {
+  const result = await apiRequest<WorklogDto>({ method: "PUT", path: `/me/worklogs/${enc(logDate)}`, body: { content, projectId }, signal });
+  return mapResult(result, (dto) => ({ logDate, content: text(dto?.content), projectId: positive(dto?.projectId) ? dto.projectId : null }));
+};
+
+/** GET /api/projects/{projectId}/worklog-notes?from&to — 해당 프로젝트 PM 전용. 개인 일지 원문은 포함하지 않는다. */
+export interface ProjectWorklog {
+  userId: number;
+  logDate: string;
+  content: string;
+  updatedAt: string;
+}
+
+export const fetchProjectWorklogs = async function ({ projectId, from, to, signal }: { projectId: number; from: string; to: string; signal?: AbortSignal }): Promise<ApiResult<ProjectWorklog[]>> {
+  const result = await apiRequest<{ userId: number; logDate: string; content: string | null; updatedAt: string }[]>({
+    path: `/projects/${enc(projectId)}/worklog-notes?${query({ from, to })}`,
+    signal,
+  });
+  return mapResult(result, (items) => (Array.isArray(items) ? items : []).filter((item) => item && positive(item.userId) && /^\d{4}-\d{2}-\d{2}$/.test(text(item.logDate)))
+    .map((item) => ({ userId: item.userId, logDate: item.logDate, content: text(item.content), updatedAt: text(item.updatedAt) })));
 };
 
 /** GET /api/me/worklogs/{date}/tasks — 그날 본인의 업무별 기록 */
