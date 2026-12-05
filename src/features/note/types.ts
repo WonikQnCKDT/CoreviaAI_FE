@@ -12,10 +12,15 @@ export interface NoteFolder {
   order: number;
 }
 
-/** 노트에 연결한 업무·일정·다른 노트. 클릭하면 해당 화면으로 이동한다 */
+/**
+ * 노트에 연결한 업무·개인 일정·마일스톤·다른 노트. 클릭하면 해당 화면으로 이동한다.
+ * 노트 ↔ 노트 연결은 데모에서만 된다(서버 연결 API는 업무·개인 일정·마일스톤만).
+ */
 export interface NoteLink {
-  kind: "task" | "schedule" | "note";
+  kind: "task" | "schedule" | "milestone" | "note";
   id: string;
+  /** 서버의 연결 ID(연결 해제에 쓴다). 저장소의 데모 시드에는 없다 */
+  linkId?: string;
 }
 
 export interface Note {
@@ -48,3 +53,14 @@ export interface TreeItemRef {
 }
 
 export type DropPosition = "before" | "after" | "inside";
+
+/** 연결할 수 있는(또는 연결된) 항목의 표시 정보 */
+export interface LinkCandidate {
+  kind: NoteLink["kind"];
+  id: string;
+  name: string;
+  /** 업무 마감일, 일정·마일스톤 날짜, 노트가 있는 폴더 경로 */
+  detail: string;
+  /** 누르면 이동할 화면 주소. 노트는 이 화면에서 열어 없다 */
+  href?: string;
+}

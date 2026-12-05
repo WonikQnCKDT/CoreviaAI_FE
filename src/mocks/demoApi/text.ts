@@ -293,6 +293,34 @@ export const DEMO_TEXT = {
     tag: "회의록",
     versionNote: "회의록에서 지식 허브로 저장",
   },
+
+  /* ----- 개인 노트(FR-PSN-05) ----- */
+  /** 404 NOTE_NOT_FOUND */
+  noteNotFound: "노트를 찾을 수 없습니다",
+  /** 404 NOTE_FOLDER_NOT_FOUND */
+  noteFolderNotFound: "폴더를 찾을 수 없습니다",
+  /** 400 NOTE_TITLE_REQUIRED */
+  noteTitleRequired: "노트 제목을 입력해 주세요",
+  /** 400 검증: 본문 길이 */
+  noteContentTooLong: "노트 본문은 50,000자 이하로 입력해 주세요",
+  /** 400 NOTE_FOLDER_NAME_REQUIRED */
+  noteFolderNameRequired: "폴더 이름을 입력해 주세요",
+  /** 409 NOTE_FOLDER_DEFAULT_DELETE_FORBIDDEN */
+  noteFolderDefaultDelete: "기본 폴더(수신함)는 삭제할 수 없습니다",
+  /** 409 NOTE_FOLDER_DEFAULT_MOVE_FORBIDDEN */
+  noteFolderDefaultMove: "기본 폴더(수신함)는 옮길 수 없습니다",
+  /** 409 NOTE_FOLDER_NOT_EMPTY */
+  noteFolderNotEmpty: "하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다. 먼저 옮기거나 삭제해 주세요",
+  /** 400 NOTE_FOLDER_CYCLE */
+  noteFolderCycle: "폴더를 자기 하위 폴더 아래로 옮길 수 없습니다",
+  /** 404 NOTE_LINK_TARGET_NOT_FOUND */
+  noteLinkTargetNotFound: "연결할 업무·일정·마일스톤을 찾을 수 없습니다",
+  /** 404 NOTE_LINK_NOT_FOUND */
+  noteLinkNotFound: "연결을 찾을 수 없습니다",
+  /** 409 NOTE_LINK_DUPLICATED */
+  noteLinkDuplicated: "이미 연결된 항목입니다",
+  /** 기본 폴더 이름(서버 NoteService.INBOX_NAME) */
+  noteInbox: "수신함",
 } as const;
 
 /** "{name}" 같은 자리에 값을 넣는다(데모 서버 메시지용) */

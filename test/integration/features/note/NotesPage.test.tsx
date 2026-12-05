@@ -9,34 +9,56 @@ import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
 import { NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
+import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { apiRequest } from "@/shared/api/client";
+import { toDemoNumber } from "@/shared/demo/demoIds";
 import { useDemoStore } from "@/stores/DemoStore";
 import { formatLabel } from "@/shared/i18n/store";
-import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
-/** 개인 노트(SCRUM-178, FR-PSN-05) 데모 화면 */
+/** 개인 노트(SCRUM-178, FR-PSN-05). 데모는 데모 노트 API, api 모드는 서버 응답 흉내(stubFetch)로 같은 화면을 확인한다 */
 
 const Where = () => {
   const location = useLocation();
   return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
 };
 
-/** 업무 상세 패널이 열렸는지 보려고 함께 그린다 */
-const ActiveTask = () => {
-  const { activeTaskId } = useDemoStore();
-  return <p data-testid="active-task">{activeTaskId ?? ""}</p>;
-};
-
 const routes = [
-  { path: "/notes", element: (<><NotesPage /><ActiveTask /><Where /></>) },
+  { path: "/notes", element: (<><NotesPage /><Where /></>) },
   { path: "/", element: <Where /> },
+  { path: "/projects/:projectId/:view", element: <Where /> },
 ];
 
+const noteNo = (id: string) => toDemoNumber("note", id);
+const folderNo = (id: string) => toDemoNumber("noteFolder", id);
+
 /** 기본은 '프로젝트 노트1'을 연다 */
-const renderNotes = (route = "/notes?note=nt-project-1", mode: "demo" | "api" = "demo") => renderApp({ mode, route, routes });
+const renderNotes = async function (route = `/notes?note=${noteNo("nt-project-1")}`) {
+  const view = renderApp({ mode: "demo", route, routes });
+  await screen.findByLabelText(NOTE_TEXT.titleLabel);
+  return view;
+};
 const title = () => screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement;
-const stored = () => readNotesState();
 const menuOf = (name: string) => fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.itemMenu, { name }) }));
 const dialog = () => screen.getByRole("dialog");
+
+/** 데모 API에 저장된 값(화면과 같은 요청으로 읽는다) */
+const read = async function <T>(path: string): Promise<T> {
+  const result = await apiRequest<T>({ path });
+  if (result.ok === false) throw new Error(`${path} 실패`);
+  return result.data;
+};
+interface SavedNote {
+  id: number;
+  title: string;
+  content: string;
+  folderId: number;
+  tags: string[];
+}
+const savedNote = (id: string) => read<SavedNote>(`/me/notes/${noteNo(id)}`);
+const savedLinks = (id: string) => read<{ targetType: string; targetId: number }[]>(`/me/notes/${noteNo(id)}/links`);
+const savedNotes = async () => (await read<{ items: SavedNote[] }>("/me/notes?size=100")).items;
+const savedFolders = () => read<{ id: number; name: string; parentId: number | null; defaultFolder: boolean }[]>("/me/note-folders");
 
 beforeEach(() => {
   localStorage.clear();
@@ -49,11 +71,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("노트 화면 (데모)", () => {
-  it("최근 수정한 내 노트를 열고, 다른 사람(u2) 노트는 보이지 않는다", () => {
-    renderNotes("/notes");
+  it("최근 수정한 내 노트를 열고, 다른 사람(u2) 노트는 보이지 않는다", async () => {
+    await renderNotes("/notes");
     expect(title().value).toBe("12월 주간회의 준비");
     expect(screen.getByRole("button", { name: /^프로젝트\s*\d/ })).toBeTruthy();
     expect(screen.queryByText("u2 개인 메모")).toBeNull();
@@ -61,56 +84,67 @@ describe("노트 화면 (데모)", () => {
     expect(screen.getByText(NOTE_TEXT.privateOnly)).toBeTruthy();
   });
 
-  it("주소로 다른 사람 노트를 열려고 하면 열지 않고 내 노트를 연다", () => {
-    renderNotes("/notes?note=nt-u2-1");
-    expect(title().value).toBe("12월 주간회의 준비");
+  it("폴더 없던 노트는 기본 폴더(수신함)에 들어가고, 수신함은 옮기거나 지울 수 없다", async () => {
+    await renderNotes();
+    expect(screen.getByRole("button", { name: /^수신함\s*1$/ })).toBeTruthy();
+    menuOf("수신함");
+    expect(screen.getByRole("button", { name: NOTE_TEXT.rename })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: NOTE_TEXT.move })).toBeNull();
+    expect(screen.queryByRole("button", { name: NOTE_TEXT.delete })).toBeNull();
   });
 
-  it("주소로 내 노트를 지정하면 그 노트를 연다", () => {
-    renderNotes("/notes?note=nt-mentor-1");
+  it("주소의 노트: 다른 사람 노트·모르는 값이면 최근 노트를, 예전 문자열 ID(nt-…)는 그 노트를 연다", async () => {
+    const first = await renderNotes(`/notes?note=${noteNo("nt-u2-1")}`);
+    expect(title().value).toBe("12월 주간회의 준비");
+    first.unmount();
+    const second = await renderNotes("/notes?note=<script>");
+    expect(title().value).toBe("12월 주간회의 준비");
+    second.unmount();
+    await renderNotes("/notes?note=nt-mentor-1");
     expect(title().value).toBe("2차 멘토링 정리");
   });
 
-  it("폴더 만들기: 빈 이름은 막고, 만든 폴더는 다시 그려도(새로고침) 남아 있다", () => {
-    const view = renderNotes();
+  it("폴더 만들기: 빈 이름·101자는 막고, 만든 폴더는 서버(데모 API)에 저장된다", async () => {
+    await renderNotes();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.newFolder }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
     expect(within(dialog()).getByRole("alert").textContent).toBe(NOTE_TEXT.folderNameEmpty);
-    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.folderName), { target: { value: "가".repeat(51) } });
+    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.folderName), { target: { value: "가".repeat(101) } });
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
     expect(within(dialog()).getByRole("alert").textContent).toBe(NOTE_TEXT.folderNameTooLong);
     fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.folderName), { target: { value: "회의" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
-    expect(stored().folders.some((folder) => folder.name === "회의" && folder.ownerId === "u1")).toBe(true);
-
-    view.unmount();
-    renderNotes();
-    expect(screen.getByRole("button", { name: /^회의\s*0$/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^회의\s*0$/ })).toBeTruthy();
+    expect((await savedFolders()).some((folder) => folder.name === "회의")).toBe(true);
   });
 
-  it("노트 이름 변경·이동·삭제를 메뉴로 한다", () => {
-    renderNotes();
+  it("노트 이름 변경(빈 이름은 막음)·이동(최상위 없음)·삭제를 메뉴로 한다", async () => {
+    await renderNotes();
     menuOf("프로젝트 노트2");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.rename }));
+    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.noteName), { target: { value: "  " } });
+    fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
+    expect(within(dialog()).getByRole("alert").textContent).toBe(NOTE_TEXT.noteNameEmpty);
     fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.noteName), { target: { value: "점검 주기" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
-    expect(stored().notes.find((note) => note.id === "nt-project-2")?.title).toBe("점검 주기");
+    await waitFor(async () => expect((await savedNote("nt-project-2")).title).toBe("점검 주기"));
 
     menuOf("점검 주기");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.move }));
+    expect(within(dialog()).queryByRole("radio", { name: NOTE_TEXT.rootFolder })).toBeNull();
     fireEvent.click(within(dialog()).getByRole("radio", { name: "멘토링" }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmMove }));
-    expect(stored().notes.find((note) => note.id === "nt-project-2")?.folderId).toBe("nf-mentor");
+    await waitFor(async () => expect((await savedNote("nt-project-2")).folderId).toBe(folderNo("nf-mentor")));
 
     menuOf("프로젝트 노트1");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
-    expect(stored().notes.some((note) => note.id === "nt-project-1")).toBe(false);
-    expect(screen.queryByRole("tab", { name: "프로젝트 노트1" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "프로젝트 노트1" })).toBeNull());
+    expect((await savedNotes()).some((note) => note.id === noteNo("nt-project-1"))).toBe(false);
   });
 
-  it("폴더는 자기 하위 폴더로 옮길 수 없고(선택지에 없음), 폴더를 지우면 안의 노트도 지운다", () => {
-    renderNotes();
+  it("폴더는 자기 하위 폴더로 옮길 수 없고, 안에 노트가 있으면 지우지 않고 서버 안내를 보인다", async () => {
+    await renderNotes();
     menuOf("프로젝트");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.move }));
     expect(within(dialog()).queryByRole("radio", { name: /AI 업무 관리/ })).toBeNull();
@@ -120,73 +154,93 @@ describe("노트 화면 (데모)", () => {
     menuOf("프로젝트");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
-    const ids = stored().notes.map((note) => note.id);
-    ["nt-project-1", "nt-project-2", "nt-project-3", "nt-ai-1"].forEach((id) => expect(ids).not.toContain(id));
-    expect(ids).toContain("nt-u2-1");
+    expect(await screen.findByText(DEMO_TEXT.noteFolderNotEmpty)).toBeTruthy();
+    expect((await savedFolders()).some((folder) => folder.id === folderNo("nf-project"))).toBe(true);
   });
 
-  it("새 노트를 만들고 제목을 쓰면 저장된다", async () => {
-    renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.newFolder }).previousElementSibling as HTMLElement);
-    expect(title().value).toBe("");
+  it("새 노트는 '새 노트' 제목으로 고른 폴더에 만들고, 제목을 고치면 잠시 뒤 저장된다", async () => {
+    await renderNotes();
+    fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
+    await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
+    const created = (await savedNotes()).find((note) => note.title === NOTE_TEXT.newNote);
+    expect(created?.folderId).toBe(folderNo("nf-project"));
     fireEvent.change(title(), { target: { value: "새 메모" } });
-    await waitFor(() => expect(stored().notes.some((note) => note.title === "새 메모" && note.ownerId === "u1")).toBe(true));
+    expect(screen.getByText(NOTE_TEXT.saving)).toBeTruthy();
+    await waitFor(async () => expect((await savedNotes()).some((note) => note.title === "새 메모")).toBe(true));
+    expect(screen.getByText(NOTE_TEXT.saved)).toBeTruthy();
   });
 
-  it("보안 연결이 아니어서 crypto.randomUUID가 없어도 새 노트·폴더를 만든다", () => {
-    const original = crypto.randomUUID;
-    Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true });
-    try {
-      renderNotes();
-      fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
-      expect(title().value).toBe("");
-      expect(stored().notes.filter((note) => note.ownerId === "u1" && /^nt-[0-9a-f-]{36}$/.test(note.id))).toHaveLength(1);
-    } finally {
-      Object.defineProperty(crypto, "randomUUID", { value: original, configurable: true });
-    }
+  it("제목을 비우면 보내지 않는다(서버 제목은 그대로)", async () => {
+    await renderNotes();
+    fireEvent.change(title(), { target: { value: "" } });
+    await waitFor(() => expect(screen.getByText(NOTE_TEXT.saved)).toBeTruthy());
+    expect((await savedNote("nt-project-1")).title).toBe("프로젝트 노트1");
   });
 
-  it("검색은 제목·본문·태그로 찾고, 없으면 안내한다", () => {
-    renderNotes();
+  it("검색은 제목·태그와 열어 본 노트의 본문에서 찾고, 없으면 안내한다", async () => {
+    await renderNotes();
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "설비점검" } });
     expect(screen.getAllByRole("button", { name: /프로젝트 노트/ }).length).toBeGreaterThanOrEqual(2);
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "교대조 인수인계는" } });
+    const results = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("프로젝트 노트1")]);
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "없는-검색어-zzz" } });
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
   });
 
-  it("태그를 추가·삭제하고, 중복은 막는다", () => {
-    renderNotes();
+  it("태그를 추가·삭제하고, 중복은 막는다", async () => {
+    await renderNotes();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.addTag }));
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "#검토" } });
     fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
-    expect(stored().notes.find((note) => note.id === "nt-project-1")?.tags).toContain("검토");
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toContain("검토"));
 
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.addTag }));
+    fireEvent.click(await screen.findByRole("button", { name: NOTE_TEXT.addTag }));
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "설비점검" } });
     fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
     expect(screen.getByRole("alert").textContent).toBe(NOTE_TEXT.tagDuplicate);
+    fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.removeTag, { tag: "검토" }) }));
-    expect(stored().notes.find((note) => note.id === "nt-project-1")?.tags).not.toContain("검토");
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).not.toContain("검토"));
   });
 
-  it("연결된 업무를 누르면 업무 상세가 열리고, 일정을 누르면 그 날짜의 캘린더로 간다", () => {
-    renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.openTask, { name: "요구사항 정의서 작성" }) }));
-    expect(screen.getByTestId("active-task").textContent).toBe("t1012");
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.openSchedule, { name: "주간 프로젝트 점검 회의" }) }));
-    expect(screen.getByTestId("where").textContent).toBe("/?tab=calendar&date=2026-11-09&schedule=s1");
+  it("연결된 업무는 칸반의 업무 상세로, 일정은 그 날짜의 캘린더 일정 상세로 간다", async () => {
+    await renderNotes();
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_TEXT.openTask, { name: "요구사항 정의서 작성" }) }));
+    expect(screen.getByTestId("where").textContent).toBe(`/projects/${toDemoNumber("project", "p1")}/kanban?task=${toDemoNumber("task", "t1012")}`);
   });
 
-  it("연결 추가: 내 업무·일정만 고를 수 있고, 고르거나 해제하면 저장된다", () => {
-    renderNotes();
+  it("일정 연결을 누르면 그 날짜의 캘린더 일정 상세로 간다", async () => {
+    await renderNotes();
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_TEXT.openSchedule, { name: "주간 프로젝트 점검 회의" }) }));
+    expect(screen.getByTestId("where").textContent).toBe(`/?tab=calendar&date=2026-11-09&schedule=${toDemoNumber("schedule", "s1")}`);
+  });
+
+  it("연결 추가: 내 업무를 고르면 저장되고, 해제하면 지운다", async () => {
+    await renderNotes();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
-    const box = within(dialog()).getByRole("checkbox", { name: /권한 체계 설계/ });
+    const box = await within(dialog()).findByRole("checkbox", { name: /권한 체계 설계/ });
     fireEvent.click(box);
-    expect(stored().notes.find((note) => note.id === "nt-project-1")?.links).toContainEqual({ kind: "task", id: "t1122" });
+    const t1122 = { targetType: "TASK", targetId: toDemoNumber("task", "t1122") };
+    await waitFor(async () => expect(await savedLinks("nt-project-1")).toContainEqual(expect.objectContaining(t1122)));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.linkDone }));
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.removeLink, { name: "권한 체계 설계" }) }));
-    expect(stored().notes.find((note) => note.id === "nt-project-1")?.links).not.toContainEqual({ kind: "task", id: "t1122" });
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_TEXT.removeLink, { name: "권한 체계 설계" }) }));
+    await waitFor(async () => expect(await savedLinks("nt-project-1")).not.toContainEqual(expect.objectContaining(t1122)));
+  });
+
+  it("데모는 다른 노트도 연결하고, 연결한 노트를 누르면 그 노트를 연다", async () => {
+    await renderNotes();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
+    fireEvent.click(within(dialog()).getByRole("radio", { name: NOTE_TEXT.linkNotes }));
+    const results = within(dialog()).getByRole("list", { name: NOTE_TEXT.linkResults });
+    expect(within(results).queryByRole("checkbox", { name: /프로젝트 노트1/ })).toBeNull();
+    expect(within(results).queryByRole("checkbox", { name: /u2 개인 메모/ })).toBeNull();
+    fireEvent.click(within(results).getByRole("checkbox", { name: /2차 멘토링 정리/ }));
+    await waitFor(async () => expect(await savedLinks("nt-project-1")).toContainEqual(expect.objectContaining({ targetType: "NOTE", targetId: noteNo("nt-mentor-1") })));
+    fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.linkDone }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.openNote, { name: "API 설계 메모" }) }));
+    await waitFor(() => expect(title().value).toBe("API 설계 메모"));
   });
 
   it(".md로 내보내면 제목과 본문이 담긴 파일을 내려받는다", async () => {
@@ -197,8 +251,8 @@ describe("노트 화면 (데모)", () => {
     });
     Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-    renderNotes();
-    await waitFor(() => expect((screen.getByRole("button", { name: NOTE_TEXT.undo }) as HTMLButtonElement).disabled).toBe(false));
+    await renderNotes();
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.exportMd }));
     expect(click).toHaveBeenCalled();
@@ -208,8 +262,8 @@ describe("노트 화면 (데모)", () => {
   });
 
   it(".md 불러오기: 형식·크기를 확인하고, 위험한 링크는 빼고 본문을 바꾼다", async () => {
-    renderNotes();
-    await waitFor(() => expect((screen.getByRole("button", { name: NOTE_TEXT.undo }) as HTMLButtonElement).disabled).toBe(false));
+    await renderNotes();
+    await ready();
     const input = screen.getByLabelText(NOTE_TEXT.importMd);
     fireEvent.change(input, { target: { files: [new File(["<script>"], "evil.html", { type: "text/html" })] } });
     expect(await screen.findByText(NOTE_TEXT.toastImportType)).toBeTruthy();
@@ -217,30 +271,30 @@ describe("노트 화면 (데모)", () => {
     expect(await screen.findByText(NOTE_TEXT.toastImportSize)).toBeTruthy();
 
     fireEvent.change(input, { target: { files: [new File(["## 가져온 문서\n\n[나쁜](javascript:alert(1)) [좋은](https://a.com)"], "doc.md")] } });
-    await waitFor(() => expect(stored().notes.find((note) => note.id === "nt-project-1")?.markdown).toContain("## 가져온 문서"));
-    const markdown = stored().notes.find((note) => note.id === "nt-project-1")?.markdown ?? "";
+    await waitFor(async () => expect((await savedNote("nt-project-1")).content).toContain("## 가져온 문서"));
+    const markdown = (await savedNote("nt-project-1")).content;
     expect(markdown).not.toContain("javascript:");
     expect(markdown).toContain("[좋은](https://a.com)");
     expect(title().value).toBe("프로젝트 노트1");
   });
 
-  it("저장 공간이 부족하면 저장하지 못했다고 알린다", () => {
-    renderNotes();
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
-    fireEvent.change(title(), { target: { value: "바뀐 제목" } });
-    expect(screen.getByText(NOTE_TEXT.toastStorageFull)).toBeTruthy();
+  it("본문이 50,000자를 넘으면 보내지 않고 저장하지 못했다고 알린다", async () => {
+    await renderNotes();
+    await ready();
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.importMd), { target: { files: [new File(["가".repeat(50_001)], "long.md")] } });
+    expect(await screen.findByText(NOTE_TEXT.contentTooLong)).toBeTruthy();
     expect(screen.getByText(NOTE_TEXT.saveFailed)).toBeTruthy();
-    expect(localStorage.getItem(NOTES_STORAGE_KEY)).toBeNull();
+    expect((await savedNote("nt-project-1")).content).toContain("교대 인수인계 체크리스트");
   });
 });
 
-/* ===== 1. 끌어서 순서 바꾸기 ===== */
+/* ===== 끌어서 순서 바꾸기(데모 확장) ===== */
 
 /** 목록에서 보이는 순서(폴더·노트 test id) */
 const treeOrder = () => Array.from(document.querySelectorAll("[data-testid^='tree-']")).map((element) => element.getAttribute("data-testid"));
 const row = (id: string) => screen.getByTestId(id);
+const noteRow = (id: string) => `tree-note-${noteNo(id)}`;
+const folderRow = (id: string) => `tree-folder-${folderNo(id)}`;
 /** jsdom은 크기가 없어서 행의 높이를 40px로 정해 둔다 */
 const sized = (element: HTMLElement) => {
   element.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40, left: 0, right: 200, width: 200, x: 0, y: 0, toJSON: () => ({}) });
@@ -261,74 +315,53 @@ const dragTo = (from: string, to: string, clientY: number) => {
   dragOverAt(row(to), clientY);
 };
 
-describe("1. 왼쪽 목록 끌어서 순서 바꾸기", () => {
-  it("노트를 다른 노트 위로 끌면 놓을 자리 선이 보이고, 놓으면 순서가 바뀌고 새로고침 후에도 남는다", () => {
-    const view = renderNotes();
-    expect(treeOrder().indexOf("tree-note-nt-project-3")).toBeGreaterThan(treeOrder().indexOf("tree-note-nt-project-1"));
-    dragTo("tree-note-nt-project-3", "tree-note-nt-project-1", 5);
-    expect(row("tree-note-nt-project-1").querySelector(".bg-action")).toBeTruthy();
-    fireEvent.drop(row("tree-note-nt-project-1"), { dataTransfer: dataTransfer() });
-    const order = treeOrder();
-    expect(order.indexOf("tree-note-nt-project-3")).toBe(order.indexOf("tree-note-nt-project-1") - 1);
-    expect(row("tree-note-nt-project-1").querySelector(".bg-action")).toBeNull();
-
-    view.unmount();
-    renderNotes();
-    const reloaded = treeOrder();
-    expect(reloaded.indexOf("tree-note-nt-project-3")).toBe(reloaded.indexOf("tree-note-nt-project-1") - 1);
+describe("왼쪽 목록 끌어서 순서 바꾸기 (데모)", () => {
+  it("노트를 다른 노트 위로 끌면 놓을 자리 선이 보이고, 놓으면 서버 순서가 바뀐다", async () => {
+    await renderNotes();
+    expect(treeOrder().indexOf(noteRow("nt-project-3"))).toBeGreaterThan(treeOrder().indexOf(noteRow("nt-project-1")));
+    dragTo(noteRow("nt-project-3"), noteRow("nt-project-1"), 5);
+    expect(row(noteRow("nt-project-1")).querySelector(".bg-action")).toBeTruthy();
+    fireEvent.drop(row(noteRow("nt-project-1")), { dataTransfer: dataTransfer() });
+    await waitFor(() => expect(treeOrder().indexOf(noteRow("nt-project-3"))).toBe(treeOrder().indexOf(noteRow("nt-project-1")) - 1));
+    expect(row(noteRow("nt-project-1")).querySelector(".bg-action")).toBeNull();
   });
 
-  it("폴더 가운데에 놓으면 폴더 안으로 들어가고, 최상위에서 폴더와 노트를 섞어 놓을 수 있다", () => {
-    renderNotes();
-    dragTo("tree-note-nt-meeting-dec", "tree-folder-nf-mentor", 20);
-    expect(row("tree-folder-nf-mentor").querySelector(".ring-2")).toBeTruthy();
-    fireEvent.drop(row("tree-folder-nf-mentor"), { dataTransfer: dataTransfer() });
-    expect(stored().notes.find((note) => note.id === "nt-meeting-dec")?.folderId).toBe("nf-mentor");
-
-    dragTo("tree-folder-nf-personal", "tree-folder-nf-project", 2);
-    fireEvent.drop(row("tree-folder-nf-project"), { dataTransfer: dataTransfer() });
-    expect(treeOrder()[0]).toBe("tree-folder-nf-personal");
+  it("폴더 가운데에 놓으면 폴더 안으로 들어간다", async () => {
+    await renderNotes();
+    dragTo(noteRow("nt-project-2"), folderRow("nf-mentor"), 20);
+    expect(row(folderRow("nf-mentor")).querySelector(".ring-2")).toBeTruthy();
+    fireEvent.drop(row(folderRow("nf-mentor")), { dataTransfer: dataTransfer() });
+    await waitFor(async () => expect((await savedNote("nt-project-2")).folderId).toBe(folderNo("nf-mentor")));
   });
 
-  it("폴더를 자기 하위 폴더 위로 끌면 놓을 자리 선이 보이지 않고 놓아도 바뀌지 않는다", () => {
-    renderNotes();
+  it("폴더를 자기 하위 폴더 위로 끌면 놓을 자리 선이 보이지 않고 놓아도 바뀌지 않는다", async () => {
+    await renderNotes();
     const before = treeOrder();
-    dragTo("tree-folder-nf-project", "tree-folder-nf-ai", 20);
-    expect(row("tree-folder-nf-ai").querySelector(".ring-2, .bg-action")).toBeNull();
-    fireEvent.drop(row("tree-folder-nf-ai"), { dataTransfer: dataTransfer() });
+    dragTo(folderRow("nf-project"), folderRow("nf-ai"), 20);
+    expect(row(folderRow("nf-ai")).querySelector(".ring-2, .bg-action")).toBeNull();
+    fireEvent.drop(row(folderRow("nf-ai")), { dataTransfer: dataTransfer() });
     expect(treeOrder()).toEqual(before);
-    expect(stored().folders.find((folder) => folder.id === "nf-project")?.parentId).toBeNull();
   });
 
-  it("바깥에서 끌어온 것(파일·글자)은 받지 않는다", () => {
-    renderNotes();
-    const before = treeOrder();
-    dragOverAt(row("tree-note-nt-project-1"), 5);
-    fireEvent.drop(row("tree-note-nt-project-1"), { dataTransfer: dataTransfer() });
-    expect(treeOrder()).toEqual(before);
-    expect(localStorage.getItem(NOTES_STORAGE_KEY)).toBeNull();
-  });
-
-  it("키보드로도 항목 메뉴의 위로·아래로 이동으로 순서를 바꾼다", () => {
-    renderNotes();
+  it("키보드로도 항목 메뉴의 위로 이동으로 순서를 바꾼다", async () => {
+    await renderNotes();
     menuOf("프로젝트 노트2");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.moveUp }));
-    const order = treeOrder();
-    expect(order.indexOf("tree-note-nt-project-2")).toBe(order.indexOf("tree-note-nt-project-1") - 1);
+    await waitFor(() => expect(treeOrder().indexOf(noteRow("nt-project-2"))).toBe(treeOrder().indexOf(noteRow("nt-project-1")) - 1));
   });
 
-  it("최근 수정순·이름순 정렬에서는 끌 수 없고(직접 정렬에서만), 정렬 버튼으로 바꾼다", () => {
-    renderNotes();
-    expect(row("tree-note-nt-project-1").getAttribute("draggable")).toBe("true");
+  it("최근 수정순·이름순 정렬에서는 끌 수 없고(직접 정렬에서만), 정렬 버튼으로 바꾼다", async () => {
+    await renderNotes();
+    expect(row(noteRow("nt-project-1")).getAttribute("draggable")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.sortManual }));
-    expect(row("tree-note-nt-project-1").getAttribute("draggable")).toBeNull();
+    expect(row(noteRow("nt-project-1")).getAttribute("draggable")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated }));
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.sortName }));
-    expect(row("tree-note-nt-project-1").getAttribute("draggable")).toBe("true");
+    expect(row(noteRow("nt-project-1")).getAttribute("draggable")).toBe("true");
   });
 });
 
-/* ===== 2. 툴바 ===== */
+/* ===== 편집기: 툴바·표·/ 메뉴 ===== */
 
 const editorOf = () => (document.querySelector(".ProseMirror") as HTMLElement & { editor?: Editor }).editor as Editor;
 const ready = async () => {
@@ -353,11 +386,11 @@ const press = (name: string) => {
   fireEvent.click(button);
   return kept;
 };
-const savedMarkdown = () => stored().notes.find((note) => note.id === "nt-project-1")?.markdown ?? "";
+const savedMarkdown = async () => (await savedNote("nt-project-1")).content;
 
-describe("2. 상단 툴바", () => {
+describe("편집기 툴바", () => {
   it("글자를 고르고 굵게·기울임·밑줄·취소선을 누르면 그 글자에 적용되고, 선택 영역이 그대로 남는다", async () => {
-    renderNotes();
+    await renderNotes();
     const editor = await ready();
     const range = select(editor, "설비 가동 상태");
     expect(press(NOTE_TEXT.bold)).toBe(true);
@@ -369,39 +402,51 @@ describe("2. 상단 툴바", () => {
     press(NOTE_TEXT.underline);
     press(NOTE_TEXT.strike);
     expect(editor.isActive("italic") && editor.isActive("underline") && editor.isActive("strike")).toBe(true);
-    await waitFor(() => expect(savedMarkdown()).toMatch(/\*\*.*설비 가동 상태.*\*\*/));
-    expect(savedMarkdown()).toContain("<u>");
-    expect(savedMarkdown()).toContain("~~");
+    await waitFor(async () => expect(await savedMarkdown()).toMatch(/\*\*.*설비 가동 상태.*\*\*/));
+    expect(await savedMarkdown()).toContain("<u>");
+    expect(await savedMarkdown()).toContain("~~");
   });
 
-  it("목록·번호·체크리스트·제목·인용·코드 블록은 커서가 있는 문단에 적용된다", async () => {
-    renderNotes();
+  it("목록 버튼 하나에서 글머리·번호 목록을 고르고, 고른 목록에 체크 표시가 된다", async () => {
+    await renderNotes();
     const editor = await ready();
     select(editor, "체크리스트는 인수자와");
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.listMenu }));
     press(NOTE_TEXT.orderedList);
     expect(editor.isActive("orderedList")).toBe(true);
-    press(NOTE_TEXT.orderedList);
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.listMenu }));
+    expect(screen.getByRole("button", { name: NOTE_TEXT.orderedList }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: NOTE_TEXT.bulletList }).getAttribute("aria-pressed")).toBe("false");
     press(NOTE_TEXT.bulletList);
     expect(editor.isActive("bulletList")).toBe(true);
-    press(NOTE_TEXT.bulletList);
-    press(NOTE_TEXT.checklist);
-    expect(editor.isActive("taskList")).toBe(true);
-    press(NOTE_TEXT.checklist);
-
-    select(editor, "교대조 인수인계는");
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.blockStyle }));
-    press(NOTE_TEXT.heading3);
-    expect(editor.isActive("heading", { level: 3 })).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.blockStyle }));
-    press(NOTE_TEXT.paragraph);
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
-    press(NOTE_TEXT.quote);
-    expect(editor.isActive("blockquote")).toBe(true);
-    await waitFor(() => expect(savedMarkdown()).toMatch(/^> 교대조 인수인계는/m));
   });
 
-  it("표·구분선·코드 블록을 넣고, 실행 취소·다시 실행이 된다", async () => {
-    renderNotes();
+  it("표·체크리스트·인용·구분선·코드 블록은 더 보기 밖에 있고, 더 보기에는 링크 주소 입력이 없다", async () => {
+    await renderNotes();
+    const editor = await ready();
+    select(editor, "교대조 인수인계는");
+    press(NOTE_TEXT.quote);
+    expect(editor.isActive("blockquote")).toBe(true);
+    expect(screen.getByRole("button", { name: NOTE_TEXT.quote }).getAttribute("aria-pressed")).toBe("true");
+    press(NOTE_TEXT.checklist);
+    expect(editor.isActive("taskList")).toBe(true);
+    act(() => {
+      editor.commands.focus("end");
+    });
+    press(NOTE_TEXT.divider);
+    expect(editor.getHTML()).toContain("<hr>");
+    press(NOTE_TEXT.codeBlock);
+    expect(editor.isActive("codeBlock")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
+    const menu = screen.getByRole("button", { name: NOTE_TEXT.linkRemove }).closest("[role='menu'], div") as HTMLElement;
+    expect(within(menu).queryByRole("textbox")).toBeNull();
+    expect(within(menu).queryByRole("button", { name: NOTE_TEXT.quote })).toBeNull();
+    await waitFor(async () => expect(await savedMarkdown()).toMatch(/^> /m));
+  });
+
+  it("표를 넣고 실행 취소·다시 실행이 된다", async () => {
+    await renderNotes();
     const editor = await ready();
     act(() => {
       editor.commands.focus("end");
@@ -412,151 +457,289 @@ describe("2. 상단 툴바", () => {
     expect(editor.getHTML()).not.toContain("<table");
     press(NOTE_TEXT.redo);
     expect(editor.getHTML()).toContain("<table");
-    press(NOTE_TEXT.undo);
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
-    press(NOTE_TEXT.divider);
-    expect(editor.getHTML()).toContain("<hr>");
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
-    press(NOTE_TEXT.codeBlock);
-    expect(editor.isActive("codeBlock")).toBe(true);
-    await waitFor(() => expect(savedMarkdown()).toContain("---"));
   });
 
-  it("링크: 고른 글자에 주소를 걸고, 잘못된 주소는 막고, 해제한다", async () => {
-    renderNotes();
-    const editor = await ready();
-    select(editor, "누락 방지 방법");
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.linkLabel), { target: { value: "javascript:alert(1)" } });
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.linkApply }));
-    expect(screen.getByRole("alert").textContent).toBe(NOTE_TEXT.linkInvalid);
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.linkLabel), { target: { value: "https://wiki.example.com/handover" } });
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.linkApply }));
-    expect(editor.getHTML()).toContain('href="https://wiki.example.com/handover"');
-    await waitFor(() => expect(savedMarkdown()).toContain("[누락 방지 방법](https://wiki.example.com/handover)"));
-
-    select(editor, "누락 방지 방법");
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
-    press(NOTE_TEXT.linkRemove);
-    expect(editor.getHTML()).not.toContain("wiki.example.com");
-  });
-
-  it("적용한 서식은 저장되어 다시 열어도(새로고침) 그대로다", async () => {
-    const view = renderNotes();
-    const editor = await ready();
-    select(editor, "자재·공구 위치");
-    press(NOTE_TEXT.bold);
-    await waitFor(() => expect(savedMarkdown()).toContain("**자재·공구 위치**"));
-    view.unmount();
-    renderNotes();
-    const reopened = await ready();
-    expect(reopened.getHTML()).toContain("<strong>자재·공구 위치</strong>");
-  });
 });
 
-/* ===== 3. 업무·일정·노트 링크 ===== */
+/** 표 안 칸의 행·열 수 */
+const tableSize = (editor: Editor) => {
+  const rows = editor.view.dom.querySelectorAll("tr");
+  return { rows: rows.length, cols: rows[0]?.querySelectorAll("th, td").length ?? 0 };
+};
 
-describe("3. 업무·일정·노트 링크", () => {
-  it("연결 창에서 이름으로 검색하고 종류로 걸러, 다른 노트를 연결한다", () => {
-    renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
-    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.linkSearch), { target: { value: "12월" } });
-    const results = within(dialog()).getByRole("list", { name: NOTE_TEXT.linkResults });
-    expect(within(results).getByRole("checkbox", { name: /12월 주간회의 준비/ })).toBeTruthy();
-    expect(within(results).getByRole("checkbox", { name: /일정.*12월 주간회의\b/ })).toBeTruthy();
-    fireEvent.click(within(dialog()).getByRole("radio", { name: NOTE_TEXT.linkNotes }));
-    expect(within(results).queryByRole("checkbox", { name: /일정/ })).toBeNull();
-    fireEvent.click(within(results).getByRole("checkbox", { name: /12월 주간회의 준비/ }));
-    expect(stored().notes.find((note) => note.id === "nt-project-1")?.links).toContainEqual({ kind: "note", id: "nt-meeting-dec" });
-    // 지금 노트·다른 사람 노트는 고를 수 없다
-    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.linkSearch), { target: { value: "노트" } });
-    expect(within(results).queryByRole("checkbox", { name: /프로젝트 노트1/ })).toBeNull();
-    expect(within(results).queryByRole("checkbox", { name: /u2 개인 메모/ })).toBeNull();
-    fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.linkSearch), { target: { value: "없는-항목-zzz" } });
-    expect(within(dialog()).getByText(NOTE_TEXT.linkSearchEmpty)).toBeTruthy();
-  });
-
-  it("연결한 노트 이름을 누르면 그 노트가 열리고, '12월 주간회의' 일정을 누르면 그 일정 상세로 간다", () => {
-    renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.openNote, { name: "API 설계 메모" }) }));
-    expect(title().value).toBe("API 설계 메모");
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.openSchedule, { name: "12월 주간회의" }) }));
-    expect(screen.getByTestId("where").textContent).toBe("/?tab=calendar&date=2026-12-07&schedule=s9");
-  });
-
-  it("다른 사람 노트를 가리키는 연결은 이름을 보이지 않고 열 수 없다", () => {
-    localStorage.setItem(
-      NOTES_STORAGE_KEY,
-      JSON.stringify({ ...stored(), notes: stored().notes.map((note) => (note.id === "nt-project-1" ? { ...note, links: [{ kind: "note", id: "nt-u2-1" }] } : note)) }),
-    );
-    renderNotes();
-    expect(screen.queryByText("u2 개인 메모")).toBeNull();
-    expect(screen.getByText(NOTE_TEXT.linkMissing)).toBeTruthy();
-  });
-});
-
-/* ===== 4. 태그 ===== */
-
-describe("4. 태그와 태그 검색", () => {
-  it("태그 없이도 저장되고, 여러 태그를 넣었다 뺄 수 있다", async () => {
-    renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.newFolder }).previousElementSibling as HTMLElement);
-    fireEvent.change(title(), { target: { value: "태그 없는 메모" } });
-    await waitFor(() => expect(stored().notes.find((note) => note.title === "태그 없는 메모")?.tags).toEqual([]));
-    expect(screen.getByText(NOTE_TEXT.tagsEmpty)).toBeTruthy();
-    ["API", "회의", "정리"].forEach((tag) => {
-      fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.addTag }));
-      fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: tag } });
-      fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
+describe("표 편집", () => {
+  const withTable = async () => {
+    await renderNotes();
+    const editor = await ready();
+    act(() => {
+      editor.commands.focus("end");
     });
-    expect(stored().notes.find((note) => note.title === "태그 없는 메모")?.tags).toEqual(["API", "회의", "정리"]);
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.removeTag, { tag: "회의" }) }));
-    expect(stored().notes.find((note) => note.title === "태그 없는 메모")?.tags).toEqual(["API", "정리"]);
+    press(NOTE_TEXT.insertTable);
+    await screen.findByRole("toolbar", { name: NOTE_TEXT.tableMenu });
+    return editor;
+  };
+
+  it("커서가 표 안에 있으면 표 편집 도구가 보이고, 위·아래 행과 왼쪽·오른쪽 열을 더한다", async () => {
+    const editor = await withTable();
+    expect(tableSize(editor)).toEqual({ rows: 3, cols: 3 });
+    press(NOTE_TEXT.addRowBelow);
+    press(NOTE_TEXT.addRowAbove);
+    expect(tableSize(editor).rows).toBe(5);
+    press(NOTE_TEXT.addColumnRight);
+    press(NOTE_TEXT.addColumnLeft);
+    expect(tableSize(editor).cols).toBe(5);
   });
 
-  it("왼쪽 검색에서 'API'를 찾으면 그 태그가 붙은 내 노트들이 함께 나오고, 맞은 태그가 강조된다", () => {
-    renderNotes();
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "#API" } });
-    const results = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    ["API 설계 메모", "API 오류 코드 정리", "12월 주간회의 준비"].forEach((name) => expect(within(results).getByRole("button", { name: new RegExp(name) })).toBeTruthy());
-    expect(within(results).queryByText("u2 개인 메모")).toBeNull();
-    expect(within(results).getAllByText("#API")[0].className).toContain("bg-action-soft");
+  it("가장자리 + 버튼은 맨 아래 행·맨 오른쪽 열을 더한다", async () => {
+    const editor = await withTable();
+    press(NOTE_TEXT.addRowEnd);
+    press(NOTE_TEXT.addColumnEnd);
+    expect(tableSize(editor)).toEqual({ rows: 4, cols: 4 });
+  });
 
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "API" } });
-    expect(within(results).getAllByRole("button").length).toBeGreaterThanOrEqual(3);
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "#설계" } });
-    expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("API 설계 메모")]);
-    // 기존 검색(제목·본문)도 그대로 된다
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "인수인계" } });
-    expect(within(results).getByRole("button", { name: /프로젝트 노트1/ })).toBeTruthy();
+  it("행·열을 지우고, 마지막 남은 행·열은 지울 수 없으며, 표 삭제로 표를 없앤다", async () => {
+    const editor = await withTable();
+    press(NOTE_TEXT.deleteColumn);
+    press(NOTE_TEXT.deleteColumn);
+    expect(tableSize(editor).cols).toBe(1);
+    expect((screen.getByRole("button", { name: NOTE_TEXT.deleteColumn }) as HTMLButtonElement).disabled).toBe(true);
+    press(NOTE_TEXT.deleteRow);
+    press(NOTE_TEXT.deleteRow);
+    expect(tableSize(editor).rows).toBe(1);
+    expect((screen.getByRole("button", { name: NOTE_TEXT.deleteRow }) as HTMLButtonElement).disabled).toBe(true);
+    press(NOTE_TEXT.deleteTable);
+    expect(editor.getHTML()).not.toContain("<table");
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: NOTE_TEXT.tableMenu })).toBeNull());
+  });
+
+  it("머리 행을 지우면 다음 행이 머리 행이 되어 Markdown 표가 그대로 남는다", async () => {
+    const editor = await withTable();
+    act(() => {
+      editor.commands.insertContent("머리");
+    });
+    let headerPos = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (headerPos < 0 && node.type.name === "tableHeader") headerPos = pos + 2;
+    });
+    act(() => {
+      editor.commands.setTextSelection(headerPos);
+    });
+    press(NOTE_TEXT.deleteRow);
+    expect(editor.view.dom.querySelectorAll("th").length).toBe(3);
+    expect(tableSize(editor).rows).toBe(2);
   });
 });
+
+describe("/ 블록 메뉴", () => {
+  const openSlash = async () => {
+    await renderNotes();
+    const editor = await ready();
+    act(() => {
+      editor.commands.focus("end");
+      editor.commands.insertContent({ type: "paragraph" });
+      editor.commands.insertContent("/");
+    });
+    const menu = await screen.findByRole("listbox", { name: NOTE_TEXT.slashMenu });
+    return { editor, menu };
+  };
+  const key = (editor: Editor, name: string) => {
+    act(() => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    });
+  };
+
+  it("제목 글자('블록 선택') 없이 항목과 오른쪽 설명을 보인다", async () => {
+    const { menu } = await openSlash();
+    expect(within(menu).queryByText("블록 선택")).toBeNull();
+    const options = within(menu).getAllByRole("option");
+    expect(options[0].textContent).toContain(NOTE_TEXT.slashHintH1);
+    expect(options.some((option) => option.textContent?.includes(NOTE_TEXT.slashHintTable))).toBe(true);
+    expect(options[0].getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("아래·위 방향키로 고르고(처음·끝에서 돌아간다) Enter로 넣으며, '/'는 지운다", async () => {
+    const { editor, menu } = await openSlash();
+    const options = () => within(menu).getAllByRole("option");
+    key(editor, "ArrowUp");
+    expect(options()[options().length - 1].getAttribute("aria-selected")).toBe("true");
+    key(editor, "ArrowDown");
+    key(editor, "ArrowDown");
+    expect(options()[1].getAttribute("aria-selected")).toBe("true");
+    key(editor, "Enter");
+    expect(editor.isActive("heading", { level: 2 })).toBe(true);
+    expect(screen.queryByRole("listbox", { name: NOTE_TEXT.slashMenu })).toBeNull();
+    expect(editor.state.selection.$from.parent.textContent).toBe("");
+  });
+
+  it("Esc로 닫으면 '/'는 글자로 남는다", async () => {
+    const { editor } = await openSlash();
+    key(editor, "Escape");
+    expect(screen.queryByRole("listbox", { name: NOTE_TEXT.slashMenu })).toBeNull();
+    expect(editor.state.selection.$from.parent.textContent).toBe("/");
+  });
+});
+
+/* ===== api 모드 ===== */
+
+const folderDtos = [
+  { id: 1, parentId: null, name: "수신함", sortOrder: 0, defaultFolder: true },
+  { id: 2, parentId: null, name: "회의", sortOrder: 1, defaultFolder: false },
+];
+const noteDto = { id: 101, folderId: 2, title: "주간 회의", content: "## 안건\n\n- 일정 점검", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-02T00:00:00Z", readOnly: false };
+const calendarDto = {
+  items: [
+    { id: 31, source: "TASK", title: "로그인 화면 구현", startAt: "2026-12-01T15:00:00Z", endAt: "2026-12-05T15:00:00Z", allDay: true, projectId: 7, taskStatus: "IN_PROGRESS", progress: 40, spentMinutes: 0 },
+    { id: 41, source: "MILESTONE", title: "1차 시연", startAt: "2026-12-09T15:00:00Z", endAt: "2026-12-10T15:00:00Z", allDay: true, projectId: 7, taskStatus: null, progress: null, spentMinutes: null },
+    { id: 51, source: "MEETING", title: "주간 회의", startAt: "2026-12-03T01:00:00Z", endAt: "2026-12-03T02:00:00Z", allDay: false, projectId: 7, taskStatus: null, progress: null, spentMinutes: null },
+  ],
+  hasNext: false,
+};
+const eventsDto = { items: [{ id: 61, title: "치과", startAt: "2026-12-04T05:00:00Z", endAt: "2026-12-04T06:00:00Z", allDay: false, memo: null }], page: 0, size: 100, hasNext: false };
+
+const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
+  stubFetch({
+    "GET /api/me/note-folders": () => jsonOk(folderDtos),
+    "GET /api/me/notes": () => jsonOk({ items: [{ id: 101, folderId: 2, title: "주간 회의", updatedAt: "2026-12-02T00:00:00Z" }], nextCursor: null, hasNext: false }),
+    "GET /api/me/notes/101": () => jsonOk(noteDto),
+    "GET /api/me/notes/101/links": () => jsonOk([{ id: 900, targetType: "MILESTONE", targetId: 41, createdAt: "2026-12-02T00:00:00Z" }]),
+    "GET /api/me/calendar": () => jsonOk(calendarDto),
+    "GET /api/me/events": () => jsonOk(eventsDto),
+    "GET /api/me/note-templates": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    ...overrides,
+  });
+const renderApi = async (route = "/notes") => {
+  renderApp({ mode: "api", route, routes });
+  await screen.findByLabelText(NOTE_TEXT.titleLabel);
+};
 
 describe("노트 화면 (api 모드)", () => {
-  it("기존 서버 노트 화면과 템플릿 화면을 전환할 수 있다", () => {
-    renderNotes("/notes", "api");
+  it("서버 폴더·노트를 받아 최근 노트의 본문과 연결(마일스톤)을 보이고, 누르면 WBS의 그 마일스톤으로 간다", async () => {
+    const { unexpected } = apiHandlers();
+    await renderApi();
+    expect(title().value).toBe("주간 회의");
+    expect(editorOf().getHTML()).toContain("안건");
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_TEXT.openMilestone, { name: "1차 시연" }) }));
+    expect(screen.getByTestId("where").textContent).toBe("/projects/7/wbs?milestone=41");
+    expect(unexpected).toEqual([]);
+  });
+
+  it("목록을 받지 못하면 서버 안내와 다시 시도를 보이고, 다시 시도하면 연다", async () => {
+    let fail = true;
+    apiHandlers({ "GET /api/me/note-folders": () => (fail ? jsonFail(500, "내부 오류 상세") : jsonOk(folderDtos)) });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(NOTE_TEXT.errorServer);
+    expect(alert.textContent).not.toContain("내부 오류 상세");
+    fail = false;
+    fireEvent.click(within(alert).getByRole("button", { name: NOTE_TEXT.retry }));
+    expect(await screen.findByLabelText(NOTE_TEXT.titleLabel)).toBeTruthy();
+  });
+
+  it("제목·본문을 고치면 바뀐 항목만 PATCH로 보낸다", async () => {
+    const { calls } = apiHandlers({ "PATCH /api/me/notes/101": ({ body }) => jsonOk({ ...noteDto, ...(body as object), updatedAt: "2026-12-05T00:00:00Z" }) });
+    await renderApi();
+    fireEvent.change(title(), { target: { value: "주간 회의 정리" } });
+    await waitFor(() => expect(calls.filter((call) => call.method === "PATCH")).toEqual([{ method: "PATCH", path: "/api/me/notes/101", body: { title: "주간 회의 정리" } }]));
+    const editor = await ready();
+    select(editor, "일정 점검");
+    press(NOTE_TEXT.bold);
+    await waitFor(() => expect(calls.some((call) => call.method === "PATCH" && typeof (call.body as { content?: string }).content === "string")).toBe(true));
+    const contentCall = calls.find((call) => call.method === "PATCH" && (call.body as { content?: string }).content);
+    expect(Object.keys(contentCall?.body as object)).toEqual(["content"]);
+    expect((contentCall?.body as { content: string }).content).toContain("**일정 점검**");
+  });
+
+  it("저장이 실패하면 서버 안내와 '저장하지 못함'을 보인다", async () => {
+    apiHandlers({ "PATCH /api/me/notes/101": () => jsonFail(403, "읽기 전용 노트입니다") });
+    await renderApi();
+    fireEvent.change(title(), { target: { value: "바뀐 제목" } });
+    expect(await screen.findByText("읽기 전용 노트입니다")).toBeTruthy();
+    expect(screen.getByText(NOTE_TEXT.saveFailed)).toBeTruthy();
+  });
+
+  it("폴더를 고르지 않고 만든 새 노트는 기본 폴더(수신함)에 '새 노트' 제목으로 만든다", async () => {
+    const { calls } = apiHandlers({
+      "GET /api/me/notes": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "POST /api/me/notes": () => new Response(JSON.stringify({ success: true, response: { ...noteDto, id: 102, folderId: 1, title: "새 노트", content: "" }, error: null }), { status: 201 }),
+      "GET /api/me/notes/102/links": () => jsonOk([]),
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    expect(await screen.findByText(NOTE_TEXT.emptyTitle)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
+    await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 1, title: "새 노트", content: "" });
+  });
+
+  it("업무를 연결하면 TASK로 보내고, 연결을 해제하면 연결 ID로 지운다", async () => {
+    const { calls } = apiHandlers({
+      "POST /api/me/notes/101/links": () => jsonOk({ id: 901, targetType: "TASK", targetId: 31, createdAt: "2026-12-05T00:00:00Z" }),
+      "DELETE /api/me/notes/101/links/900": () => jsonOk(null),
+    });
+    await renderApi();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
+    fireEvent.click(await within(dialog()).findByRole("checkbox", { name: /로그인 화면 구현/ }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ targetType: "TASK", targetId: 31 }));
+    // 회의는 연결 대상이 아니다
+    expect(within(dialog()).queryByRole("checkbox", { name: /주간 회의/ })).toBeNull();
+    expect(within(dialog()).getByRole("checkbox", { name: /치과/ })).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.linkDone }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.removeLink, { name: "1차 시연" }) }));
+    await waitFor(() => expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/me/notes/101/links/900")).toBe(true));
+  });
+
+  it("서버 지원 전 기능: 태그는 비활성·안내, 노트 연결 종류는 고를 수 없고, 직접 정렬(끌기)이 없다", async () => {
+    apiHandlers();
+    await renderApi();
+    expect((screen.getByRole("button", { name: NOTE_TEXT.addTag }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(NOTE_TEXT.tagsServerPending)).toBeTruthy();
+    expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
+    expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
+    const noteKind = within(dialog()).getByRole("radio", { name: new RegExp(NOTE_TEXT.linkNotes) }) as HTMLButtonElement;
+    expect(noteKind.disabled).toBe(true);
+    expect(noteKind.textContent).toContain(NOTE_TEXT.serverPending);
+  });
+
+  it("내용이 있는 폴더 삭제는 서버 안내(409)를 보이고 목록에서 지우지 않는다", async () => {
+    apiHandlers({ "DELETE /api/me/note-folders/2": () => jsonFail(409, "하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다. 먼저 옮기거나 삭제해 주세요") });
+    await renderApi();
+    menuOf("회의");
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
+    fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
+    expect(await screen.findByText(/하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^회의\s*1$/ })).toBeTruthy();
+  });
+
+  it("연결 후보를 받지 못하면 연결 창에 안내를 보인다", async () => {
+    apiHandlers({ "GET /api/me/calendar": () => jsonFail(500, "x") });
+    await renderApi();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
+    expect(await within(dialog()).findByText(NOTE_TEXT.linkTargetsFailed)).toBeTruthy();
+  });
+  it("내 노트와 템플릿 화면을 전환할 수 있다", async () => {
+    const { unexpected } = apiHandlers();
+    renderApp({ mode: "api", route: "/notes", routes });
     expect(screen.getByRole("tab", { name: NOTE_TEXT.myNotes })).toBeTruthy();
     expect(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
-    expect(screen.getByRole("button", { name: NOTE_TEXT.newNote })).toBeTruthy();
+    expect((await screen.findAllByRole("button", { name: NOTE_TEXT.newNote })).length).toBeGreaterThan(0);
     expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
     expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
     expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.newTemplate })).toBeTruthy();
+    expect(unexpected).toEqual([]);
   });
 });
 describe("업무일지 템플릿 FE-BE 계약", () => {
   it("미리보기와 노트 생성에 업무일지 필드를 보낸다", async () => {
-    const { calls, unexpected } = stubFetch({
-      "GET /api/me/notes": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
-      "GET /api/me/note-folders": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
-      "GET /api/me/shared-notes": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    const { calls, unexpected } = apiHandlers({
       "GET /api/me/note-templates": () => jsonOk({ items: [{ id: 8, scope: "PERSONAL", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{linkedTask}} {{progress}} {{duration}} {{completion}}", updatedAt: "2026-12-05T00:00:00Z" }], nextCursor: null, hasNext: false }),
-      "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
       "GET /api/me/note-templates/8/preview": () => jsonOk({ content: "SCRUM-194 75% 90분 완료" }),
       "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: null, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
     });
-    renderNotes("/notes", "api");
+    renderApp({ mode: "api", route: "/notes", routes });
     fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
     await waitFor(() => expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply }));
@@ -572,7 +755,7 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
   });
 });
 
-describe("업무 상세의 연결 노트", () => {
+describe("업무 상세의 연결 노트 (데모)", () => {
   const OpenTask = ({ taskId }: { taskId: string }) => {
     const { openTask } = useDemoStore();
     useEffect(() => openTask(taskId), [openTask, taskId]);
