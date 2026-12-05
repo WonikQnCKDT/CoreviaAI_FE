@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import ToolbarMenu, { MenuDivider, MenuItem } from "@/features/note/components/ToolbarMenu";
-import { NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 
 export type SaveStatus = "saved" | "saving" | "failed";
 
@@ -11,6 +11,8 @@ interface NoteToolbarProps {
   onExport: () => void;
   onImport: (file: File) => void;
   onOpenNewWindow: () => void;
+  /** 지금 노트 본문을 내 템플릿으로 저장한다 */
+  onSaveAsTemplate: () => void;
 }
 
 const ICON_BTN = "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[15px] text-fg hover:bg-surface-strong disabled:cursor-not-allowed disabled:opacity-40";
@@ -23,7 +25,7 @@ const keepSelection = (event: { preventDefault: () => void }) => event.preventDe
  * 블록 넣기(표·체크리스트·인용·구분선·코드 블록)는 한 묶음으로 밖에 두고, 목록은 버튼 하나에서 글머리·번호를 고른다.
  * 공개 범위는 MVP에서 '나만 보기' 하나라 바꾸는 메뉴 없이 표시만 한다.
  */
-export default function NoteToolbar({ editor, saveStatus, onExport, onImport, onOpenNewWindow }: NoteToolbarProps) {
+export default function NoteToolbar({ editor, saveStatus, onExport, onImport, onOpenNewWindow, onSaveAsTemplate }: NoteToolbarProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   // 커서가 움직이면 굵게·목록 같은 버튼의 눌림 상태를 다시 그린다
   const active = useEditorState({
@@ -119,6 +121,8 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
               <MenuItem icon="ri-download-2-line" label={NOTE_TEXT.exportMd} onClick={() => { close(); onExport(); }} />
               <MenuItem icon="ri-upload-2-line" label={NOTE_TEXT.importMd} onClick={() => { close(); fileRef.current?.click(); }} />
               <p className="px-2 py-1 text-[10.5px] leading-4 text-fg-subtle">{NOTE_TEXT.importHint}</p>
+              <MenuDivider />
+              <MenuItem icon="ri-file-copy-2-line" label={NOTE_TEMPLATE_TEXT.saveAsTemplate} onClick={() => { close(); onSaveAsTemplate(); }} />
             </>
           )}
         </ToolbarMenu>
