@@ -5,12 +5,12 @@ import { fetchAllProjects } from "@/features/project/api/projectApi";
 import {
   applyTemplate, createNote, createSystemTemplate, createTemplate, deleteNote, fetchAllNotes, fetchTemplates,
   getNote, previewTemplate, removeSystemTemplate, removeTemplate, requestHubRegistration, updateNote, updateSystemTemplate, updateTemplate,
-  type ServerNote, type ServerNoteSummary, type ServerNoteTemplate, type TemplateScope,
+  type ServerNote, type ServerNoteSummary, type ServerNoteTemplate, type TemplateScope, type WorklogTemplateFields,
 } from "@/features/note/api/serverNoteApi";
 import { SERVER_NOTES_TEXT as T } from "@/features/note/i18n/serverNotes";
 
 type ProjectOption = { id: number; name: string };
-type TemplateForm = { id?: number; scope: TemplateScope; projectId?: number; name: string; content: string; sourceNoteId?: number };
+type TemplateForm = { id?: number; scope: TemplateScope; projectId?: number; kind: string; name: string; content: string; sourceNoteId?: number };
 
 const field = "field w-full";
 const btn = "btn-outline";
@@ -28,6 +28,8 @@ export default function ServerNotesPage({ templatesOnly = false }: { templatesOn
   const [form, setForm] = useState<TemplateForm | null>(null);
   const [templateTitle, setTemplateTitle] = useState("");
   const [preview, setPreview] = useState("");
+  const [worklogTemplate, setWorklogTemplate] = useState<ServerNoteTemplate | null>(null);
+  const [worklogFields, setWorklogFields] = useState({ linkedTask: "", progress: "", durationMinutes: "", completed: false });
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -105,7 +107,7 @@ export default function ServerNotesPage({ templatesOnly = false }: { templatesOn
   };
 
   const templateList = useMemo(() => templates.filter((item) => item.scope === scope), [templates, scope]);
-  const startTemplate = (source?: ServerNote) => setForm({ scope: source ? "PERSONAL" : scope, ...(!source && scope === "PROJECT" && projectId ? { projectId } : {}), name: source?.title || "", content: source?.content || "", ...(source ? { sourceNoteId: source.id } : {}) });
+  const startTemplate = (source?: ServerNote) => setForm({ scope: source ? "PERSONAL" : scope, kind: "CUSTOM", ...(!source && scope === "PROJECT" && projectId ? { projectId } : {}), name: source?.title || "", content: source?.content || "", ...(source ? { sourceNoteId: source.id } : {}) });
 
   const saveTemplate = async () => {
     if (!form) return;
@@ -114,22 +116,30 @@ export default function ServerNotesPage({ templatesOnly = false }: { templatesOn
         ? await updateSystemTemplate(form.id, { name: form.name, content: form.content })
         : await updateTemplate(form.id, { name: form.name, content: form.content })
       : form.scope === "SYSTEM"
-        ? await createSystemTemplate({ kind: "CUSTOM", name: form.name, content: form.content })
-        : await createTemplate({ scope: form.scope, projectId: form.projectId, kind: "CUSTOM", name: form.name, content: form.content, sourceNoteId: form.sourceNoteId });
+        ? await createSystemTemplate({ kind: form.kind, name: form.name, content: form.content })
+        : await createTemplate({ scope: form.scope, projectId: form.projectId, kind: form.kind, name: form.name, content: form.content, sourceNoteId: form.sourceNoteId });
     if (result.ok === false) { setError(T.failed); return; }
     setForm(null); setNotice(T.templateSaved); await loadTemplates();
   };
 
-  const showPreview = async (template: ServerNoteTemplate) => {
+  const parsedWorklogFields = (): WorklogTemplateFields | null => {
+    if (!worklogFields.progress.trim() || !worklogFields.durationMinutes.trim()) { setError(T.worklogRequired); return null; }
+    const progress = Number(worklogFields.progress);
+    const durationMinutes = Number(worklogFields.durationMinutes);
+    if (!Number.isInteger(progress) || progress < 0 || progress > 100 || !Number.isInteger(durationMinutes) || durationMinutes < 0 || durationMinutes > 1440) { setError(T.worklogRequired); return null; }
+    return { linkedTask: worklogFields.linkedTask, progress, durationMinutes, completed: worklogFields.completed };
+  };
+
+  const showPreview = async (template: ServerNoteTemplate, fields?: WorklogTemplateFields) => {
     const title = templateTitle.trim() || template.name;
-    const result = await previewTemplate(template.id, title);
+    const result = await previewTemplate(template.id, title, fields);
     if (result.ok === false) { setError(T.failed); return; }
     setPreview(result.data.content);
   };
 
-  const createFromTemplate = async (template: ServerNoteTemplate) => {
+  const createFromTemplate = async (template: ServerNoteTemplate, fields?: WorklogTemplateFields) => {
     const title = templateTitle.trim() || template.name;
-    const result = await applyTemplate(template.id, title);
+    const result = await applyTemplate(template.id, title, fields);
     if (result.ok === false) { setError(T.failed); return; }
     setActive(result.data); setNotice(T.templateApplied); await loadNotes();
   };
@@ -180,12 +190,20 @@ export default function ServerNotesPage({ templatesOnly = false }: { templatesOn
         </div>
         <ul className="divide-y divide-background-200">{templateList.map((template) => <li key={template.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <span className="text-sm font-medium">{template.name}</span><div className="flex flex-wrap gap-2">
-            <button className={btn} type="button" onClick={() => void showPreview(template)}>{T.preview}</button><button className="btn-primary" type="button" onClick={() => void createFromTemplate(template)}>{T.apply}</button>
-            {(template.scope !== "SYSTEM" || canManageSystemTemplates) && <><button className={btn} type="button" onClick={() => setForm({ id: template.id, scope: template.scope, projectId: template.projectId ?? undefined, name: template.name, content: template.content })}>{T.edit}</button><button className={btn} type="button" onClick={async () => { if (window.confirm(T.confirmDelete)) { const result = template.scope === "SYSTEM" ? await removeSystemTemplate(template.id) : await removeTemplate(template.id); if (result.ok) await loadTemplates(); else setError(T.failed); } }}>{T.delete}</button></>}
+            <button className={btn} type="button" onClick={() => template.kind === "WORKLOG" ? (setWorklogTemplate(template), setPreview("")) : void showPreview(template)}>{T.preview}</button><button className="btn-primary" type="button" onClick={() => template.kind === "WORKLOG" ? (setWorklogTemplate(template), setPreview("")) : void createFromTemplate(template)}>{T.apply}</button>
+            {(template.scope !== "SYSTEM" || canManageSystemTemplates) && <><button className={btn} type="button" onClick={() => setForm({ id: template.id, scope: template.scope, projectId: template.projectId ?? undefined, kind: template.kind, name: template.name, content: template.content })}>{T.edit}</button><button className={btn} type="button" onClick={async () => { if (window.confirm(T.confirmDelete)) { const result = template.scope === "SYSTEM" ? await removeSystemTemplate(template.id) : await removeTemplate(template.id); if (result.ok) await loadTemplates(); else setError(T.failed); } }}>{T.delete}</button></>}
           </div>
         </li>)}</ul>
         {preview && <pre className="max-h-72 overflow-auto rounded bg-background-100 p-3 text-sm whitespace-pre-wrap">{preview}</pre>}
+        {worklogTemplate && <div className="space-y-2 rounded border border-background-300 p-3">
+          <label className="block space-y-1 text-xs">{T.linkedTask}<input className={field} value={worklogFields.linkedTask} onChange={(e) => setWorklogFields({ ...worklogFields, linkedTask: e.target.value })} /></label>
+          <label className="block space-y-1 text-xs">{T.progress}<input className={field} type="number" min={0} max={100} value={worklogFields.progress} onChange={(e) => setWorklogFields({ ...worklogFields, progress: e.target.value })} /></label>
+          <label className="block space-y-1 text-xs">{T.durationMinutes}<input className={field} type="number" min={0} max={1440} value={worklogFields.durationMinutes} onChange={(e) => setWorklogFields({ ...worklogFields, durationMinutes: e.target.value })} /></label>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={worklogFields.completed} onChange={(e) => setWorklogFields({ ...worklogFields, completed: e.target.checked })} />{T.completion}</label>
+          <div className="flex gap-2"><button type="button" className={btn} onClick={() => { const fields = parsedWorklogFields(); if (fields) void showPreview(worklogTemplate, fields); }}>{T.preview}</button><button type="button" className="btn-primary" onClick={() => { const fields = parsedWorklogFields(); if (fields) void createFromTemplate(worklogTemplate, fields); }}>{T.createWorklogNote}</button><button type="button" className={btn} onClick={() => setWorklogTemplate(null)}>{T.cancel}</button></div>
+        </div>}
         {form && <div className="space-y-2 rounded border border-background-300 p-3">
+          <label className="block space-y-1 text-xs">{T.templateKind}<select className={field} value={form.kind} disabled={Boolean(form.id)} onChange={(e) => setForm({ ...form, kind: e.target.value, content: e.target.value === "WORKLOG" && !form.content ? "# {{date}} 업무일지\\n\\n- 연결 업무(선택): {{linkedTask}}\\n- 진척률: {{progress}}\\n- 소요 시간: {{duration}}\\n- 완료 상태: {{completion}}\\n\\n## 오늘 한 일\\n\\n- \\n\\n## 이슈·막힘\\n\\n- " : form.content })}><option value="CUSTOM">{T.kindCustom}</option><option value="BLANK">{T.kindBlank}</option><option value="WORKLOG">{T.kindWorklog}</option><option value="MEETING">{T.kindMeeting}</option><option value="WEEKLY_REPORT">{T.kindWeeklyReport}</option></select></label>
           <label className="block space-y-1 text-xs">{T.templateName}<input className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="block space-y-1 text-xs">{T.templateContent}<textarea className={`${field} min-h-40 font-mono`} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></label>
           <p className="text-xs text-foreground-500">{T.scopeLabel}: {form.scope === "PERSONAL" ? T.personal : form.scope === "PROJECT" ? T.project : T.system}</p>
