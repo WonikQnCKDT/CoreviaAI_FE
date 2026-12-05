@@ -8,7 +8,7 @@ describe("featureOfPath", () => {
     expect(featureOfPath("wbs/draft")).toBe("wbs");
     expect(featureOfPath("kanban")).toBe("kanban");
     expect(featureOfPath("issues")).toBe("issue");
-    expect(featureOfPath("collab/meeting")).toBe("meeting");
+    expect(featureOfPath("collab/meeting")).toBeNull();
     expect(featureOfPath("collab/board")).toBe("board");
     expect(featureOfPath("collab/deliverables")).toBe("deliverable");
     expect(featureOfPath("files")).toBe("file");
@@ -47,7 +47,7 @@ describe("isPathEnabled", () => {
 
 describe("firstEnabledPath", () => {
   const workPlan = ["wbs", "gantt", "kanban", "wbs/draft"];
-  const collab = ["collab/meeting", "collab/board", "collab/deliverables"];
+  const collab = ["collab/board", "collab/deliverables"];
 
   it("켜진 첫 화면을 고른다(첫 항목)", () => {
     expect(firstEnabledPath(["wbs", "kanban"], workPlan)).toBe("wbs");
@@ -65,6 +65,6 @@ describe("firstEnabledPath", () => {
 
   it("빈 경로 목록은 null, 모름(undefined)이면 첫 항목", () => {
     expect(firstEnabledPath(["wbs"], [])).toBeNull();
-    expect(firstEnabledPath(undefined, collab)).toBe("collab/meeting");
+    expect(firstEnabledPath(undefined, collab)).toBe("collab/board");
   });
 });
