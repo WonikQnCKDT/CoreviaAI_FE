@@ -7,7 +7,7 @@ import type { CalendarProjectItem } from "@/features/mywork/api/scheduleApi";
 export const projectItemLink = (item: CalendarProjectItem): string => {
   const base = `/projects/${item.projectId}`;
   if (item.source === "TASK") return `${base}/kanban?task=${item.id}`;
-  if (item.source === "MEETING") return `${base}/collab/meeting?meeting=${item.id}`;
+  if (item.source === "MEETING") return `${base}/notes?tab=meeting&meeting=${item.id}`;
   if (item.source === "MILESTONE") return `${base}/wbs?milestone=${item.id}`;
   return `${base}/wbs`;
 };

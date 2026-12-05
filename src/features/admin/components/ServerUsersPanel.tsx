@@ -18,6 +18,7 @@ import { useDepartments } from "@/features/admin/hooks/useDepartments";
 import ConfirmDialog, { type ConfirmPhase } from "@/features/admin/components/ConfirmDialog";
 import UserFormDialog, { type UserFormMode } from "@/features/admin/components/UserFormDialog";
 import UserHistoryDialog from "@/features/admin/components/UserHistoryDialog";
+import ExternalAccountDialog from "@/features/admin/components/ExternalAccountDialog";
 import PasswordResetDialog from "@/features/admin/components/PasswordResetDialog";
 import { ADMIN_NOTICE_TEXT, ADMIN_TEXT, STATUS_TEXT, SYSTEM_ROLE_TEXT } from "@/features/admin/i18n/ko";
 import { formatDateTime } from "@/features/admin/utils/adminFormat";
@@ -53,6 +54,7 @@ const ServerUsersPanel = function () {
   const [status, setStatus] = useState<"" | RecordStatus>("");
   const [formMode, setFormMode] = useState<UserFormMode | null>(null);
   const [historyUser, setHistoryUser] = useState<AdminUser | null>(null);
+  const [externalAccountUser, setExternalAccountUser] = useState<AdminUser | null>(null);
   const [resetTarget, setResetTarget] = useState<ResetTarget | null>(null);
   const [resetDescription, setResetDescription] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState<PendingChange | null>(null);
@@ -276,10 +278,12 @@ const ServerUsersPanel = function () {
     return (
       <>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1180px] border-collapse">
+          <table className="w-full min-w-[1320px] border-collapse">
             <thead>
               <tr>
                 <th className="th">{ADMIN_TEXT.colUser}</th>
+                <th className="th w-36">{ADMIN_TEXT.colAccountType}</th>
+                <th className="th w-28">{ADMIN_TEXT.colExternalExpiry}</th>
                 <th className="th w-40">{ADMIN_TEXT.colDepartment}</th>
                 <th className="th w-32">{ADMIN_TEXT.colJobTitle}</th>
                 <th className="th w-40">{ADMIN_TEXT.colSystemRole}</th>
@@ -291,9 +295,10 @@ const ServerUsersPanel = function () {
             </thead>
             <tbody>
               {items.map((user) => {
-                const { id, loginId, name, systemRole: role, status: userStatus, departmentName, jobTitle, lastLoginAt } = user;
+                const { id, loginId, name, systemRole: role, status: userStatus, departmentName, jobTitle, lastLoginAt, accountType, externalExpiresOn } = user;
                 const isSelf = account?.userId === id;
                 const active = userStatus === "active";
+                const assignableRoles = accountType === "EXTERNAL" ? ROLES.filter((item) => item === "user") : ROLES;
                 const hubAdmin = isKnowledgeHubAdmin(user);
                 const hubBusy = hubSaving.has(id);
                 const hubError = hubErrors[id];
@@ -313,6 +318,12 @@ const ServerUsersPanel = function () {
                         </span>
                       </span>
                     </td>
+                    <td className="td text-xs">
+                      <span>{accountType === "EXTERNAL" ? ADMIN_TEXT.accountTypeExternal : ADMIN_TEXT.accountTypeInternal}</span>
+                    </td>
+                    <td className="td text-xs tabular-nums text-foreground-600">
+                      {accountType === "EXTERNAL" && externalExpiresOn ? <time dateTime={externalExpiresOn}>{externalExpiresOn}</time> : <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}
+                    </td>
                     <td className="td text-xs">{departmentName || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
                     <td className="td text-xs text-foreground-600">{jobTitle || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
                     <td className="td">
@@ -327,7 +338,7 @@ const ServerUsersPanel = function () {
                         title={isSelf ? ADMIN_TEXT.ownAccountLocked : undefined}
                         onChange={(event) => openChange({ kind: "role", user, systemRole: event.target.value as SystemRole })}
                       >
-                        {ROLES.map((item) => (
+                        {assignableRoles.map((item) => (
                           <option key={item} value={item}>
                             {SYSTEM_ROLE_TEXT[item]}
                           </option>
@@ -380,6 +391,9 @@ const ServerUsersPanel = function () {
                     </td>
                     <td className="td">
                       <div className="flex flex-wrap items-center gap-1">
+                        <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setExternalAccountUser(user)}>
+                          {ADMIN_TEXT.externalAccountButton}
+                        </button>
                         <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setFormMode({ kind: "edit", user })}>
                           {BUTTON_TEXT.edit}
                         </button>
@@ -564,6 +578,15 @@ const ServerUsersPanel = function () {
         onStale={refreshUser}
       />
       <UserHistoryDialog user={historyUser} departments={departments} onClose={() => setHistoryUser(null)} />
+      <ExternalAccountDialog
+        user={externalAccountUser}
+        onClose={() => setExternalAccountUser(null)}
+        onSaved={(user) => {
+          replaceItem(sameUser(user.id), user);
+          setNotice({ text: ADMIN_TEXT.externalAccountSaved });
+        }}
+        onStale={refreshUser}
+      />
       <PasswordResetDialog
         target={resetTarget}
         description={resetDescription}

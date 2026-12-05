@@ -8,6 +8,10 @@ import type { Note } from "@/features/note/types";
 
 interface NoteEditorProps {
   note: Note;
+  /** 노트 제목과 날짜·업무 필드가 별도인 문서 안에서 본문 편집기만 재사용한다. */
+  hideTitle?: boolean;
+  /** 독립된 업무일지·회의록 편집기에서 문서명을 본문 접근성 이름으로 쓴다. */
+  bodyLabel?: string;
   onTitleChange: (value: string) => void;
   /** 입력이 멈춘 뒤 Markdown 본문을 넘긴다 */
   onMarkdownChange: (markdown: string) => void;
@@ -55,7 +59,7 @@ const runBlock = function (editor: Editor, key: SlashKey) {
  * 빈 줄에서 '/'를 입력하면 블록 메뉴가 열린다. 위·아래 방향키로 고르고 Enter로 넣으며, Esc로 닫는다
  * (편집기에 focus가 있는 채로 메뉴를 다룬다). 표 안에 커서가 있으면 행·열 편집 도구가 보인다.
  */
-export default function NoteEditor({ note, onTitleChange, onMarkdownChange, onDirty, onEditorReady }: NoteEditorProps) {
+export default function NoteEditor({ note, hideTitle = false, bodyLabel = NOTE_TEXT.bodyLabel, onTitleChange, onMarkdownChange, onDirty, onEditorReady }: NoteEditorProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const timer = useRef<number | null>(null);
   const pending = useRef<Editor | null>(null);
@@ -84,7 +88,7 @@ export default function NoteEditor({ note, onTitleChange, onMarkdownChange, onDi
     content: note.markdown,
     contentType: "markdown",
     editorProps: {
-      attributes: { class: "note-prose", spellcheck: "false", "aria-label": NOTE_TEXT.bodyLabel, "aria-multiline": "true" },
+      attributes: { class: "note-prose", spellcheck: "false", "aria-label": bodyLabel, "aria-multiline": "true" },
       handleKeyDown: (_view, event) => slashKeys.current(event),
     },
     onUpdate: ({ editor: instance }) => {
@@ -158,16 +162,20 @@ export default function NoteEditor({ note, onTitleChange, onMarkdownChange, onDi
 
   return (
     <div ref={wrapRef} className="relative">
-      <input
-        value={note.title}
-        maxLength={NOTE_TITLE_MAX}
-        onChange={(event) => onTitleChange(event.target.value)}
-        placeholder={NOTE_TEXT.titlePlaceholder}
-        aria-label={NOTE_TEXT.titleLabel}
-        className="w-full border-0 bg-transparent p-0 text-[26px] font-bold leading-snug tracking-tight text-fg-strong outline-none placeholder:text-fg-placeholder"
-      />
-      <div className="mt-3 h-px w-full bg-surface-strong" />
-      <div className={`note-editor-shell mt-3 ${empty ? "is-empty" : ""}`} data-placeholder={NOTE_TEXT.bodyPlaceholder}>
+      {!hideTitle && (
+        <>
+          <input
+            value={note.title}
+            maxLength={NOTE_TITLE_MAX}
+            onChange={(event) => onTitleChange(event.target.value)}
+            placeholder={NOTE_TEXT.titlePlaceholder}
+            aria-label={NOTE_TEXT.titleLabel}
+            className="w-full border-0 bg-transparent p-0 text-[26px] font-bold leading-snug tracking-tight text-fg-strong outline-none placeholder:text-fg-placeholder"
+          />
+          <div className="mt-3 h-px w-full bg-surface-strong" />
+        </>
+      )}
+      <div className={`note-editor-shell ${hideTitle ? "" : "mt-3"} ${empty ? "is-empty" : ""}`} data-placeholder={NOTE_TEXT.bodyPlaceholder}>
         <EditorContent editor={editor} />
       </div>
 

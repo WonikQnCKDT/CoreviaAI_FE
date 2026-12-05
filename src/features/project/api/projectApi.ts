@@ -1,5 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
-import { ACTION_TO_DTO, SCOPE_TO_DTO, type PermissionScope, type ProjectAction } from "@/features/project/api/actionScopeCodes";
+import { ACTION_FROM_DTO, ACTION_TO_DTO, SCOPE_FROM_DTO, SCOPE_TO_DTO, type ActionDto, type PermissionScope, type ProjectAction, type ScopeDto } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
 
@@ -90,6 +90,7 @@ interface CreationOptionsDto {
     defaultPhases: string[];
     defaultActors: ActorDto[];
     defaultFeatures: FeatureDto[];
+    defaultPermissions: { actor: ActorDto; action: ActionDto; scope: ScopeDto }[];
     requiredDeliverables: { phaseName: string; name: string }[];
   }[];
   methodologies: OptionDto<MethodologyDto>[];
@@ -115,6 +116,8 @@ interface MemberHistoryDto {
   changeType: MemberChangeTypeDto;
   beforeActor: ActorDto | null;
   afterActor: ActorDto | null;
+  beforeActors?: ActorDto[] | null;
+  afterActors?: ActorDto[] | null;
   changedBy: number;
   changedByName: string;
   occurredAt: string;
@@ -216,6 +219,8 @@ export interface MemberHistory {
   changeType: MemberChangeType | string;
   beforeActor: ProjectActor | null;
   afterActor: ProjectActor | null;
+  beforeActors?: ProjectActor[];
+  afterActors?: ProjectActor[];
   changedBy: number;
   changedByName: string;
   occurredAt: string;
@@ -235,6 +240,7 @@ export interface CreationOptions {
     defaultActors: ProjectActor[];
     defaultFeatures: ProjectFeature[];
     defaultPhases: string[];
+    defaultPermissions: { actor: ProjectActor; action: ProjectAction; scope: PermissionScope }[];
   }[];
   methodologies: CreationOption<MethodKey>[];
   departmentTypes: (CreationOption<DepartmentType> & {
@@ -425,7 +431,7 @@ const toMember = function ({ userId, name, actor, actors, assignedTaskCount }: P
 };
 
 const toHistory = function (dto: MemberHistoryDto): MemberHistory {
-  const { id, userId, userName, changeType, beforeActor, afterActor, changedBy, changedByName, occurredAt } = dto;
+  const { id, userId, userName, changeType, beforeActor, afterActor, beforeActors, afterActors, changedBy, changedByName, occurredAt } = dto;
   return {
     id,
     userId,
@@ -434,6 +440,8 @@ const toHistory = function (dto: MemberHistoryDto): MemberHistory {
     changeType: has(CHANGE_TYPE_FROM_DTO, changeType) ? CHANGE_TYPE_FROM_DTO[changeType] : changeType,
     beforeActor: toActor(beforeActor),
     afterActor: toActor(afterActor),
+    beforeActors: beforeActors == null ? undefined : toActors(beforeActors),
+    afterActors: afterActors == null ? undefined : toActors(afterActors),
     changedBy,
     changedByName,
     occurredAt,
@@ -444,13 +452,17 @@ const toCreationOptions = function ({ templates, methodologies, departmentTypes,
   return {
     templates: (templates ?? [])
       .filter(({ value }) => typeof value === "string" && value !== "")
-      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases }) => ({
+      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases, defaultPermissions }) => ({
         value: templateFromDto(value),
         name: name || value,
         defaultMethodology: has(METHOD_FROM_DTO, defaultMethodology) ? METHOD_FROM_DTO[defaultMethodology] : "none",
         defaultActors: toActors(defaultActors),
         defaultFeatures: toFeatures(defaultFeatures),
         defaultPhases: (defaultPhases ?? []).filter((phase): phase is string => typeof phase === "string"),
+        defaultPermissions: (defaultPermissions ?? []).flatMap(({ actor, action, scope }) => {
+          if (!has(ACTOR_FROM_DTO, actor) || !Object.hasOwn(ACTION_FROM_DTO, action) || !has(SCOPE_FROM_DTO, scope)) return [];
+          return [{ actor: ACTOR_FROM_DTO[actor], action: ACTION_FROM_DTO[action as ActionDto], scope: SCOPE_FROM_DTO[scope] }];
+        }),
       })),
     methodologies: (methodologies ?? [])
       .filter(({ value }) => has(METHOD_FROM_DTO, value))
@@ -983,4 +995,71 @@ export const fetchProjectSettingHistories = async function ({
     signal,
   });
   return mapResult(result, (page) => toPage(page, toSettingHistory));
+};
+
+/* =====================================================================
+ * 단계 전환·선택적 게이트 판정 (FR-PRJ-05)
+ * ===================================================================== */
+export type PhaseGateDecision = "PASS" | "REJECT";
+export type PhaseGateEventType = "PHASE_STARTED" | "PHASE_COMPLETED" | "GATE_PASSED" | "GATE_REJECTED";
+export interface PhaseGateHistory {
+  id: number;
+  eventType: PhaseGateEventType;
+  approverActor: ProjectActor | null;
+  decisionComment: string | null;
+  decidedBy: number;
+  decidedByName: string | null;
+  occurredAt: string;
+}
+interface PhaseGateHistoryDto {
+  id: number;
+  eventType: PhaseGateEventType;
+  approverActor: ActorDto | null;
+  decisionComment: string | null;
+  decidedBy: number;
+  decidedByName: string | null;
+  occurredAt: string;
+}
+/** 단계 전환은 승인 없이 진행하며 최종 권한 검사는 서버가 수행한다. */
+export const startProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/start`, signal });
+  return mapResult(result, toPhase);
+};
+export const completeProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/complete`, signal });
+  return mapResult(result, toPhase);
+};
+/** 게이트 승인 액터가 판정과 의견을 서버에 기록한다. */
+export const decideProjectPhaseGate = async function ({
+  projectId, phaseId, decision, comment, signal,
+}: {
+  projectId: number; phaseId: number; decision: PhaseGateDecision; comment?: string; signal?: AbortSignal;
+}) {
+  const result = await apiRequest<ProjectPhaseDto>({
+    method: "POST",
+    path: `${phasePath(projectId, phaseId)}/gate-decision`,
+    body: { decision, comment: comment?.trim() || null },
+    signal,
+  });
+  return mapResult(result, toPhase);
+};
+/** 프로젝트 열람 권한에 따른 선택적 승인 결과·의견·이력 페이지 조회. */
+export const fetchProjectPhaseGateHistories = async function ({
+  projectId, phaseId, cursor, size = 20, signal,
+}: {
+  projectId: number; phaseId: number; cursor?: string | null; size?: number; signal?: AbortSignal;
+}) {
+  const result = await apiRequest<CursorPageDto<PhaseGateHistoryDto>>({
+    path: `${phasePath(projectId, phaseId)}/gate-histories${toQuery({ cursor, size })}`,
+    signal,
+  });
+  return mapResult(result, (page) => toPage(page, (dto) => ({
+    id: dto.id,
+    eventType: dto.eventType,
+    approverActor: dto.approverActor ? toActor(dto.approverActor) : null,
+    decisionComment: dto.decisionComment,
+    decidedBy: dto.decidedBy,
+    decidedByName: dto.decidedByName,
+    occurredAt: dto.occurredAt,
+  })));
 };

@@ -47,11 +47,16 @@ const defaultScope = function (actor: ProjectActor, { action, software }: Defini
   return software[SOFTWARE_ACTORS.indexOf(actor)] ?? "none";
 };
 
-export const defaultActionPermissions = (): ActionPermission[] =>
-  DEFINITIONS.flatMap((definition) => {
+export const defaultActionPermissions = (templatePermissions: ActionPermissionChange[] = []): ActionPermission[] => {
+  const overrides = new Map(templatePermissions.map(({ actor, action, scope }) => [`${actor}:${action}`, scope]));
+  return DEFINITIONS.flatMap((definition) => {
     const { action, feature, pmRequired, pmOnly } = definition;
-    return ACTORS.map((actor) => ({ actor, action, feature, pmRequired, pmOnly, scope: defaultScope(actor, definition) }));
+    return ACTORS.map((actor) => ({
+      actor, action, feature, pmRequired, pmOnly,
+      scope: overrides.get(`${actor}:${action}`) ?? defaultScope(actor, definition),
+    }));
   });
+};
 
 export interface CreationPermissions {
   table: PermissionTable;
@@ -67,13 +72,15 @@ export const creationPermissions = function ({
   features,
   draft,
   gateApprover,
+  templatePermissions = [],
 }: {
   actors: ProjectActor[];
   features: ProjectFeature[];
   draft: PermissionDraft;
   gateApprover: ProjectActor | null;
+  templatePermissions?: ActionPermissionChange[];
 }): CreationPermissions {
-  const table = buildPermissionTable({ permissions: defaultActionPermissions(), actors, features });
+  const table = buildPermissionTable({ permissions: defaultActionPermissions(templatePermissions), actors, features });
   // 승인 역할에 승인 권한이 없으면 아무도 검수할 수 없어 서버도 거부한다
   const next = gateApprover === null ? draft : { ...draft, [permissionKey({ actor: gateApprover, action: "deliverableReview" })]: "all" as const };
   return { table, draft: next, changes: permissionChanges(table, next) };

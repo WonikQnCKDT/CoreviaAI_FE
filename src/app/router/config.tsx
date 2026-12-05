@@ -11,7 +11,6 @@ import WbsPage from "@/pages/project-detail/wbs";
 import GanttPage from "@/pages/project-detail/gantt";
 import KanbanPage from "@/pages/project-detail/kanban";
 import IssuesPage from "@/pages/project-detail/issues";
-import MeetingsPage from "@/pages/project-detail/meetings";
 import BoardPage from "@/pages/project-detail/board";
 import DeliverablesPage from "@/pages/project-detail/deliverables";
 import ProjectFilesPage from "@/pages/project-detail/files";
@@ -48,7 +47,6 @@ const routes: RouteObject[] = [
           { path: "gantt", element: <GanttPage /> },
           { path: "kanban", element: <KanbanPage /> },
           { path: "issues", element: <IssuesPage /> },
-          { path: "collab/meeting", element: <MeetingsPage /> },
           { path: "collab/board", element: <BoardPage /> },
           { path: "collab/deliverables", element: <DeliverablesPage /> },
           { path: "files", element: <ProjectFilesPage /> },

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "@/components/ui/Badge";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import EmptyState from "@/components/ui/EmptyState";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
+import NoteEditor from "@/features/note/components/NoteEditor";
+import type { Note } from "@/features/note/types";
 import ServerWorklogSummaryPanel from "@/features/mywork/components/ServerWorklogSummaryPanel";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
@@ -21,11 +24,16 @@ import { WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
 import { interpretScheduleFailure, kstDayStart, kstToday, validateTaskLog, WORKLOG_MAX, type TaskLogForm } from "@/features/mywork/utils/scheduleRules";
 import { formatLabel } from "@/shared/i18n/store";
 import { addDays } from "@/utils/date";
+import { useDemoStore } from "@/stores/DemoStore";
+import { useAuth } from "@/features/auth/authContext";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
+import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { NOTE_TEXT } from "@/features/note/i18n/ko";
 
 type DayState =
   | { phase: "loading" }
   | { phase: "error"; message: string }
-  | { phase: "ready"; savedContent: string; tasks: CalendarTask[]; entries: Map<number, WorklogTaskEntry> };
+  | { phase: "ready"; savedContent: string; projectId: number | null; tasks: CalendarTask[]; entries: Map<number, WorklogTaskEntry> };
 
 type Notice = { tone: "success" | "error"; text: string } | null;
 type NoteView = "edit" | "preview";
@@ -58,10 +66,13 @@ export default function ServerJournalTab({
   focusRequest?: number;
   onOpenCalendar?: (date: string) => void;
 }) {
+  const { projects } = useDemoStore();
+  const { mode } = useAuth();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [date, setDate] = useState(initialDate ?? today);
   const [day, setDay] = useState<DayState>({ phase: "loading" });
   const [content, setContent] = useState("");
+  const [projectId, setProjectId] = useState<number | null>(null);
   const [noteView, setNoteView] = useState<NoteView>("edit");
   const tabIdBase = useId();
   const [forms, setForms] = useState<Record<number, TaskLogForm>>({});
@@ -71,7 +82,7 @@ export default function ServerJournalTab({
   const [notice, setNotice] = useState<Notice>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
-  const noteRef = useRef<HTMLTextAreaElement | null>(null);
+  const editorRef = useRef<Editor | null>(null);
   // 저장 응답이 늦게 와도 그 사이 다른 날짜로 옮겼으면 화면에 반영하지 않는다
   const dateRef = useRef(date);
   dateRef.current = date;
@@ -95,8 +106,9 @@ export default function ServerJournalTab({
       }
       if (log.ok !== true || entries.ok !== true || tasks.ok !== true) return;
       const entryMap = new Map(entries.data.items.map((e) => [e.taskId, e]));
-      setDay({ phase: "ready", savedContent: log.data.content, tasks: tasks.data.items, entries: entryMap });
+      setDay({ phase: "ready", savedContent: log.data.content, projectId: log.data.projectId, tasks: tasks.data.items, entries: entryMap });
       setContent(log.data.content);
+      setProjectId(log.data.projectId);
       setForms(Object.fromEntries(tasks.data.items.map((t) => [t.id, formOf(t, entryMap.get(t.id))])));
     });
   }, [date]);
@@ -111,7 +123,7 @@ export default function ServerJournalTab({
   useEffect(() => {
     if (focusRequest <= 0 || !dayReady) return;
     setNoteView("edit");
-    window.requestAnimationFrame(() => noteRef.current?.focus());
+    window.requestAnimationFrame(() => editorRef.current?.chain().focus().run());
   }, [focusRequest, dayReady]);
 
   const begin = () => {
@@ -129,7 +141,7 @@ export default function ServerJournalTab({
   /** 저장하지 않은 노트가 있으면 확인한 뒤 날짜를 바꾼다(입력이 사라지지 않게) */
   const changeDate = (next: string) => {
     if (next === date) return;
-    if (day.phase === "ready" && content !== day.savedContent && !window.confirm(WORKLOG_TEXT.confirmLeave)) return;
+    if (day.phase === "ready" && (content !== day.savedContent || projectId !== day.projectId) && !window.confirm(WORKLOG_TEXT.confirmLeave)) return;
     setNotice(null);
     setDate(next);
   };
@@ -137,17 +149,19 @@ export default function ServerJournalTab({
   const saveNote = async () => {
     if (day.phase !== "ready") return;
     const savingDate = date;
-    if (content.length > WORKLOG_MAX) {
+    const markdown = noteView === "edit" ? editorRef.current?.getMarkdown() ?? content : content;
+    if (markdown.length > WORKLOG_MAX) {
       setNotice({ tone: "error", text: WORKLOG_TEXT.contentTooLong });
       return;
     }
     if (!begin()) return;
-    const result = await saveWorklog({ logDate: savingDate, content });
+    const result = await saveWorklog({ logDate: savingDate, content: markdown, projectId });
     end();
     if (dateRef.current !== savingDate) return;
     if (result.ok === true) {
-      setDay((prev) => (prev.phase === "ready" ? { ...prev, savedContent: result.data.content } : prev));
+      setDay((prev) => (prev.phase === "ready" ? { ...prev, savedContent: result.data.content, projectId: result.data.projectId } : prev));
       setContent(result.data.content);
+      setProjectId(result.data.projectId);
       setNotice({ tone: "success", text: formatLabel(WORKLOG_TEXT.noteSaved, { date: savingDate }) });
       setListRevision((value) => value + 1);
       return;
@@ -213,6 +227,9 @@ export default function ServerJournalTab({
     });
 
   const fieldClass = "field mt-1 w-full text-[13px]";
+  const projectOptions = day.phase === "ready"
+    ? [...new Set([...projects.map((project) => projectNumberOf(project, mode)).filter((id): id is number => id !== undefined), ...day.tasks.map((task) => task.projectId), ...(projectId === null ? [] : [projectId])])]
+    : [];
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
@@ -240,12 +257,23 @@ export default function ServerJournalTab({
             <section className="card space-y-2 p-3" aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}>
               <h3 className="text-[13px] font-semibold text-foreground-950">{formatLabel(WORKLOG_TEXT.noteTitle, { date })}</h3>
               <p className="text-[11.5px] text-foreground-500">{WORKLOG_TEXT.noteHint}</p>
+              <label className="block text-[11.5px] font-medium text-foreground-700">
+                {WORKLOG_TEXT.noteTitle}
+                <select className={fieldClass} value={projectId ?? ""} onChange={(event) => setProjectId(event.target.value ? Number(event.target.value) : null)}>
+                  <option value="">{NOTE_TEXT.privateOnly}</option>
+                  {projectOptions.map((id) => {
+                    const project = projects.find((item) => projectNumberOf(item, mode) === id);
+                    return <option key={id} value={id}>{`${PROJECT_FEATURE_LABEL.note}: ${project?.name ?? `#${id}`}`}</option>;
+                  })}
+                </select>
+              </label>
               {onOpenCalendar && (
                 <button
                   type="button"
                   className="btn-ghost self-start px-2 py-1 text-[12px]"
                   onClick={() => {
-                    if (content !== day.savedContent && !window.confirm(WORKLOG_TEXT.confirmLeave)) return;
+                    const current = noteView === "edit" ? editorRef.current?.getMarkdown() ?? content : content;
+                    if ((current !== day.savedContent || projectId !== day.projectId) && !window.confirm(WORKLOG_TEXT.confirmLeave)) return;
                     onOpenCalendar(date);
                   }}
                 >
@@ -270,15 +298,18 @@ export default function ServerJournalTab({
               </div>
               <div role="tabpanel" id={`${tabIdBase}-panel`} aria-labelledby={`${tabIdBase}-${noteView}-tab`}>
                 {noteView === "edit" ? (
-                  <textarea
-                    className="field w-full font-mono text-[12.5px]"
-                    rows={8}
-                    maxLength={WORKLOG_MAX}
-                    aria-label={formatLabel(WORKLOG_TEXT.noteTitle, { date })}
-                    placeholder={WORKLOG_TEXT.notePlaceholder}
-                    ref={noteRef}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
+                  <NoteEditor
+                    key={date}
+                    note={{ id: `worklog-${date}`, ownerId: "", title: formatLabel(WORKLOG_TEXT.noteTitle, { date }), markdown: content, folderId: null, order: 0, tags: [], links: [], createdAt: "", updatedAt: "" } satisfies Note}
+                    hideTitle
+                    bodyLabel={formatLabel(WORKLOG_TEXT.noteTitle, { date })}
+                    onTitleChange={() => undefined}
+                    onMarkdownChange={setContent}
+                    onDirty={() => {
+                      const markdown = editorRef.current?.getMarkdown();
+                      if (markdown !== undefined) setContent(markdown);
+                    }}
+                    onEditorReady={(editor) => { editorRef.current = editor; }}
                   />
                 ) : content.trim() === "" ? (
                   <p className="rounded-md border border-background-300 p-3 text-[12px] text-foreground-500">{WORKLOG_TEXT.previewEmpty}</p>
@@ -291,9 +322,9 @@ export default function ServerJournalTab({
               <div className="flex items-center justify-between text-[11px] text-foreground-500">
                 <span>
                   {formatLabel(WORKLOG_TEXT.counter, { count: content.length.toLocaleString() })}
-                  {content !== day.savedContent && <span className="ml-2 text-amber-700">{WORKLOG_TEXT.unsaved}</span>}
+                  {(content !== day.savedContent || projectId !== day.projectId) && <span className="ml-2 text-amber-700">{WORKLOG_TEXT.unsaved}</span>}
                 </span>
-                <button type="button" className="btn-primary" disabled={busy || content === day.savedContent} onClick={saveNote}>
+                <button type="button" className="btn-primary" disabled={busy || (content === day.savedContent && projectId === day.projectId)} onClick={saveNote}>
                   {busy ? WORKLOG_TEXT.saving : WORKLOG_TEXT.saveNote}
                 </button>
               </div>

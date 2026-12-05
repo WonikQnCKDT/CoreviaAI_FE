@@ -7,6 +7,8 @@ import { kstDayStart } from "@/features/mywork/utils/scheduleRules";
 import { resetCodeCache } from "@/shared/codes/codeStore";
 import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
+vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
+
 const TODAY = "2026-12-01";
 const XSS_NOTE = [
   "# 오늘 <script>alert(1)</script>",

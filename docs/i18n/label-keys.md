@@ -78,6 +78,8 @@
 | `account.submitted` | 신청을 접수했습니다. 승인 전에는 로그인할 수 없습니다. | account |
 | `account.submitting` | 신청 중 | account |
 | `account.versionConflict` | 다른 관리자가 먼저 처리했습니다. 목록을 다시 불러 주세요. | account |
+| `admin.accountTypeExternal` | 외부 협력사 | admin |
+| `admin.accountTypeInternal` | 사내 | admin |
 | `admin.activateConfirmBody` | 활성화하면 다시 로그인할 수 있습니다. | admin |
 | `admin.activateConfirmTitle` | 계정 활성화 | admin |
 | `admin.activateDepartmentLead` | {name} 부서를 활성화합니다. | admin |
@@ -122,8 +124,10 @@
 | `admin.code.sortOrderRange` | 정렬 순서는 0 이상 9999 이하의 정수로 입력해 주세요. | admin.code |
 | `admin.code.sortOrderRequired` | 정렬 순서를 입력해 주세요. | admin.code |
 | `admin.code.title` | 공통 코드 | admin.code |
+| `admin.colAccountType` | 계정 유형 | admin |
 | `admin.colActiveMembers` | 활성 인원 | admin |
 | `admin.colDepartment` | 부서 | admin |
+| `admin.colExternalExpiry` | 만료일 | admin |
 | `admin.colHubAdmin` | 지식 허브 관리자 | admin |
 | `admin.colJobTitle` | 직무 | admin |
 | `admin.colLastLogin` | 마지막 로그인 | admin |
@@ -188,9 +192,23 @@
 | `admin.errorLog.toDate` | 종료일 | admin.errorLog |
 | `admin.errorLog.user` | 사용자 | admin.errorLog |
 | `admin.errorLog.userIdFallback` | 사용자 #{id} | admin.errorLog |
+| `admin.externalAccountButton` | 외부 계정 설정 | admin |
+| `admin.externalAccountDescription` | 계정 유형과 외부 사용자의 만료일 및 접근 가능한 프로젝트를 설정합니다. | admin |
+| `admin.externalAccountSaved` | 계정 유형과 외부 접근 범위를 저장했습니다. | admin |
+| `admin.externalAccountSaveFailed` | 외부 계정 설정을 저장하지 못했습니다. | admin |
+| `admin.externalAccountTitle` | 외부 계정 설정 | admin |
+| `admin.externalExpiryRequired` | 사용 만료일을 선택해 주세요. | admin |
+| `admin.externalProjectRequired` | 프로젝트를 하나 이상 선택해 주세요. | admin |
+| `admin.externalProjectsEmpty` | 선택할 수 있는 프로젝트가 없습니다. | admin |
+| `admin.externalProjectsHint` | 외부 사용자는 선택한 프로젝트만 조회할 수 있습니다. | admin |
+| `admin.externalProjectsLoadFailed` | 프로젝트 목록을 불러오지 못했습니다. | admin |
+| `admin.externalProjectsLoading` | 프로젝트 목록을 불러오는 중입니다. | admin |
+| `admin.fieldAccountType` | 계정 유형 | admin |
 | `admin.fieldDepartmentName` | 부서 이름 | admin |
 | `admin.fieldDepartmentOptional` | 부서 (선택) | admin |
 | `admin.fieldDepartmentSelect` | 부서 선택 | admin |
+| `admin.fieldExternalExpiresOn` | 사용 만료일 | admin |
+| `admin.fieldExternalProjects` | 허용 프로젝트 | admin |
 | `admin.fieldJobTitleOptional` | 직무 (선택) | admin |
 | `admin.fieldLoginId` | 아이디 | admin |
 | `admin.fieldName` | 이름 | admin |
@@ -726,6 +744,47 @@
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
 | `i18n.language.label` | 표시 언어 | i18n.language |
 | `i18n.language.savedButNotApplied` | 언어 설정은 저장했지만 문구를 불러오지 못했습니다. 새로고침하면 적용됩니다. | i18n.language |
+| `knowledgeHub.approve` | 승인 | knowledgeHub |
+| `knowledgeHub.approved` | 승인됨 | knowledgeHub |
+| `knowledgeHub.approvedNotice` | 승인 버전을 공개했습니다. | knowledgeHub |
+| `knowledgeHub.browse` | 문서 찾아보기 | knowledgeHub |
+| `knowledgeHub.cancel` | 취소 | knowledgeHub |
+| `knowledgeHub.changed` | 원본 변경, 재승인 필요 | knowledgeHub |
+| `knowledgeHub.company` | 회사 문서 | knowledgeHub |
+| `knowledgeHub.companyCreate` | 회사 문서 작성 | knowledgeHub |
+| `knowledgeHub.companyNoteNotice` | 회사 문서는 승인 절차 없이 즉시 공개됩니다. | knowledgeHub |
+| `knowledgeHub.confirmDelete` | 회사 문서를 삭제하시겠습니까? | knowledgeHub |
+| `knowledgeHub.contentLabel` | 본문 | knowledgeHub |
+| `knowledgeHub.delete` | 삭제 | knowledgeHub |
+| `knowledgeHub.edit` | 편집 | knowledgeHub |
+| `knowledgeHub.empty` | 표시할 문서가 없습니다. | knowledgeHub |
+| `knowledgeHub.failed` | 요청을 처리하지 못했습니다. 권한과 연결 상태를 확인해 주세요. | knowledgeHub |
+| `knowledgeHub.history` | 승인 버전 이력 | knowledgeHub |
+| `knowledgeHub.loading` | 불러오는 중입니다. | knowledgeHub |
+| `knowledgeHub.myRequests` | 내 등록 요청 | knowledgeHub |
+| `knowledgeHub.noteId` | 원본 노트 #{id} | knowledgeHub |
+| `knowledgeHub.openOriginal` | 원본 노트 열기 | knowledgeHub |
+| `knowledgeHub.pending` | 승인 대기 | knowledgeHub |
+| `knowledgeHub.reason` | 반려 사유 | knowledgeHub |
+| `knowledgeHub.reject` | 반려 | knowledgeHub |
+| `knowledgeHub.rejected` | 반려됨 | knowledgeHub |
+| `knowledgeHub.rejectedNotice` | 반려했습니다. 작성자가 다시 요청할 수 있습니다. | knowledgeHub |
+| `knowledgeHub.requester` | 요청 사용자 #{id} | knowledgeHub |
+| `knowledgeHub.review` | 승인 관리 | knowledgeHub |
+| `knowledgeHub.revoke` | 공개 해제 | knowledgeHub |
+| `knowledgeHub.revoked` | 공개 해제됨 | knowledgeHub |
+| `knowledgeHub.revokedNotice` | 공개를 해제했습니다. 원본 노트는 유지됩니다. | knowledgeHub |
+| `knowledgeHub.save` | 저장 | knowledgeHub |
+| `knowledgeHub.saved` | 저장했습니다. | knowledgeHub |
+| `knowledgeHub.search` | 승인된 문서 검색 | knowledgeHub |
+| `knowledgeHub.searchButton` | 검색 | knowledgeHub |
+| `knowledgeHub.searchPlaceholder` | 제목 또는 본문 검색 | knowledgeHub |
+| `knowledgeHub.status` | 상태 | knowledgeHub |
+| `knowledgeHub.title` | 지식 허브 | knowledgeHub |
+| `knowledgeHub.titleLabel` | 제목 | knowledgeHub |
+| `knowledgeHub.version` | 승인 버전 | knowledgeHub |
+| `knowledgeHub.versionNumber` | v{number} | knowledgeHub |
+| `knowledgeHub.viewSource` | 원본 노트 검토 | knowledgeHub |
 | `layout.topbar.currentStage` | 현재 단계 {stage} | layout.topbar |
 | `layout.topbar.demoSessionNote` | 데모 세션입니다. 실제 인증·세션 관리는 연결되어 있지 않습니다. | layout.topbar |
 | `layout.topbar.progress` | 진척률 | layout.topbar |
@@ -1101,6 +1160,7 @@
 | `note.addRowAbove` | 위에 행 추가 | note |
 | `note.addRowBelow` | 아래에 행 추가 | note |
 | `note.addRowEnd` | 맨 아래에 행 추가 | note |
+| `note.addShare` | 공유 추가 | note |
 | `note.addTag` | 추가 | note |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
@@ -1114,11 +1174,18 @@
 | `note.closeTab` | {name} 탭 닫기 | note |
 | `note.codeBlock` | 코드 블록 | note |
 | `note.collapseFolder` | {name} 접기 | note |
+| `note.comingSoonDescription` | 사내 서버에 저장하는 개인 노트입니다. 서버 노트 API가 준비되면 연결됩니다. | note |
+| `note.comingSoonFeatureEditor` | Markdown 편집기와 .md 저장·내보내기 | note |
+| `note.comingSoonFeatureLinks` | 노트 ↔ 업무 ↔ 캘린더 연결 | note |
+| `note.comingSoonFeatureTree` | 폴더·페이지 계층과 이동·이름 변경·삭제 | note |
+| `note.comingSoonTitle` | 노트 | note |
 | `note.confirmDelete` | 삭제 | note |
 | `note.confirmMove` | 이동 | note |
 | `note.contentTooLong` | 노트 본문은 50,000자까지 저장할 수 있습니다. | note |
+| `note.createFolderAction` | 폴더 만들기 | note |
 | `note.delete` | 삭제 | note |
 | `note.deleteColumn` | 열 삭제 | note |
+| `note.deleteFolderAction` | 폴더 삭제 | note |
 | `note.deleteFolderBody` | '{name}' 폴더를 삭제합니다. 하위 폴더나 노트가 있으면 먼저 옮기거나 삭제해 주세요. | note |
 | `note.deleteNoteBody` | '{name}' 노트를 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
 | `note.deleteRow` | 행 삭제 | note |
@@ -1140,6 +1207,7 @@
 | `note.errorUnknown` | 요청을 처리하지 못했습니다. 다시 시도해 주세요. | note |
 | `note.expandFolder` | {name} 펼치기 | note |
 | `note.exportMd` | .md로 내보내기 | note |
+| `note.folderCreated` | 폴더를 만들었습니다. | note |
 | `note.folderName` | 폴더 이름 | note |
 | `note.folderNameEmpty` | 폴더 이름을 입력해 주세요. | note |
 | `note.folderNameTooLong` | 폴더 이름은 100자 이하로 입력해 주세요. | note |
@@ -1176,18 +1244,26 @@
 | `note.listTruncated` | 노트가 많아 최근에 만든 2,000개까지만 보입니다. | note |
 | `note.loadFailed` | 노트 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | note |
 | `note.loading` | 노트를 불러오는 중입니다 | note |
+| `note.loadNotesFailed` | 노트를 불러오지 못했습니다. 다시 시도해 주세요. | note |
+| `note.markdownEdit` | Markdown 본문 | note |
 | `note.more` | 더 보기 | note |
 | `note.move` | 이동 | note |
 | `note.moveDown` | 아래로 이동 | note |
+| `note.moveFolderAction` | 상위 폴더 | note |
+| `note.moveNoteAction` | 폴더로 이동 | note |
 | `note.moveTarget` | 옮길 위치 | note |
 | `note.moveUp` | 위로 이동 | note |
+| `note.myNotes` | 내 노트 | note |
 | `note.newFolder` | 새 폴더 | note |
 | `note.newNote` | 새 노트 | note |
 | `note.newSubfolder` | 새 하위 폴더 | note |
 | `note.noOpenTabs` | 노트를 선택하거나 새 노트를 만들어 주세요. | note |
+| `note.noteCreated` | 노트를 만들었습니다. | note |
+| `note.noteDeleted` | 노트를 삭제했습니다. | note |
 | `note.noteLoadFailed` | 노트를 불러오지 못했습니다. | note |
 | `note.noteName` | 노트 이름 | note |
 | `note.noteNameEmpty` | 노트 이름을 입력해 주세요. | note |
+| `note.noteSaved` | 노트를 저장했습니다. | note |
 | `note.openMilestone` | {name} 마일스톤 열기 | note |
 | `note.openNewWindow` | 새 창으로 열기 | note |
 | `note.openNote` | {name} 노트 열기 | note |
@@ -1204,17 +1280,74 @@
 | `note.removeLink` | {name} 연결 해제 | note |
 | `note.removeTag` | {tag} 태그 삭제 | note |
 | `note.rename` | 이름 변경 | note |
+| `note.renameFolderAction` | 폴더 이름 변경 | note |
 | `note.retry` | 다시 시도 | note |
+| `note.revokeShare` | 공유 해제 | note |
 | `note.rootFolder` | 최상위 | note |
 | `note.save` | 저장 | note |
 | `note.saved` | 저장됨 | note |
 | `note.saveFailed` | 저장하지 못함 | note |
+| `note.saveNote` | 저장 | note |
 | `note.saving` | 저장 중… | note |
 | `note.search` | 노트 검색 | note |
 | `note.searchEmpty` | 검색 결과가 없습니다. | note |
 | `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
 | `note.searchPlaceholderPlain` | 노트 검색 | note |
+| `note.server.apply` | 이 템플릿으로 노트 만들기 | note.server |
+| `note.server.cancel` | 취소 | note.server |
+| `note.server.chooseTemplate` | 템플릿을 선택해 주세요. | note.server |
+| `note.server.completion` | 완료 상태 | note.server |
+| `note.server.confirmDelete` | 이 항목을 삭제하시겠습니까? | note.server |
+| `note.server.contentLabel` | 본문 | note.server |
+| `note.server.create` | 새 노트 | note.server |
+| `note.server.createSystem` | 시스템 템플릿 만들기 | note.server |
+| `note.server.createWorklogNote` | 업무일지 만들기 | note.server |
+| `note.server.delete` | 삭제 | note.server |
+| `note.server.durationMinutes` | 소요 시간 (분) | note.server |
+| `note.server.edit` | 편집 | note.server |
+| `note.server.empty` | 노트가 없습니다. | note.server |
+| `note.server.failed` | 요청을 처리하지 못했습니다. | note.server |
+| `note.server.kindBlank` | 빈 노트 | note.server |
+| `note.server.kindCustom` | 사용자 지정 | note.server |
+| `note.server.kindMeeting` | 회의록 | note.server |
+| `note.server.kindWeeklyReport` | 주간 보고서 | note.server |
+| `note.server.kindWorklog` | 업무일지 | note.server |
+| `note.server.linkedTask` | 연결 업무 (선택) | note.server |
+| `note.server.loadFailed` | 노트를 불러오지 못했습니다. | note.server |
+| `note.server.loading` | 노트를 불러오는 중입니다. | note.server |
+| `note.server.newTemplate` | 빈 템플릿 만들기 | note.server |
+| `note.server.personal` | 개인 템플릿 | note.server |
+| `note.server.preview` | 미리보기 | note.server |
+| `note.server.previewTitle` | 미리보기 제목 | note.server |
+| `note.server.progress` | 진척률 (%) | note.server |
+| `note.server.project` | 프로젝트 템플릿 | note.server |
+| `note.server.projectSelect` | 프로젝트 선택 | note.server |
+| `note.server.refresh` | 새로고침 | note.server |
+| `note.server.registrationRequested` | 지식 허브 등록을 요청했습니다. | note.server |
+| `note.server.requestPublication` | 지식 허브 등록 요청 | note.server |
+| `note.server.save` | 저장 | note.server |
+| `note.server.saveAsTemplate` | 현재 노트를 템플릿으로 저장 | note.server |
+| `note.server.saved` | 노트를 저장했습니다. | note.server |
+| `note.server.saveTemplate` | 템플릿 저장 | note.server |
+| `note.server.scopeLabel` | 저장 범위 | note.server |
+| `note.server.system` | 시스템 템플릿 | note.server |
+| `note.server.templateApplied` | 템플릿으로 새 노트를 만들었습니다. | note.server |
+| `note.server.templateContent` | 템플릿 본문 | note.server |
+| `note.server.templateKind` | 템플릿 종류 | note.server |
+| `note.server.templateName` | 템플릿 이름 | note.server |
+| `note.server.templates` | 템플릿 | note.server |
+| `note.server.templateSaved` | 템플릿을 저장했습니다. | note.server |
+| `note.server.title` | 내 노트 | note.server |
+| `note.server.titleLabel` | 제목 | note.server |
+| `note.server.worklogRequired` | 진척률과 소요 시간을 입력해 주세요. | note.server |
 | `note.serverPending` | 서버 지원 전 | note |
+| `note.shareAdded` | 노트를 공유했습니다. | note |
+| `note.sharedNotes` | 나에게 공유된 노트 | note |
+| `note.shareProject` | 프로젝트 | note |
+| `note.shareSection` | 노트 공유 | note |
+| `note.shareTargetId` | 공유 대상 ID | note |
+| `note.shareTargetType` | 공유 대상 유형 | note |
+| `note.shareUser` | 사용자 | note |
 | `note.slashHintBullet` | 점 목록 | note |
 | `note.slashHintCode` | 코드 | note |
 | `note.slashHintDivider` | 가로선 | note |

@@ -11,6 +11,8 @@ import { resetCodeCache } from "@/shared/codes/codeStore";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
+vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
+
 const TODAY = "2026-12-01";
 
 const event = (overrides: Record<string, unknown> = {}) => ({
@@ -139,7 +141,7 @@ describe("api 모드 업무일지", () => {
     expect(screen.getByText(WORKLOG_TEXT.unsaved)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.saveNote }));
     expect(await screen.findByText("2026-12-01 업무 노트를 저장했습니다.")).toBeTruthy();
-    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ content: "# 오늘\n- 설계 검토" });
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ content: "# 오늘\n- 설계 검토", projectId: null });
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("설계 검토");
   });
 
@@ -243,7 +245,7 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs?milestone=3");
     const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
     expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meeting?meeting=5");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/notes?tab=meeting&meeting=5");
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban?task=7");
   });
 

@@ -138,7 +138,8 @@ export const applyTemplate = function (form: ServerCreateForm, template: Project
   const actors = actorValues.filter((actor) => wanted.has(actor));
   const allowedFeatures = selectableFeatures(options, hasPhases({ template, methodology }, options));
   const features = normalizeFeatures((found?.defaultFeatures ?? []).filter((feature) => allowedFeatures.includes(feature)));
-  return keepValidApprover({ ...form, template, methodology, actors, features });
+  // 템플릿을 바꾸면 그 템플릿의 기본 권한으로 초기화한다.
+  return keepValidApprover({ ...form, template, methodology, actors, features, permissionDraft: {} });
 };
 
 /** 화면 첫 값. 서버가 준 첫 템플릿의 기본값을 쓴다. */
@@ -220,6 +221,7 @@ export const permissionsOf = (form: ServerCreateForm, options: CreationOptions) 
     features: enabledFeatures(form, options),
     draft: form.permissionDraft,
     gateApprover: needsGateApprover(form, options) ? form.gateApproverActor : null,
+    templatePermissions: options.templates.find(({ value }) => value === form.template)?.defaultPermissions ?? [],
   });
 
 export const validateCreateForm = function (form: ServerCreateForm, options: CreationOptions): CreateErrors {
