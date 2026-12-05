@@ -345,17 +345,21 @@ export default function ApiNotesPage() {
               <span className="text-[11px] text-fg-subtle">{saving ? NOTE_TEXT.saving : NOTE_TEXT.saved}</span>
               <div className="flex gap-2">
                 <button type="button" className="btn-outline" onClick={() => void onExport()}>{NOTE_TEXT.exportMd}</button>
-                {!active.readOnly && <button type="button" className="btn-outline" onClick={() => void onDeleteNote()}>{NOTE_TEXT.deleteNoteAction ?? NOTE_TEXT.delete}</button>}
+                {!active.readOnly && <button type="button" className="btn-outline" onClick={() => void onDeleteNote()}>{NOTE_TEXT.delete}</button>}
               </div>
             </div>
-            <NoteEditor
-              key={editorNote.id}
-              note={editorNote}
-              onTitleChange={(title) => { dirty.current = true; setActive((current) => current ? { ...current, title } : current); }}
-              onMarkdownChange={(content) => { dirty.current = true; setActive((current) => current ? { ...current, content } : current); }}
-              onDirty={() => { setSaving(true); }}
-              onEditorReady={() => undefined}
-            />
+            {active.readOnly ? (
+              <article className="note-prose whitespace-pre-wrap" aria-label={NOTE_TEXT.bodyLabel}>{active.content}</article>
+            ) : (
+              <NoteEditor
+                key={editorNote.id}
+                note={editorNote}
+                onTitleChange={(title) => { dirty.current = true; setActive((current) => current ? { ...current, title } : current); }}
+                onMarkdownChange={(content) => { dirty.current = true; setActive((current) => current ? { ...current, content } : current); }}
+                onDirty={() => { setSaving(true); }}
+                onEditorReady={() => undefined}
+              />
+            )}
             {!active.readOnly && (
               <>
                 <div className="mt-5 border-t border-line pt-4">
