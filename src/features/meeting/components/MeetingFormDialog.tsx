@@ -144,7 +144,7 @@ export default function MeetingFormDialog({ mode, initial, members, existingPeop
               </button>
             )}
           </div>
-          <div className="rounded-md border border-background-300 px-3 py-2" aria-label={MEETING_FORM_TEXT.content}>
+          <div className="rounded-md border border-background-300 px-3 py-2">
             <NoteEditor
               note={{ id: `meeting-${mode}-${form.date}`, ownerId: "", title: form.title, markdown: form.content, folderId: null, order: 0, tags: [], links: [], createdAt: "", updatedAt: "" } satisfies Note}
               hideTitle
