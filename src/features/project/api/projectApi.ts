@@ -1,5 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
-import { ACTION_TO_DTO, SCOPE_TO_DTO, type PermissionScope, type ProjectAction } from "@/features/project/api/actionScopeCodes";
+import { ACTION_FROM_DTO, ACTION_TO_DTO, SCOPE_FROM_DTO, SCOPE_TO_DTO, type ActionDto, type PermissionScope, type ProjectAction, type ScopeDto } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
 
@@ -90,6 +90,7 @@ interface CreationOptionsDto {
     defaultPhases: string[];
     defaultActors: ActorDto[];
     defaultFeatures: FeatureDto[];
+    defaultPermissions: { actor: ActorDto; action: ActionDto; scope: ScopeDto }[];
     requiredDeliverables: { phaseName: string; name: string }[];
   }[];
   methodologies: OptionDto<MethodologyDto>[];
@@ -239,6 +240,7 @@ export interface CreationOptions {
     defaultActors: ProjectActor[];
     defaultFeatures: ProjectFeature[];
     defaultPhases: string[];
+    defaultPermissions: { actor: ProjectActor; action: ProjectAction; scope: PermissionScope }[];
   }[];
   methodologies: CreationOption<MethodKey>[];
   departmentTypes: (CreationOption<DepartmentType> & {
@@ -450,13 +452,17 @@ const toCreationOptions = function ({ templates, methodologies, departmentTypes,
   return {
     templates: (templates ?? [])
       .filter(({ value }) => typeof value === "string" && value !== "")
-      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases }) => ({
+      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases, defaultPermissions }) => ({
         value: templateFromDto(value),
         name: name || value,
         defaultMethodology: has(METHOD_FROM_DTO, defaultMethodology) ? METHOD_FROM_DTO[defaultMethodology] : "none",
         defaultActors: toActors(defaultActors),
         defaultFeatures: toFeatures(defaultFeatures),
         defaultPhases: (defaultPhases ?? []).filter((phase): phase is string => typeof phase === "string"),
+        defaultPermissions: (defaultPermissions ?? []).flatMap(({ actor, action, scope }) => {
+          if (!has(ACTOR_FROM_DTO, actor) || !Object.hasOwn(ACTION_FROM_DTO, action) || !has(SCOPE_FROM_DTO, scope)) return [];
+          return [{ actor: ACTOR_FROM_DTO[actor], action: ACTION_FROM_DTO[action as ActionDto], scope: SCOPE_FROM_DTO[scope] }];
+        }),
       })),
     methodologies: (methodologies ?? [])
       .filter(({ value }) => has(METHOD_FROM_DTO, value))
