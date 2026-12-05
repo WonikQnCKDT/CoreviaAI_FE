@@ -11,6 +11,7 @@ interface AccountDto {
   name: string;
   systemRole: SystemRoleDto;
   mustChangePassword: boolean;
+  additionalRoles?: string[] | null;
 }
 
 interface PasswordResetDto {
@@ -25,6 +26,7 @@ export interface AuthAccount {
   name: string;
   systemRole: SystemRole;
   mustChangePassword: boolean;
+  additionalRoles?: string[];
 }
 
 const SYSTEM_ROLE_FROM_DTO: Record<SystemRoleDto, SystemRole> = {
@@ -33,7 +35,7 @@ const SYSTEM_ROLE_FROM_DTO: Record<SystemRoleDto, SystemRole> = {
   USER: "user",
 };
 
-const toAccount = function ({ userId, loginId, name, systemRole, mustChangePassword }: AccountDto): AuthAccount {
+const toAccount = function ({ userId, loginId, name, systemRole, mustChangePassword, additionalRoles }: AccountDto): AuthAccount {
   return {
     userId,
     loginId,
@@ -41,6 +43,7 @@ const toAccount = function ({ userId, loginId, name, systemRole, mustChangePassw
     // 알 수 없는 역할은 가장 낮은 권한으로 본다. 실제 권한 판단은 서버가 한다.
     systemRole: SYSTEM_ROLE_FROM_DTO[systemRole] ?? "user",
     mustChangePassword: Boolean(mustChangePassword),
+    additionalRoles: Array.isArray(additionalRoles) ? [...new Set(additionalRoles.filter((role): role is string => typeof role === "string"))] : [],
   };
 };
 
