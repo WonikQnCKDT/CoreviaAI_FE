@@ -6,6 +6,8 @@ import InfoTip from "@/components/ui/InfoTip";
 import TabBar from "@/components/ui/TabBar";
 import { KNOWLEDGE_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { KNOWLEDGE_PAGE_TEXT } from "@/features/knowledge/i18n/literal/page";
+import { useAuth } from "@/features/auth/authContext";
+import ServerKnowledgeHub from "@/features/knowledge/components/ServerKnowledgeHub";
 
 
 type TabKey = "docs" | "glossary" | "qa";
@@ -20,7 +22,9 @@ const HELP_TEXT =
   () => KNOWLEDGE_PAGE_TEXT.peurojekteueseoMandeuleojinSanchulmulHoe;
 
 export default function KnowledgePage() {
+  const { mode } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  if (mode === "api") return <ServerKnowledgeHub />;
   const docId = searchParams.get("doc");
   const tabParam = searchParams.get("tab") as TabKey | null;
   const active: TabKey = docId ? "docs" : tabParam && TABS.some((t) => t.key === tabParam) ? tabParam : "docs";

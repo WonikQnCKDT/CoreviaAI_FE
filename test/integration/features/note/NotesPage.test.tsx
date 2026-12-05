@@ -7,6 +7,7 @@ import { useLocation } from "react-router-dom";
 import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
 import { NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
+import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { useDemoStore } from "@/stores/DemoStore";
 import { formatLabel } from "@/shared/i18n/store";
@@ -532,14 +533,18 @@ describe("4. 태그와 태그 검색", () => {
 });
 
 describe("노트 화면 (api 모드)", () => {
-  it("서버 노트 화면과 새 노트 동작을 보여준다", () => {
+  it("기존 서버 노트 화면과 템플릿 화면을 전환할 수 있다", () => {
     renderNotes("/notes", "api");
-    expect(screen.getByRole("button", { name: NOTE_TEXT.myNotes })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: NOTE_TEXT.myNotes })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
     expect(screen.getByRole("button", { name: NOTE_TEXT.newNote })).toBeTruthy();
     expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
+    expect(screen.getByRole("heading", { name: SERVER_NOTES_TEXT.templates })).toBeTruthy();
+    expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.newTemplate })).toBeTruthy();
   });
 });
-
 describe("업무 상세의 연결 노트", () => {
   const OpenTask = ({ taskId }: { taskId: string }) => {
     const { openTask } = useDemoStore();

@@ -726,6 +726,47 @@
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
 | `i18n.language.label` | 표시 언어 | i18n.language |
 | `i18n.language.savedButNotApplied` | 언어 설정은 저장했지만 문구를 불러오지 못했습니다. 새로고침하면 적용됩니다. | i18n.language |
+| `knowledgeHub.approve` | 승인 | knowledgeHub |
+| `knowledgeHub.approved` | 승인됨 | knowledgeHub |
+| `knowledgeHub.approvedNotice` | 승인 버전을 공개했습니다. | knowledgeHub |
+| `knowledgeHub.browse` | 문서 찾아보기 | knowledgeHub |
+| `knowledgeHub.cancel` | 취소 | knowledgeHub |
+| `knowledgeHub.changed` | 원본 변경, 재승인 필요 | knowledgeHub |
+| `knowledgeHub.company` | 회사 문서 | knowledgeHub |
+| `knowledgeHub.companyCreate` | 회사 문서 작성 | knowledgeHub |
+| `knowledgeHub.companyNoteNotice` | 회사 문서는 승인 절차 없이 즉시 공개됩니다. | knowledgeHub |
+| `knowledgeHub.confirmDelete` | 회사 문서를 삭제하시겠습니까? | knowledgeHub |
+| `knowledgeHub.contentLabel` | 본문 | knowledgeHub |
+| `knowledgeHub.delete` | 삭제 | knowledgeHub |
+| `knowledgeHub.edit` | 편집 | knowledgeHub |
+| `knowledgeHub.empty` | 표시할 문서가 없습니다. | knowledgeHub |
+| `knowledgeHub.failed` | 요청을 처리하지 못했습니다. 권한과 연결 상태를 확인해 주세요. | knowledgeHub |
+| `knowledgeHub.history` | 승인 버전 이력 | knowledgeHub |
+| `knowledgeHub.loading` | 불러오는 중입니다. | knowledgeHub |
+| `knowledgeHub.myRequests` | 내 등록 요청 | knowledgeHub |
+| `knowledgeHub.noteId` | 원본 노트 #{id} | knowledgeHub |
+| `knowledgeHub.openOriginal` | 원본 노트 열기 | knowledgeHub |
+| `knowledgeHub.pending` | 승인 대기 | knowledgeHub |
+| `knowledgeHub.reason` | 반려 사유 | knowledgeHub |
+| `knowledgeHub.reject` | 반려 | knowledgeHub |
+| `knowledgeHub.rejected` | 반려됨 | knowledgeHub |
+| `knowledgeHub.rejectedNotice` | 반려했습니다. 작성자가 다시 요청할 수 있습니다. | knowledgeHub |
+| `knowledgeHub.requester` | 요청 사용자 #{id} | knowledgeHub |
+| `knowledgeHub.review` | 승인 관리 | knowledgeHub |
+| `knowledgeHub.revoke` | 공개 해제 | knowledgeHub |
+| `knowledgeHub.revoked` | 공개 해제됨 | knowledgeHub |
+| `knowledgeHub.revokedNotice` | 공개를 해제했습니다. 원본 노트는 유지됩니다. | knowledgeHub |
+| `knowledgeHub.save` | 저장 | knowledgeHub |
+| `knowledgeHub.saved` | 저장했습니다. | knowledgeHub |
+| `knowledgeHub.search` | 승인된 문서 검색 | knowledgeHub |
+| `knowledgeHub.searchButton` | 검색 | knowledgeHub |
+| `knowledgeHub.searchPlaceholder` | 제목 또는 본문 검색 | knowledgeHub |
+| `knowledgeHub.status` | 상태 | knowledgeHub |
+| `knowledgeHub.title` | 지식 허브 | knowledgeHub |
+| `knowledgeHub.titleLabel` | 제목 | knowledgeHub |
+| `knowledgeHub.version` | 승인 버전 | knowledgeHub |
+| `knowledgeHub.versionNumber` | v{number} | knowledgeHub |
+| `knowledgeHub.viewSource` | 원본 노트 검토 | knowledgeHub |
 | `layout.topbar.currentStage` | 현재 단계 {stage} | layout.topbar |
 | `layout.topbar.demoSessionNote` | 데모 세션입니다. 실제 인증·세션 관리는 연결되어 있지 않습니다. | layout.topbar |
 | `layout.topbar.progress` | 진척률 | layout.topbar |
@@ -1214,6 +1255,41 @@
 | `note.search` | 노트 검색 | note |
 | `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색하고, #태그로 쓰면 그 태그가 붙은 노트만 찾습니다. | note |
 | `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
+| `note.server.apply` | 이 템플릿으로 노트 만들기 | note.server |
+| `note.server.cancel` | 취소 | note.server |
+| `note.server.chooseTemplate` | 템플릿을 선택해 주세요. | note.server |
+| `note.server.confirmDelete` | 이 항목을 삭제하시겠습니까? | note.server |
+| `note.server.contentLabel` | 본문 | note.server |
+| `note.server.create` | 새 노트 | note.server |
+| `note.server.createSystem` | 시스템 템플릿 만들기 | note.server |
+| `note.server.delete` | 삭제 | note.server |
+| `note.server.edit` | 편집 | note.server |
+| `note.server.empty` | 노트가 없습니다. | note.server |
+| `note.server.failed` | 요청을 처리하지 못했습니다. | note.server |
+| `note.server.loadFailed` | 노트를 불러오지 못했습니다. | note.server |
+| `note.server.loading` | 노트를 불러오는 중입니다. | note.server |
+| `note.server.newTemplate` | 빈 템플릿 만들기 | note.server |
+| `note.server.personal` | 개인 템플릿 | note.server |
+| `note.server.preview` | 미리보기 | note.server |
+| `note.server.previewTitle` | 미리보기 제목 | note.server |
+| `note.server.project` | 프로젝트 템플릿 | note.server |
+| `note.server.projectSelect` | 프로젝트 선택 | note.server |
+| `note.server.refresh` | 새로고침 | note.server |
+| `note.server.registrationRequested` | 지식 허브 등록을 요청했습니다. | note.server |
+| `note.server.requestPublication` | 지식 허브 등록 요청 | note.server |
+| `note.server.save` | 저장 | note.server |
+| `note.server.saveAsTemplate` | 현재 노트를 템플릿으로 저장 | note.server |
+| `note.server.saved` | 노트를 저장했습니다. | note.server |
+| `note.server.saveTemplate` | 템플릿 저장 | note.server |
+| `note.server.scopeLabel` | 저장 범위 | note.server |
+| `note.server.system` | 시스템 템플릿 | note.server |
+| `note.server.templateApplied` | 템플릿으로 새 노트를 만들었습니다. | note.server |
+| `note.server.templateContent` | 템플릿 본문 | note.server |
+| `note.server.templateName` | 템플릿 이름 | note.server |
+| `note.server.templates` | 템플릿 | note.server |
+| `note.server.templateSaved` | 템플릿을 저장했습니다. | note.server |
+| `note.server.title` | 내 노트 | note.server |
+| `note.server.titleLabel` | 제목 | note.server |
 | `note.shareAdded` | 노트를 공유했습니다. | note |
 | `note.sharedNotes` | 나에게 공유된 노트 | note |
 | `note.shareProject` | 프로젝트 | note |
