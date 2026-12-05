@@ -3146,6 +3146,7 @@
 | `wbs.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | wbs.server |
 | `wbs.server.updated` | '{name}'을(를) 수정했습니다. | wbs.server |
 | `wbs.server.viewerNote` | 현재 역할로는 WBS를 조회만 할 수 있습니다. | wbs.server |
+
 ## BE에 이미 시드됨 (V9 공통 코드 라벨)
 
 FE가 공통 코드와 같은 값을 표시할 때 이 키를 그대로 씁니다. 등록할 필요가 없습니다.
