@@ -79,10 +79,19 @@ export const removeTemplate = (id: number, signal?: AbortSignal) =>
   apiRequest<null>({ method: "DELETE", path: `/me/note-templates/${id}`, signal });
 export const removeSystemTemplate = (id: number, signal?: AbortSignal) =>
   apiRequest<null>({ method: "DELETE", path: `/admin/note-templates/${id}`, signal });
-export const previewTemplate = (id: number, title: string, signal?: AbortSignal) =>
-  apiRequest<{ content: string }>({ path: `/me/note-templates/${id}/preview?title=${encodeURIComponent(title)}`, signal });
-export const applyTemplate = (id: number, title: string, signal?: AbortSignal) =>
-  apiRequest<ServerNote>({ method: "POST", path: `/me/note-templates/${id}/notes`, body: { title }, signal });
+export interface WorklogTemplateFields { linkedTask?: string; progress: number; durationMinutes: number; completed: boolean }
+export const previewTemplate = (id: number, title: string, worklogFields?: WorklogTemplateFields, signal?: AbortSignal) => {
+  const query = new URLSearchParams({ title });
+  if (worklogFields) {
+    query.set("linkedTask", worklogFields.linkedTask ?? "");
+    query.set("progress", String(worklogFields.progress));
+    query.set("durationMinutes", String(worklogFields.durationMinutes));
+    query.set("completed", String(worklogFields.completed));
+  }
+  return apiRequest<{ content: string }>({ path: `/me/note-templates/${id}/preview?${query}`, signal });
+};
+export const applyTemplate = (id: number, title: string, worklogFields?: WorklogTemplateFields, signal?: AbortSignal) =>
+  apiRequest<ServerNote>({ method: "POST", path: `/me/note-templates/${id}/notes`, body: { title, ...(worklogFields ? { worklogFields } : {}) }, signal });
 
 export interface NoteHubRegistration {
   id: number; noteId: number; requesterUserId: number; status: "PENDING" | "APPROVED" | "REJECTED" | "REVOKED";
