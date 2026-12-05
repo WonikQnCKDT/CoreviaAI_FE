@@ -555,6 +555,7 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
       "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: null, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
     });
     renderNotes("/notes", "api");
+    fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
     await waitFor(() => expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply }));
     fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.linkedTask), { target: { value: "SCRUM-194" } });
