@@ -105,11 +105,11 @@ export default function ApiNotesPage() {
       return;
     }
     const controller = new AbortController();
-    void listNoteShares(active.id, controller.signal).then((result) => {
+    void listNoteShares(activeNoteId, controller.signal).then((result) => {
       if (!controller.signal.aborted && result.ok) setShares(result.data ?? []);
     });
     return () => controller.abort();
-  }, [active?.id, active?.readOnly]);
+  }, [activeNoteId, activeIsReadOnly]);
 
   useEffect(() => {
     if (!active || !dirty.current || active.readOnly) return;
