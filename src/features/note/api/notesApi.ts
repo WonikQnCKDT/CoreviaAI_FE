@@ -145,3 +145,16 @@ export const fetchNotesSharedWithMe = async function (signal?: AbortSignal): Pro
   }
   return { ok: true, data: items };
 };
+
+/** 프로젝트가 공유 대상으로 등록한 노트 ID 목록(FR-PSN-05). */
+export const fetchProjectNoteIds = (projectId: number, signal?: AbortSignal) =>
+  apiRequest<number[]>({ path: `/projects/${projectId}/notes`, signal });
+
+/** 프로젝트에 노트를 만들고 프로젝트 읽기 공유를 함께 등록한다. */
+export const createProjectNote = (projectId: number, title: string, content: string, signal?: AbortSignal) =>
+  apiRequest<number>({
+    method: "POST",
+    path: `/projects/${projectId}/notes`,
+    body: { title, content },
+    signal,
+  });
