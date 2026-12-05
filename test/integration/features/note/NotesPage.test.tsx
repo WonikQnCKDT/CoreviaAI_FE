@@ -11,7 +11,7 @@ import { SERVER_NOTES_TEXT } from "@/features/note/i18n/serverNotes";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { useDemoStore } from "@/stores/DemoStore";
 import { formatLabel } from "@/shared/i18n/store";
-import { renderApp } from "@test/support/appHarness";
+import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 /** 개인 노트(SCRUM-178, FR-PSN-05) 데모 화면 */
 
@@ -545,6 +545,33 @@ describe("노트 화면 (api 모드)", () => {
     expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.newTemplate })).toBeTruthy();
   });
 });
+describe("업무일지 템플릿 FE-BE 계약", () => {
+  it("미리보기와 노트 생성에 업무일지 필드를 보낸다", async () => {
+    const { calls, unexpected } = stubFetch({
+      "GET /api/me/notes": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "GET /api/me/note-folders": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "GET /api/me/shared-notes": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "GET /api/me/note-templates": () => jsonOk({ items: [{ id: 8, scope: "PERSONAL", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{linkedTask}} {{progress}} {{duration}} {{completion}}", updatedAt: "2026-12-05T00:00:00Z" }], nextCursor: null, hasNext: false }),
+      "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      "GET /api/me/note-templates/8/preview": () => jsonOk({ content: "SCRUM-194 75% 90분 완료" }),
+      "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: null, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
+    });
+    renderNotes("/notes", "api");
+    fireEvent.click(screen.getByRole("tab", { name: SERVER_NOTES_TEXT.templates }));
+    await waitFor(() => expect(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.apply }));
+    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.linkedTask), { target: { value: "SCRUM-194" } });
+    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.progress), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(SERVER_NOTES_TEXT.durationMinutes), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getAllByRole("button", { name: SERVER_NOTES_TEXT.preview }).at(-1)!);
+    await waitFor(() => expect(calls.some((call) => call.method === "GET" && call.path.includes("linkedTask=SCRUM-194") && call.path.includes("progress=75") && call.path.includes("durationMinutes=90") && call.path.includes("completed=true"))).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: SERVER_NOTES_TEXT.createWorklogNote }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST" && call.path === "/api/me/note-templates/8/notes")?.body).toMatchObject({ worklogFields: { linkedTask: "SCRUM-194", progress: 75, durationMinutes: 90, completed: true } }));
+    expect(unexpected).toEqual([]);
+  });
+});
+
 describe("업무 상세의 연결 노트", () => {
   const OpenTask = ({ taskId }: { taskId: string }) => {
     const { openTask } = useDemoStore();
