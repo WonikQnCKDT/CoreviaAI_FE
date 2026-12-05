@@ -1095,6 +1095,7 @@
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
 | `note.addLink` | 연결 추가 | note |
+| `note.addShare` | 공유 추가 | note |
 | `note.addTag` | 추가 | note |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
@@ -1115,7 +1116,9 @@
 | `note.comingSoonTitle` | 노트 | note |
 | `note.confirmDelete` | 삭제 | note |
 | `note.confirmMove` | 이동 | note |
+| `note.createFolderAction` | 폴더 만들기 | note |
 | `note.delete` | 삭제 | note |
+| `note.deleteFolderAction` | 폴더 삭제 | note |
 | `note.deleteFolderBody` | '{name}' 폴더와 그 안의 하위 폴더·노트를 함께 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
 | `note.deleteNoteBody` | '{name}' 노트를 삭제합니다. 삭제한 내용은 되돌릴 수 없습니다. | note |
 | `note.dialogDeleteFolder` | 폴더 삭제 | note |
@@ -1131,6 +1134,7 @@
 | `note.emptyTitle` | 열린 노트가 없습니다 | note |
 | `note.expandFolder` | {name} 펼치기 | note |
 | `note.exportMd` | .md로 내보내기 | note |
+| `note.folderCreated` | 폴더를 만들었습니다. | note |
 | `note.folderName` | 폴더 이름 | note |
 | `note.folderNameEmpty` | 폴더 이름을 입력해 주세요. | note |
 | `note.folderNameTooLong` | 폴더 이름은 50자 이하로 입력해 주세요. | note |
@@ -1165,16 +1169,24 @@
 | `note.linkTasks` | 업무 | note |
 | `note.loadFailed` | 노트 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | note |
 | `note.loading` | 노트를 불러오는 중입니다 | note |
+| `note.loadNotesFailed` | 노트를 불러오지 못했습니다. 다시 시도해 주세요. | note |
+| `note.markdownEdit` | Markdown 본문 | note |
 | `note.more` | 더 보기 | note |
 | `note.move` | 이동 | note |
 | `note.moveDown` | 아래로 이동 | note |
+| `note.moveFolderAction` | 상위 폴더 | note |
+| `note.moveNoteAction` | 폴더로 이동 | note |
 | `note.moveTarget` | 옮길 위치 | note |
 | `note.moveUp` | 위로 이동 | note |
+| `note.myNotes` | 내 노트 | note |
 | `note.newFolder` | 새 폴더 | note |
 | `note.newNote` | 새 노트 | note |
 | `note.newSubfolder` | 새 하위 폴더 | note |
 | `note.noOpenTabs` | 노트를 선택하거나 새 노트를 만들어 주세요. | note |
+| `note.noteCreated` | 노트를 만들었습니다. | note |
+| `note.noteDeleted` | 노트를 삭제했습니다. | note |
 | `note.noteName` | 노트 이름 | note |
+| `note.noteSaved` | 노트를 저장했습니다. | note |
 | `note.openNewWindow` | 새 창으로 열기 | note |
 | `note.openNote` | {name} 노트 열기 | note |
 | `note.openPanel` | 폴더 패널 열기 | note |
@@ -1190,15 +1202,25 @@
 | `note.removeLink` | {name} 연결 해제 | note |
 | `note.removeTag` | {tag} 태그 삭제 | note |
 | `note.rename` | 이름 변경 | note |
+| `note.renameFolderAction` | 폴더 이름 변경 | note |
 | `note.retry` | 다시 시도 | note |
+| `note.revokeShare` | 공유 해제 | note |
 | `note.rootFolder` | 최상위 | note |
 | `note.save` | 저장 | note |
 | `note.saved` | 저장됨 | note |
 | `note.saveFailed` | 저장하지 못함 | note |
+| `note.saveNote` | 저장 | note |
 | `note.saving` | 저장 중… | note |
 | `note.search` | 노트 검색 | note |
 | `note.searchEmpty` | 검색 결과가 없습니다. 제목·본문·태그로 검색하고, #태그로 쓰면 그 태그가 붙은 노트만 찾습니다. | note |
 | `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
+| `note.shareAdded` | 노트를 공유했습니다. | note |
+| `note.sharedNotes` | 나에게 공유된 노트 | note |
+| `note.shareProject` | 프로젝트 | note |
+| `note.shareSection` | 노트 공유 | note |
+| `note.shareTargetId` | 공유 대상 ID | note |
+| `note.shareTargetType` | 공유 대상 유형 | note |
+| `note.shareUser` | 사용자 | note |
 | `note.slashTable` | 표 | note |
 | `note.slashTitle` | 블록 선택 | note |
 | `note.sortManual` | 정렬: 직접 정렬(끌어서 순서 변경) | note |
