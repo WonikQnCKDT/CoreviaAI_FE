@@ -10,6 +10,7 @@ import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
 import { createNoteHandler } from "@/mocks/demoApi/notes";
+import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
 import { createRiskHandler } from "@/mocks/demoApi/risk";
@@ -39,6 +40,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     if (!user) return fail(401, DEMO_TEXT.unauthorized);
     return user.systemRole === "SYSTEM_ADMIN" ? null : fail(403, DEMO_TEXT.adminOnly);
   };
+  const notes = createNoteHandler(context);
   const handlers: DemoAsyncHandler[] = [
     createAuthHandler(context),
     adminGate,
@@ -49,7 +51,9 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createErrorLogHandler(),
     createDirectoryHandler(context),
     createMyworkHandler(context),
-    createNoteHandler(context),
+    // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
+    createNoteTemplateHandler(context, notes),
+    notes,
     createProjectSettingsHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),

@@ -181,3 +181,8 @@
     transition: none !important;
   }
 }
+
+/* 템플릿 미리보기: 읽기 전용이라 편집기의 최소 높이를 두지 않는다 */
+.note-prose.note-preview {
+  min-height: 0;
+}
