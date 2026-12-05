@@ -683,7 +683,17 @@ const ServerProjectCreateWizard = function () {
 
         {step === 4 && (
           <div className="space-y-2">
-            <p className="text-[11px] text-foreground-500">{ACTION_PERMISSION_TEXT.hint}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[11px] text-foreground-500">{ACTION_PERMISSION_TEXT.hint}</p>
+              <button
+                type="button"
+                className="text-[11px] font-medium text-primary-700 hover:underline disabled:opacity-50"
+                disabled={submitting}
+                onClick={() => change((prev) => ({ ...prev, permissionDraft: {} }), ["permissions"])}
+              >
+                기본 권한으로 되돌리기
+              </button>
+            </div>
             <div className="overflow-hidden rounded-xl border border-background-200">
               <ActionPermissionTable
                 table={permissions.table}

@@ -7,6 +7,7 @@ import type { SystemRole } from "@/types";
 
 type SystemRoleDto = "SYSTEM_ADMIN" | "EXECUTIVE" | "USER";
 type StatusDto = "ACTIVE" | "INACTIVE";
+export type AccountTypeDto = "INTERNAL" | "EXTERNAL";
 
 interface CursorPageDto<T> {
   items: T[];
@@ -24,6 +25,9 @@ interface AdminUserDto {
   departmentName: string | null;
   jobTitle: string | null;
   lastLoginAt: string | null;
+  accountType?: AccountTypeDto;
+  externalExpiresOn?: string | null;
+  externalProjectIds?: number[] | null;
   /** 추가 역할(FR-ADM-13, SCRUM-196). 이 필드가 생기기 전 서버 응답에는 없다 */
   additionalRoles?: string[] | null;
   createdAt: string;
@@ -72,6 +76,9 @@ export interface AdminUser {
   departmentName: string | null;
   jobTitle: string | null;
   lastLoginAt: string | null;
+  accountType: AccountTypeDto;
+  externalExpiresOn: string | null;
+  externalProjectIds: number[];
   /**
    * 시스템 역할과 겹쳐 주는 추가 역할(FR-ADM-13). 값은 서버 값 그대로다.
    * 서버가 새 역할을 더해도 PATCH가 전체 교체라 FE가 모르는 값을 지우지 않도록 버리지 않고 보존한다.
@@ -141,6 +148,9 @@ const toUser = function ({
   departmentName,
   jobTitle,
   lastLoginAt,
+  accountType,
+  externalExpiresOn,
+  externalProjectIds,
   additionalRoles,
   updatedAt,
 }: AdminUserDto): AdminUser {
@@ -154,6 +164,11 @@ const toUser = function ({
     departmentName,
     jobTitle,
     lastLoginAt,
+    accountType: accountType === "EXTERNAL" ? "EXTERNAL" : "INTERNAL",
+    externalExpiresOn: externalExpiresOn ?? null,
+    externalProjectIds: Array.isArray(externalProjectIds)
+      ? [...new Set(externalProjectIds.filter((id) => Number.isSafeInteger(id) && id > 0))]
+      : [],
     additionalRoles: Array.isArray(additionalRoles)
       ? [...new Set(additionalRoles.filter((role): role is string => typeof role === "string" && role !== ""))]
       : [],
@@ -246,6 +261,9 @@ export interface NewUserInput {
   systemRole: SystemRole;
   departmentId: number | null;
   jobTitle: string;
+  accountType?: AccountTypeDto;
+  externalExpiresOn?: string | null;
+  externalProjectIds?: number[];
 }
 
 interface AdminUserCreatedDto extends AdminUserDto {
@@ -260,7 +278,7 @@ export interface AdminUserCreated {
 
 /** POST /api/admin/users — 계정을 만들고 응답에 초기 임시 비밀번호가 있으면 함께 돌려준다. */
 export const createAdminUser = async function ({
-  input: { loginId, name, systemRole, departmentId, jobTitle },
+  input: { loginId, name, systemRole, departmentId, jobTitle, accountType = "INTERNAL", externalExpiresOn = null, externalProjectIds = [] },
   signal,
 }: {
   input: NewUserInput;
@@ -275,6 +293,9 @@ export const createAdminUser = async function ({
       systemRole: ROLE_TO_DTO[systemRole],
       departmentId,
       jobTitle: jobTitle.trim() || null,
+      accountType,
+      externalExpiresOn,
+      externalProjectIds,
     },
     signal,
   });
@@ -284,6 +305,57 @@ export const createAdminUser = async function ({
       ? dto.temporaryPassword
       : null,
   }));
+};
+
+export interface AdminProjectOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
+type AdminProjectOptionDto = AdminProjectOption;
+
+/** GET /api/admin/projects/options — 시스템 관리자의 외부 계정 허용 프로젝트 선택 목록 */
+export const fetchAdminProjectOptions = async function ({ cursor, size = 100, signal }: { cursor?: string | null; size?: number; signal?: AbortSignal } = {}) {
+  const query = toQuery({ cursor, size });
+  const result = await apiRequest<CursorPageDto<AdminProjectOptionDto>>({ path: `/admin/projects/options${query}`, signal });
+  return mapResult(result, (page) => toPage(page, (item) => item));
+};
+
+export const fetchAllAdminProjectOptions = async function ({ signal }: { signal?: AbortSignal } = {}) {
+  const items: AdminProjectOption[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 50; page += 1) {
+    const result = await fetchAdminProjectOptions({ cursor, size: 100, signal });
+    if (result.ok === false) return result;
+    items.push(...result.data.items);
+    if (!result.data.hasNext || !result.data.nextCursor) break;
+    cursor = result.data.nextCursor;
+  }
+  return { ok: true as const, data: items };
+};
+
+/** PATCH /api/admin/users/{userId}/external-account — 계정 유형·만료일·허용 프로젝트 전체 교체 */
+export const changeAdminUserExternalAccount = async function ({
+  userId,
+  accountType,
+  externalExpiresOn,
+  externalProjectIds,
+  signal,
+}: {
+  userId: number;
+  accountType: AccountTypeDto;
+  externalExpiresOn: string | null;
+  externalProjectIds: number[];
+  signal?: AbortSignal;
+}) {
+  const result = await apiRequest<AdminUserDto>({
+    method: "PATCH",
+    path: `${userPath(userId)}/external-account`,
+    body: { accountType, externalExpiresOn, externalProjectIds },
+    signal,
+  });
+  return mapResult(result, toUser);
 };
 
 export interface UserProfileInput {

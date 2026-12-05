@@ -128,7 +128,7 @@ export default function MissingPage() {
                       </>
                     )}
                     {item.meetingId && (
-                      <Link to={`/projects/${project.id}/collab/meeting?meeting=${item.meetingId}`} className="btn-outline py-1.5 text-[11px]">
+                      <Link to={`/projects/${project.id}/notes?tab=meeting&meeting=${item.meetingId}`} className="btn-outline py-1.5 text-[11px]">
                         <i className="ri-file-text-line" /> {PROJECT_PROJECTDETAILMISSING_TEXT.hoeuirokWonbon}</Link>
                     )}
                   </div>

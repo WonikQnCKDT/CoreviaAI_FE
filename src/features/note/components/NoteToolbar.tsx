@@ -57,8 +57,8 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
   const statusText = saveStatus === "saving" ? NOTE_TEXT.saving : saveStatus === "failed" ? NOTE_TEXT.saveFailed : NOTE_TEXT.saved;
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div role="toolbar" aria-label={NOTE_TEXT.toolbarLabel} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto pb-0.5">
+    <div className="flex w-full min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
+      <div role="toolbar" aria-label={NOTE_TEXT.toolbarLabel} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-x-contain pb-0.5">
         <span
           title={NOTE_TEXT.privateOnlyHint}
           className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-info-line bg-info-soft px-2 text-[11.5px] font-semibold text-info"
