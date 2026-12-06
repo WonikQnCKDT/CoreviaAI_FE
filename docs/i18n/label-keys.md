@@ -1358,6 +1358,8 @@
 | `note.section.readOnlyShared` | 다른 멤버가 공유한 노트라 읽기만 할 수 있습니다. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
+| `note.section.templatesEmpty` | 템플릿이 없습니다. | note.section |
+| `note.section.templatesFailed` | 템플릿을 불러오지 못했습니다. | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |
 | `note.section.version` | v{number} | note.section |
 | `note.section.versionHistory` | 승인 버전 이력 | note.section |
@@ -1403,11 +1405,10 @@
 | `note.template.content` | 본문 (Markdown) | note.template |
 | `note.template.contentTooLong` | 템플릿 본문은 50,000자까지 저장할 수 있습니다. | note.template |
 | `note.template.createNote` | 이 양식으로 작성 | note.template |
-| `note.template.delete` | 삭제 | note.template |
 | `note.template.deleteConfirm` | '{name}' 템플릿을 삭제할까요? 이 템플릿으로 만든 노트는 그대로 남습니다. | note.template |
-| `note.template.dialogTitle` | 노트 템플릿 | note.template |
+| `note.template.deleteOf` | {name} 삭제 | note.template |
 | `note.template.durationMinutes` | 소요 시간 (분) | note.template |
-| `note.template.edit` | 수정 | note.template |
+| `note.template.editOf` | {name} 수정 | note.template |
 | `note.template.empty` | 템플릿이 없습니다. | note.template |
 | `note.template.linkedTask` | 연결 업무 (선택) | note.template |
 | `note.template.linkedTaskEmpty` | 고를 수 있는 담당 업무가 없습니다. | note.template |
@@ -1417,6 +1418,7 @@
 | `note.template.linkedTaskNone` | 연결 안 함 | note.template |
 | `note.template.listFailed` | 템플릿 목록을 불러오지 못했습니다. | note.template |
 | `note.template.loading` | 템플릿을 불러오는 중입니다 | note.template |
+| `note.template.manageTitle` | 템플릿 관리 | note.template |
 | `note.template.name` | 템플릿 이름 | note.template |
 | `note.template.nameInvalid` | 템플릿 이름은 1자 이상 100자 이하로 입력해 주세요. | note.template |
 | `note.template.newTemplate` | 새 템플릿 | note.template |
@@ -1435,7 +1437,6 @@
 | `note.template.saveAsTemplateBody` | 지금 노트 본문을 내 템플릿으로 저장합니다. 노트는 바뀌지 않습니다. | note.template |
 | `note.template.saveAsTemplateTitle` | 내 템플릿으로 저장 | note.template |
 | `note.template.saveLocation` | 저장 위치 | note.template |
-| `note.template.selectHint` | 왼쪽에서 템플릿을 고르세요. | note.template |
 | `note.template.tabPersonal` | 내 템플릿 | note.template |
 | `note.template.tabProject` | 프로젝트 템플릿 | note.template |
 | `note.template.tabSystem` | 기본 템플릿 | note.template |
@@ -1446,6 +1447,7 @@
 | `note.template.toastUpdated` | 템플릿을 저장했습니다. | note.template |
 | `note.template.worklogFields` | 업무일지 항목 | note.template |
 | `note.template.worklogRequired` | 진척률(0~100)과 소요 시간(0~1440분)을 입력해 주세요. | note.template |
+| `note.template.writerTitle` | 템플릿: {name} | note.template |
 | `note.titleLabel` | 노트 제목 | note |
 | `note.titlePlaceholder` | 제목 | note |
 | `note.toastExported` | {file} 파일로 내보냈습니다. | note |

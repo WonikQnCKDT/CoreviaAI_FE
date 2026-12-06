@@ -6,7 +6,7 @@ import type { Editor } from "@tiptap/core";
 import { useLocation } from "react-router-dom";
 import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
-import { NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest } from "@/shared/api/client";
@@ -721,13 +721,13 @@ describe("노트 화면 (api 모드)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
     expect(await within(dialog()).findByText(NOTE_TEXT.linkTargetsFailed)).toBeTruthy();
   });
-  it("노트 화면 하나에서 템플릿 창을 연다(노트·템플릿 탭 없음)", async () => {
+  it("노트 화면 하나에서 템플릿 관리 창을 연다(노트·템플릿 탭 없음)", async () => {
     const { unexpected } = apiHandlers();
     await renderApi();
     expect(screen.queryByRole("tab", { name: NOTE_TEXT.myNotes })).toBeNull();
     expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
-    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.dialogTitle });
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.manageTitle }));
+    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.manageTitle });
     expect(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabSystem })).toBeTruthy();
     fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
     expect(await within(templates).findByRole("button", { name: NOTE_TEMPLATE_TEXT.newTemplate })).toBeTruthy();
@@ -743,16 +743,16 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
       "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: 1, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
     });
     await renderApi();
+    // 왼쪽 패널 템플릿 구역 > 내 템플릿에서 고르면 노트 자리에 양식이 뜬다
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
-    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.dialogTitle });
-    fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
-    fireEvent.click(await within(templates).findByRole("button", { name: /^업무일지$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }));
+    fireEvent.click(await screen.findByRole("button", { name: "업무일지" }));
     // 프로젝트 이름을 받지 못하면 번호로 묶어 보여 준다
-    fireEvent.click(await within(templates).findByRole("radio", { name: /SCRUM-194/ }));
-    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });
-    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.durationMinutes), { target: { value: "90" } });
-    fireEvent.click(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.completed));
-    fireEvent.click(within(templates).getByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote }));
+    fireEvent.click(await screen.findByRole("radio", { name: /SCRUM-194/ }));
+    fireEvent.change(screen.getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(NOTE_TEMPLATE_TEXT.durationMinutes), { target: { value: "90" } });
+    fireEvent.click(screen.getByLabelText(NOTE_TEMPLATE_TEXT.completed));
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote }));
     const projectName = formatLabel(NOTE_TEMPLATE_TEXT.projectFallback, { id: 3 });
     await waitFor(() => expect(calls.find((call) => call.method === "POST" && call.path === "/api/me/note-templates/8/notes")?.body).toMatchObject({ worklogFields: { linkedTask: `${projectName} · SCRUM-194`, progress: 75, durationMinutes: 90, completed: true } }));
     expect(calls.some((call) => call.path.includes("/preview"))).toBe(false);
