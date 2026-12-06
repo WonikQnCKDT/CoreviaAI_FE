@@ -188,11 +188,11 @@ export default function PortfolioPage() {
         document.getElementById(`portfolio-tab-${next}`)?.focus();
       }}
       className={`relative min-h-11 flex-1 cursor-pointer rounded-xl border text-[14px] font-semibold transition ${
-        tab === key ? "border-primary-100 bg-primary-50 text-primary-900" : "border-background-200 bg-background-50 text-foreground-700 hover:bg-background-100"
+        tab === key ? "border-info-line bg-action-soft text-fg-selected" : "border-line bg-surface text-fg-muted hover:bg-surface-hover"
       }`}
     >
       {label}
-      {tab === key && <span className="absolute bottom-1 left-1/2 h-[3px] w-28 -translate-x-1/2 rounded-full bg-primary-800" aria-hidden="true" />}
+      {tab === key && <span className="absolute bottom-1 left-1/2 h-[3px] w-28 -translate-x-1/2 rounded-full bg-action" aria-hidden="true" />}
     </button>
   );
 
