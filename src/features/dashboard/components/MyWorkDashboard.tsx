@@ -139,12 +139,12 @@ export default function MyWorkDashboard({ today }: MyWorkDashboardProps) {
 
   return (
     <div className="space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-info-line bg-info-soft px-6 py-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-action px-6 py-5 text-fg-on-action">
         <div className="min-w-0">
           <h2 className="text-[19px] font-bold leading-7">{bannerTitle}</h2>
-          <p className="mt-1 text-[13px] text-fg-muted">{bannerDetail}</p>
+          <p className="mt-1 text-[13px] text-fg-on-action opacity-90">{bannerDetail}</p>
         </div>
-        <Link to={oldest ? `${MY_WORK}&filter=late` : MY_WORK} className="btn-primary min-h-10 shrink-0">
+        <Link to={oldest ? `${MY_WORK}&filter=late` : MY_WORK} className="inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-lg bg-surface px-5 text-[13px] font-semibold text-fg-link hover:bg-surface-hover">
           {oldest ? T.bannerAction : T.bannerActionCalm}
         </Link>
       </section>

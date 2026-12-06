@@ -78,13 +78,13 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
 
   return (
     <div className="space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-info-line bg-info-soft px-6 py-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-action px-6 py-5 text-fg-on-action">
         <div className="min-w-0">
           <h2 className="text-[19px] font-bold leading-7">{bannerTitle}</h2>
-          {bannerDetail && <p className="mt-1 text-[13px] text-fg-muted">{bannerDetail}</p>}
+          {bannerDetail && <p className="mt-1 text-[13px] text-fg-on-action opacity-90">{bannerDetail}</p>}
         </div>
         {topRisk && (
-          <button type="button" onClick={() => navigate(`/projects/${topRisk.id}`)} className="btn-primary min-h-10 shrink-0">
+          <button type="button" onClick={() => navigate(`/projects/${topRisk.id}`)} className="inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-lg bg-surface px-5 text-[13px] font-semibold text-fg-link hover:bg-surface-hover">
             {T.bannerAction}
           </button>
         )}
