@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, fetchProjectNotes, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
@@ -39,6 +39,8 @@ interface NoteSideSectionsProps {
   /** 프로젝트 노트를 연다. 내 노트인지는 화면이 판단한다 */
   onOpenProjectNote: (noteId: string) => void;
   onProjectNoteCreated: (noteId: string) => void;
+  /** 프로젝트 상세의 노트 메뉴로 왔을 때(?project=) 그 프로젝트를 펼치고 최근 노트를 연다 */
+  focusProjectId: number | null;
   notifyFailure: (failure: ApiFailure) => void;
 }
 
@@ -198,8 +200,11 @@ function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
 type ProjectNotesState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: ProjectNoteSummary[] };
 
 /** 프로젝트 하나의 노트 목록. 펼칠 때 받는다 */
-function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
-  const [open, setOpen] = useState(false);
+function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
+  const [open, setOpen] = useState(focused);
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  // 프로젝트 상세에서 왔으면 목록을 받은 뒤 한 번만 최근 노트를 연다
+  const autoOpened = useRef(!focused);
   const [state, setState] = useState<ProjectNotesState>({ status: "loading" });
   const [creating, setCreating] = useState(false);
 
@@ -221,6 +226,17 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
     return () => controller.abort();
   }, [open, load]);
 
+  useEffect(() => {
+    if (focused) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [focused]);
+
+  useEffect(() => {
+    if (autoOpened.current || state.status !== "ready") return;
+    autoOpened.current = true;
+    const latest = [...state.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    if (latest) onOpen(latest.id);
+  }, [state, onOpen]);
+
   const create = async () => {
     if (creating) return;
     setCreating(true);
@@ -233,7 +249,7 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
   };
 
   return (
-    <li>
+    <li ref={rowRef}>
       <div className="flex items-center gap-0.5">
         <button type="button" aria-expanded={open} onClick={() => setOpen((prev) => !prev)} className={`${ROW} text-fg hover:bg-surface-hover`} aria-label={formatLabel(S.toggle, { name })}>
           <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
@@ -288,7 +304,7 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
  * 분류·공개 범위(부서/전사)는 서버 API에 없어 지식 허브는 전사 공용 하나만 둔다.
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
-  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: false });
+  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: props.focusProjectId !== null });
   const toggle = (key: keyof typeof open) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
   const { hub } = props;
@@ -388,6 +404,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
                   projectId={project.id}
                   name={project.name}
                   activeNoteId={props.activeDocKey?.startsWith("shared:") ? props.activeDocKey.slice("shared:".length) : props.activeNoteId}
+                  focused={project.id === props.focusProjectId}
                   onOpen={props.onOpenProjectNote}
                   onCreated={props.onProjectNoteCreated}
                   notifyFailure={props.notifyFailure}

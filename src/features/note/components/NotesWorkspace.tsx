@@ -110,6 +110,11 @@ const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // 프로젝트 상세의 노트 메뉴로 오면(?project=번호) 그 프로젝트의 노트를 연다. 처음 연 값만 쓴다
+  const [focusProjectId] = useState(() => {
+    const raw = searchParams.get("project");
+    return raw && /^\d{1,9}$/.test(raw) && Number(raw) > 0 ? Number(raw) : null;
+  });
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -310,9 +315,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     opened.current = true;
     const raw = searchParams.get("note");
     const requested = raw ? resolveNoteParam(raw) : null;
+    // 프로젝트 노트를 열러 왔으면 내 최근 노트를 먼저 열지 않는다(왼쪽 프로젝트 목록이 연다)
+    if (!requested && focusProjectId !== null && demoExtras) return;
     const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
     if (first) openNote(first.id);
-  }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
+  }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote, focusProjectId, demoExtras]);
 
   // 프로젝트 노트를 새로 만든 뒤 목록을 다시 받으면 연다
   useEffect(() => {
@@ -753,6 +760,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 projectNotesSupported={demoExtras}
                 onOpenProjectNote={openProjectNote}
                 onProjectNoteCreated={onProjectNoteCreated}
+                focusProjectId={focusProjectId}
                 notifyFailure={notifyFailure}
               />
             }

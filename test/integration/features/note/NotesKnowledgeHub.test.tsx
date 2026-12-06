@@ -117,6 +117,23 @@ describe("지식 허브 (데모)", () => {
     await waitFor(() => expect(title().value).toBe(S.newProjectNoteTitle));
   });
 
+  it("프로젝트 상세의 노트 메뉴로 오면(?project=) 그 프로젝트를 펼치고 최근 프로젝트 노트를 연다", async () => {
+    renderApp({ mode: "demo", route: "/notes?project=1", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
+    const group = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) });
+    expect(group.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(title().value).toMatch(/^프로젝트 노트\d$/));
+    expect(within(nav).getAllByRole("button", { name: title().value }).some((button) => button.getAttribute("aria-current") === "page")).toBe(true);
+  });
+
+  it("잘못된 project 값은 무시하고 평소처럼 연다", async () => {
+    renderApp({ mode: "demo", route: "/notes?project=<script>", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    await screen.findByLabelText(NOTE_TEXT.titleLabel);
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("템플릿 구역에서 템플릿을 고르면 노트 자리(새 노트 탭)에 양식과 저장 위치·작성 버튼이 뜬다", async () => {
     await renderDemo();
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
@@ -152,6 +169,16 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
 const hubAdminAuth = { account: { userId: 5, loginId: "hub", name: "허브 관리자", systemRole: "user" as const, mustChangePassword: false, additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] } };
 
 describe("지식 허브 (api 모드)", () => {
+  it("프로젝트 상세에서 오면(?project=) 프로젝트 구역을 펼쳐 서버 지원 전 안내를 보인다", async () => {
+    const { unexpected } = apiHandlers();
+    renderApp({ mode: "api", route: "/notes?project=77", routes });
+    await screen.findByLabelText(NOTE_TEXT.titleLabel);
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
+    expect(within(nav).getByText(S.projectNotesPending)).toBeTruthy();
+    expect(unexpected).toEqual([]);
+  });
+
   it("등록 신청은 noteId만 보내고, 프로젝트 구역은 서버 지원 전 안내만 보인다", async () => {
     const { calls, unexpected } = apiHandlers({ "POST /api/me/knowledge-hub/registrations": () => jsonOk(registration({})) });
     renderApp({ mode: "api", route: "/notes", routes });
