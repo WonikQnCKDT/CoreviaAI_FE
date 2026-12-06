@@ -1402,13 +1402,18 @@
 | `note.template.cancel` | 취소 | note.template |
 | `note.template.completed` | 완료 | note.template |
 | `note.template.confirmDelete` | 삭제 | note.template |
-| `note.template.content` | 본문 (Markdown) | note.template |
+| `note.template.content` | 템플릿 본문 | note.template |
 | `note.template.contentTooLong` | 템플릿 본문은 50,000자까지 저장할 수 있습니다. | note.template |
 | `note.template.createNote` | 이 양식으로 작성 | note.template |
 | `note.template.deleteConfirm` | '{name}' 템플릿을 삭제할까요? 이 템플릿으로 만든 노트는 그대로 남습니다. | note.template |
 | `note.template.deleteOf` | {name} 삭제 | note.template |
+| `note.template.deleteTitle` | 템플릿 삭제 | note.template |
+| `note.template.discard` | 버리기 | note.template |
+| `note.template.discardBody` | 저장하지 않은 템플릿 수정 내용이 있습니다. 버리고 계속할까요? | note.template |
+| `note.template.discardTitle` | 수정 내용 버리기 | note.template |
 | `note.template.durationMinutes` | 소요 시간 (분) | note.template |
 | `note.template.editOf` | {name} 수정 | note.template |
+| `note.template.editTab` | 템플릿 수정: {name} | note.template |
 | `note.template.empty` | 템플릿이 없습니다. | note.template |
 | `note.template.linkedTask` | 연결 업무 (선택) | note.template |
 | `note.template.linkedTaskEmpty` | 고를 수 있는 담당 업무가 없습니다. | note.template |
@@ -1418,12 +1423,16 @@
 | `note.template.linkedTaskNone` | 연결 안 함 | note.template |
 | `note.template.listFailed` | 템플릿 목록을 불러오지 못했습니다. | note.template |
 | `note.template.loading` | 템플릿을 불러오는 중입니다 | note.template |
-| `note.template.manageTitle` | 템플릿 관리 | note.template |
 | `note.template.name` | 템플릿 이름 | note.template |
 | `note.template.nameInvalid` | 템플릿 이름은 1자 이상 100자 이하로 입력해 주세요. | note.template |
-| `note.template.newTemplate` | 새 템플릿 | note.template |
+| `note.template.newNoteTab` | 새 노트 | note.template |
+| `note.template.newTemplateIn` | {name}에 새 템플릿 | note.template |
+| `note.template.newTemplateTab` | 새 템플릿 | note.template |
 | `note.template.noProjects` | 볼 수 있는 프로젝트가 없습니다. | note.template |
-| `note.template.open` | 템플릿 | note.template |
+| `note.template.open` | 템플릿으로 새 노트 | note.template |
+| `note.template.pickHint` | 양식을 고르면 미리보기와 작성 버튼이 나옵니다. | note.template |
+| `note.template.pickOther` | 다른 템플릿 고르기 | note.template |
+| `note.template.pickTitle` | 템플릿으로 새 노트 만들기 | note.template |
 | `note.template.placeholderHint` | {{date}}(오늘 날짜), {{title}}(노트 제목) 자리는 노트를 만들 때 채워집니다. | note.template |
 | `note.template.preview` | 미리보기 | note.template |
 | `note.template.previewEmpty` | 내용이 없는 템플릿입니다. | note.template |

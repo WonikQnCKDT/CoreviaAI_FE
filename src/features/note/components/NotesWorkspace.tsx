@@ -14,7 +14,7 @@ import {
 } from "@/features/knowledge/api/knowledgeHubApi";
 import * as noteApi from "@/features/note/api/noteApi";
 import type { NoteTemplate } from "@/features/note/api/noteTemplateApi";
-import { createTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
+import { createTemplate, deleteSystemTemplate, deleteTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
 import Modal from "@/components/ui/Modal";
 import HubAdminDialog from "@/features/note/components/HubAdminDialog";
 import NoteAssistantPanel, { type AssistantTab } from "@/features/note/components/NoteAssistantPanel";
@@ -26,7 +26,8 @@ import NoteReadOnlyDoc, { type ReadOnlyDoc } from "@/features/note/components/No
 import NoteSideSections, { type HubListState, type SideDocKey } from "@/features/note/components/NoteSideSections";
 import NoteTabBar from "@/features/note/components/NoteTabBar";
 import NoteTagBar from "@/features/note/components/NoteTagBar";
-import NoteTemplateDialog, { type TemplateChange } from "@/features/note/components/NoteTemplateDialog";
+import NoteTemplateEditor, { type TemplateEditTarget } from "@/features/note/components/NoteTemplateEditor";
+import NoteTemplatePicker from "@/features/note/components/NoteTemplatePicker";
 import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
@@ -38,6 +39,8 @@ import { noteFailureMessage } from "@/features/note/utils/noteFailure";
 import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useDemoStore } from "@/stores/DemoStore";
+import { isSystemAdmin } from "@/utils/permission";
 import "@/features/note/components/notes.css";
 
 interface NotesWorkspaceProps {
@@ -93,10 +96,22 @@ const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id
  * - 지식 허브(FR-KB-05, SCRUM-195)를 노트에 합쳤다: 왼쪽 패널의 템플릿·지식 허브·프로젝트 구역, 노트별 등록 신청·상태,
  *   지식 허브 관리자의 "지식허브 관리" 창, 규칙 기반 AI 질문·요약 패널. 프로젝트 노트 목록은 서버 API가 없어 데모에서만 보인다.
  */
+/** 노트 탭 줄에서 템플릿 탭을 가리키는 값(노트 번호와 겹치지 않는다) */
+const TEMPLATE_TAB_ID = "template-tab";
+
+type TemplateTab = { mode: "pick" } | { mode: "write"; template: NoteTemplate } | { mode: "edit"; target: TemplateEditTarget; key: number };
+
+const templateTabTitle = (tab: TemplateTab) =>
+  tab.mode !== "edit" ? NOTE_TEMPLATE_TEXT.newNoteTab : tab.target.kind === "edit" ? formatLabel(NOTE_TEMPLATE_TEXT.editTab, { name: tab.target.template.name }) : NOTE_TEMPLATE_TEXT.newTemplateTab;
+
+/** 템플릿 탭이 보여 주는 템플릿(고르기 화면·새 템플릿이면 없음) */
+const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write" ? tab.template.id : tab?.mode === "edit" && tab.target.kind === "edit" ? tab.target.template.id : null);
+
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { account } = useAuth();
+  const { mode, account } = useAuth();
+  const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
   const hubAdmin = (account?.additionalRoles ?? []).includes(KNOWLEDGE_HUB_ADMIN_ROLE);
 
@@ -114,14 +129,19 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
-  /** 왼쪽 템플릿 목록에서 고른 템플릿. 노트 자리에 양식과 "이 양식으로 작성"을 띄운다 */
-  const [templateDoc, setTemplateDoc] = useState<NoteTemplate | null>(null);
-  /** 관리 창에서 템플릿을 바꾸면 늘려 왼쪽 목록을 다시 받는다 */
+  /** 노트 자리의 템플릿 탭: 고르기("새 노트") → 양식·작성, 또는 템플릿 수정·새로 만들기. 노트 탭을 보는 동안에도 내용을 남겨 둔다 */
+  const [templateTab, setTemplateTab] = useState<TemplateTab | null>(null);
+  const [templateTabActive, setTemplateTabActive] = useState(false);
+  /** 템플릿을 만들거나 고치거나 지우면 늘려 템플릿 목록을 다시 받는다 */
   const [templatesReloadKey, setTemplatesReloadKey] = useState(0);
-  /** 늘리면 왼쪽 패널의 템플릿 구역을 펼친다 */
-  const [templatesRevealKey, setTemplatesRevealKey] = useState(0);
+  /** 삭제를 확인 중인 템플릿 */
+  const [deletingTemplate, setDeletingTemplate] = useState<NoteTemplate | null>(null);
+  const editSeq = useRef(0);
+  /** 템플릿 편집 탭에 저장하지 않은 수정이 있는지 */
+  const templateDirty = useRef(false);
+  /** 수정 내용을 버릴지 묻는 중이면, 버린 뒤 할 일 */
+  const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null);
   const [hub, setHub] = useState<HubListState>({ status: "loading" });
   const [registrations, setRegistrations] = useState<RegistrationsState>({ status: "loading" });
   const [doc, setDoc] = useState<ReadOnlyDoc | null>(null);
@@ -274,7 +294,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       if (!note) return;
       sharedRequest.current += 1;
       setDoc(null);
-      setTemplateDoc(null);
+      setTemplateTabActive(false);
       setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
       setActiveId(noteId);
       setSelectedFolderId(note.folderId);
@@ -350,7 +370,8 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
     setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
     setDoc(null);
-    setTemplateDoc(null);
+    setTemplateTab(null);
+    setTemplateTabActive(false);
     setOpenIds((prev) => [...prev, note.id]);
     setActiveId(note.id);
     setSelectedFolderId(note.folderId);
@@ -375,6 +396,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name, content });
       if (result.ok === false) return notifyFailure(result.failure);
       setSaveTemplate(null);
+      setTemplatesReloadKey((prev) => prev + 1);
       notify(NOTE_TEMPLATE_TEXT.toastSavedFromNote);
     });
   };
@@ -588,34 +610,47 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (company) setDoc(companyDoc(company));
   };
 
-  // 읽기 전용 문서를 열면 템플릿 양식은 닫는다
+  // 읽기 전용 문서를 열면 템플릿 탭은 뒤로 보낸다(탭과 입력은 남는다)
   useEffect(() => {
-    if (doc) setTemplateDoc(null);
+    if (doc) setTemplateTabActive(false);
   }, [doc]);
 
-  /** 템플릿 양식을 노트 자리에 띄운다 */
-  const openTemplate = (template: NoteTemplate) => {
-    sharedRequest.current += 1;
-    setDoc(null);
-    setTemplateDoc(template);
-    if (!isWide()) setPanelOpen(false);
-  };
+  // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
+  const canManageSystemTemplates = mode === "api" ? account?.systemRole === "admin" : isSystemAdmin(currentUser);
 
-  /** 관리 창에서 바꾼 템플릿을 왼쪽 목록과 노트 자리의 양식에 반영한다(지운 템플릿의 양식은 닫는다) */
-  const onTemplateChanged = (change: TemplateChange) => {
-    setTemplatesReloadKey((prev) => prev + 1);
-    setTemplateDoc((prev) => {
-      if (!prev) return prev;
-      if (change.kind === "deleted") return change.templateId === prev.id ? null : prev;
-      return change.template.id === prev.id ? change.template : prev;
+  /** 템플릿 편집 탭의 저장하지 않은 수정을 버리게 되면 먼저 묻는다 */
+  const guardTemplateEdit = (action: () => void) => {
+    if (templateTab?.mode === "edit" && templateDirty.current) return setPendingDiscard(() => action);
+    action();
+  };
+  /** 템플릿 탭을 노트 자리에 띄운다 */
+  const showTemplateTab = (tab: TemplateTab) =>
+    guardTemplateEdit(() => {
+      templateDirty.current = false;
+      sharedRequest.current += 1;
+      setDoc(null);
+      setTemplateTab(tab);
+      setTemplateTabActive(true);
+      if (!isWide()) setPanelOpen(false);
     });
+  const editTemplate = (target: TemplateEditTarget) => showTemplateTab({ mode: "edit", target, key: ++editSeq.current });
+  const closeTemplateTab = () => {
+    templateDirty.current = false;
+    setTemplateTab(null);
+    setTemplateTabActive(false);
   };
 
-  /** 왼쪽 패널을 열고 템플릿 구역을 펼친다(폴더 패널·빈 화면의 "템플릿" 버튼) */
-  const revealTemplates = () => {
-    setPanelOpen(true);
-    setTemplatesRevealKey((prev) => prev + 1);
-  };
+  const removeTemplate = (target: NoteTemplate) =>
+    void runOnce(async () => {
+      const remover = target.scope === "SYSTEM" ? deleteSystemTemplate : deleteTemplate;
+      const result = await remover({ templateId: target.id });
+      if (result.ok === false) return notifyFailure(result.failure);
+      setDeletingTemplate(null);
+      setTemplatesReloadKey((prev) => prev + 1);
+      // 지운 템플릿을 띄우고 있던 탭은 닫는다
+      if (templateTab && templateTabTemplateId(templateTab) === target.id) closeTemplateTab();
+      notify(NOTE_TEMPLATE_TEXT.toastDeleted);
+    });
 
   const folderOptions = useMemo(() => state.folders.map((folder) => ({ id: folder.id, label: folderLabel(folder.id) })).sort((a, b) => a.label.localeCompare(b.label)), [state.folders, folderLabel]);
 
@@ -631,10 +666,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     );
   };
 
-  const tabs = openIds
+  const noteTabs = openIds
     .map((id) => state.notes.find((note) => note.id === id))
     .filter((note): note is Note => Boolean(note))
     .map((note) => ({ id: note.id, title: titleOf(note) }));
+  const tabs = templateTab ? [...noteTabs, { id: TEMPLATE_TAB_ID, title: templateTabTitle(templateTab) }] : noteTabs;
+  const showingTemplateTab = templateTab !== null && templateTabActive;
 
   if (tree.status === "loading" && state.folders.length === 0) {
     return (
@@ -679,7 +716,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               if (!isWide()) setPanelOpen(false);
             }}
             onCreateNote={createNote}
-            onOpenTemplates={revealTemplates}
+            onOpenTemplates={() => showTemplateTab({ mode: "pick" })}
             onCreateFolder={onCreateFolder}
             onRenameFolder={onRenameFolder}
             onRenameNote={onRenameNote}
@@ -699,12 +736,14 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             beforeTree={
               <NoteSideSections
                 activeDocKey={docKeyOf(doc)}
-                activeNoteId={doc || templateDoc ? null : activeId}
-                activeTemplateId={templateDoc?.id ?? null}
-                onOpenTemplate={openTemplate}
-                onManageTemplates={() => setTemplatesOpen(true)}
+                activeNoteId={doc || showingTemplateTab ? null : activeId}
+                activeTemplateId={showingTemplateTab ? templateTabTemplateId(templateTab) : null}
+                onOpenTemplate={(template) => showTemplateTab({ mode: "write", template })}
+                onEditTemplate={(template) => editTemplate({ kind: "edit", template })}
+                onDeleteTemplate={setDeletingTemplate}
+                onNewTemplate={(scope, projectId) => editTemplate({ kind: "new", scope, projectId })}
+                canManageSystem={canManageSystemTemplates}
                 templatesReloadKey={templatesReloadKey}
-                templatesRevealKey={templatesRevealKey}
                 hub={hub}
                 onRetryHub={() => loadHub()}
                 onOpenEntry={(entry) => setDoc(entryDoc(entry))}
@@ -725,11 +764,16 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       <section aria-label={NOTE_TEXT.panelTitle} aria-busy={busy || undefined} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
         <NoteTabBar
           tabs={tabs}
-          activeId={activeId}
+          activeId={showingTemplateTab ? TEMPLATE_TAB_ID : activeId}
           savingId={saver.status === "saving" ? activeId : null}
           panelOpen={panelOpen}
-          onSelect={openNote}
-          onClose={(id) => closeTabs([id])}
+          onSelect={(id) => {
+            if (id !== TEMPLATE_TAB_ID) return openNote(id);
+            sharedRequest.current += 1;
+            setDoc(null);
+            setTemplateTabActive(true);
+          }}
+          onClose={(id) => (id === TEMPLATE_TAB_ID ? guardTemplateEdit(closeTemplateTab) : closeTabs([id]))}
           onNew={() => createNote(selectedFolderId)}
           onOpenPanel={() => setPanelOpen(true)}
           actions={
@@ -743,18 +787,41 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             </>
           }
         />
-        {templateDoc ? (
-          <NoteTemplateWriter
-            key={templateDoc.id}
-            template={templateDoc}
-            folderId={selectedFolderId ?? defaultFolderId}
-            folderOptions={folderOptions}
-            onClose={() => setTemplateDoc(null)}
-            onNoteCreated={showCreated}
-            notify={notify}
-            notifyFailure={notifyFailure}
-          />
-        ) : doc ? (
+        {templateTab && (
+          <div className={templateTabActive ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+            {templateTab.mode === "pick" ? (
+              <NoteTemplatePicker reloadKey={templatesReloadKey} onPick={(template) => setTemplateTab({ mode: "write", template })} />
+            ) : templateTab.mode === "write" ? (
+              <NoteTemplateWriter
+                key={templateTab.template.id}
+                template={templateTab.template}
+                folderId={selectedFolderId ?? defaultFolderId}
+                folderOptions={folderOptions}
+                onPickOther={() => setTemplateTab({ mode: "pick" })}
+                onNoteCreated={showCreated}
+                notify={notify}
+                notifyFailure={notifyFailure}
+              />
+            ) : (
+              <NoteTemplateEditor
+                key={templateTab.key}
+                target={templateTab.target}
+                onCancel={closeTemplateTab}
+                onChanged={() => {
+                  templateDirty.current = true;
+                }}
+                onSaved={(template, created) => {
+                  templateDirty.current = false;
+                  setTemplatesReloadKey((prev) => prev + 1);
+                  setTemplateTab({ mode: "write", template });
+                  notify(created ? NOTE_TEMPLATE_TEXT.toastCreated : NOTE_TEMPLATE_TEXT.toastUpdated);
+                }}
+                notifyFailure={notifyFailure}
+              />
+            )}
+          </div>
+        )}
+        {showingTemplateTab ? null : doc ? (
           <NoteReadOnlyDoc
             key={docKeyOf(doc) ?? undefined}
             doc={doc}
@@ -831,7 +898,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               <button type="button" className="btn-primary" disabled={busy} onClick={() => createNote(selectedFolderId)}>
                 <i className="ri-pencil-line" aria-hidden="true" /> {NOTE_TEXT.newNote}
               </button>
-              <button type="button" className="btn-outline" onClick={revealTemplates}>
+              <button type="button" className="btn-outline" onClick={() => showTemplateTab({ mode: "pick" })}>
                 <i className="ri-file-copy-2-line" aria-hidden="true" /> {NOTE_TEMPLATE_TEXT.open}
               </button>
             </div>
@@ -854,13 +921,52 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         notifyFailure={notifyFailure}
       />
 
-      <NoteTemplateDialog
-        open={templatesOpen}
-        onClose={() => setTemplatesOpen(false)}
-        onChanged={onTemplateChanged}
-        notify={notify}
-        notifyFailure={notifyFailure}
-      />
+      <Modal
+        open={pendingDiscard !== null}
+        title={NOTE_TEMPLATE_TEXT.discardTitle}
+        onClose={() => setPendingDiscard(null)}
+        width="max-w-sm"
+        footer={
+          <>
+            <button type="button" className="btn-outline" onClick={() => setPendingDiscard(null)}>
+              {NOTE_TEMPLATE_TEXT.cancel}
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                const action = pendingDiscard;
+                templateDirty.current = false;
+                setPendingDiscard(null);
+                action?.();
+              }}
+            >
+              {NOTE_TEMPLATE_TEXT.discard}
+            </button>
+          </>
+        }
+      >
+        <p className="text-[12.5px] text-fg">{NOTE_TEMPLATE_TEXT.discardBody}</p>
+      </Modal>
+
+      <Modal
+        open={deletingTemplate !== null}
+        title={NOTE_TEMPLATE_TEXT.deleteTitle}
+        onClose={() => setDeletingTemplate(null)}
+        width="max-w-sm"
+        footer={
+          <>
+            <button type="button" className="btn-outline" onClick={() => setDeletingTemplate(null)}>
+              {NOTE_TEMPLATE_TEXT.cancel}
+            </button>
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => deletingTemplate && removeTemplate(deletingTemplate)}>
+              {NOTE_TEMPLATE_TEXT.confirmDelete}
+            </button>
+          </>
+        }
+      >
+        {deletingTemplate && <p className="text-[12.5px] text-fg">{formatLabel(NOTE_TEMPLATE_TEXT.deleteConfirm, { name: deletingTemplate.name })}</p>}
+      </Modal>
 
       <Modal
         open={saveTemplate !== null}

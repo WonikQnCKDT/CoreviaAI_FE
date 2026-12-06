@@ -5,8 +5,8 @@ import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 
 export type SaveStatus = "saved" | "saving" | "failed";
 
-interface NoteToolbarProps {
-  editor: Editor | null;
+/** 노트에서만 쓰는 부분(공개 범위·저장 상태·파일·새 창·템플릿으로 저장). 템플릿 편집에서는 넘기지 않아 서식 도구만 보인다 */
+interface NoteActions {
   saveStatus: SaveStatus;
   onExport: () => void;
   onImport: (file: File) => void;
@@ -14,6 +14,8 @@ interface NoteToolbarProps {
   /** 지금 노트 본문을 내 템플릿으로 저장한다 */
   onSaveAsTemplate: () => void;
 }
+
+type NoteToolbarProps = { editor: Editor | null } & (NoteActions | { [K in keyof NoteActions]?: undefined });
 
 const ICON_BTN = "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[15px] text-fg hover:bg-surface-strong disabled:cursor-not-allowed disabled:opacity-40";
 const Separator = () => <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden="true" />;
@@ -26,6 +28,7 @@ const keepSelection = (event: { preventDefault: () => void }) => event.preventDe
  * 공개 범위는 MVP에서 '나만 보기' 하나라 바꾸는 메뉴 없이 표시만 한다.
  */
 export default function NoteToolbar({ editor, saveStatus, onExport, onImport, onOpenNewWindow, onSaveAsTemplate }: NoteToolbarProps) {
+  const noteMode = saveStatus !== undefined;
   const fileRef = useRef<HTMLInputElement | null>(null);
   // 커서가 움직이면 굵게·목록 같은 버튼의 눌림 상태를 다시 그린다
   const active = useEditorState({
@@ -61,17 +64,21 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
   return (
     <div className="flex w-full min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
       <div role="toolbar" aria-label={NOTE_TEXT.toolbarLabel} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-x-contain pb-0.5">
-        <span
-          title={NOTE_TEXT.privateOnlyHint}
-          className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-info-line bg-info-soft px-2 text-[11.5px] font-semibold text-info"
-        >
-          <i className="ri-lock-line text-[12px]" aria-hidden="true" /> {NOTE_TEXT.privateOnly}
-        </span>
-        <span role="status" className={`ml-1 shrink-0 whitespace-nowrap text-[11px] ${saveStatus === "failed" ? "text-danger" : "text-fg-subtle"}`}>
-          {statusText}
-        </span>
+        {noteMode && (
+          <>
+            <span
+              title={NOTE_TEXT.privateOnlyHint}
+              className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-info-line bg-info-soft px-2 text-[11.5px] font-semibold text-info"
+            >
+              <i className="ri-lock-line text-[12px]" aria-hidden="true" /> {NOTE_TEXT.privateOnly}
+            </span>
+            <span role="status" className={`ml-1 shrink-0 whitespace-nowrap text-[11px] ${saveStatus === "failed" ? "text-danger" : "text-fg-subtle"}`}>
+              {statusText}
+            </span>
 
-        <Separator />
+            <Separator />
+          </>
+        )}
         {actionButton(NOTE_TEXT.insertTable, "ri-table-line", () => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
         {toggleButton(NOTE_TEXT.checklist, "ri-checkbox-circle-line", Boolean(active?.taskList), () => editor?.chain().focus().toggleTaskList().run())}
         {toggleButton(NOTE_TEXT.quote, "ri-double-quotes-l", Boolean(active?.blockquote), () => editor?.chain().focus().toggleBlockquote().run())}
@@ -117,32 +124,40 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
           {(close) => (
             <>
               <MenuItem icon="ri-link-unlink" label={NOTE_TEXT.linkRemove} onClick={() => { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); close(); }} />
-              <MenuDivider />
-              <MenuItem icon="ri-download-2-line" label={NOTE_TEXT.exportMd} onClick={() => { close(); onExport(); }} />
-              <MenuItem icon="ri-upload-2-line" label={NOTE_TEXT.importMd} onClick={() => { close(); fileRef.current?.click(); }} />
-              <p className="px-2 py-1 text-[10.5px] leading-4 text-fg-subtle">{NOTE_TEXT.importHint}</p>
-              <MenuDivider />
-              <MenuItem icon="ri-file-copy-2-line" label={NOTE_TEMPLATE_TEXT.saveAsTemplate} onClick={() => { close(); onSaveAsTemplate(); }} />
+              {noteMode && (
+                <>
+                  <MenuDivider />
+                  <MenuItem icon="ri-download-2-line" label={NOTE_TEXT.exportMd} onClick={() => { close(); onExport?.(); }} />
+                  <MenuItem icon="ri-upload-2-line" label={NOTE_TEXT.importMd} onClick={() => { close(); fileRef.current?.click(); }} />
+                  <p className="px-2 py-1 text-[10.5px] leading-4 text-fg-subtle">{NOTE_TEXT.importHint}</p>
+                  <MenuDivider />
+                  <MenuItem icon="ri-file-copy-2-line" label={NOTE_TEMPLATE_TEXT.saveAsTemplate} onClick={() => { close(); onSaveAsTemplate?.(); }} />
+                </>
+              )}
             </>
           )}
         </ToolbarMenu>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".md,.markdown,.txt,text/markdown,text/plain"
-          className="hidden"
-          aria-label={NOTE_TEXT.importMd}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onImport(file);
-            event.target.value = "";
-          }}
-        />
+        {noteMode && (
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+            className="hidden"
+            aria-label={NOTE_TEXT.importMd}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onImport?.(file);
+              event.target.value = "";
+            }}
+          />
+        )}
       </div>
 
-      <button type="button" onClick={onOpenNewWindow} className="flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11.5px] text-fg-tertiary hover:bg-surface-strong">
-        <i className="ri-external-link-line text-[13px]" aria-hidden="true" /> {NOTE_TEXT.openNewWindow}
-      </button>
+      {onOpenNewWindow && (
+        <button type="button" onClick={onOpenNewWindow} className="flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11.5px] text-fg-tertiary hover:bg-surface-strong">
+          <i className="ri-external-link-line text-[13px]" aria-hidden="true" /> {NOTE_TEXT.openNewWindow}
+        </button>
+      )}
     </div>
   );
 }

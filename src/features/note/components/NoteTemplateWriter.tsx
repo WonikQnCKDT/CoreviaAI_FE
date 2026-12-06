@@ -3,7 +3,7 @@ import * as templateApi from "@/features/note/api/noteTemplateApi";
 import type { NoteTemplate, WorklogFields } from "@/features/note/api/noteTemplateApi";
 import NoteTemplatePreview from "@/features/note/components/NoteTemplatePreview";
 import { useTodayTasks } from "@/features/note/hooks/useTodayTasks";
-import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT as T } from "@/features/note/i18n/ko";
+import { NOTE_TEMPLATE_TEXT as T } from "@/features/note/i18n/ko";
 import type { Note } from "@/features/note/types";
 import { fillTemplate } from "@/features/note/utils/templateFill";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
@@ -15,7 +15,8 @@ interface NoteTemplateWriterProps {
   /** 처음 고른 저장 위치(지금 폴더). null이면 서버가 수신함에 넣는다 */
   folderId: string | null;
   folderOptions: { id: string; label: string }[];
-  onClose: () => void;
+  /** 템플릿 고르기 화면으로 돌아간다 */
+  onPickOther: () => void;
   onNoteCreated: (note: Note) => void;
   notify: (message: string) => void;
   notifyFailure: (failure: ApiFailure) => void;
@@ -47,11 +48,11 @@ const worklogOf = (form: WorklogForm): WorklogFields | null => {
 const linkedTaskName = (projectName: string, taskTitle: string) => `${projectName} · ${taskTitle}`.slice(0, templateApi.LINKED_TASK_MAX);
 
 /**
- * 왼쪽 패널에서 고른 템플릿을 노트 자리에 보여 주고, 아래 "이 양식으로 작성"으로 바로 노트를 만든다(SCRUM-194).
+ * 왼쪽 패널·템플릿 고르기 화면에서 고른 템플릿을 노트 자리("새 노트" 탭)에 보여 주고, 아래 "이 양식으로 작성"으로 바로 노트를 만든다(SCRUM-194).
  * 노트 제목은 템플릿 이름(서버 기본값), 자리표시자는 서버가 채운다. 화면 미리보기는 같은 형식으로 채워 원문({{date}})을 보이지 않는다.
  * 업무일지는 연결 업무(선택)·진척률·소요 시간·완료 상태를 버튼 바로 위에서 받는다.
  */
-export default function NoteTemplateWriter({ template, folderId, folderOptions, onClose, onNoteCreated, notify, notifyFailure }: NoteTemplateWriterProps) {
+export default function NoteTemplateWriter({ template, folderId, folderOptions, onPickOther, onNoteCreated, notify, notifyFailure }: NoteTemplateWriterProps) {
   const [targetFolderId, setTargetFolderId] = useState<string | null>(folderId);
   const [worklog, setWorklog] = useState<WorklogForm>(EMPTY_WORKLOG);
   const [busy, setBusy] = useState(false);
@@ -104,8 +105,8 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
             <i className="ri-file-copy-2-line" aria-hidden="true" />
             <span className="truncate">{formatLabel(T.writerTitle, { name: template.name })}</span>
           </p>
-          <button type="button" className="btn-outline h-7 px-2 text-[11.5px]" onClick={onClose}>
-            {NOTE_SECTION_TEXT.close}
+          <button type="button" className="btn-outline h-7 shrink-0 px-2 text-[11.5px]" onClick={onPickOther}>
+            <i className="ri-arrow-left-line" aria-hidden="true" /> {T.pickOther}
           </button>
         </div>
 

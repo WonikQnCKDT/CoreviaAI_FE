@@ -117,7 +117,7 @@ describe("지식 허브 (데모)", () => {
     await waitFor(() => expect(title().value).toBe(S.newProjectNoteTitle));
   });
 
-  it("템플릿 구역에서 템플릿을 고르면 노트 자리에 양식과 저장 위치·작성 버튼이 뜨고, 톱니는 관리 창을 연다", async () => {
+  it("템플릿 구역에서 템플릿을 고르면 노트 자리(새 노트 탭)에 양식과 저장 위치·작성 버튼이 뜬다", async () => {
     await renderDemo();
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
     fireEvent.click(within(nav).getByRole("button", { name: S.templates }));
@@ -126,10 +126,7 @@ describe("지식 허브 (데모)", () => {
     expect(screen.getByLabelText(NOTE_TEMPLATE_TEXT.saveLocation)).toBeTruthy();
     expect(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote })).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "빈 노트" }).getAttribute("aria-current")).toBe("page");
-    fireEvent.click(within(nav).getByRole("button", { name: NOTE_TEMPLATE_TEXT.manageTitle }));
-    const dialog = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.manageTitle });
-    expect(within(dialog).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabSystem }).getAttribute("aria-selected")).toBe("true");
-    expect(within(dialog).queryByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote })).toBeNull();
+    expect(screen.getByRole("tab", { name: NOTE_TEMPLATE_TEXT.newNoteTab }).getAttribute("aria-selected")).toBe("true");
   });
 });
 
