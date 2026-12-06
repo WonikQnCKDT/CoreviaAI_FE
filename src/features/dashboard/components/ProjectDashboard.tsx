@@ -27,12 +27,12 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 
 const stateBadge = (risk: ScheduleRisk) => {
   const days = Math.abs(risk.milestone.dDay ?? 0);
-  if (risk.kind === "overdue") return { text: formatLabel(T.stateOverdue, { days }), tone: "border-rose-200 bg-rose-50 text-rose-700" };
-  if (days === 0) return { text: T.stateToday, tone: "border-amber-200 bg-amber-50 text-amber-800" };
-  return { text: formatLabel(T.stateSoon, { days }), tone: "border-amber-200 bg-amber-50 text-amber-800" };
+  if (risk.kind === "overdue") return { text: formatLabel(T.stateOverdue, { days }), tone: "border-danger-line bg-danger-soft text-danger" };
+  if (days === 0) return { text: T.stateToday, tone: "border-warning-line bg-warning-soft text-warning" };
+  return { text: formatLabel(T.stateSoon, { days }), tone: "border-warning-line bg-warning-soft text-warning" };
 };
 
-const ddayTone = (days: number) => (days <= 3 ? "bg-amber-50 text-amber-800" : "bg-primary-50 text-primary-800");
+const ddayTone = (days: number) => (days <= 3 ? "bg-warning-soft text-warning" : "bg-action-soft text-fg-link");
 
 /**
  * 전체 현황 › 프로젝트 현황(시안). 진행 중 프로젝트의 마일스톤·업무 과부하를 프로젝트마다 받아(서버 집계 API 없음)
@@ -78,20 +78,20 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
 
   return (
     <div className="space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-primary-900 px-6 py-5 text-white">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-info-line bg-info-soft px-6 py-5">
         <div className="min-w-0">
           <h2 className="text-[19px] font-bold leading-7">{bannerTitle}</h2>
-          {bannerDetail && <p className="mt-1 text-[13px] text-white/85">{bannerDetail}</p>}
+          {bannerDetail && <p className="mt-1 text-[13px] text-fg-muted">{bannerDetail}</p>}
         </div>
         {topRisk && (
-          <button type="button" onClick={() => navigate(`/projects/${topRisk.id}`)} className="min-h-10 shrink-0 cursor-pointer rounded-lg bg-white px-5 text-[13px] font-semibold text-primary-900 hover:bg-primary-50">
+          <button type="button" onClick={() => navigate(`/projects/${topRisk.id}`)} className="btn-primary min-h-10 shrink-0">
             {T.bannerAction}
           </button>
         )}
       </section>
 
       {state.phase === "ready" && (state.failed > 0 || state.truncated) && (
-        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-[12px] text-warning">
           <i className="ri-error-warning-line" aria-hidden="true" />
           {state.failed > 0 && <span>{formatLabel(T.partialFailed, { count: state.failed })}</span>}
           {state.truncated && <span>{formatLabel(T.truncated, { count: SCHEDULE_PROJECT_MAX })}</span>}
@@ -142,15 +142,15 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Panel id={SECTION.risk} title={T.riskTitle} className="xl:col-span-2" aside={<p className="text-[11px] text-foreground-500">{T.riskRule}</p>}>
+        <Panel id={SECTION.risk} title={T.riskTitle} className="xl:col-span-2" aside={<p className="text-[11px] text-fg-tertiary">{T.riskRule}</p>}>
           {loading ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.loadingSchedules}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.loadingSchedules}</p>
           ) : risks.length === 0 ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.riskEmpty}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.riskEmpty}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-[12.5px]">
-                <thead className="bg-background-100 text-[11.5px] text-foreground-600">
+                <thead className="bg-surface-subtle text-[11.5px] text-fg-muted">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">{T.colState}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{T.colProject}</th>
@@ -159,7 +159,7 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
                     <th scope="col" className="px-3 py-2 font-medium">{T.colReason}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-background-200">
+                <tbody className="divide-y divide-line-subtle">
                   {risks.map((risk) => {
                     const badge = stateBadge(risk);
                     return (
@@ -168,16 +168,16 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
                           <span className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11.5px] font-semibold ${badge.tone}`}>{badge.text}</span>
                         </td>
                         <td className="px-3 py-2.5">
-                          <Link to={`/projects/${risk.id}`} className="font-semibold text-foreground-950 hover:underline">
+                          <Link to={`/projects/${risk.id}`} className="font-semibold text-fg-strong hover:underline">
                             {risk.name}
                           </Link>
-                          <p className="text-[11.5px] text-foreground-500">{risk.dept}</p>
+                          <p className="text-[11.5px] text-fg-tertiary">{risk.dept}</p>
                         </td>
-                        <td className="px-3 py-2.5 font-medium text-foreground-900">{risk.milestone.name}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-foreground-800">{monthDayWeekday(risk.milestone.targetDate)}</td>
+                        <td className="px-3 py-2.5 font-medium text-fg-strong">{risk.milestone.name}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-fg">{monthDayWeekday(risk.milestone.targetDate)}</td>
                         <td className="px-3 py-2.5">
-                          <p className="font-semibold text-foreground-900">{risk.kind === "overdue" ? T.reasonOverdue : T.reasonSoon}</p>
-                          <p className="text-[11.5px] text-foreground-600">{formatLabel(T.reasonDetail, { linked: risk.milestone.linkedTaskCount, count: risk.milestone.incompleteTaskCount })}</p>
+                          <p className="font-semibold text-fg-strong">{risk.kind === "overdue" ? T.reasonOverdue : T.reasonSoon}</p>
+                          <p className="text-[11.5px] text-fg-muted">{formatLabel(T.reasonDetail, { linked: risk.milestone.linkedTaskCount, count: risk.milestone.incompleteTaskCount })}</p>
                         </td>
                       </tr>
                     );
@@ -188,25 +188,25 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
           )}
         </Panel>
 
-        <Panel id={SECTION.upcoming} title={T.upcomingTitle} aside={<p className="text-[11.5px] text-foreground-500">{T.upcomingRange}</p>}>
+        <Panel id={SECTION.upcoming} title={T.upcomingTitle} aside={<p className="text-[11.5px] text-fg-tertiary">{T.upcomingRange}</p>}>
           {loading ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.loadingSchedules}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.loadingSchedules}</p>
           ) : upcoming.length === 0 ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.upcomingEmpty}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.upcomingEmpty}</p>
           ) : (
-            <ul className="divide-y divide-background-200">
+            <ul className="divide-y divide-line-subtle">
               {upcoming.map((item) => {
                 const days = item.milestone.dDay ?? 0;
                 return (
                   <li key={`${item.id}-${item.milestone.id}`} className="flex items-center gap-3 py-2">
                     <span className={`w-12 shrink-0 rounded-md py-1 text-center text-[11.5px] font-semibold ${ddayTone(days)}`}>{days === 0 ? "D-Day" : `D-${days}`}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] font-semibold text-foreground-950">{item.milestone.name}</span>
-                      <Link to={`/projects/${item.id}`} className="block truncate text-[11.5px] text-foreground-500 hover:underline">
+                      <span className="block truncate text-[12.5px] font-semibold text-fg-strong">{item.milestone.name}</span>
+                      <Link to={`/projects/${item.id}`} className="block truncate text-[11.5px] text-fg-tertiary hover:underline">
                         {item.name}
                       </Link>
                     </span>
-                    <span className="shrink-0 text-[12px] tabular-nums text-foreground-700">{monthDayWeekday(item.milestone.targetDate)}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-fg-secondary">{monthDayWeekday(item.milestone.targetDate)}</span>
                   </li>
                 );
               })}
@@ -218,11 +218,11 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel id={SECTION.dept} title={T.deptTitle} className="xl:col-span-2" aside={<MoreButton label={T.linkAll} onClick={onShowList} />}>
           {rows.length === 0 ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.deptEmpty}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.deptEmpty}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-[12.5px]">
-                <thead className="bg-background-100 text-[11.5px] text-foreground-600">
+                <thead className="bg-surface-subtle text-[11.5px] text-fg-muted">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">{T.colDept}</th>
                     <th scope="col" className="px-3 py-2 text-center font-medium">{T.colOngoing}</th>
@@ -231,16 +231,16 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
                     <th scope="col" className="px-3 py-2 text-right font-medium">{T.colDelayed}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-background-200">
+                <tbody className="divide-y divide-line-subtle">
                   {rows.map((row) => (
                     <tr key={row.dept}>
-                      <th scope="row" className="px-3 py-2.5 font-semibold text-foreground-950">{row.dept}</th>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-foreground-700">{row.ongoing}{T.unitProjects}</td>
+                      <th scope="row" className="px-3 py-2.5 font-semibold text-fg-strong">{row.dept}</th>
+                      <td className="px-3 py-2.5 text-center tabular-nums text-fg-secondary">{row.ongoing}{T.unitProjects}</td>
                       <td className="w-[38%] px-3 py-2.5">
                         <ProgressBar value={row.averageProgress} showLabel />
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums font-semibold text-foreground-900">{loading ? "…" : row.riskProjects > 0 ? `${row.riskProjects}${T.unitProjects}` : T.none}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-foreground-700">{loading ? "…" : row.delayedMilestones > 0 ? `${row.delayedMilestones}${T.unitItems}` : T.none}</td>
+                      <td className="px-3 py-2.5 text-center tabular-nums font-semibold text-fg-strong">{loading ? "…" : row.riskProjects > 0 ? `${row.riskProjects}${T.unitProjects}` : T.none}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-fg-secondary">{loading ? "…" : row.delayedMilestones > 0 ? `${row.delayedMilestones}${T.unitItems}` : T.none}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -251,26 +251,26 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
 
         <Panel title={T.overloadTitle}>
           {loading ? (
-            <p className="py-6 text-center text-[12px] text-foreground-500">{T.loadingSchedules}</p>
+            <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.loadingSchedules}</p>
           ) : !overload.available ? (
-            <p className="py-4 text-[12px] leading-5 text-foreground-600">{T.overloadUnavailable}</p>
+            <p className="py-4 text-[12px] leading-5 text-fg-muted">{T.overloadUnavailable}</p>
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-md bg-background-100 px-3 py-2 text-[11.5px] text-foreground-600">
+              <div className="flex items-center justify-between rounded-md bg-surface-subtle px-3 py-2 text-[11.5px] text-fg-muted">
                 <span>{T.colOverloadDept}</span>
                 <span>{formatLabel(T.colOverloadCount, { threshold })}</span>
               </div>
               {overload.rows.length === 0 ? (
-                <p className="py-6 text-center text-[12px] text-foreground-500">{T.overloadEmpty}</p>
+                <p className="py-6 text-center text-[12px] text-fg-tertiary">{T.overloadEmpty}</p>
               ) : (
-                <ul className="divide-y divide-background-200">
+                <ul className="divide-y divide-line-subtle">
                   {overload.rows.map((row) => (
                     <li key={row.name} className="flex items-center gap-3 py-3">
-                      <span className="w-24 shrink-0 truncate text-[12.5px] font-semibold text-foreground-950">{row.name}</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-background-300" aria-hidden="true">
-                        <span className="block h-full rounded-full bg-orange-500" style={{ width: `${Math.round((row.projects / maxOverload) * 100)}%` }} />
+                      <span className="w-24 shrink-0 truncate text-[12.5px] font-semibold text-fg-strong">{row.name}</span>
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-warning" style={{ width: `${Math.round((row.projects / maxOverload) * 100)}%` }} />
                       </span>
-                      <span className="w-10 shrink-0 text-right text-[12.5px] font-bold tabular-nums text-orange-600">
+                      <span className="w-10 shrink-0 text-right text-[12.5px] font-bold tabular-nums text-warning">
                         {row.projects}
                         {T.unitProjects}
                       </span>
@@ -278,7 +278,7 @@ export default function ProjectDashboard({ projects, today, onShowList }: Projec
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-[11px] text-foreground-500">{T.overloadNote}</p>
+              <p className="mt-2 text-[11px] text-fg-tertiary">{T.overloadNote}</p>
             </>
           )}
         </Panel>
