@@ -1544,42 +1544,159 @@
 | `notification.typeSuffix` | {type} 알림 | notification |
 | `notification.unreadCount` | 읽지 않음 {count}건 | notification |
 | `notification.unreadNotice` | 확인하지 않은 알림 {count}건이 있습니다 | notification |
-| `portfolio.activeFocusChip` | 현재 지표 · {label} | portfolio |
 | `portfolio.allGrades` | 등급 전체 | portfolio |
 | `portfolio.allStages` | 단계 전체 | portfolio |
-| `portfolio.clickMetricHint` | 지표를 누르면 아래 프로젝트 목록에 해당 조건이 적용됩니다. | portfolio |
 | `portfolio.colDeadline` | 마감 | portfolio |
 | `portfolio.colStageShort` | 단계 | portfolio |
-| `portfolio.deptItemCount` | {projects}개 · 미완료 {openTasks}건 | portfolio |
-| `portfolio.deptProgressTitle` | 부서별 진척률 | portfolio |
-| `portfolio.deptScope` | 프로젝트 주관 부서 단위 집계 | portfolio |
-| `portfolio.emptyDeptData` | 부서 데이터가 없습니다. | portfolio |
 | `portfolio.emptyProjectsDescription` | 조회 범위에 프로젝트가 없습니다. | portfolio |
 | `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
-| `portfolio.endDateSuffix` | {date} 종료 | portfolio |
 | `portfolio.ended` | 종료 | portfolio |
-| `portfolio.execPrivacyNote` | 경영진에게는 개인 업무량·개인 지연 이력·개인 순위를 표시하지 않습니다. | portfolio |
 | `portfolio.filteredCount` | {total}건 중 {shown}건 표시 | portfolio |
 | `portfolio.footerRowHint` | 행을 클릭하면 해당 프로젝트 상세로 이동합니다. | portfolio |
-| `portfolio.hintAll` | 조회 범위 기준 | portfolio |
-| `portfolio.hintDone` | 이행까지 종료 | portfolio |
-| `portfolio.hintLate` | 완료 전 · 마감일 경과 | portfolio |
-| `portfolio.hintOngoing` | 완료 전 · 마감일 이내 | portfolio |
 | `portfolio.lateBadge` | 지연 | portfolio |
-| `portfolio.metricsAria` | 프로젝트 요약 지표 | portfolio |
+| `portfolio.mywork.agendaAllDay` | 종일 | portfolio.mywork |
+| `portfolio.mywork.agendaEmpty` | 오늘 일정이 없어요. | portfolio.mywork |
+| `portfolio.mywork.agendaFailed` | 오늘 일정을 불러오지 못했어요. | portfolio.mywork |
+| `portfolio.mywork.agendaHours` | {hours}시간 | portfolio.mywork |
+| `portfolio.mywork.agendaHoursMinutes` | {hours}시간 {minutes}분 | portfolio.mywork |
+| `portfolio.mywork.agendaMinutes` | {minutes}분 | portfolio.mywork |
+| `portfolio.mywork.agendaMore` | 나머지 {count}건 더 보기 | portfolio.mywork |
+| `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
+| `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
+| `portfolio.mywork.bannerAction` | 지연 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.bannerActionCalm` | 내 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
+| `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
+| `portfolio.mywork.bannerLate` | {name}님, 밀린 업무가 {count}건 있어요. | portfolio.mywork |
+| `portfolio.mywork.bannerLateDetail` | 오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요. | portfolio.mywork |
+| `portfolio.mywork.bannerToday` | {name}님, 오늘 마감인 업무가 {count}건 있어요. | portfolio.mywork |
+| `portfolio.mywork.bannerTodayDetail` | 먼저 확인할 업무: {title} | portfolio.mywork |
+| `portfolio.mywork.cardLate` | 지연 업무 | portfolio.mywork |
+| `portfolio.mywork.cardLateHint` | 가장 늦은 업무: {title} ({date} 마감) | portfolio.mywork |
+| `portfolio.mywork.cardLateNone` | 마감이 지난 업무가 없어요. | portfolio.mywork |
+| `portfolio.mywork.cardToday` | 오늘 마감 | portfolio.mywork |
+| `portfolio.mywork.cardTodayHint` | 오늘까지: {title} | portfolio.mywork |
+| `portfolio.mywork.cardTodayNone` | 오늘 마감인 업무가 없어요. | portfolio.mywork |
+| `portfolio.mywork.cardWeek` | 이번 주 남은 업무 | portfolio.mywork |
+| `portfolio.mywork.cardWeekHint` | 이번 주 마감 {total}건 중 {done}건을 완료했어요. | portfolio.mywork |
+| `portfolio.mywork.cardWorklog` | 오늘 업무일지 | portfolio.mywork |
+| `portfolio.mywork.cardWorklogDone` | 작성함 | portfolio.mywork |
+| `portfolio.mywork.cardWorklogHintDone` | 오늘 업무일지를 작성했어요. | portfolio.mywork |
+| `portfolio.mywork.cardWorklogHintTodo` | 오늘 진행한 업무를 기록해 주세요. | portfolio.mywork |
+| `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
+| `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
+| `portfolio.mywork.colDue` | 마감일 | portfolio.mywork |
+| `portfolio.mywork.colLeft` | 남은 기간 | portfolio.mywork |
+| `portfolio.mywork.colProject` | 프로젝트 | portfolio.mywork |
+| `portfolio.mywork.colTask` | 업무명 | portfolio.mywork |
+| `portfolio.mywork.dDay` | D-Day | portfolio.mywork |
+| `portfolio.mywork.dLeft` | D-{days} | portfolio.mywork |
+| `portfolio.mywork.dueOn` | {date} 마감 | portfolio.mywork |
+| `portfolio.mywork.failed` | 내 업무를 불러오지 못했습니다. | portfolio.mywork |
+| `portfolio.mywork.firstEmpty` | 지연되었거나 오늘 마감인 업무가 없어요. | portfolio.mywork |
+| `portfolio.mywork.firstOrder` | 오래 지연된 순 | portfolio.mywork |
+| `portfolio.mywork.firstTitle` | 오늘 먼저 할 일 | portfolio.mywork |
+| `portfolio.mywork.lateBadge` | {days}일 지연 | portfolio.mywork |
+| `portfolio.mywork.linkLate` | 지연 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.linkToday` | 오늘 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.linkWeek` | 이번 주 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
+| `portfolio.mywork.openTask` | 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.openTodo` | 할 일 보기 | portfolio.mywork |
+| `portfolio.mywork.personalTodo` | 개인 할 일 | portfolio.mywork |
+| `portfolio.mywork.projectFallback` | 프로젝트 {id} | portfolio.mywork |
+| `portfolio.mywork.projectsEmpty` | 배정된 업무가 있는 프로젝트가 없어요. | portfolio.mywork |
+| `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
+| `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
+| `portfolio.mywork.statusBasis` | 전체 {count}건 기준 | portfolio.mywork |
+| `portfolio.mywork.statusChart` | 완료 {done}건, 기한 내 미완료 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
+| `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
+| `portfolio.mywork.statusLate` | 지연 | portfolio.mywork |
+| `portfolio.mywork.statusOnTime` | 기한 내 미완료 | portfolio.mywork |
+| `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
+| `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
+| `portfolio.mywork.todayBadge` | 오늘 마감 | portfolio.mywork |
+| `portfolio.mywork.truncated` | 할 일이 많아 일부만 계산했어요. | portfolio.mywork |
+| `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
+| `portfolio.mywork.upcomingEmpty` | 다가오는 마감이 없어요. | portfolio.mywork |
+| `portfolio.mywork.upcomingLink` | 내 업무 요약 보기 | portfolio.mywork |
+| `portfolio.mywork.upcomingTitle` | 다가오는 마감 | portfolio.mywork |
+| `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
+| `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
+| `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |
 | `portfolio.noAccessDescription` | 시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다. | portfolio |
 | `portfolio.noAccessTitle` | 시스템 관리자는 전체 현황을 볼 수 없습니다 | portfolio |
-| `portfolio.noIndividualMetric` | 개인별 지표 없음 | portfolio |
 | `portfolio.noMatchDescription` | 상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요. | portfolio |
 | `portfolio.noMatchTitle` | 조건에 맞는 프로젝트가 없습니다 | portfolio |
 | `portfolio.overdueDays` | {days}일 경과 | portfolio |
+| `portfolio.project.bannerAction` | 해당 프로젝트 보기 | portfolio.project |
+| `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
+| `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |
+| `portfolio.project.bannerEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
+| `portfolio.project.bannerOverdueDetail` | {project}의 {milestone} 목표일이 {days}일 지났습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
+| `portfolio.project.bannerRisk` | 진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다. | portfolio.project |
+| `portfolio.project.bannerSoonDetail` | {project}의 {milestone} 목표일이 {days}일 남았습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
+| `portfolio.project.cardOngoing` | 진행 중 프로젝트 | portfolio.project |
+| `portfolio.project.cardOngoingHint` | 주관 부서 {depts}곳 · 지연 일정 {delayed}건 | portfolio.project |
+| `portfolio.project.cardOverload` | 업무 편중 부서 | portfolio.project |
+| `portfolio.project.cardOverloadHint` | {name} · {count}개 프로젝트에서 기준 초과 | portfolio.project |
+| `portfolio.project.cardOverloadNone` | 기준을 넘은 부서가 없습니다. | portfolio.project |
+| `portfolio.project.cardOverloadUnavailable` | 부서 단위 집계는 경영진만 볼 수 있습니다. | portfolio.project |
+| `portfolio.project.cardRisk` | 주요 일정 위험 | portfolio.project |
+| `portfolio.project.cardRiskHint` | 목표일 경과 {overdue} · 사전 확인 {soon} | portfolio.project |
+| `portfolio.project.cardUpcoming` | 다가오는 주요 일정 | portfolio.project |
+| `portfolio.project.cardUpcomingHint` | 향후 7일 · {from} ~ {to} | portfolio.project |
+| `portfolio.project.colAverage` | 평균 진척률 | portfolio.project |
+| `portfolio.project.colDelayed` | 지연 일정 | portfolio.project |
+| `portfolio.project.colDept` | 주관 부서 | portfolio.project |
+| `portfolio.project.colMilestone` | 주요 일정 | portfolio.project |
+| `portfolio.project.colOngoing` | 진행 중 | portfolio.project |
+| `portfolio.project.colOverloadCount` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
+| `portfolio.project.colOverloadDept` | 소속 부서 | portfolio.project |
+| `portfolio.project.colProject` | 프로젝트 / 주관 부서 | portfolio.project |
+| `portfolio.project.colReason` | 확인 사유 | portfolio.project |
+| `portfolio.project.colRisk` | 주요 일정 위험 | portfolio.project |
+| `portfolio.project.colState` | 상태 | portfolio.project |
+| `portfolio.project.colTarget` | 목표일 | portfolio.project |
+| `portfolio.project.deptEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
+| `portfolio.project.deptTitle` | 부서별 프로젝트 현황 | portfolio.project |
+| `portfolio.project.linkAll` | 전체 목록 보기 | portfolio.project |
+| `portfolio.project.linkDept` | 부서별 현황 보기 | portfolio.project |
+| `portfolio.project.linkRisk` | 위험 프로젝트 보기 | portfolio.project |
+| `portfolio.project.linkUpcoming` | 전체 일정 보기 | portfolio.project |
+| `portfolio.project.loadingSchedules` | 프로젝트별 일정과 업무 편중을 계산하는 중입니다. | portfolio.project |
+| `portfolio.project.none` | 없음 | portfolio.project |
+| `portfolio.project.overloadEmpty` | 기준을 넘은 부서가 없습니다. | portfolio.project |
+| `portfolio.project.overloadNote` | 한 프로젝트에서 여러 명이 기준을 넘어도 1개로 집계합니다. | portfolio.project |
+| `portfolio.project.overloadTitle` | 부서별 업무 편중 | portfolio.project |
+| `portfolio.project.overloadUnavailable` | 부서 단위 업무 편중은 경영진에게만 보입니다. 프로젝트별 과부하는 각 프로젝트의 리스크 화면에서 확인하세요. | portfolio.project |
+| `portfolio.project.partialFailed` | {count}개 프로젝트의 일정·업무 편중을 받지 못해 계산에서 뺐습니다. | portfolio.project |
+| `portfolio.project.reasonDetail` | 연결 작업 {linked}건 중 {count}건이 남았습니다. | portfolio.project |
+| `portfolio.project.reasonOverdue` | 목표일 경과 | portfolio.project |
+| `portfolio.project.reasonSoon` | 목표일 임박 | portfolio.project |
+| `portfolio.project.retry` | 다시 받기 | portfolio.project |
+| `portfolio.project.riskEmpty` | 확인이 필요한 주요 일정이 없습니다. | portfolio.project |
+| `portfolio.project.riskRule` | 판단 기준: 미완료 작업이 남은 마일스톤 중 목표일이 지났거나 7일 안에 도래하는 것 | portfolio.project |
+| `portfolio.project.riskTitle` | 주요 일정 위험 프로젝트 | portfolio.project |
+| `portfolio.project.stateOverdue` | {days}일 지연 | portfolio.project |
+| `portfolio.project.stateSoon` | D-{days} | portfolio.project |
+| `portfolio.project.stateToday` | 오늘 목표일 | portfolio.project |
+| `portfolio.project.tableTitle` | 프로젝트 목록 | portfolio.project |
+| `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
+| `portfolio.project.unitDepts` | 곳 | portfolio.project |
+| `portfolio.project.unitItems` | 건 | portfolio.project |
+| `portfolio.project.unitProjects` | 개 | portfolio.project |
+| `portfolio.project.upcomingEmpty` | 7일 안에 목표일인 주요 일정이 없습니다. | portfolio.project |
+| `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
+| `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
 | `portfolio.readOnly` | 읽기 전용 | portfolio |
 | `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
-| `portfolio.ruleBasedDemoScore` | 규칙 기반 데모 점수 | portfolio |
 | `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
-| `portfolio.summaryDescription` | 여러 프로젝트의 진척률·마감일·지연·리스크를 한 화면에서 비교합니다. 개인별 성과 비교는 제공하지 않습니다. | portfolio |
-| `portfolio.topRiskDescription` | 리스크 점수 기준 내림차순입니다. | portfolio |
-| `portfolio.topRiskTitle` | 위험 프로젝트 상위 5개 | portfolio |
+| `portfolio.tab.myWork` | 내 업무 현황 | portfolio.tab |
+| `portfolio.tab.projects` | 프로젝트 현황 | portfolio.tab |
+| `portfolio.tab.tabsLabel` | 전체 현황 보기 전환 | portfolio.tab |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |

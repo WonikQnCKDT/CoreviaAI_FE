@@ -6,6 +6,7 @@ import PortfolioPage from "@/pages/portfolio/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { PORTFOLIO_TEXT } from "@/features/project/i18n/ko";
+import { PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { projects as demoProjects } from "@/mocks/projects";
 import type { SystemRole } from "@/types";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
@@ -118,7 +119,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
   it("데모 모드는 서버를 부르지 않는다", async () => {
     const { calls } = stubFetch({});
     renderApp({ mode: "demo", route: "/portfolio", routes: ROUTES });
-    await screen.findByRole("heading", { name: PORTFOLIO_TEXT.deptProgressTitle });
+    await screen.findByRole("heading", { name: PROJECT_DASHBOARD_TEXT.deptTitle });
     expect(calls).toHaveLength(0);
   });
 
