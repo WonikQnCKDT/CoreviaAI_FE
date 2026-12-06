@@ -20,10 +20,14 @@ const renderDemo = async () => {
   await screen.findByLabelText(NOTE_TEXT.titleLabel);
 };
 const openTemplates = () => fireEvent.click(screen.getByRole("button", { name: T.open }));
-const pick = async (name: string) => fireEvent.click(await within(dialog()).findByRole("button", { name: new RegExp(`^${name}`) }));
+const pick = async (name: string) => fireEvent.click(await within(dialog()).findByRole("button", { name: new RegExp(`^${name}$`) }));
 const tab = (name: string) => fireEvent.click(within(dialog()).getByRole("tab", { name }));
-const preview = () => within(dialog()).getByRole("region", { name: T.preview });
 const createButton = () => within(dialog()).getByRole("button", { name: T.createNote }) as HTMLButtonElement;
+/** 이름 옆 물음표에 마우스를 올려 미리보기 상자를 연다(창 밖 body에 뜬다) */
+const hoverPreview = async (name: string) => {
+  fireEvent.mouseEnter(within(dialog()).getByRole("button", { name: formatLabel(T.previewOf, { name }) }));
+  return screen.findByRole("region", { name: formatLabel(T.previewOf, { name }) });
+};
 
 const read = async function <T>(path: string): Promise<T> {
   const result = await apiRequest<T>({ path });
@@ -44,43 +48,59 @@ afterEach(() => {
 });
 
 describe("노트 템플릿 (데모)", () => {
-  it("기본 템플릿을 미리보고, 입력한 제목·오늘 날짜가 채워진 새 노트를 만든다", async () => {
+  it("기본 템플릿은 이름과 미리보기 아이콘만 보이고(종류·제목 입력·안내 문구 없음), 템플릿 이름으로 노트를 만든다", async () => {
     await renderDemo();
     openTemplates();
-    expect(await within(dialog()).findByRole("button", { name: /^빈 노트/ })).toBeTruthy();
-    expect(within(dialog()).getAllByRole("button", { name: /^(빈 노트|업무일지|회의록|주간 보고서)/ })).toHaveLength(4);
+    expect(await within(dialog()).findByRole("button", { name: /^빈 노트$/ })).toBeTruthy();
+    expect(within(dialog()).getAllByRole("button", { name: /^(빈 노트|업무일지|회의록|주간 보고서)$/ })).toHaveLength(4);
     expect(within(dialog()).queryByRole("button", { name: T.newTemplate })).toBeNull();
-    expect(within(dialog()).getByText(T.readOnlySystem)).toBeTruthy();
+    expect(within(dialog()).queryByText(/고칠 수 없습니다|수정할 수 없습니다|PM만/)).toBeNull();
+    expect(within(dialog()).queryByLabelText(/노트 제목/)).toBeNull();
+    expect(within(dialog()).queryByText("사용자 지정")).toBeNull();
 
     await pick("회의록");
-    fireEvent.change(within(dialog()).getByLabelText(T.noteTitle), { target: { value: "스프린트 회의" } });
-    await waitFor(() => expect(preview().textContent).toContain("스프린트 회의"));
-    expect(preview().textContent).toContain("일시: 2026-11-30");
     fireEvent.click(createButton());
-
-    await waitFor(() => expect(title().value).toBe("스프린트 회의"));
+    await waitFor(() => expect(title().value).toBe("회의록"));
     expect(screen.queryByRole("dialog", { name: T.dialogTitle })).toBeNull();
     expect(await screen.findByText(T.toastNoteCreated)).toBeTruthy();
     const notes = (await read<{ items: { id: number; title: string }[] }>("/me/notes?size=100")).items;
-    const created = notes.find((note) => note.title === "스프린트 회의");
+    const created = notes.find((note) => note.title === "회의록");
     const saved = await read<{ content: string }>(`/me/notes/${created?.id}`);
-    expect(saved.content).toContain("- 일시: 2026-11-30");
+    expect(saved.content).toContain("| 2026-11-30 |");
+    expect(saved.content).toContain("| 할 일 | 담당 | 기한 |");
   });
 
-  it("업무일지: 진척률·소요 시간을 넣기 전에는 만들 수 없고, 넣으면 값이 채워진 미리보기로 만든다", async () => {
+  it("물음표에 마우스를 올리거나 포커스하면 미리보기가 뜨고, {{date}} 같은 원문은 보이지 않으며 Esc로 닫힌다", async () => {
+    await renderDemo();
+    openTemplates();
+    await within(dialog()).findByRole("button", { name: /^업무일지$/ });
+    const box = await hoverPreview("업무일지");
+    expect(box.textContent).toContain("오늘 한 일");
+    expect(box.textContent).toMatch(/\d{4}-\d{2}-\d{2} 업무일지/);
+    expect(box.textContent).not.toContain("{{");
+    const hint = within(dialog()).getByRole("button", { name: formatLabel(T.previewOf, { name: "업무일지" }) });
+    fireEvent.keyDown(hint, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: formatLabel(T.previewOf, { name: "업무일지" }) })).toBeNull());
+    fireEvent.focus(within(dialog()).getByRole("button", { name: formatLabel(T.previewOf, { name: "주간 보고서" }) }));
+    expect((await screen.findByRole("region", { name: formatLabel(T.previewOf, { name: "주간 보고서" }) })).textContent).toContain("다음 주 계획");
+  });
+
+  it("업무일지: 연결 업무는 선택(기본 연결 안 함), 진척률·소요 시간은 넣어야 만들고 미리보기에 값이 채워진다", async () => {
     await renderDemo();
     openTemplates();
     await pick("업무일지");
+    expect((within(dialog()).getByRole("radio", { name: T.linkedTaskNone }) as HTMLInputElement).checked).toBe(true);
     expect(createButton().disabled).toBe(true);
-    expect(within(dialog()).getByText(T.previewRaw)).toBeTruthy();
     fireEvent.change(within(dialog()).getByLabelText(T.progress), { target: { value: "101" } });
     fireEvent.change(within(dialog()).getByLabelText(T.durationMinutes), { target: { value: "90" } });
     expect(createButton().disabled).toBe(true);
     fireEvent.change(within(dialog()).getByLabelText(T.progress), { target: { value: "100" } });
     fireEvent.click(within(dialog()).getByLabelText(T.completed));
-    await waitFor(() => expect(preview().textContent).toContain("진척률: 100%"));
-    expect(preview().textContent).toContain("완료 상태: 완료");
     expect(createButton().disabled).toBe(false);
+    const box = await hoverPreview("업무일지");
+    expect(box.textContent).toContain("100%");
+    expect(box.textContent).toContain("90분");
+    expect(box.textContent).not.toContain("{{");
     fireEvent.click(createButton());
     await waitFor(() => expect(title().value).toBe("업무일지"));
   });
@@ -91,6 +111,7 @@ describe("노트 템플릿 (데모)", () => {
     tab(T.tabPersonal);
     expect(await within(dialog()).findByText(T.empty)).toBeTruthy();
     fireEvent.click(within(dialog()).getByRole("button", { name: T.newTemplate }));
+    expect(within(dialog()).queryByRole("combobox")).toBeNull();
     fireEvent.click(within(dialog()).getByRole("button", { name: T.save }));
     expect(within(dialog()).getByRole("alert").textContent).toBe(T.nameInvalid);
     fireEvent.change(within(dialog()).getByLabelText(T.name), { target: { value: "일일 점검" } });
@@ -144,10 +165,11 @@ describe("노트 템플릿 (데모)", () => {
     await apiRequest({ method: "POST", path: "/me/note-templates", body: { scope: "PERSONAL", name: "위험", content: '<script>window.__x = 1</script><img src=x onerror="window.__x=1">\n\n[누르기](javascript:alert(1))' } });
     openTemplates();
     tab(T.tabPersonal);
-    await pick("위험");
-    await waitFor(() => expect(preview().textContent).toContain("누르기"));
-    expect(preview().querySelector("script, img")).toBeNull();
-    expect(preview().querySelector('a[href^="javascript"]')).toBeNull();
+    await within(dialog()).findByRole("button", { name: /^위험$/ });
+    const box = await hoverPreview("위험");
+    await waitFor(() => expect(box.textContent).toContain("누르기"));
+    expect(box.querySelector("script, img")).toBeNull();
+    expect(box.querySelector('a[href^="javascript"]')).toBeNull();
     expect((window as { __x?: number }).__x).toBeUndefined();
   });
 });
@@ -162,7 +184,7 @@ const noteDto = { id: 101, folderId: 2, title: "주간 회의", content: "## 안
 const page = <T,>(items: T[]) => ({ items, nextCursor: null, hasNext: false });
 const systemDtos = [
   { id: 3, scope: "SYSTEM", projectId: null, kind: "MEETING", name: "회의록", content: "# {{title}}", updatedAt: "2026-11-01T00:00:00Z" },
-  { id: 2, scope: "SYSTEM", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{progress}}", updatedAt: "2026-11-01T00:00:00Z" },
+  { id: 2, scope: "SYSTEM", projectId: null, kind: "WORKLOG", name: "업무일지", content: "| {{linkedTask}} | {{progress}} |", updatedAt: "2026-11-01T00:00:00Z" },
 ];
 const projectDto = (id: number, name: string, pmId: number) => ({
   id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY",
@@ -176,6 +198,8 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
     "GET /api/me/notes/101": () => jsonOk(noteDto),
     "GET /api/me/notes/101/links": () => jsonOk([]),
     "GET /api/me/calendar": () => jsonOk(page([])),
+    // 업무일지의 연결 업무 후보는 프로젝트 이름도 받는다
+    "GET /api/projects": () => jsonOk(page([])),
     "GET /api/me/events": () => jsonOk({ items: [], page: 0, size: 100, hasNext: false }),
     "GET /api/me/note-templates": ({ url }) => jsonOk(page(url.search.includes("scope=SYSTEM") ? systemDtos : [])),
     // 노트 화면은 지식 허브 목록과 내 등록 요청도 받는다(SCRUM-195)
@@ -190,52 +214,66 @@ const renderApi = async () => {
 };
 
 describe("노트 템플릿 (api 모드)", () => {
-  it("서버 미리보기를 보이고, 노트 만들기는 고른 폴더·제목·업무일지 값을 보낸다", async () => {
+  const taskDto = (id: number, title: string, projectId: number, progress: number) => ({
+    id, source: "TASK", title, startAt: "2026-12-01T00:00:00Z", endAt: "2099-12-31T00:00:00Z", allDay: true, projectId, taskStatus: "IN_PROGRESS", progress, spentMinutes: 0,
+  });
+
+  it("업무일지: 끝나지 않은 내 담당 업무를 프로젝트별로 보여 주고, 고른 업무·진척률·소요 시간을 보낸다(제목·서버 미리보기 요청 없음)", async () => {
     const { calls, unexpected } = apiHandlers({
-      "GET /api/me/note-templates/2/preview": () => jsonOk({ content: "진척률 40%" }),
-      "POST /api/me/note-templates/2/notes": () => new Response(JSON.stringify({ success: true, response: { ...noteDto, id: 102, title: "업무일지", content: "진척률 40%" }, error: null }), { status: 201 }),
+      "GET /api/projects": () => jsonOk(page([projectDto(8, "인사 개편", 9), projectDto(7, "구매 발주", 5)])),
+      "GET /api/me/calendar": () => jsonOk({ items: [taskDto(31, "로그인 API", 8, 40), taskDto(32, "발주 화면", 7, 10)], hasNext: false }),
+      "POST /api/me/note-templates/2/notes": () => new Response(JSON.stringify({ success: true, response: { ...noteDto, id: 102, title: "업무일지", content: "40%" }, error: null }), { status: 201 }),
       "GET /api/me/notes/102/links": () => jsonOk([]),
     });
     await renderApi();
     openTemplates();
     await pick("업무일지");
-    fireEvent.change(within(dialog()).getByLabelText(T.linkedTask), { target: { value: "  로그인 API " } });
-    fireEvent.change(within(dialog()).getByLabelText(T.progress), { target: { value: "40" } });
+    const group = await within(dialog()).findByRole("group", { name: "인사 개편" });
+    expect(within(dialog()).getByRole("group", { name: "구매 발주" })).toBeTruthy();
+    fireEvent.click(within(group).getByRole("radio", { name: /로그인 API/ }));
+    // 진척률이 비어 있으면 고른 업무의 진척률로 채운다
+    expect((within(dialog()).getByLabelText(T.progress) as HTMLInputElement).value).toBe("40");
     fireEvent.change(within(dialog()).getByLabelText(T.durationMinutes), { target: { value: "0" } });
-    await waitFor(() => expect(preview().textContent).toContain("진척률 40%"));
-    const previewCall = calls.find((call) => call.path.startsWith("/api/me/note-templates/2/preview"));
-    expect(previewCall?.path).toBe("/api/me/note-templates/2/preview?linkedTask=%EB%A1%9C%EA%B7%B8%EC%9D%B8+API&progress=40&durationMinutes=0&completed=false");
+    const box = await hoverPreview("업무일지");
+    expect(box.textContent).toContain("인사 개편 · 로그인 API");
     fireEvent.click(createButton());
     await waitFor(() => expect(title().value).toBe("업무일지"));
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 2, worklogFields: { linkedTask: "로그인 API", progress: 40, durationMinutes: 0, completed: false } });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 2, worklogFields: { linkedTask: "인사 개편 · 로그인 API", progress: 40, durationMinutes: 0, completed: false } });
+    expect(calls.some((call) => call.path.includes("/preview"))).toBe(false);
     expect(unexpected).toEqual([]);
   });
 
-  it("미리보기를 받지 못하면 서버 내부 내용 없이 안내한다", async () => {
-    apiHandlers({ "GET /api/me/note-templates/3/preview": () => jsonFail(500, "NullPointerException") });
+  it("담당 업무를 받지 못해도 연결 없이 업무일지를 만들 수 있다", async () => {
+    const { calls } = apiHandlers({
+      "GET /api/me/calendar": () => jsonFail(500, "x"),
+      "POST /api/me/note-templates/2/notes": () => new Response(JSON.stringify({ success: true, response: { ...noteDto, id: 103, title: "업무일지" }, error: null }), { status: 201 }),
+      "GET /api/me/notes/103/links": () => jsonOk([]),
+    });
     await renderApi();
     openTemplates();
-    await pick("회의록");
-    expect(await within(preview()).findByText(T.previewFailed)).toBeTruthy();
-    expect(preview().textContent).not.toContain("NullPointerException");
+    await pick("업무일지");
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe(T.linkedTaskFailed);
+    fireEvent.change(within(dialog()).getByLabelText(T.progress), { target: { value: "0" } });
+    fireEvent.change(within(dialog()).getByLabelText(T.durationMinutes), { target: { value: "1440" } });
+    fireEvent.click(createButton());
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 2, worklogFields: { linkedTask: null, progress: 0, durationMinutes: 1440, completed: false } }));
   });
 
   it("목록을 받지 못하면 다시 시도할 수 있다", async () => {
     let fail = true;
-    apiHandlers({ "GET /api/me/note-templates": () => (fail ? jsonFail(500, "x") : jsonOk(page(systemDtos))), "GET /api/me/note-templates/3/preview": () => jsonOk({ content: "" }) });
+    apiHandlers({ "GET /api/me/note-templates": () => (fail ? jsonFail(500, "x") : jsonOk(page(systemDtos))) });
     await renderApi();
     openTemplates();
     expect(await within(dialog()).findByText(T.listFailed)).toBeTruthy();
     fail = false;
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.retry }));
-    expect(await within(dialog()).findByRole("button", { name: /^회의록/ })).toBeTruthy();
+    expect(await within(dialog()).findByRole("button", { name: /^회의록$/ })).toBeTruthy();
   });
 
-  it("프로젝트 템플릿: 내가 PM인 프로젝트에만 만들기 버튼이 있고, 만들면 PROJECT 범위로 보낸다", async () => {
+  it("프로젝트 템플릿: 내가 PM인 프로젝트에만 만들기 버튼이 있고, 종류 없이 PROJECT 범위로 보낸다", async () => {
     const { calls } = apiHandlers({
       "GET /api/projects": () => jsonOk(page([projectDto(8, "인사 개편", 9), projectDto(7, "구매 발주", 5)])),
       "POST /api/me/note-templates": ({ body }) => jsonOk({ id: 50, scope: "PROJECT", projectId: 7, kind: "CUSTOM", name: (body as { name: string }).name, content: "", updatedAt: "2026-12-05T00:00:00Z" }),
-      "GET /api/me/note-templates/50/preview": () => jsonOk({ content: "" }),
     });
     await renderApi();
     openTemplates();
@@ -244,30 +282,32 @@ describe("노트 템플릿 (api 모드)", () => {
     expect(select.value).toBe("8");
     await waitFor(() => expect(calls.some((call) => call.path.includes("scope=PROJECT") && call.path.includes("projectId=8"))).toBe(true));
     expect(within(dialog()).queryByRole("button", { name: T.newTemplate })).toBeNull();
-    expect(within(dialog()).queryByText(T.readOnlyProject)).toBeNull();
     fireEvent.change(select, { target: { value: "7" } });
     fireEvent.click(await within(dialog()).findByRole("button", { name: T.newTemplate }));
     fireEvent.change(within(dialog()).getByLabelText(T.name), { target: { value: "스프린트 회고" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: T.save }));
-    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ scope: "PROJECT", projectId: 7, kind: "CUSTOM", name: "스프린트 회고", content: "" }));
-    expect(await within(dialog()).findByRole("button", { name: /^스프린트 회고/ })).toBeTruthy();
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ scope: "PROJECT", projectId: 7, name: "스프린트 회고", content: "" }));
+    expect(await within(dialog()).findByRole("button", { name: /^스프린트 회고$/ })).toBeTruthy();
   });
 
-  it("시스템 관리자는 기본 템플릿을 관리 API로 고친다. 일반 사용자는 고칠 수 없다", async () => {
+  it("시스템 관리자는 기본 템플릿을 관리 API로 고치고, 새 기본 템플릿은 사용자 지정 종류로 만든다", async () => {
     const { calls } = apiHandlers({
-      "GET /api/me/note-templates/3/preview": () => jsonOk({ content: "# 회의록" }),
       "PATCH /api/admin/note-templates/3": ({ body }) => jsonOk({ ...systemDtos[0], ...(body as object), updatedAt: "2026-12-05T00:00:00Z" }),
+      "POST /api/admin/note-templates": ({ body }) => jsonOk({ id: 60, scope: "SYSTEM", projectId: null, ...(body as object), updatedAt: "2026-12-05T00:00:00Z" }),
     });
     renderApp({ mode: "api", route: "/notes", routes, auth: { account: { userId: 13, loginId: "admin", name: "관리자", systemRole: "admin", mustChangePassword: false } } });
     await screen.findByLabelText(NOTE_TEXT.titleLabel);
     openTemplates();
     await pick("회의록");
-    expect(within(dialog()).queryByText(T.readOnlySystem)).toBeNull();
-    expect(within(dialog()).getByRole("button", { name: T.newTemplate })).toBeTruthy();
     fireEvent.click(within(dialog()).getByRole("button", { name: new RegExp(T.edit) }));
     fireEvent.change(within(dialog()).getByLabelText(T.name), { target: { value: "회의록(표준)" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: T.save }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH")).toEqual({ method: "PATCH", path: "/api/admin/note-templates/3", body: { name: "회의록(표준)", content: "# {{title}}" } }));
-    expect(await within(dialog()).findByRole("button", { name: /^회의록\(표준\)/ })).toBeTruthy();
+    expect(await within(dialog()).findByRole("button", { name: /^회의록\(표준\)$/ })).toBeTruthy();
+
+    fireEvent.click(within(dialog()).getByRole("button", { name: T.newTemplate }));
+    fireEvent.change(within(dialog()).getByLabelText(T.name), { target: { value: "분기 회의" } });
+    fireEvent.click(within(dialog()).getByRole("button", { name: T.save }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CUSTOM", name: "분기 회의", content: "" }));
   });
 });

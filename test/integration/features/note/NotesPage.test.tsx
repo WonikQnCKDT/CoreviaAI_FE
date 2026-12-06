@@ -735,25 +735,27 @@ describe("노트 화면 (api 모드)", () => {
   });
 });
 describe("업무일지 템플릿 FE-BE 계약", () => {
-  it("미리보기와 노트 생성에 업무일지 필드를 보낸다", async () => {
+  it("노트 생성에 고른 연결 업무와 업무일지 필드를 보낸다(서버 미리보기 요청 없음)", async () => {
     const { calls, unexpected } = apiHandlers({
       "GET /api/me/note-templates": ({ url }) =>
         jsonOk({ items: url.search.includes("scope=PERSONAL") ? [{ id: 8, scope: "PERSONAL", projectId: null, kind: "WORKLOG", name: "업무일지", content: "{{linkedTask}} {{progress}} {{duration}} {{completion}}", updatedAt: "2026-12-05T00:00:00Z" }] : [], nextCursor: null, hasNext: false }),
-      "GET /api/me/note-templates/8/preview": () => jsonOk({ content: "SCRUM-194 75% 90분 완료" }),
+      "GET /api/me/calendar": () => jsonOk({ items: [{ id: 194, source: "TASK", title: "SCRUM-194", startAt: "2026-12-01T00:00:00Z", endAt: "2099-12-31T00:00:00Z", allDay: true, projectId: 3, taskStatus: "IN_PROGRESS", progress: 10, spentMinutes: 0 }], hasNext: false }),
       "POST /api/me/note-templates/8/notes": () => jsonOk({ id: 51, folderId: 1, title: "업무일지", content: "SCRUM-194 75% 90분 완료", createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z", readOnly: false }),
     });
     await renderApi();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
     const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.dialogTitle });
     fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
-    fireEvent.click(await within(templates).findByRole("button", { name: /^업무일지/ }));
-    fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.linkedTask), { target: { value: "SCRUM-194" } });
+    fireEvent.click(await within(templates).findByRole("button", { name: /^업무일지$/ }));
+    // 프로젝트 이름을 받지 못하면 번호로 묶어 보여 준다
+    fireEvent.click(await within(templates).findByRole("radio", { name: /SCRUM-194/ }));
     fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });
     fireEvent.change(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.durationMinutes), { target: { value: "90" } });
     fireEvent.click(within(templates).getByLabelText(NOTE_TEMPLATE_TEXT.completed));
-    await waitFor(() => expect(calls.some((call) => call.method === "GET" && call.path.includes("linkedTask=SCRUM-194") && call.path.includes("progress=75") && call.path.includes("durationMinutes=90") && call.path.includes("completed=true"))).toBe(true));
     fireEvent.click(within(templates).getByRole("button", { name: NOTE_TEMPLATE_TEXT.createNote }));
-    await waitFor(() => expect(calls.find((call) => call.method === "POST" && call.path === "/api/me/note-templates/8/notes")?.body).toMatchObject({ worklogFields: { linkedTask: "SCRUM-194", progress: 75, durationMinutes: 90, completed: true } }));
+    const projectName = formatLabel(NOTE_TEMPLATE_TEXT.projectFallback, { id: 3 });
+    await waitFor(() => expect(calls.find((call) => call.method === "POST" && call.path === "/api/me/note-templates/8/notes")?.body).toMatchObject({ worklogFields: { linkedTask: `${projectName} · SCRUM-194`, progress: 75, durationMinutes: 90, completed: true } }));
+    expect(calls.some((call) => call.path.includes("/preview"))).toBe(false);
     expect(unexpected).toEqual([]);
   });
 });
