@@ -200,4 +200,47 @@ describe("ServerLabelsPanel 다국어 라벨 관리 (FR-ADM-06, NFR-20, SCRUM-16
     await waitFor(() => expect(lists).toBe(2));
     expect(screen.queryByRole("textbox")).toBeNull();
   });
+
+  it("라벨을 끝까지 받아 화면별로 묶고, 묶음마다 20개씩 쪽으로 넘긴다('더 보기' 없음)", async () => {
+    const menus = Array.from({ length: 45 }, (_, index) => labelDto({ id: index + 1, labelKey: `menu.nav.k${String(index).padStart(2, "0")}`, textKo: `메뉴 ${index}` }));
+    const rest = [labelDto({ id: 100, labelKey: "button.save" }), labelDto({ id: 101, labelKey: "custom.banner", textKo: "배너" })];
+    const all = [...menus, ...rest];
+    const { calls } = stubFetch({
+      "GET /api/admin/i18n/labels": ({ url }) => {
+        const cursor = Number(url.searchParams.get("cursor") ?? 0);
+        const size = Number(url.searchParams.get("size"));
+        const items = all.slice(cursor, cursor + size);
+        const next = cursor + size < all.length ? String(cursor + size) : null;
+        return jsonOk({ items, nextCursor: next, hasNext: next !== null });
+      },
+    });
+    renderPanel();
+
+    const groupNav = await screen.findByRole("group", { name: ADMIN_LABEL_TEXT.groupNav });
+    expect(within(groupNav).getAllByRole("button").map((button) => button.textContent)).toEqual(["메뉴바 45개", "공통 1개", "기타 1개"]);
+    expect(within(groupNav).getByRole("button", { name: "메뉴바 45개" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: ADMIN_TEXT.loadMore })).toBeNull();
+
+    const rows = () => screen.getAllByText(/^menu\.nav\.k\d+$/).map((cell) => cell.textContent);
+    expect(rows()).toHaveLength(20);
+    expect(rows()[0]).toBe("menu.nav.k00");
+    const pager = screen.getByRole("navigation", { name: formatLabel(ADMIN_LABEL_TEXT.pageNav, { name: "메뉴바" }) });
+    expect(within(pager).getByText(formatLabel(ADMIN_LABEL_TEXT.pageStatus, { page: 1, total: 3, count: 45 }))).toBeTruthy();
+    expect((within(pager).getByRole("button", { name: ADMIN_LABEL_TEXT.prevPage }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(within(pager).getByRole("button", { name: formatLabel(ADMIN_LABEL_TEXT.pageButton, { page: 3 }) }));
+    expect(rows()).toEqual(["menu.nav.k40", "menu.nav.k41", "menu.nav.k42", "menu.nav.k43", "menu.nav.k44"]);
+    expect((within(pager).getByRole("button", { name: ADMIN_LABEL_TEXT.nextPage }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(pager).getByRole("button", { name: ADMIN_LABEL_TEXT.prevPage }));
+    expect(rows()[0]).toBe("menu.nav.k20");
+
+    // 다른 묶음을 고르면 첫 쪽부터 보인다
+    fireEvent.click(within(groupNav).getByRole("button", { name: "기타 1개" }));
+    expect(screen.getByText("custom.banner")).toBeTruthy();
+    expect(screen.queryByText("menu.nav.k00")).toBeNull();
+    expect(screen.getByText(formatLabel(ADMIN_LABEL_TEXT.pageStatus, { page: 1, total: 1, count: 1 }))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: ADMIN_LABEL_TEXT.nextPage })).toBeNull();
+
+    expect(calls.filter(({ method }) => method === "GET").map(({ path }) => new URL(path, "http://x").searchParams.get("size"))).toEqual(["100"]);
+  });
 });

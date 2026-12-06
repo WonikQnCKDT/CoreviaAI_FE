@@ -132,6 +132,39 @@ export const fetchAdminLabels = async function ({
   }));
 };
 
+/** 한 번에 받는 최대 개수(서버 size 상한) */
+const ALL_PAGE_SIZE = 100;
+/** 서버가 같은 커서를 되돌려도 멈추도록 둔 상한(100 × 200 = 2만 개) */
+const MAX_ALL_PAGES = 200;
+
+/**
+ * 조건에 맞는 라벨을 끝까지 받는다(화면별 묶음·쪽 이동을 화면에서 하려고, SCRUM-169).
+ * 한 쪽이라도 실패하면 받은 것을 버리고 실패를 돌려준다. onProgress로 지금까지 받은 개수를 알린다.
+ */
+export const fetchAllAdminLabels = async function ({
+  keyword,
+  missing,
+  signal,
+  onProgress,
+}: {
+  keyword?: string;
+  missing?: MissingLanguage | null;
+  signal?: AbortSignal;
+  onProgress?: (count: number) => void;
+}): Promise<ApiResult<AdminLabel[]>> {
+  const labels: AdminLabel[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_ALL_PAGES; page += 1) {
+    const result = await fetchAdminLabels({ cursor, size: ALL_PAGE_SIZE, keyword, missing, signal });
+    if (result.ok === false) return result;
+    labels.push(...result.data.items);
+    onProgress?.(labels.length);
+    if (!result.data.hasNext || !result.data.nextCursor || result.data.nextCursor === cursor) return { ok: true, data: labels };
+    cursor = result.data.nextCursor;
+  }
+  return { ok: true, data: labels };
+};
+
 /** POST /api/admin/i18n/labels — 같은 키가 있으면 409 DUPLICATE_LABEL_KEY */
 export const createAdminLabel = async function ({
   labelKey,
