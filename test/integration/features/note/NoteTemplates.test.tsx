@@ -163,7 +163,7 @@ describe("노트 템플릿 (데모)", () => {
     await renderDemo();
     openSide();
     expandGroup(T.tabPersonal);
-    expect(await within(side()).findByText(S.templatesEmpty)).toBeTruthy();
+    expect(await within(side()).findByText(T.empty)).toBeTruthy();
 
     fireEvent.click(within(side()).getByRole("button", { name: formatLabel(T.newTemplateIn, { name: T.tabPersonal }) }));
     expect(tabNamed(T.newTemplateTab).getAttribute("aria-selected")).toBe("true");
@@ -196,7 +196,7 @@ describe("노트 템플릿 (데모)", () => {
     const confirm = screen.getByRole("dialog", { name: T.deleteTitle });
     expect(within(confirm).getByText(formatLabel(T.deleteConfirm, { name: "일일 점검표" }))).toBeTruthy();
     fireEvent.click(within(confirm).getByRole("button", { name: T.confirmDelete }));
-    expect(await within(side()).findByText(S.templatesEmpty)).toBeTruthy();
+    expect(await within(side()).findByText(T.empty)).toBeTruthy();
     // 지운 템플릿을 띄우던 탭은 닫힌다
     expect(within(tabList()).queryByRole("tab", { name: T.newNoteTab })).toBeNull();
     expect(screen.queryByRole("dialog", { name: T.deleteTitle })).toBeNull();
@@ -240,7 +240,7 @@ describe("노트 템플릿 (데모)", () => {
     await renderDemo();
     openSide();
     expandGroup(T.tabPersonal);
-    expect(await within(side()).findByText(S.templatesEmpty)).toBeTruthy();
+    expect(await within(side()).findByText(T.empty)).toBeTruthy();
     const before = await read<{ content: string }>(`/me/notes/${noteNo("nt-project-1")}`);
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.more }));
     fireEvent.click(screen.getByRole("button", { name: T.saveAsTemplate }));
@@ -374,7 +374,7 @@ describe("노트 템플릿 (api 모드)", () => {
     apiHandlers({ "GET /api/me/note-templates": () => (fail ? jsonFail(500, "x") : jsonOk(page(systemDtos))) });
     await renderApi();
     openSide();
-    expect(await within(side()).findByText(S.templatesFailed)).toBeTruthy();
+    expect(await within(side()).findByText(T.listFailed)).toBeTruthy();
     openPicker();
     const system = pickerGroup(T.tabSystem);
     expect(await within(system).findByText(T.listFailed)).toBeTruthy();

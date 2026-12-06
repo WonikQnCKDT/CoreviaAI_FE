@@ -1358,8 +1358,6 @@
 | `note.section.readOnlyShared` | 다른 멤버가 공유한 노트라 읽기만 할 수 있습니다. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
-| `note.section.templatesEmpty` | 템플릿이 없습니다. | note.section |
-| `note.section.templatesFailed` | 템플릿을 불러오지 못했습니다. | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |
 | `note.section.version` | v{number} | note.section |
 | `note.section.versionHistory` | 승인 버전 이력 | note.section |

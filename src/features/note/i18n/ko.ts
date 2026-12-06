@@ -286,8 +286,6 @@ export const TASK_NOTE_TEXT = defineLabels("note.task", {
 /** 노트 왼쪽 패널의 구역(템플릿·지식 허브·프로젝트·개인), Figma '노트 추가적으로 필요한 기능' */
 export const NOTE_SECTION_TEXT = defineLabels("note.section", {
   templates: "템플릿 목록",
-  templatesEmpty: "템플릿이 없습니다.",
-  templatesFailed: "템플릿을 불러오지 못했습니다.",
   hub: "지식 허브",
   hubCompany: "전사 공용",
   hubEmpty: "공개된 문서가 없습니다.",

@@ -126,13 +126,13 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
           )}
           {state.status === "failed" && (
             <li role="alert" className="flex items-center gap-2 px-2 py-1 text-[11px] text-danger">
-              {S.templatesFailed}
+              {NOTE_TEMPLATE_TEXT.listFailed}
               <button type="button" className="cursor-pointer underline" onClick={() => setAttempt((prev) => prev + 1)}>
                 {S.retry}
               </button>
             </li>
           )}
-          {state.status === "ready" && state.items.length === 0 && <li className="px-2 py-1 text-[11px] text-fg-subtle">{S.templatesEmpty}</li>}
+          {state.status === "ready" && state.items.length === 0 && <li className="px-2 py-1 text-[11px] text-fg-subtle">{NOTE_TEMPLATE_TEXT.empty}</li>}
           {state.status === "ready" &&
             state.items.map((template) => (
               <li key={template.id} className="group flex items-center gap-0.5">
