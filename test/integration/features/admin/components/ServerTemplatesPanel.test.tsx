@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import ServerTemplatesPanel from "@/features/admin/components/ServerTemplatesPanel";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
 import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
@@ -73,6 +74,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
       features: ["WBS", "KANBAN", "DELIVERABLE"],
       requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }, { phaseName: "개발", name: "소스 코드" }],
+      defaultPermissions: [],
     });
   });
 
@@ -167,7 +169,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     expect(within(card).getByText("EDU_1")).toBeTruthy();
     expect(screen.getAllByRole("region")).toHaveLength(3);
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
-      templateKey: "EDU_1", name: "교육 과정", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: [], requiredDeliverables: [],
+      templateKey: "EDU_1", name: "교육 과정", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: [], requiredDeliverables: [], defaultPermissions: [],
     });
     expect(within(await openEdit("교육 과정")).queryByLabelText(ADMIN_TEMPLATE_TEXT.key)).toBeNull();
   });
@@ -203,5 +205,47 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: BUTTON_TEXT.retry }));
     expect(await screen.findByRole("region", { name: "빈 템플릿" })).toBeTruthy();
+  });
+
+  it("역할별 기본 권한: 표에서 바꾼 칸만 보내고, 역할을 빼면 그 역할의 칸은 보내지 않으며, 공통 기본값으로 되돌릴 수 있다(SCRUM-188)", async () => {
+    const saved = { ...IT, defaultPermissions: [{ actor: "QA", action: "KANBAN_MOVE", scope: "ALL" }] };
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY, saved]),
+      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialogElement = await openEdit("IT 프로젝트 템플릿");
+    const dialog = within(dialogElement);
+    const cell = (action: string, actor: string) =>
+      dialog.queryByRole("combobox", { name: formatLabel(ACTION_PERMISSION_TEXT.cellLabel, { action, actor }) }) as HTMLSelectElement | null;
+    // 저장된 값이 표에 보이고, 켜지 않은 기능(이슈)과 PM 고정 칸은 고를 수 없다
+    expect(dialog.getByRole("group", { name: ACTION_PERMISSION_TEXT.tableLabel })).toBeTruthy();
+    expect(cell("칸반 카드 이동", "QA")?.value).toBe("all");
+    expect(cell("이슈 등록·수정", "QA")).toBeNull();
+    expect(cell("WBS 편집", "PM")).toBeNull();
+
+    fireEvent.change(cell("WBS 편집", "개발자") as HTMLElement, { target: { value: "all" } });
+    // QA를 빼면 QA 칸은 사라지고 보내지 않는다
+    fireEvent.click(dialog.getByRole("checkbox", { name: ROLE_LABEL.qa }));
+    expect(cell("칸반 카드 이동", "QA")).toBeNull();
+    save(dialogElement);
+    await screen.findByText(formatLabel(ADMIN_TEMPLATE_TEXT.saved, { name: "IT 프로젝트 템플릿" }));
+    expect((calls.find((c) => c.method === "PUT")?.body as { defaultPermissions: unknown }).defaultPermissions).toEqual([{ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }]);
+  });
+
+  it("역할별 기본 권한: 공통 기본값으로 되돌리면 빈 목록을 보낸다", async () => {
+    const saved = { ...IT, defaultPermissions: [{ actor: "QA", action: "KANBAN_MOVE", scope: "ALL" }] };
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY, saved]),
+      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("IT 프로젝트 템플릿");
+    const reset = within(dialog).getByRole("button", { name: ADMIN_TEMPLATE_TEXT.permissionsReset }) as HTMLButtonElement;
+    fireEvent.click(reset);
+    expect(reset.disabled).toBe(true);
+    save(dialog);
+    await screen.findByText(formatLabel(ADMIN_TEMPLATE_TEXT.saved, { name: "IT 프로젝트 템플릿" }));
+    expect((calls.find((c) => c.method === "PUT")?.body as { defaultPermissions: unknown }).defaultPermissions).toEqual([]);
   });
 });

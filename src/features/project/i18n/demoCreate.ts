@@ -17,7 +17,6 @@ export const DEMO_CREATE_TEXT = defineLabels("project.demoCreate", {
   stepTemplate: "템플릿",
   stepFeatures: "사용 기능",
   stepActors: "참여 역할",
-  stepPermissions: "역할별 권한",
   stepMembers: "멤버 초대",
   progressOf: "/ {total} 단계",
   progressAria: "프로젝트 생성 진행 {current} / {total} 단계",

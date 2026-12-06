@@ -10,6 +10,7 @@ import {
   METHOD_TO_DTO,
   templateFromDto,
   templateToDto,
+  toActionPermissionDtos,
   type ActorDto,
   type DepartmentType,
   type DepartmentTypeDto,
@@ -20,6 +21,8 @@ import {
   type ProjectTemplate,
   type TemplateDto,
 } from "@/features/project/api/projectApi";
+import { ACTION_FROM_DTO, SCOPE_FROM_DTO, type ActionDto, type ScopeDto } from "@/features/project/api/actionScopeCodes";
+import type { ActionPermissionChange } from "@/features/project/api/actionPermissionApi";
 import type { MethodKey } from "@/types";
 
 /**
@@ -42,6 +45,8 @@ interface ProjectTemplateDto {
   actors: ActorDto[] | null;
   features: FeatureDto[] | null;
   requiredDeliverables: RequiredDeliverableDto[] | null;
+  /** 템플릿별 기본 권한(SCRUM-188). 명시한 칸만 온다. 이 필드가 없는 서버는 빈 목록으로 본다 */
+  defaultPermissions?: { actor: ActorDto; action: ActionDto; scope: ScopeDto }[] | null;
   status: string;
   version: number;
 }
@@ -62,6 +67,8 @@ export interface AdminProjectTemplate {
   actors: ProjectActor[];
   features: ProjectFeature[];
   requiredDeliverables: RequiredDeliverable[];
+  /** 공통 기본값과 다르게 정한 역할별 권한 칸. 나머지 칸은 공통 기본값을 따른다 */
+  defaultPermissions: ActionPermissionChange[];
   status: string;
   version: number;
 }
@@ -75,6 +82,8 @@ export interface TemplateInput {
   actors: ProjectActor[];
   features: ProjectFeature[];
   requiredDeliverables: RequiredDeliverable[];
+  /** 없으면 보내지 않는다(등록은 모두 공통 기본값, 수정은 저장된 값 유지) */
+  defaultPermissions?: ActionPermissionChange[];
 }
 
 const has = <K extends string>(map: Record<K, unknown>, key: unknown): key is K => typeof key === "string" && Object.hasOwn(map, key);
@@ -94,6 +103,11 @@ export const toAdminTemplate = function (dto: ProjectTemplateDto): AdminProjectT
     requiredDeliverables: (Array.isArray(dto.requiredDeliverables) ? dto.requiredDeliverables : [])
       .filter((d) => d && typeof d.phaseName === "string" && typeof d.name === "string")
       .map(({ phaseName, name }) => ({ phaseName, name })),
+    // 화면이 모르는 역할·행위·범위는 뜻을 알 수 없어 뺀다
+    defaultPermissions: (Array.isArray(dto.defaultPermissions) ? dto.defaultPermissions : []).flatMap((item) => {
+      if (!item || !has(ACTOR_FROM_DTO, item.actor) || !has(ACTION_FROM_DTO, item.action) || !has(SCOPE_FROM_DTO, item.scope)) return [];
+      return [{ actor: ACTOR_FROM_DTO[item.actor], action: ACTION_FROM_DTO[item.action], scope: SCOPE_FROM_DTO[item.scope] }];
+    }),
     status: typeof dto.status === "string" ? dto.status : "",
     version: typeof dto.version === "number" ? dto.version : 0,
   };
@@ -118,6 +132,8 @@ export const templateBody = (input: TemplateInput) => ({
   actors: input.actors.map((a) => ACTOR_TO_DTO[a]),
   features: input.features.map((f) => FEATURE_TO_DTO[f]),
   requiredDeliverables: input.requiredDeliverables.map((d) => ({ phaseName: d.phaseName.trim(), name: d.name.trim() })),
+  // 배열을 보내면 저장된 명시 권한 전체를 바꾼다(빈 배열이면 모두 공통 기본값)
+  ...(input.defaultPermissions ? { defaultPermissions: toActionPermissionDtos(input.defaultPermissions) } : {}),
 });
 
 /** 성공 응답이 깨졌으면 가짜 성공 대신 실패로 돌려 목록을 다시 받게 한다 */

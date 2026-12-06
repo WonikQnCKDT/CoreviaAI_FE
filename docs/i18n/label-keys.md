@@ -410,6 +410,9 @@
 | `admin.template.noDeliverables` | 필수 산출물 없음 | admin.template |
 | `admin.template.noPhases` | 기본 단계 없음 | admin.template |
 | `admin.template.notFound` | 템플릿을 찾을 수 없습니다. 목록을 다시 불러왔습니다. | admin.template |
+| `admin.template.permissions` | 역할별 기본 권한 | admin.template |
+| `admin.template.permissionsHint` | 이 템플릿으로 만드는 프로젝트가 처음 쓰는 권한입니다. 고른 역할과 사용 기능의 칸만 보입니다. 만든 뒤에는 프로젝트 PM이 설정에서 바꿉니다. | admin.template |
+| `admin.template.permissionsReset` | 공통 기본값으로 되돌리기 | admin.template |
 | `admin.template.phaseDuplicate` | 단계 이름이 겹칩니다. | admin.template |
 | `admin.template.phaseName` | 단계 이름 {index} | admin.template |
 | `admin.template.phaseRequired` | 단계 이름을 입력해 주세요. | admin.template |
@@ -1658,6 +1661,7 @@
 | `project.create.optionsFailed` | 생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다. | project.create |
 | `project.create.periodHint` | 기간은 비워 두고 만든 뒤 입력할 수 있습니다. | project.create |
 | `project.create.periodInvalid` | 시작일은 종료일보다 늦을 수 없습니다. | project.create |
+| `project.create.permissionsFromTemplate` | 역할별 권한은 고른 템플릿의 기본 권한으로 정해집니다. 만든 뒤 프로젝트 설정에서 PM이 바꿀 수 있습니다. | project.create |
 | `project.create.phasesCount` | {count} / {max} | project.create |
 | `project.create.phasesNone` | 단계 없이 시작합니다. | project.create |
 | `project.create.phasesTitle` | 프로젝트 단계 | project.create |
@@ -1672,7 +1676,6 @@
 | `project.create.stepBasic` | 기본 정보 | project.create |
 | `project.create.stepFeatures` | 사용 기능 | project.create |
 | `project.create.stepMembers` | 멤버 초대 | project.create |
-| `project.create.stepPermissions` | 역할별 권한 | project.create |
 | `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepTemplate` | 템플릿 | project.create |
@@ -1748,7 +1751,6 @@
 | `project.demoCreate.stepBasic` | 기본 정보 | project.demoCreate |
 | `project.demoCreate.stepFeatures` | 사용 기능 | project.demoCreate |
 | `project.demoCreate.stepMembers` | 멤버 초대 | project.demoCreate |
-| `project.demoCreate.stepPermissions` | 역할별 권한 | project.demoCreate |
 | `project.demoCreate.stepTemplate` | 템플릿 | project.demoCreate |
 | `project.demoCreate.template` | 템플릿 | project.demoCreate |
 | `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |

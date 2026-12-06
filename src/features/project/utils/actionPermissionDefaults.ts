@@ -66,6 +66,28 @@ export interface CreationPermissions {
   changes: ActionPermissionChange[];
 }
 
+/** 저장된 칸 목록 → 표가 읽는 바꾼 값 */
+export const permissionDraftOf = (permissions: readonly ActionPermissionChange[]): PermissionDraft =>
+  Object.fromEntries(permissions.map((permission) => [permissionKey(permission), permission.scope]));
+
+/**
+ * 관리자 템플릿의 역할별 기본 권한 표(SCRUM-188). 공통 기본값에서 시작하고, 템플릿이 고른 역할·기능의 칸만 보인다.
+ * changes는 저장할 명시 칸이다. 보이지 않거나 잠긴 칸, 공통 기본값과 같은 칸은 보내지 않는다(서버가 지정되지 않은 역할·꺼진 기능의 칸을 거부한다).
+ */
+export const templatePermissions = function ({
+  actors,
+  features,
+  permissions,
+}: {
+  actors: ProjectActor[];
+  features: ProjectFeature[];
+  permissions: readonly ActionPermissionChange[];
+}): CreationPermissions {
+  const table = buildPermissionTable({ permissions: defaultActionPermissions(), actors, features });
+  const draft = permissionDraftOf(permissions);
+  return { table, draft, changes: permissionChanges(table, draft) };
+};
+
 /** 생성 화면의 권한 표. 고르지 않은 역할과 꺼진 기능의 칸은 보여 주지도 보내지도 않는다 */
 export const creationPermissions = function ({
   actors,
