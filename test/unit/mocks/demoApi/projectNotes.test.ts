@@ -52,7 +52,7 @@ afterEach(() => {
 describe("프로젝트 노트", () => {
   it("공유된 노트를 최근 수정순으로 주고 작성자 이름을 붙인다", async () => {
     const items = must(await fetchProjectNotes(projectNo("p1")));
-    expect(items.map((item) => item.title)).toEqual(expect.arrayContaining(["프로젝트 노트1", "프로젝트 노트2", "프로젝트 노트3"]));
+    expect(items.map((item) => item.title)).toEqual(expect.arrayContaining(["업무포털 요구사항 정리", "화면 목록과 우선순위", "권한 체계 회의 메모"]));
     expect(items.every((item) => item.authorName === "김서연")).toBe(true);
     expect(items.map((item) => item.updatedAt)).toEqual([...items.map((item) => item.updatedAt)].sort().reverse());
   });

@@ -4,6 +4,7 @@ import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { descendingPage, everyOrNull, fail, isRecord, ok, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { COMPANY_NOTE_SEED } from "@/mocks/knowledgeHubSeed";
 import { noteSeed } from "@/mocks/notes";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge } from "@/stores/demoStoreBridge";
@@ -20,7 +21,7 @@ import { demoStoreBridge } from "@/stores/demoStoreBridge";
  * 원본 노트가 지워지면(서버: 등록과 버전도 삭제) 그 등록은 없는 것으로 본다.
  */
 
-export const DEMO_KNOWLEDGE_HUB_STORAGE_KEY = "coreviaai-demo-api-knowledge-hub-v1";
+export const DEMO_KNOWLEDGE_HUB_STORAGE_KEY = "coreviaai-demo-api-knowledge-hub-v2";
 export const KNOWLEDGE_HUB_ADMIN = "KNOWLEDGE_HUB_ADMIN";
 
 type Status = "PENDING" | "APPROVED" | "REJECTED" | "REVOKED";
@@ -86,27 +87,18 @@ const parse = (raw: unknown): HubData | null => {
 
 const companyKey = (id: number) => `company:${id}`;
 
-const COMPANY_SEED: [string, string][] = [
-  ["신규 입사자 업무 안내", "# 신규 입사자 업무 안내\n\n## 첫 주에 할 일\n\n- 계정 발급과 보안 서약서 제출\n- 소속 부서 PM과 온보딩 면담\n- 사내 메신저·메일 설정\n\n## 문의\n\n- 인사팀 내선 1200"],
-  ["공통 업무 매뉴얼", "# 공통 업무 매뉴얼\n\n## 결재\n\n- 100만 원 이상 구매는 팀장 결재 후 구매팀 요청\n\n## 문서 보관\n\n- 산출물은 프로젝트 파일함에 올리고 최종본에 버전을 붙인다"],
-  ["정보보안·문서 관리 지침", "# 정보보안·문서 관리 지침\n\n- 외부 반출 문서는 보안 등급을 확인한다\n- 비밀번호·API 키를 문서와 메신저에 남기지 않는다\n- 퇴근 시 화면 잠금과 책상 정리"],
-  ["출장·경비 정산 기준", "# 출장·경비 정산 기준\n\n- 출장 신청은 출발 3일 전까지\n- 영수증은 귀임 후 5영업일 안에 올린다\n- 숙박비 상한: 1박 12만 원"],
-  ["근태·휴가 안내", "# 근태·휴가 안내\n\n- 연차는 사용 2일 전까지 신청\n- 반차는 오전(09~13시)·오후(14~18시)\n- 병가는 진단서를 첨부한다"],
-  ["사내 규정집", "# 사내 규정집\n\n## 목차\n\n1. 인사 규정\n2. 복무 규정\n3. 보안 규정\n4. 경비 규정"],
-];
-
 export const createKnowledgeHubHandler = function (context: DemoContext): DemoHandler {
   const notesStore = storedData<NotesState>(context.storage, NOTES_STORAGE_KEY, parseNotesState, () => structuredClone(noteSeed));
   const nowIso = () => context.now().toISOString();
 
-  /** 시드: 회사 문서 6건, 김서연(u1)의 공개 2건(1건은 원본 변경)·대기 1건·반려 1건 */
+  /** 시드: 회사 문서 22건(공통 6건 + 부서별 2건씩), 김서연(u1)의 공개 2건(1건은 원본 변경)·대기 1건·반려 1건 */
   const seed = (): HubData => {
     const notes = notesStore.read().notes;
     const noteOf = (id: string) => notes.find((note) => note.id === id);
     let nextId = 1;
     const versions: StoredVersion[] = [];
     const registrations: StoredRegistration[] = [];
-    const companyNotes = COMPANY_SEED.map(([title, content]) => {
+    const companyNotes = COMPANY_NOTE_SEED.map(([title, content]) => {
       const id = nextId++;
       versions.push({ id: nextId++, noteKey: companyKey(id), versionNo: 1, title, content, createdAt: SEED_AT });
       return { id, title, content, createdAt: SEED_AT, updatedAt: SEED_AT };
