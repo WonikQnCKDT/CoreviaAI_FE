@@ -245,7 +245,7 @@ describe("api 모드 프로젝트 항목과 업무 노트", () => {
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 오픈` }).getAttribute("href")).toBe("/projects/76/wbs?milestone=3");
     const meetingRow = within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).closest("li") as HTMLElement;
     expect(within(meetingRow).getByText(MEETING_TEXT.title)).toBeTruthy();
-    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/notes?tab=meeting&meeting=5");
+    expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: 주간 회의` }).getAttribute("href")).toBe("/projects/78/collab/meetings?meeting=5");
     expect(within(day).getByRole("link", { name: `${SCHEDULE_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban?task=7");
   });
 

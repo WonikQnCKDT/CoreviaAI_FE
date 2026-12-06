@@ -12,6 +12,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import type { ProjectOutletContext } from "@/features/project/hooks/useProjectOutlet";
 import { PROJECT_FEATURE_LABEL, PROJECT_FEATURE_OFF_TEXT } from "@/features/project/i18n/ko";
 import { featureOfPath, firstEnabledPath, isPathEnabled } from "@/features/project/utils/projectMenu";
+import { notesLink, projectNumberOf } from "@/features/project/utils/projectRef";
 
 interface TabItem {
   readonly label: string;
@@ -37,15 +38,19 @@ const group = (name: keyof typeof PROJECT_MENU_TEXT, basePath: string, children?
 
 const OVERVIEW_BASE = "";
 const COLLAB_BASE = "collab";
+const NOTES_BASE = "notes";
 
 const TABS: TabItem[] = [
   group("overview", OVERVIEW_BASE, [item("overview", ""), item("missing", "missing")]),
   group("workPlan", "wbs", [item("wbs", "wbs"), item("gantt", "gantt"), item("kanban", "kanban"), item("wbsDraft", "wbs/draft")]),
   group("issues", "issues"),
   group("files", "files"),
-  group("projectNotes", "notes"),
+  // 노트는 노트 화면에서 그 프로젝트의 문서를 연다(아래 NOTES_BASE). 업무일지는 프로젝트에 두지 않는다
+  group("projectNotes", NOTES_BASE),
+  // 회의록은 협업 문서에서 쓰고 관리한다
   group("collab", COLLAB_BASE, [
     item("board", "collab/board"),
+    item("meeting", "collab/meetings"),
     item("deliverables", "collab/deliverables"),
   ]),
   group("risk", "risk"),
@@ -160,7 +165,13 @@ export default function ProjectDetailLayout() {
               <Link
                 key={tab.basePath || "overview"}
                 ref={active ? activeRef : undefined}
-                to={linkPath ? `/projects/${project.id}/${linkPath}` : `/projects/${project.id}`}
+                to={
+                  tab.basePath === NOTES_BASE
+                    ? notesLink(projectNumberOf(project, mode))
+                    : linkPath
+                      ? `/projects/${project.id}/${linkPath}`
+                      : `/projects/${project.id}`
+                }
                 aria-current={active ? "page" : undefined}
                 className={`relative shrink-0 whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium transition ${
                   active ? "text-primary-700" : "text-foreground-600 hover:text-foreground-950"

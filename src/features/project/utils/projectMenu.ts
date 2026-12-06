@@ -13,6 +13,7 @@ const FEATURE_OF_PATH: Record<string, ProjectFeatureKey> = {
   issues: "issue",
   "collab/board": "board",
   "collab/deliverables": "deliverable",
+  "collab/meetings": "meeting",
   files: "file",
   notes: "note",
 };

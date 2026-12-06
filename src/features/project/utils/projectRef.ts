@@ -26,3 +26,6 @@ export const userNumberOf = function (user: Pick<User, "id" | "serverUserId">, m
   if (mode === "api") return user.serverUserId;
   return toDemoNumber("user", user.id);
 };
+
+/** 노트 화면에서 그 프로젝트의 노트를 펼쳐 여는 주소. 번호를 모르면 노트 화면만 연다 */
+export const notesLink = (projectNumber: number | undefined): string => (projectNumber === undefined ? "/notes" : `/notes?project=${projectNumber}`);
