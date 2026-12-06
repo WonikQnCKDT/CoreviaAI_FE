@@ -80,12 +80,13 @@ export const createAuthHandler = function (context: DemoContext): DemoHandler {
   const credentialOf = (data: AuthData, user: { id: number; loginId: string }) =>
     data.credentials[user.id] ?? (isSeedLoginId(user.loginId) ? { hash: hashOf(user.id, DEMO_LOGIN_PASSWORD), mustChange: false } : null);
 
-  const accountDto = (user: { id: number; loginId: string; name: string; systemRole: string }, mustChange: boolean) => ({
+  const accountDto = (user: { id: number; loginId: string; name: string; systemRole: string; additionalRoles: string[] }, mustChange: boolean) => ({
     userId: user.id,
     loginId: user.loginId,
     name: user.name,
     systemRole: user.systemRole,
     mustChangePassword: mustChange,
+    additionalRoles: [...user.additionalRoles],
   });
 
   /**

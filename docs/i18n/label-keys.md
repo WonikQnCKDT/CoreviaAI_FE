@@ -747,25 +747,27 @@
 | `knowledgeHub.approve` | 승인 | knowledgeHub |
 | `knowledgeHub.approved` | 승인됨 | knowledgeHub |
 | `knowledgeHub.approvedNotice` | 승인 버전을 공개했습니다. | knowledgeHub |
-| `knowledgeHub.browse` | 문서 찾아보기 | knowledgeHub |
 | `knowledgeHub.cancel` | 취소 | knowledgeHub |
 | `knowledgeHub.changed` | 원본 변경, 재승인 필요 | knowledgeHub |
 | `knowledgeHub.company` | 회사 문서 | knowledgeHub |
 | `knowledgeHub.companyCreate` | 회사 문서 작성 | knowledgeHub |
-| `knowledgeHub.companyNoteNotice` | 회사 문서는 승인 절차 없이 즉시 공개됩니다. | knowledgeHub |
-| `knowledgeHub.confirmDelete` | 회사 문서를 삭제하시겠습니까? | knowledgeHub |
-| `knowledgeHub.contentLabel` | 본문 | knowledgeHub |
+| `knowledgeHub.companyNoteNotice` | 회사 문서는 승인 절차 없이 바로 공개됩니다. | knowledgeHub |
+| `knowledgeHub.confirmDelete` | 회사 문서 삭제 확인 | knowledgeHub |
+| `knowledgeHub.confirmDeleteNamed` | '{name}' 회사 문서를 삭제할까요? | knowledgeHub |
+| `knowledgeHub.contentLabel` | 본문(Markdown) | knowledgeHub |
+| `knowledgeHub.contentTooLong` | 본문은 50,000자 이하로 입력해 주세요. | knowledgeHub |
 | `knowledgeHub.delete` | 삭제 | knowledgeHub |
+| `knowledgeHub.deleted` | 회사 문서를 삭제했습니다. | knowledgeHub |
 | `knowledgeHub.edit` | 편집 | knowledgeHub |
-| `knowledgeHub.empty` | 표시할 문서가 없습니다. | knowledgeHub |
+| `knowledgeHub.empty` | 표시할 항목이 없습니다. | knowledgeHub |
 | `knowledgeHub.failed` | 요청을 처리하지 못했습니다. 권한과 연결 상태를 확인해 주세요. | knowledgeHub |
-| `knowledgeHub.history` | 승인 버전 이력 | knowledgeHub |
 | `knowledgeHub.loading` | 불러오는 중입니다. | knowledgeHub |
-| `knowledgeHub.myRequests` | 내 등록 요청 | knowledgeHub |
+| `knowledgeHub.manageTitle` | 지식허브 관리 | knowledgeHub |
 | `knowledgeHub.noteId` | 원본 노트 #{id} | knowledgeHub |
-| `knowledgeHub.openOriginal` | 원본 노트 열기 | knowledgeHub |
 | `knowledgeHub.pending` | 승인 대기 | knowledgeHub |
-| `knowledgeHub.reason` | 반려 사유 | knowledgeHub |
+| `knowledgeHub.reasonFor` | 원본 노트 #{id} 반려 사유 | knowledgeHub |
+| `knowledgeHub.reasonOptional` | 반려 사유(선택, 500자 이하) | knowledgeHub |
+| `knowledgeHub.reasonShown` | 반려 사유: {reason} | knowledgeHub |
 | `knowledgeHub.reject` | 반려 | knowledgeHub |
 | `knowledgeHub.rejected` | 반려됨 | knowledgeHub |
 | `knowledgeHub.rejectedNotice` | 반려했습니다. 작성자가 다시 요청할 수 있습니다. | knowledgeHub |
@@ -776,14 +778,8 @@
 | `knowledgeHub.revokedNotice` | 공개를 해제했습니다. 원본 노트는 유지됩니다. | knowledgeHub |
 | `knowledgeHub.save` | 저장 | knowledgeHub |
 | `knowledgeHub.saved` | 저장했습니다. | knowledgeHub |
-| `knowledgeHub.search` | 승인된 문서 검색 | knowledgeHub |
-| `knowledgeHub.searchButton` | 검색 | knowledgeHub |
-| `knowledgeHub.searchPlaceholder` | 제목 또는 본문 검색 | knowledgeHub |
-| `knowledgeHub.status` | 상태 | knowledgeHub |
-| `knowledgeHub.title` | 지식 허브 | knowledgeHub |
+| `knowledgeHub.titleInvalid` | 제목은 1자 이상 200자 이하로 입력해 주세요. | knowledgeHub |
 | `knowledgeHub.titleLabel` | 제목 | knowledgeHub |
-| `knowledgeHub.version` | 승인 버전 | knowledgeHub |
-| `knowledgeHub.versionNumber` | v{number} | knowledgeHub |
 | `knowledgeHub.viewSource` | 원본 노트 검토 | knowledgeHub |
 | `layout.topbar.currentStage` | 현재 단계 {stage} | layout.topbar |
 | `layout.topbar.demoSessionNote` | 데모 세션입니다. 실제 인증·세션 관리는 연결되어 있지 않습니다. | layout.topbar |
@@ -922,10 +918,6 @@
 | `menu.demoSettings` | 데모 설정 | menu |
 | `menu.hintResizeMenu` | 드래그해서 메뉴 폭 조절 | menu |
 | `menu.home` | CoreviaAI 홈 | menu |
-| `menu.knowledge.docs` | 지식 문서 | menu.knowledge |
-| `menu.knowledge.glossary` | 용어집 | menu.knowledge |
-| `menu.knowledge.qa` | AI 질문 | menu.knowledge |
-| `menu.knowledge.views` | 지식 허브 보기 | menu.knowledge |
 | `menu.mainNav` | 주요 메뉴 | menu |
 | `menu.missing.all` | 전체 | menu.missing |
 | `menu.missing.meeting` | 회의 액션 미등록 | menu.missing |
@@ -1162,6 +1154,37 @@
 | `note.addRowEnd` | 맨 아래에 행 추가 | note |
 | `note.addShare` | 공유 추가 | note |
 | `note.addTag` | 추가 | note |
+| `note.assistant.again` | 다시 요약 | note.assistant |
+| `note.assistant.answerIntro` | 찾은 문서에서 관련 내용을 골랐습니다. | note.assistant |
+| `note.assistant.ask` | AI 질문 | note.assistant |
+| `note.assistant.assistant` | 도우미 | note.assistant |
+| `note.assistant.close` | AI 도우미 닫기 | note.assistant |
+| `note.assistant.copied` | 요약을 복사했습니다. | note.assistant |
+| `note.assistant.copy` | 복사 | note.assistant |
+| `note.assistant.copyFailed` | 복사하지 못했습니다. 직접 선택해 복사해 주세요. | note.assistant |
+| `note.assistant.example1` | 출장 경비 정산 기준 | note.assistant |
+| `note.assistant.example2` | 신규 입사자가 첫 주에 할 일 | note.assistant |
+| `note.assistant.example3` | 정보보안 지침 | note.assistant |
+| `note.assistant.examples` | 이런 질문을 해 보세요 | note.assistant |
+| `note.assistant.noEvidence` | 관련 문서를 찾지 못했습니다. 다른 낱말로 물어보거나 범위를 바꿔 보세요. | note.assistant |
+| `note.assistant.panelTitle` | AI 도우미 | note.assistant |
+| `note.assistant.placeholder` | 궁금한 내용을 입력하세요 | note.assistant |
+| `note.assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | note.assistant |
+| `note.assistant.ruleBased` | 규칙 기반 · 실제 AI 모델 미연결 | note.assistant |
+| `note.assistant.scope` | 찾을 범위 | note.assistant |
+| `note.assistant.scopeAll` | 전체 | note.assistant |
+| `note.assistant.scopeHub` | 지식 허브 | note.assistant |
+| `note.assistant.scopeNote` | 현재 노트 | note.assistant |
+| `note.assistant.send` | 질문 보내기 | note.assistant |
+| `note.assistant.sources` | 근거 문서 | note.assistant |
+| `note.assistant.summarize` | AI 요약 | note.assistant |
+| `note.assistant.summaryEmpty` | 요약할 내용이 없습니다. 노트에 내용을 적은 뒤 다시 요약해 주세요. | note.assistant |
+| `note.assistant.summaryMeta` | 본문 {count}자 기준 | note.assistant |
+| `note.assistant.summaryNoNote` | 노트를 열면 요약할 수 있습니다. | note.assistant |
+| `note.assistant.summaryTitle` | 핵심 내용 | note.assistant |
+| `note.assistant.tabAsk` | 질문하기 | note.assistant |
+| `note.assistant.tabSummary` | 현재 문서 요약 | note.assistant |
+| `note.assistant.you` | 나 | note.assistant |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
 | `note.bodyPlaceholder` | / 를 입력하면 블록을 고를 수 있습니다 | note |
@@ -1216,6 +1239,25 @@
 | `note.heading1` | 제목1 | note |
 | `note.heading2` | 제목2 | note |
 | `note.heading3` | 제목3 | note |
+| `note.hub.cancel` | 취소 | note.hub |
+| `note.hub.changedBanner` | 공개한 뒤 원본을 고쳐 재승인을 기다립니다. 승인 전까지는 이전에 승인한 버전이 공개됩니다. | note.hub |
+| `note.hub.duplicated` | 이미 등록 요청이 진행 중이거나 공개된 노트입니다. | note.hub |
+| `note.hub.failed` | 등록 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요. | note.hub |
+| `note.hub.projectShared` | 프로젝트에 공유한 노트도 내 노트라 신청할 수 있습니다. | note.hub |
+| `note.hub.rejectedBanner` | 등록 요청이 반려되었습니다. | note.hub |
+| `note.hub.rejectedReason` | 반려 사유: {reason} | note.hub |
+| `note.hub.request` | 지식허브 등록 신청 | note.hub |
+| `note.hub.requestAgain` | 다시 요청 | note.hub |
+| `note.hub.requestBody` | 이 노트를 전사 공용 지식 허브에 올리도록 신청합니다. 지식 허브 관리자가 승인하면 그때 내용이 공개되고, 승인한 뒤에 고친 내용은 다시 승인받아야 공개됩니다. | note.hub |
+| `note.hub.requestConfirm` | 신청 | note.hub |
+| `note.hub.requested` | 등록을 신청했습니다. 관리자 승인을 기다립니다. | note.hub |
+| `note.hub.requestTitle` | 지식허브 등록 신청 | note.hub |
+| `note.hub.revokedBanner` | 지식 허브 공개가 해제되었습니다. 원본 노트는 그대로입니다. | note.hub |
+| `note.hub.statusApproved` | 지식 허브 공개 중 | note.hub |
+| `note.hub.statusChanged` | 재승인 대기 | note.hub |
+| `note.hub.statusPending` | 승인 대기 | note.hub |
+| `note.hub.statusRejected` | 반려됨 | note.hub |
+| `note.hub.statusRevoked` | 공개 해제됨 | note.hub |
 | `note.importHint` | 불러오면 이 노트 본문을 파일 내용으로 바꿉니다. | note |
 | `note.importMd` | .md 불러오기 | note |
 | `note.insertTable` | 표 삽입 | note |
@@ -1293,53 +1335,32 @@
 | `note.searchEmpty` | 검색 결과가 없습니다. | note |
 | `note.searchPlaceholder` | 노트 검색 (#태그로 태그만) | note |
 | `note.searchPlaceholderPlain` | 노트 검색 | note |
-| `note.server.apply` | 이 템플릿으로 노트 만들기 | note.server |
-| `note.server.cancel` | 취소 | note.server |
-| `note.server.chooseTemplate` | 템플릿을 선택해 주세요. | note.server |
-| `note.server.completion` | 완료 상태 | note.server |
-| `note.server.confirmDelete` | 이 항목을 삭제하시겠습니까? | note.server |
-| `note.server.contentLabel` | 본문 | note.server |
-| `note.server.create` | 새 노트 | note.server |
-| `note.server.createSystem` | 시스템 템플릿 만들기 | note.server |
-| `note.server.createWorklogNote` | 업무일지 만들기 | note.server |
-| `note.server.delete` | 삭제 | note.server |
-| `note.server.durationMinutes` | 소요 시간 (분) | note.server |
-| `note.server.edit` | 편집 | note.server |
-| `note.server.empty` | 노트가 없습니다. | note.server |
-| `note.server.failed` | 요청을 처리하지 못했습니다. | note.server |
-| `note.server.kindBlank` | 빈 노트 | note.server |
-| `note.server.kindCustom` | 사용자 지정 | note.server |
-| `note.server.kindMeeting` | 회의록 | note.server |
-| `note.server.kindWeeklyReport` | 주간 보고서 | note.server |
-| `note.server.kindWorklog` | 업무일지 | note.server |
-| `note.server.linkedTask` | 연결 업무 (선택) | note.server |
-| `note.server.loadFailed` | 노트를 불러오지 못했습니다. | note.server |
-| `note.server.loading` | 노트를 불러오는 중입니다. | note.server |
-| `note.server.newTemplate` | 빈 템플릿 만들기 | note.server |
-| `note.server.personal` | 개인 템플릿 | note.server |
-| `note.server.preview` | 미리보기 | note.server |
-| `note.server.previewTitle` | 미리보기 제목 | note.server |
-| `note.server.progress` | 진척률 (%) | note.server |
-| `note.server.project` | 프로젝트 템플릿 | note.server |
-| `note.server.projectSelect` | 프로젝트 선택 | note.server |
-| `note.server.refresh` | 새로고침 | note.server |
-| `note.server.registrationRequested` | 지식 허브 등록을 요청했습니다. | note.server |
-| `note.server.requestPublication` | 지식 허브 등록 요청 | note.server |
-| `note.server.save` | 저장 | note.server |
-| `note.server.saveAsTemplate` | 현재 노트를 템플릿으로 저장 | note.server |
-| `note.server.saved` | 노트를 저장했습니다. | note.server |
-| `note.server.saveTemplate` | 템플릿 저장 | note.server |
-| `note.server.scopeLabel` | 저장 범위 | note.server |
-| `note.server.system` | 시스템 템플릿 | note.server |
-| `note.server.templateApplied` | 템플릿으로 새 노트를 만들었습니다. | note.server |
-| `note.server.templateContent` | 템플릿 본문 | note.server |
-| `note.server.templateKind` | 템플릿 종류 | note.server |
-| `note.server.templateName` | 템플릿 이름 | note.server |
-| `note.server.templates` | 템플릿 | note.server |
-| `note.server.templateSaved` | 템플릿을 저장했습니다. | note.server |
-| `note.server.title` | 내 노트 | note.server |
-| `note.server.titleLabel` | 제목 | note.server |
-| `note.server.worklogRequired` | 진척률과 소요 시간을 입력해 주세요. | note.server |
+| `note.section.author` | 작성자 {name} | note.section |
+| `note.section.close` | 닫기 | note.section |
+| `note.section.companyDoc` | 회사 문서 | note.section |
+| `note.section.hub` | 지식 허브 | note.section |
+| `note.section.hubCompany` | 전사 공용 | note.section |
+| `note.section.hubEmpty` | 공개된 문서가 없습니다. | note.section |
+| `note.section.hubFailed` | 지식 허브를 불러오지 못했습니다. | note.section |
+| `note.section.hubManage` | 지식허브 관리 | note.section |
+| `note.section.loading` | 불러오는 중… | note.section |
+| `note.section.newProjectNote` | {name}에 새 노트 | note.section |
+| `note.section.newProjectNoteTitle` | 새 프로젝트 노트 | note.section |
+| `note.section.openOriginal` | 원본 노트 열기 | note.section |
+| `note.section.personal` | 개인 | note.section |
+| `note.section.projectNotesEmpty` | 프로젝트 노트가 없습니다. | note.section |
+| `note.section.projectNotesFailed` | 프로젝트 노트를 불러오지 못했습니다. | note.section |
+| `note.section.projectNotesPending` | 서버 지원 전 · 프로젝트 노트 목록 API가 준비되면 여기에 표시됩니다. | note.section |
+| `note.section.projects` | 프로젝트 | note.section |
+| `note.section.projectsEmpty` | 노트를 쓸 수 있는 프로젝트가 없습니다. | note.section |
+| `note.section.projectsFailed` | 프로젝트를 불러오지 못했습니다. | note.section |
+| `note.section.readOnly` | 읽기 전용 | note.section |
+| `note.section.readOnlyShared` | 다른 멤버가 공유한 노트라 읽기만 할 수 있습니다. | note.section |
+| `note.section.retry` | 다시 시도 | note.section |
+| `note.section.templates` | 템플릿 목록 | note.section |
+| `note.section.toggle` | {name} 펼치기·접기 | note.section |
+| `note.section.version` | v{number} | note.section |
+| `note.section.versionHistory` | 승인 버전 이력 | note.section |
 | `note.serverPending` | 서버 지원 전 | note |
 | `note.shareAdded` | 노트를 공유했습니다. | note |
 | `note.sharedNotes` | 나에게 공유된 노트 | note |
@@ -1381,7 +1402,7 @@
 | `note.template.confirmDelete` | 삭제 | note.template |
 | `note.template.content` | 본문 (Markdown) | note.template |
 | `note.template.contentTooLong` | 템플릿 본문은 50,000자까지 저장할 수 있습니다. | note.template |
-| `note.template.createNote` | 이 템플릿으로 노트 만들기 | note.template |
+| `note.template.createNote` | 이 양식으로 작성 | note.template |
 | `note.template.delete` | 삭제 | note.template |
 | `note.template.deleteConfirm` | '{name}' 템플릿을 삭제할까요? 이 템플릿으로 만든 노트는 그대로 남습니다. | note.template |
 | `note.template.dialogTitle` | 노트 템플릿 | note.template |
@@ -1420,6 +1441,7 @@
 | `note.template.saveAsTemplate` | 템플릿으로 저장 | note.template |
 | `note.template.saveAsTemplateBody` | 지금 노트 본문을 내 템플릿으로 저장합니다. 노트는 바뀌지 않습니다. | note.template |
 | `note.template.saveAsTemplateTitle` | 내 템플릿으로 저장 | note.template |
+| `note.template.saveLocation` | 저장 위치 | note.template |
 | `note.template.selectHint` | 왼쪽에서 템플릿을 고르세요. | note.template |
 | `note.template.tabPersonal` | 내 템플릿 | note.template |
 | `note.template.tabProject` | 프로젝트 템플릿 | note.template |
@@ -2251,32 +2273,6 @@
 | `screen.issue.text.ilbanIsyuYocheongJonggyeoleunPmmanSuhaen` | 일반 이슈·요청 종결은 PM만 수행할 수 있습니다. | screen.issue.text |
 | `screen.issue.text.imiJonggyeoldoenIsyuipnida` | 이미 종결된 이슈입니다. | screen.issue.text |
 | `screen.issue.text.noWorkflow` | 이 이슈의 상태를 바꿀 권한이 없습니다. | screen.issue.text |
-| `screen.knowledge.aiChatChatComposer.enterJeonsongShiftEnterJulbakkum` | Enter 전송 · Shift+Enter 줄바꿈 | screen.knowledge.aiChatChatComposer |
-| `screen.knowledge.aiChatChatComposer.gyuchikGibanDemoSiljeAiModelMiyeongyeol` | 규칙 기반 데모 · 실제 AI 모델 미연결 | screen.knowledge.aiChatChatComposer |
-| `screen.knowledge.aiChatChatComposer.jisikHeobeueJilmunhaeBoseyoYeMembeoJeony` | 지식 허브에 질문해 보세요. 예: 멤버 전용 프로젝트 권한 정책은? | screen.knowledge.aiChatChatComposer |
-| `screen.knowledge.aiChatChatComposer.jisikHeobeueJilmunIpryeok` | 지식 허브에 질문 입력 | screen.knowledge.aiChatChatComposer |
-| `screen.knowledge.aiChatChatMessages.demoDapbyeon` | 데모 답변 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.dijainGaideuBulilchiGyeolhameunEotteohge` | 디자인 가이드 불일치 결함은 어떻게 조치했나요? | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.geon` | 건 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.geungeoMunseo` | 근거 문서 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.geungeoMunseoreulChatjiMoshaessseupnida` | 근거 문서를 찾지 못했습니다 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.geungeoP1` | 근거: {p1} | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.gyeolhamJaehyeonJeolchaneunEotteohgeJaks` | 결함 재현 절차는 어떻게 작성하나요? | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.jisikHeobeueDaehaeMueosideunMuleoboseyo` | 지식 허브에 대해 무엇이든 물어보세요 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.johoeGaneunghanMunseoeseoGeungeoreulChat` | 조회 가능한 문서에서 근거를 찾는 중… | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.johoeGwonhaniIssneunMunseomanGeungeoroSa` | 조회 권한이 있는 문서만 근거로 사용합니다. 이어서 질문하면 같은 대화에 계속 쌓입니다. | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.membeoJeonyongPeurojekteuuiOebuHyeopryeo` | 멤버 전용 프로젝트의 외부 협력사 초대 기준은? | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatMessages.yesiJilmun` | 예시 질문 | screen.knowledge.aiChatChatMessages |
-| `screen.knowledge.aiChatChatSidebar.daehwa` | 대화 | screen.knowledge.aiChatChatSidebar |
-| `screen.knowledge.aiChatChatSidebar.daehwaGirok` | 대화 기록 | screen.knowledge.aiChatChatSidebar |
-| `screen.knowledge.aiChatChatSidebar.daehwaneunIHwamyeoneseomanYujidoeneunDem` | 대화는 이 화면에서만 유지되는 데모입니다. | screen.knowledge.aiChatChatSidebar |
-| `screen.knowledge.aiChatChatSidebar.demo` | 데모 | screen.knowledge.aiChatChatSidebar |
-| `screen.knowledge.aiChatDocPreviewModal.choegeunSujeong` | · 최근 수정 | screen.knowledge.aiChatDocPreviewModal |
-| `screen.knowledge.aiChatDocPreviewModal.dapbyeongwaChulcheoneunHyeonjaeSayongjau` | 답변과 출처는 현재 사용자의 조회 권한 범위 안에서만 표시됩니다. | screen.knowledge.aiChatDocPreviewModal |
-| `screen.knowledge.aiChatDocPreviewModal.dapbyeonuiGeungeoroSayongdoenMunseoipnid` | 답변의 근거로 사용된 문서입니다. 조회 권한이 있는 문서만 열립니다. | screen.knowledge.aiChatDocPreviewModal |
-| `screen.knowledge.aiChatDocPreviewModal.jakseong` | 작성 | screen.knowledge.aiChatDocPreviewModal |
-| `screen.knowledge.aiChatDocPreviewModal.jisikMunseo` | 지식 문서 | screen.knowledge.aiChatDocPreviewModal |
-| `screen.knowledge.aiChatDocPreviewModal.jisikMunseoTaepeseoYeolgi` | 지식 문서 탭에서 열기 | screen.knowledge.aiChatDocPreviewModal |
 | `screen.knowledge.aiDraft.chajuGyehoekEopmugaBieoIssseupnidaWbsIlj` | 차주 계획 업무가 비어 있습니다. WBS 일정을 확인해 주세요. | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.dangyeSuhaengSeolmyeong` | 이 단계에서 할 일을 정리하고 필요한 작업으로 나눕니다. | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.deiteoGujowaJeopgeunGwonhanJeongchaekJeo` | 데이터 구조와 접근 권한 정책 정의 | screen.knowledge.aiDraft |
@@ -2315,56 +2311,6 @@
 | `screen.knowledge.aiDraft.yeongyeBaechiGaebal` | 연계·배치 개발 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.yogusahangJeonguiseoJakseong` | 요구사항 정의서 작성 | screen.knowledge.aiDraft |
 | `screen.knowledge.aiDraft.yogusahangUseonsunwiGijunGineungGuhyeon` | 요구사항 우선순위 기준 기능 구현 | screen.knowledge.aiDraft |
-| `screen.knowledge.aiQuestionTab.aiChoanipnidaP1` | AI 초안입니다. {p1} | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.aiJilmunDoummal` | AI 질문 도움말 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.beoteuneuroDasiPyeolchipnidaPaeneolOreun` | 버튼으로 다시 펼칩니다. 패널 오른쪽 경계를 마우스로 끌면 폭을 원하는 만큼 넓히거나 좁힐 수 있습니다. 접으면 아이콘만 남아 대화 영역이 넓어집니다. 작은 화면에서는 헤더의 기록 아이콘을 눌러 패널을 열고 닫습니다. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.beoteuneuroJeopeulSuIssgoJeophinSangtaee` | 버튼으로 접을 수 있고, 접힌 상태에서는 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.daehwaGirokPaeneol` | 대화 기록 패널 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.daehwaGirokPokJojeol` | 대화 기록 폭 조절 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.dapbyeonAraeuiChulcheoBeoteuneulNureumye` | 답변 아래의 출처 버튼을 누르면 근거 문서 미리보기가 열립니다. 근거를 찾지 못하면 출처를 만들지 않고 ‘근거 문서를 찾지 못했습니다’로 안내합니다. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.dapbyeongwaChulcheo` | 답변과 출처 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.demoEungdap` | 데모 응답 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.deuraegeuhaeseoPokJojeol` | 드래그해서 폭 조절 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.enterneunJeonsongShiftEnterneunJulbakkum` | Enter는 전송, Shift+Enter는 줄바꿈입니다. 기록 패널을 열거나 닫거나 창 크기가 바뀌어도 입력 중인 내용과 현재 대화는 그대로 유지됩니다. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.geomsaekBeomwi` | 검색 범위 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.geonGijunGwonhanBakMunseoneunGeungeoeseo` | 건 기준 · 권한 밖 문서는 근거에서 제외 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.hyeonjaeneunMunseoKiwodeuMaechingGibanui` | 현재는 문서 키워드 매칭 기반의 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.hyeonjaeSayongjagaJohoehalSuIssneunJisik` | 현재 사용자가 조회할 수 있는 지식 문서만 근거로 사용합니다. 멤버 전용·부서 공개 문서는 권한이 있을 때만 포함되며, 이미지·첨부 파일 내부 텍스트는 검색하지 않습니다. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.ipnidaSiljeAiModelgwaMunseoGeomsaekEnjin` | 입니다. 실제 AI 모델과 문서 검색 엔진은 아직 연결되어 있지 않으며, 서버 연동 시 이 영역의 답변 생성 로직만 교체하면 됩니다. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.jilmuneul2jaIsangIpryeokhaeJuseyo` | 질문을 2자 이상 입력해 주세요. | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.jilmunIpryeok` | 질문 입력 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.johoeGaneunghanMunseo` | 조회 가능한 문서 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.aiQuestionTab.oenjjokDaehwaGirokPaeneoleunSangdanui` | 왼쪽 대화 기록 패널은 상단의 | screen.knowledge.aiQuestionTab |
-| `screen.knowledge.glossaryTab.byeongyeongIryeok` | ’ 변경 이력 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.byeongyeongIryeok2` | 변경 이력 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.chong` | 총 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.dangyeGeiteuGateReview` | 단계 게이트, Gate Review | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.dareunGeomsaekeoroSidohaeJuseyo` | 다른 검색어로 시도해 주세요. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.deungrokdoenYongeogaEopsseupnida` | 등록된 용어가 없습니다 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.donguieo` | 동의어 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.donguieogaGyeopchimyeonJungbokYongeoroGy` | 동의어가 겹치면 중복 용어로 경고합니다. 변경 시 이력이 기록됩니다. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.donguieoSwimpyoGubun` | 동의어 (쉼표 구분) | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.gaeYongeoJungbokYongeoneunDeungrokSiGyeo` | 개 용어 · 중복 용어는 등록 시 경고됩니다. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.geomsaekGyeolgwagaEopsseupnida` | 검색 결과가 없습니다 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.geon` | 건 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.gwanryeonMunseo` | 관련 문서 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.iryeok` | 이력 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.jeojangSiByeongyeongIryeokiChugadoepnida` | · 저장 시 변경 이력이 추가됩니다. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.jeongui` | 정의 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.jeonguireulIpryeokhaeJuseyo` | 정의를 입력해 주세요. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.jungbokYongeoGyeonggoP1GwaWaGatgeonaDong` | 중복 용어 경고: '{p1}'과(와) 같거나 동의어로 등록된 용어입니다. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.peurojekteueseoSayonghaneunYongeoreulJeo` | 프로젝트에서 사용하는 용어를 정의해 공유해 보세요. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.sujeongil` | 수정일 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.sujeongja` | 수정자: | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yeGeiteuGeomsu` | 예: 게이트 검수 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yongeo` | 용어 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yongeoDeungrok` | 용어 등록 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yongeoJeonguiDonguieoGeomsaek` | 용어·정의·동의어 검색 | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yongeoreulIpryeokhaeJuseyo` | 용어를 입력해 주세요. | screen.knowledge.glossaryTab |
-| `screen.knowledge.glossaryTab.yongeoSujeong` | 용어 수정 | screen.knowledge.glossaryTab |
-| `screen.knowledge.knowledgeChat.ajikJilmuniEopsseupnida` | 아직 질문이 없습니다 | screen.knowledge.knowledgeChat |
-| `screen.knowledge.knowledgeChat.dapbyeoneulMandeuljiMoshaessseupnidaNete` | 답변을 만들지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요. | screen.knowledge.knowledgeChat |
-| `screen.knowledge.knowledgeChat.saeDaehwa` | 새 대화 | screen.knowledge.knowledgeChat |
 | `screen.knowledge.knowledgeDocs.beojeon` | 버전 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.knowledgeDocs.beojeonIryeok` | 버전 이력 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.knowledgeDocs.bonmun` | 본문 | screen.knowledge.knowledgeDocs |
@@ -2408,9 +2354,8 @@
 | `screen.knowledge.knowledgeDocs.wonbonYeolgi` | 원본 열기 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.knowledgeDocs.yeBoantimUigyeonBanyeong` | 예: 보안팀 의견 반영 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.knowledgeDocs.yeongyeolEopseum` | 연결 없음 | screen.knowledge.knowledgeDocs |
-| `screen.knowledge.page.demoDeiteoJohoeGwonhaniIssneunMunseomanP` | 데모 데이터 · 조회 권한이 있는 문서만 표시 | screen.knowledge.page |
-| `screen.knowledge.page.jisikHeobeuAnnae` | 지식 허브 안내 | screen.knowledge.page |
-| `screen.knowledge.page.peurojekteueseoMandeuleojinSanchulmulHoe` | 프로젝트에서 만들어진 산출물·회의록·이슈를 조직 지식으로 축적하는 공간입니다. 문서는 공개 범위(전사·부서·멤버 전용)에 따라 조회 가능한 항목만 표시되며, AI 질문도 조회 권한이 있는 문서만 근거로 사용합니다. 지금 화면의 데이터는 실제 저장 서버에 연결되지 않은 데모입니다. | screen.knowledge.page |
+| `screen.knowledge.page.demoDocNotice` | 회의록·이슈에서 저장한 데모 지식 문서입니다. 지식 허브는 노트 화면에서 봅니다. | screen.knowledge.page |
+| `screen.knowledge.page.goNotes` | 노트의 지식 허브로 가기 | screen.knowledge.page |
 | `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
