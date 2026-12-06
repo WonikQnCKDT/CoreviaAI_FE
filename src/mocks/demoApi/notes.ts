@@ -16,6 +16,7 @@ import {
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { canReadSharedNote } from "@/mocks/demoApi/projectNotes";
 import { descendingPage, fail, isRecord, ok, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { noteSeed } from "@/mocks/notes";
@@ -32,6 +33,7 @@ import type { DemoState } from "@/types";
  * - 노트 응답의 tags·sortOrder, PATCH의 tags
  * - 노트 ↔ 노트 연결(targetType NOTE)
  * - 끌어서 순서 바꾸기: POST /me/note-tree/reorder, POST /me/note-tree/shift
+ * - 프로젝트에 공유된 남의 노트는 GET /me/notes/{id}로 읽기 전용(readOnly: true, folderId: null)으로 준다
  */
 
 const FOLDER_NAME_MAX = 100;
@@ -208,10 +210,20 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     return created ? save(next, ok(noteDto(created))) : fail(500, DEMO_TEXT.storageFailed);
   };
 
+  /** 남의 노트라도 내가 볼 수 있는 프로젝트에 공유됐으면 읽기 전용으로 준다(서버 공유 노트 열람) */
+  const sharedNote = (state: NotesState, me: string, raw: string): DemoResult => {
+    const bridge = demoStoreBridge();
+    const number = parsePositiveInt(raw);
+    const id = number === null ? null : fromDemoNumber("note", number);
+    const note = state.notes.find((item) => item.id === id);
+    if (!bridge || !note || !canReadSharedNote(context, bridge.read(), note.id, me)) return fail(404, DEMO_TEXT.noteNotFound);
+    return ok({ ...noteDto(note), folderId: null, readOnly: true });
+  };
+
   const noteRoute = (me: string, method: string, rawId: string, body: Record<string, unknown> | null): DemoResult => {
     const state = withInbox(store.read(), me);
     const note = myNote(state, me, rawId);
-    if (!note) return fail(404, DEMO_TEXT.noteNotFound);
+    if (!note) return method === "GET" ? sharedNote(state, me, rawId) : fail(404, DEMO_TEXT.noteNotFound);
     if (method === "GET") return ok(noteDto(note));
     if (method === "DELETE") return save({ ...state, notes: state.notes.filter((item) => item.id !== note.id) }, ok(null));
     if (method !== "PATCH") return fail(404, DEMO_TEXT.notFound);

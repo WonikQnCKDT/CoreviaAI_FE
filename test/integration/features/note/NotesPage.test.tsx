@@ -605,6 +605,10 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
     "GET /api/me/events": () => jsonOk(eventsDto),
     "GET /api/me/note-templates": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
     "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    // 노트 화면은 지식 허브 목록과 내 등록 요청도 받는다(SCRUM-195)
+    "GET /api/knowledge-hub/entries": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    "GET /api/knowledge-hub/company-notes": () => jsonOk([]),
+    "GET /api/me/knowledge-hub/registrations": () => jsonOk([]),
     ...overrides,
   });
 const renderApi = async (route = "/notes") => {

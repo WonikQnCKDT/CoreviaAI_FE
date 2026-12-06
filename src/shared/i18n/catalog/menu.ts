@@ -58,12 +58,6 @@ export const MYWORK_TAB_TEXT = defineLabels("menu.mywork", {
 });
 
 /** 지식 허브 탭 */
-export const KNOWLEDGE_TAB_TEXT = defineLabels("menu.knowledge", {
-  docs: "지식 문서",
-  glossary: "용어집",
-  qa: "AI 질문",
-  views: "지식 허브 보기",
-});
 
 /** 누락 의심 업무 탭 */
 export const MISSING_TAB_TEXT = defineLabels("menu.missing", {

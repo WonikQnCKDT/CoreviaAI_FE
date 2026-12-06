@@ -178,6 +178,10 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
     "GET /api/me/calendar": () => jsonOk(page([])),
     "GET /api/me/events": () => jsonOk({ items: [], page: 0, size: 100, hasNext: false }),
     "GET /api/me/note-templates": ({ url }) => jsonOk(page(url.search.includes("scope=SYSTEM") ? systemDtos : [])),
+    // 노트 화면은 지식 허브 목록과 내 등록 요청도 받는다(SCRUM-195)
+    "GET /api/knowledge-hub/entries": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+    "GET /api/knowledge-hub/company-notes": () => jsonOk([]),
+    "GET /api/me/knowledge-hub/registrations": () => jsonOk([]),
     ...overrides,
   });
 const renderApi = async () => {

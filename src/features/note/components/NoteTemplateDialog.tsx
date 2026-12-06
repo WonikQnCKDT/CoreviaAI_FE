@@ -15,8 +15,12 @@ import { isSystemAdmin } from "@/utils/permission";
 interface NoteTemplateDialogProps {
   open: boolean;
   onClose: () => void;
-  /** 새 노트를 넣을 폴더. null이면 서버가 수신함에 넣는다 */
+  /** 새 노트를 넣을 폴더(처음 고른 값). null이면 서버가 수신함에 넣는다 */
   folderId: string | null;
+  /** 저장 위치로 고를 수 있는 내 폴더(경로 이름) */
+  folderOptions: { id: string; label: string }[];
+  /** 창을 열 때 보일 탭(왼쪽 패널의 템플릿 구역에서 고른 범위) */
+  initialScope?: TemplateScope;
   onNoteCreated: (note: Note) => void;
   notify: (message: string) => void;
   notifyFailure: (failure: ApiFailure) => void;
@@ -81,8 +85,9 @@ const worklogOf = (form: WorklogForm): WorklogFields | null => {
  * 노트 템플릿(FR-PSN-08, SCRUM-194): 기본·내·프로젝트 템플릿을 고르고 미리본 뒤 노트를 만든다.
  * 내 템플릿과(PM이면) 프로젝트 템플릿은 여기서 만들고 고치고 지운다. 권한은 서버가 다시 판정한다.
  */
-export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCreated, notify, notifyFailure }: NoteTemplateDialogProps) {
-  const [scope, setScope] = useState<TemplateScope>("SYSTEM");
+export default function NoteTemplateDialog({ open, onClose, folderId, folderOptions, initialScope = "SYSTEM", onNoteCreated, notify, notifyFailure }: NoteTemplateDialogProps) {
+  const [scope, setScope] = useState<TemplateScope>(initialScope);
+  const [targetFolderId, setTargetFolderId] = useState<string | null>(folderId);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -104,6 +109,15 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
   const writable = scope === "PERSONAL" || (scope === "PROJECT" && Boolean(project?.canManage)) || (scope === "SYSTEM" && systemAdmin);
   const items = list.status === "ready" ? list.items : [];
   const selected = items.find((item) => item.id === selectedId) ?? null;
+
+  // 창을 열 때마다 고른 범위의 탭과 지금 폴더(저장 위치)로 시작한다
+  useEffect(() => {
+    if (!open) return;
+    setScope(initialScope);
+    setSelectedId(null);
+    setForm(null);
+    setTargetFolderId(folderId);
+  }, [open, initialScope, folderId]);
 
   // 프로젝트 탭을 열면 첫 프로젝트를 고른다
   useEffect(() => {
@@ -201,7 +215,7 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
       if (!selected || titleTooLong || (isWorklog && !worklogValue)) return;
       const result = await templateApi.createNoteFromTemplate({
         templateId: selected.id,
-        folderId,
+        folderId: targetFolderId,
         title,
         worklog: worklogValue ?? undefined,
       });
@@ -590,7 +604,19 @@ export default function NoteTemplateDialog({ open, onClose, folderId, onNoteCrea
                 )}
               </section>
 
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-end justify-end gap-2">
+                {folderOptions.length > 0 && (
+                  <label className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-fg-muted">
+                    {T.saveLocation}
+                    <select className="field max-w-[240px] text-[12.5px]" value={targetFolderId ?? ""} onChange={(event) => setTargetFolderId(event.target.value || null)}>
+                      {folderOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button type="button" className="btn-primary" disabled={busy || titleTooLong || (isWorklog && !worklogValue)} onClick={createNote}>
                   <i className="ri-file-add-line" aria-hidden="true" /> {T.createNote}
                 </button>

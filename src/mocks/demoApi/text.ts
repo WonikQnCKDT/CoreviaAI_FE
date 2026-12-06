@@ -322,6 +322,28 @@ export const DEMO_TEXT = {
   /** 기본 폴더 이름(서버 NoteService.INBOX_NAME) */
   noteInbox: "수신함",
 
+  /* ----- 지식 허브 등록·승인(FR-KB-05) — 서버 ErrorCode 문구 ----- */
+  /** 403 KNOWLEDGE_HUB_ADMIN_REQUIRED */
+  hubAdminRequired: "지식 허브 관리자 역할이 필요합니다",
+  /** 404 KNOWLEDGE_REGISTRATION_NOT_FOUND */
+  hubRegistrationNotFound: "등록 요청을 찾을 수 없습니다",
+  /** 409 KNOWLEDGE_REGISTRATION_DUPLICATED */
+  hubRegistrationDuplicated: "이미 등록 요청이 진행 중이거나 공개된 노트입니다",
+  /** 409 KNOWLEDGE_REGISTRATION_INVALID_STATE */
+  hubRegistrationInvalidState: "현재 상태에서는 수행할 수 없는 작업입니다",
+  /** 403 KNOWLEDGE_SELF_APPROVAL_FORBIDDEN */
+  hubSelfApprovalForbidden: "본인이 요청한 노트는 직접 승인할 수 없습니다",
+  /** 404 KNOWLEDGE_COMPANY_NOTE_NOT_FOUND */
+  hubCompanyNoteNotFound: "회사 노트를 찾을 수 없습니다",
+  /** 400 검증: 반려 사유 길이 */
+  hubRejectReasonTooLong: "반려 사유는 500자 이하로 입력해 주세요",
+
+  /* ----- 프로젝트 노트(데모 확장: 목록 API는 서버에 아직 없다) ----- */
+  /** 404 PROJECT_NOT_FOUND(볼 수 없는 프로젝트도 같은 404) */
+  projectNoteProjectNotFound: "프로젝트를 찾을 수 없습니다",
+  /** 403 프로젝트 멤버가 아니거나 노트 기능이 꺼져 있음 */
+  projectNoteForbidden: "이 프로젝트의 노트를 작성할 권한이 없습니다",
+
   /* ----- 노트 템플릿(FR-PSN-08) ----- */
   /** 404 NOTE_TEMPLATE_NOT_FOUND */
   noteTemplateNotFound: "노트 템플릿을 찾을 수 없습니다",

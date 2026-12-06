@@ -51,11 +51,6 @@ export const demoTranslations: DemoTranslation[] = [
     calendar: ["Calendar", "行事曆"],
     journal: ["Work journal", "工作日誌"],
   }),
-  ...group("menu.knowledge", {
-    docs: ["Knowledge docs", "知識文件"],
-    glossary: ["Glossary", "詞彙表"],
-    qa: ["Ask AI", "詢問 AI"],
-  }),
   ...group("menu.missing", {
     all: ["All", "全部"],
     meeting: ["Unregistered meeting actions"],

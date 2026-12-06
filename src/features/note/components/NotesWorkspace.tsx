@@ -1,19 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { Editor } from "@tiptap/react";
+import { useAuth } from "@/features/auth/authContext";
+import {
+  KNOWLEDGE_HUB_ADMIN_ROLE,
+  listCompanyNotes,
+  listMyRegistrations,
+  requestHubRegistration,
+  searchHub,
+  type HubCompanyNote,
+  type HubEntry,
+  type HubRegistration,
+} from "@/features/knowledge/api/knowledgeHubApi";
 import * as noteApi from "@/features/note/api/noteApi";
+import type { TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
 import Modal from "@/components/ui/Modal";
+import HubAdminDialog from "@/features/note/components/HubAdminDialog";
+import NoteAssistantPanel, { type AssistantTab } from "@/features/note/components/NoteAssistantPanel";
 import NoteEditor from "@/features/note/components/NoteEditor";
 import NoteFolderPanel from "@/features/note/components/NoteFolderPanel";
+import NoteHubStatus from "@/features/note/components/NoteHubStatus";
 import NoteLinkBar from "@/features/note/components/NoteLinkBar";
+import NoteReadOnlyDoc, { type ReadOnlyDoc } from "@/features/note/components/NoteReadOnlyDoc";
+import NoteSideSections, { type HubListState, type SideDocKey } from "@/features/note/components/NoteSideSections";
 import NoteTabBar from "@/features/note/components/NoteTabBar";
 import NoteTagBar from "@/features/note/components/NoteTagBar";
 import NoteTemplateDialog from "@/features/note/components/NoteTemplateDialog";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
-import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_ASSISTANT_TEXT, NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import type { AssistantDocument } from "@/features/note/utils/noteAssistant";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
 import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
@@ -31,6 +49,8 @@ interface NotesWorkspaceProps {
 }
 
 type TreeState = { status: "loading" } | { status: "failed"; message: string } | { status: "ready" };
+/** 내 지식 허브 등록(노트 ID → 등록). 불러오지 못하면 상태 표시를 숨긴다 */
+type RegistrationsState = { status: "loading" | "failed" } | { status: "ready"; byNote: Record<string, HubRegistration> };
 type DetailStatus = "loading" | "failed" | "ready";
 
 /** 넓은 화면(1024px 이상)이면 폴더 패널을 옆에 둔다. 좁은 화면에서는 노트를 고르면 패널을 닫는다 */
@@ -57,6 +77,11 @@ const updatedLabel = (iso: string) => {
 
 const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...list, ...ids]));
 
+const docKeyOf = (doc: ReadOnlyDoc | null): SideDocKey | null =>
+  !doc ? null : doc.kind === "entry" ? `entry:${doc.registrationId}` : doc.kind === "company" ? `company:${doc.id}` : `shared:${doc.noteId}`;
+const entryDoc = (entry: HubEntry): ReadOnlyDoc => ({ kind: "entry", registrationId: entry.registrationId, noteId: String(entry.noteId), versionNo: entry.versionNo, title: entry.title, content: entry.content });
+const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt });
+
 /**
  * 개인 노트 화면(FR-PSN-05, SCRUM-178, Figma '노트'). api·데모 모드가 같은 화면을 쓰고
  * 노트 API(/me/note-folders, /me/notes)로 읽고 쓴다(데모는 데모 API가 같은 형식으로 답한다).
@@ -64,10 +89,15 @@ const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...l
  * - 목록은 본문 없이 받고, 노트를 열 때 본문·연결을 받는다. 검색은 제목·태그와 열어 본 노트의 본문에서 찾는다.
  * - 제목·본문은 입력을 멈추면 자동 저장한다(노트마다 요청을 순서대로 보낸다, useNoteSaver).
  * - 서버 API에 없는 기능(태그, 끌어서 순서 바꾸기, 노트 ↔ 노트 연결)은 데모에서만 동작하고, api 모드는 비활성·안내한다.
+ * - 지식 허브(FR-KB-05, SCRUM-195)를 노트에 합쳤다: 왼쪽 패널의 템플릿·지식 허브·프로젝트 구역, 노트별 등록 신청·상태,
+ *   지식 허브 관리자의 "지식허브 관리" 창, 규칙 기반 AI 질문·요약 패널. 프로젝트 노트 목록은 서버 API가 없어 데모에서만 보인다.
  */
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { account } = useAuth();
+  // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
+  const hubAdmin = (account?.additionalRoles ?? []).includes(KNOWLEDGE_HUB_ADMIN_ROLE);
 
   const [tree, setTree] = useState<TreeState>({ status: "loading" });
   const [state, setState] = useState<NotesState>({ folders: [], notes: [] });
@@ -85,9 +115,18 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [linkBusy, setLinkBusy] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
+  const [templateScope, setTemplateScope] = useState<TemplateScope>("SYSTEM");
+  const [hub, setHub] = useState<HubListState>({ status: "loading" });
+  const [registrations, setRegistrations] = useState<RegistrationsState>({ status: "loading" });
+  const [doc, setDoc] = useState<ReadOnlyDoc | null>(null);
+  const [hubAdminOpen, setHubAdminOpen] = useState(false);
+  const [assistant, setAssistant] = useState<AssistantTab | null>(null);
+  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const opened = useRef(false);
   const busyRef = useRef(false);
+  /** 마지막으로 연 읽기 전용 노트 요청. 늦게 온 이전 응답이 지금 화면을 덮지 않게 한다 */
+  const sharedRequest = useRef(0);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -113,8 +152,45 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setState((prev) => ({ ...prev, notes: prev.notes.map((note) => (note.id === noteId ? { ...note, ...patch } : note)) }));
   }, []);
 
+  /* ----- 지식 허브 ----- */
+
+  const loadHub = useCallback((signal?: AbortSignal) => {
+    setHub({ status: "loading" });
+    void Promise.all([searchHub("", signal), listCompanyNotes(signal)]).then(([entries, companies]) => {
+      if (signal?.aborted) return;
+      if (entries.ok === false || companies.ok === false) return setHub({ status: "failed" });
+      setHub({ status: "ready", entries: entries.data, companies: companies.data ?? [] });
+    });
+  }, []);
+
+  const loadRegistrations = useCallback((signal?: AbortSignal) => {
+    void listMyRegistrations(signal).then((result) => {
+      if (signal?.aborted) return;
+      if (result.ok === false) return setRegistrations({ status: "failed" });
+      const byNote: Record<string, HubRegistration> = {};
+      (result.data ?? []).forEach((item) => {
+        byNote[String(item.noteId)] = item;
+      });
+      setRegistrations({ status: "ready", byNote });
+    });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadHub(controller.signal);
+    loadRegistrations(controller.signal);
+    return () => controller.abort();
+  }, [loadHub, loadRegistrations]);
+
+  const registrationOf = (noteId: string) => (registrations.status === "ready" ? (registrations.byNote[noteId] ?? null) : undefined);
+
   const saver = useNoteSaver({
-    onSaved: (saved) => patchNote(saved.id, { updatedAt: saved.updatedAt }),
+    onSaved: (saved) => {
+      patchNote(saved.id, { updatedAt: saved.updatedAt });
+      // 공개 중인 노트를 고치면 서버가 재승인 대기로 바꾼다. 안내를 보이려고 등록 상태를 다시 받는다
+      const registration = registrations.status === "ready" ? registrations.byNote[saved.id] : undefined;
+      if (registration?.status === "APPROVED" && !registration.changedAfterApproval) loadRegistrations();
+    },
     onFailed: notifyFailure,
   });
 
@@ -190,6 +266,8 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     (noteId: string) => {
       const note = state.notes.find((item) => item.id === noteId);
       if (!note) return;
+      sharedRequest.current += 1;
+      setDoc(null);
       setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
       setActiveId(noteId);
       setSelectedFolderId(note.folderId);
@@ -209,6 +287,44 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (first) openNote(first.id);
   }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
 
+  // 프로젝트 노트를 새로 만든 뒤 목록을 다시 받으면 연다
+  useEffect(() => {
+    if (!pendingOpenId || !state.notes.some((note) => note.id === pendingOpenId)) return;
+    setPendingOpenId(null);
+    openNote(pendingOpenId);
+  }, [pendingOpenId, state.notes, openNote]);
+
+  /** 프로젝트 노트: 내 노트면 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다 */
+  const openProjectNote = (noteId: string) => {
+    if (state.notes.some((note) => note.id === noteId)) return openNote(noteId);
+    const request = ++sharedRequest.current;
+    void noteApi.fetchNote({ noteId }).then((result) => {
+      if (request !== sharedRequest.current) return;
+      if (result.ok === false) return notifyFailure(result.failure);
+      setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
+    });
+  };
+
+  const onProjectNoteCreated = (noteId: string) => {
+    setPendingOpenId(noteId);
+    void loadTree().then((result) => {
+      if (result !== true && result !== null) notifyFailure(result);
+    });
+  };
+
+  const requestHub = (noteId: string) =>
+    void runOnce(async () => {
+      const result = await requestHubRegistration(Number(noteId));
+      if (result.ok === false) {
+        if (result.failure.kind === "http" && result.failure.status === 409) notify(NOTE_HUB_TEXT.duplicated);
+        else notifyFailure(result.failure);
+        loadRegistrations();
+        return;
+      }
+      setRegistrations((prev) => (prev.status === "ready" ? { status: "ready", byNote: { ...prev.byNote, [noteId]: result.data } } : prev));
+      notify(NOTE_HUB_TEXT.requested);
+    });
+
   const titleOf = useCallback((note: Note) => noteDisplayTitle(note, state.notes, (index) => formatLabel(NOTE_TEXT.untitled, { index })), [state.notes]);
   const activeNote = state.notes.find((note) => note.id === activeId) ?? null;
   const activeStatus: DetailStatus | null = activeId ? (details[activeId] ?? "loading") : null;
@@ -226,6 +342,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const showCreated = (note: Note) => {
     setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
     setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
+    setDoc(null);
     setOpenIds((prev) => [...prev, note.id]);
     setActiveId(note.id);
     setSelectedFolderId(note.folderId);
@@ -438,6 +555,45 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     else if (target.href) navigate(target.href);
   };
 
+  const hubDocuments = useMemo<AssistantDocument[]>(
+    () =>
+      hub.status === "ready"
+        ? [
+            ...hub.companies.map((note) => ({ id: `company:${note.id}`, title: note.title, content: note.content })),
+            ...hub.entries.map((entry) => ({ id: `entry:${entry.registrationId}`, title: entry.title, content: entry.content })),
+          ]
+        : [],
+    [hub],
+  );
+  const currentDocument: AssistantDocument | null = doc
+    ? { id: docKeyOf(doc) ?? "doc", title: doc.title, content: doc.content }
+    : activeNote && activeStatus === "ready"
+      ? { id: `note:${activeNote.id}`, title: titleOf(activeNote), content: activeNote.markdown }
+      : null;
+
+  const openAssistantSource = (source: AssistantDocument) => {
+    if (source.id.startsWith("note:")) return openNote(source.id.slice("note:".length));
+    if (hub.status !== "ready") return;
+    const entry = hub.entries.find((item) => `entry:${item.registrationId}` === source.id);
+    if (entry) return setDoc(entryDoc(entry));
+    const company = hub.companies.find((item) => `company:${item.id}` === source.id);
+    if (company) setDoc(companyDoc(company));
+  };
+
+  const folderOptions = useMemo(() => state.folders.map((folder) => ({ id: folder.id, label: folderLabel(folder.id) })).sort((a, b) => a.label.localeCompare(b.label)), [state.folders, folderLabel]);
+
+  const noteBadge = (note: Note) => {
+    const registration = registrationOf(note.id);
+    if (!registration || (registration.status !== "APPROVED" && registration.status !== "PENDING")) return null;
+    const label = registration.status === "PENDING" ? NOTE_HUB_TEXT.statusPending : registration.changedAfterApproval ? NOTE_HUB_TEXT.statusChanged : NOTE_HUB_TEXT.statusApproved;
+    return (
+      <span title={label} className="flex shrink-0 items-center">
+        <i className={`${registration.status === "PENDING" ? "ri-time-line text-warning" : "ri-book-read-line text-success"} text-[12px]`} aria-hidden="true" />
+        <span className="sr-only">{label}</span>
+      </span>
+    );
+  };
+
   const tabs = openIds
     .map((id) => state.notes.find((note) => note.id === id))
     .filter((note): note is Note => Boolean(note))
@@ -486,7 +642,10 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               if (!isWide()) setPanelOpen(false);
             }}
             onCreateNote={createNote}
-            onOpenTemplates={() => setTemplatesOpen(true)}
+            onOpenTemplates={() => {
+              setTemplateScope("SYSTEM");
+              setTemplatesOpen(true);
+            }}
             onCreateFolder={onCreateFolder}
             onRenameFolder={onRenameFolder}
             onRenameNote={onRenameNote}
@@ -502,6 +661,27 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             }
             onShift={(item, direction) => void runOnce(async () => afterReorder(await noteApi.shiftTreeItem({ item, direction })))}
             onClosePanel={() => setPanelOpen(false)}
+            noteBadge={noteBadge}
+            beforeTree={
+              <NoteSideSections
+                activeDocKey={docKeyOf(doc)}
+                activeNoteId={doc ? null : activeId}
+                onOpenTemplates={(scope) => {
+                  setTemplateScope(scope);
+                  setTemplatesOpen(true);
+                }}
+                hub={hub}
+                onRetryHub={() => loadHub()}
+                onOpenEntry={(entry) => setDoc(entryDoc(entry))}
+                onOpenCompany={(note) => setDoc(companyDoc(note))}
+                hubAdmin={hubAdmin}
+                onManageHub={() => setHubAdminOpen(true)}
+                projectNotesSupported={demoExtras}
+                onOpenProjectNote={openProjectNote}
+                onProjectNoteCreated={onProjectNoteCreated}
+                notifyFailure={notifyFailure}
+              />
+            }
           />
           {truncated && <p className="border-t border-line-subtle px-3 py-2 text-[10.5px] text-fg-subtle">{NOTE_TEXT.listTruncated}</p>}
         </aside>
@@ -517,8 +697,25 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           onClose={(id) => closeTabs([id])}
           onNew={() => createNote(selectedFolderId)}
           onOpenPanel={() => setPanelOpen(true)}
+          actions={
+            <>
+              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "ask" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "ask"} onClick={() => setAssistant((prev) => (prev === "ask" ? null : "ask"))}>
+                <i className="ri-question-answer-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.ask}
+              </button>
+              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "summary" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "summary"} onClick={() => setAssistant((prev) => (prev === "summary" ? null : "summary"))}>
+                <i className="ri-sparkling-2-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.summarize}
+              </button>
+            </>
+          }
         />
-        {activeNote && activeStatus === "ready" ? (
+        {doc ? (
+          <NoteReadOnlyDoc
+            key={docKeyOf(doc) ?? undefined}
+            doc={doc}
+            onClose={() => setDoc(null)}
+            onOpenOriginal={doc.kind === "entry" && state.notes.some((note) => note.id === doc.noteId) ? () => openNote(doc.noteId) : undefined}
+          />
+        ) : activeNote && activeStatus === "ready" ? (
           <>
             <div className="min-w-0 max-w-full overflow-hidden border-b border-line-subtle px-3 py-2">
               <NoteToolbar
@@ -532,6 +729,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-[700px] px-5 py-8 md:px-6">
+                <NoteHubStatus registration={registrationOf(activeNote.id)} busy={busy} onRequest={() => requestHub(activeNote.id)} />
                 <NoteEditor
                   key={activeNote.id}
                   note={activeNote}
@@ -595,10 +793,27 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         )}
       </section>
 
+      {assistant && (
+        <NoteAssistantPanel tab={assistant} onTabChange={setAssistant} onClose={() => setAssistant(null)} hubDocuments={hubDocuments} current={currentDocument} onOpenSource={openAssistantSource} notify={notify} />
+      )}
+
+      <HubAdminDialog
+        open={hubAdminOpen && hubAdmin}
+        onClose={() => setHubAdminOpen(false)}
+        onChanged={() => {
+          loadHub();
+          loadRegistrations();
+        }}
+        notify={notify}
+        notifyFailure={notifyFailure}
+      />
+
       <NoteTemplateDialog
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
         folderId={selectedFolderId ?? defaultFolderId}
+        folderOptions={folderOptions}
+        initialScope={templateScope}
         onNoteCreated={showCreated}
         notify={notify}
         notifyFailure={notifyFailure}

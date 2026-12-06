@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { NOTE_TEXT } from "@/features/note/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -15,10 +16,12 @@ interface NoteTabBarProps {
   onClose: (id: string) => void;
   onNew: () => void;
   onOpenPanel: () => void;
+  /** 탭 줄 오른쪽 버튼(AI 질문·요약) */
+  actions?: ReactNode;
 }
 
 /** 열린 노트 탭(Figma). 폴더 패널을 접으면 여는 버튼이 왼쪽에 나온다 */
-export default function NoteTabBar({ tabs, activeId, savingId, panelOpen, onSelect, onClose, onNew, onOpenPanel }: NoteTabBarProps) {
+export default function NoteTabBar({ tabs, activeId, savingId, panelOpen, onSelect, onClose, onNew, onOpenPanel, actions }: NoteTabBarProps) {
   return (
     <div className="flex items-center gap-1 border-b border-line bg-surface-subtle px-2 py-1.5">
       {!panelOpen && (
@@ -60,6 +63,7 @@ export default function NoteTabBar({ tabs, activeId, savingId, panelOpen, onSele
           <i className="ri-add-line text-[14px]" aria-hidden="true" />
         </button>
       </div>
+      {actions && <div className="flex shrink-0 items-center gap-1 pl-1">{actions}</div>}
     </div>
   );
 }

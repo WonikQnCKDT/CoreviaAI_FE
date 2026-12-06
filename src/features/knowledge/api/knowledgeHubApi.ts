@@ -27,6 +27,9 @@ export const searchHub = async function (query: string, signal?: AbortSignal) {
 };
 export const listHubVersions = (registrationId: number, signal?: AbortSignal) =>
   apiRequest<HubVersion[]>({ path: `/knowledge-hub/entries/${registrationId}/versions`, signal });
+/** 내 개인 노트를 지식 허브에 등록 요청한다(FR-KB-05). 대기·공개 중이면 409, 반려·해제된 노트는 다시 대기가 된다 */
+export const requestHubRegistration = (noteId: number, signal?: AbortSignal) =>
+  apiRequest<HubRegistration>({ method: "POST", path: "/me/knowledge-hub/registrations", body: { noteId }, signal });
 export const listMyRegistrations = (signal?: AbortSignal) => apiRequest<HubRegistration[]>({ path: "/me/knowledge-hub/registrations", signal });
 export const listRegistrations = (status?: HubRegistration["status"], signal?: AbortSignal) =>
   apiRequest<HubRegistration[]>( { path: `/knowledge-hub/registrations${status ? `?status=${status}` : ""}`, signal });
@@ -34,8 +37,11 @@ export const getRegistrationSourceNote = (id: number, signal?: AbortSignal) =>
   apiRequest<HubSourceNote>({ path: `/knowledge-hub/registrations/${id}/note`, signal });
 export const approveRegistration = (id: number, signal?: AbortSignal) =>
   apiRequest<HubRegistration>({ method: "POST", path: `/knowledge-hub/registrations/${id}/approve`, signal });
+/** 반려 사유는 선택(500자 이하). 비우면 보내지 않는다 */
 export const rejectRegistration = (id: number, reason: string, signal?: AbortSignal) =>
-  apiRequest<HubRegistration>({ method: "POST", path: `/knowledge-hub/registrations/${id}/reject`, body: { reason }, signal });
+  apiRequest<HubRegistration>({ method: "POST", path: `/knowledge-hub/registrations/${id}/reject`, body: reason.trim() ? { reason: reason.trim() } : {}, signal });
+export const REJECT_REASON_MAX = 500;
+export const KNOWLEDGE_HUB_ADMIN_ROLE = "KNOWLEDGE_HUB_ADMIN";
 export const revokeRegistration = (id: number, signal?: AbortSignal) =>
   apiRequest<HubRegistration>({ method: "POST", path: `/knowledge-hub/registrations/${id}/revoke`, signal });
 export const listCompanyNotes = (signal?: AbortSignal) => apiRequest<HubCompanyNote[]>({ path: "/knowledge-hub/company-notes", signal });
