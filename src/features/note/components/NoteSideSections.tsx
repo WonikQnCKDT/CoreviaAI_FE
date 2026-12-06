@@ -19,12 +19,14 @@ interface NoteSideSectionsProps {
   /** 왼쪽 목록에서 고른 템플릿(노트 자리에 양식을 띄운다) */
   activeTemplateId: string | null;
   onOpenTemplate: (template: NoteTemplate) => void;
-  /** 템플릿 관리 창을 연다 */
-  onManageTemplates: () => void;
+  /** 템플릿을 노트 자리에서 고친다 / 지운다(확인은 화면이 받는다) / 새로 만든다 */
+  onEditTemplate: (template: NoteTemplate) => void;
+  onDeleteTemplate: (template: NoteTemplate) => void;
+  onNewTemplate: (scope: TemplateScope, projectId: number | null) => void;
+  /** 시스템 관리자면 기본 템플릿도 관리한다(서버가 다시 판정한다) */
+  canManageSystem: boolean;
   /** 바뀌면 펼친 템플릿 목록을 다시 받는다(관리 창에서 고친 뒤) */
   templatesReloadKey: number;
-  /** 바뀌면 템플릿 구역을 펼친다(폴더 패널·빈 화면의 "템플릿" 버튼) */
-  templatesRevealKey: number;
   hub: HubListState;
   onRetryHub: () => void;
   onOpenEntry: (entry: HubEntry) => void;
@@ -72,11 +74,23 @@ function Section({ id, icon, title, open, onToggle, action, children }: { id: st
 
 type TemplateListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
 
-/** 템플릿 묶음 하나(기본·내·프로젝트 하나). 펼칠 때 받는다 */
-function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, reloadKey, activeId, onOpen }: { label: string; icon: string; scope: TemplateScope; projectId?: number; defaultOpen?: boolean; reloadKey: number; activeId: string | null; onOpen: (template: NoteTemplate) => void }) {
+const ICON_BTN = "flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-fg-subtle hover:bg-surface-strong hover:text-fg";
+
+interface TemplateHandlers {
+  reloadKey: number;
+  activeId: string | null;
+  onOpen: (template: NoteTemplate) => void;
+  onEdit: (template: NoteTemplate) => void;
+  onDelete: (template: NoteTemplate) => void;
+  onNew: (scope: TemplateScope, projectId: number | null) => void;
+}
+
+/** 템플릿 묶음 하나(기본·내·프로젝트 하나). 펼칠 때 받는다. 관리할 수 있으면 + 와 행마다 수정·삭제 버튼을 둔다 */
+function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, canManage, handlers }: { label: string; icon: string; scope: TemplateScope; projectId?: number; defaultOpen?: boolean; canManage: boolean; handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(defaultOpen);
   const [state, setState] = useState<TemplateListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const { reloadKey, activeId } = handlers;
 
   useEffect(() => {
     if (!open) return;
@@ -91,11 +105,18 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, rel
 
   return (
     <li>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((prev) => !prev)} className={`${ROW} text-fg hover:bg-surface-hover`} aria-label={formatLabel(S.toggle, { name: label })}>
-        <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
-        <i className={`${icon} text-[13px] text-fg-subtle`} aria-hidden="true" />
-        <span className="truncate">{label}</span>
-      </button>
+      <div className="flex items-center gap-0.5">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((prev) => !prev)} className={`${ROW} text-fg hover:bg-surface-hover`} aria-label={formatLabel(S.toggle, { name: label })}>
+          <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
+          <i className={`${icon} text-[13px] text-fg-subtle`} aria-hidden="true" />
+          <span className="truncate">{label}</span>
+        </button>
+        {canManage && (
+          <button type="button" onClick={() => handlers.onNew(scope, projectId ?? null)} aria-label={formatLabel(NOTE_TEMPLATE_TEXT.newTemplateIn, { name: label })} title={formatLabel(NOTE_TEMPLATE_TEXT.newTemplateIn, { name: label })} className={ICON_BTN}>
+            <i className="ri-add-line text-[13px]" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {open && (
         <ul className="pl-4">
           {state.status === "loading" && (
@@ -114,11 +135,21 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, rel
           {state.status === "ready" && state.items.length === 0 && <li className="px-2 py-1 text-[11px] text-fg-subtle">{S.templatesEmpty}</li>}
           {state.status === "ready" &&
             state.items.map((template) => (
-              <li key={template.id}>
-                <button type="button" onClick={() => onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
+              <li key={template.id} className="group flex items-center gap-0.5">
+                <button type="button" onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
                   <i className="ri-file-list-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
                   <span className="truncate">{template.name}</span>
                 </button>
+                {canManage && (
+                  <span className="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
+                    <button type="button" onClick={() => handlers.onEdit(template)} aria-label={formatLabel(NOTE_TEMPLATE_TEXT.editOf, { name: template.name })} title={formatLabel(NOTE_TEMPLATE_TEXT.editOf, { name: template.name })} className={ICON_BTN}>
+                      <i className="ri-edit-line text-[13px]" aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => handlers.onDelete(template)} aria-label={formatLabel(NOTE_TEMPLATE_TEXT.deleteOf, { name: template.name })} title={formatLabel(NOTE_TEMPLATE_TEXT.deleteOf, { name: template.name })} className={`${ICON_BTN} hover:text-danger`}>
+                      <i className="ri-delete-bin-line text-[13px]" aria-hidden="true" />
+                    </button>
+                  </span>
+                )}
               </li>
             ))}
         </ul>
@@ -127,8 +158,8 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, rel
   );
 }
 
-/** 프로젝트 템플릿: 내 프로젝트를 펼치면 프로젝트별 템플릿 묶음을 보인다 */
-function ProjectTemplateGroups({ reloadKey, activeId, onOpen }: { reloadKey: number; activeId: string | null; onOpen: (template: NoteTemplate) => void }) {
+/** 프로젝트 템플릿: 내 프로젝트를 펼치면 프로젝트별 템플릿 묶음을 보인다(PM인 프로젝트만 관리) */
+function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(false);
   const projects = useTemplateProjects(open);
   const label = NOTE_TEMPLATE_TEXT.tabProject;
@@ -146,7 +177,7 @@ function ProjectTemplateGroups({ reloadKey, activeId, onOpen }: { reloadKey: num
               <li className="px-2 py-1 text-[11px] text-fg-subtle">{NOTE_TEMPLATE_TEXT.noProjects}</li>
             ) : (
               projects.projects.map((project) => (
-                <TemplateGroup key={project.id} label={project.name} icon="ri-folder-2-line" scope="PROJECT" projectId={project.id} reloadKey={reloadKey} activeId={activeId} onOpen={onOpen} />
+                <TemplateGroup key={project.id} label={project.name} icon="ri-folder-2-line" scope="PROJECT" projectId={project.id} canManage={project.canManage} handlers={handlers} />
               ))
             )
           ) : projects.status === "failed" ? (
@@ -253,38 +284,30 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
 
 /**
  * 노트 왼쪽 패널의 개인 트리 위 구역(Figma): 템플릿 / 지식 허브 > 전사 공용 / 프로젝트.
- * 템플릿을 고르면 노트 자리에 양식과 "이 양식으로 작성" 버튼이 뜬다(SCRUM-194). 톱니는 템플릿 관리 창을 연다.
+ * 템플릿을 고르면 노트 자리에 양식과 "이 양식으로 작성" 버튼이 뜬다(SCRUM-194). 관리할 수 있는 묶음은 + 와 수정·삭제 버튼으로 노트 자리에서 고친다.
  * 분류·공개 범위(부서/전사)는 서버 API에 없어 지식 허브는 전사 공용 하나만 둔다.
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
   const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: false });
   const toggle = (key: keyof typeof open) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
-  const { hub, templatesRevealKey } = props;
-
-  // 폴더 패널·빈 화면의 "템플릿" 버튼을 누르면 템플릿 구역을 펼친다
-  useEffect(() => {
-    if (templatesRevealKey > 0) setOpen((prev) => ({ ...prev, templates: true }));
-  }, [templatesRevealKey]);
+  const { hub } = props;
+  const templateHandlers: TemplateHandlers = {
+    reloadKey: props.templatesReloadKey,
+    activeId: props.activeTemplateId,
+    onOpen: props.onOpenTemplate,
+    onEdit: props.onEditTemplate,
+    onDelete: props.onDeleteTemplate,
+    onNew: props.onNewTemplate,
+  };
 
   return (
     <div className="mb-1 border-b border-line-subtle pb-1">
-      <Section
-        id="note-section-templates"
-        icon="ri-file-copy-2-line"
-        title={S.templates}
-        open={open.templates}
-        onToggle={() => toggle("templates")}
-        action={
-          <button type="button" onClick={props.onManageTemplates} title={NOTE_TEMPLATE_TEXT.manageTitle} aria-label={NOTE_TEMPLATE_TEXT.manageTitle} className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-fg-subtle hover:bg-surface-strong hover:text-fg">
-            <i className="ri-settings-3-line text-[13px]" aria-hidden="true" />
-          </button>
-        }
-      >
+      <Section id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
         <ul>
-          <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabSystem} icon="ri-file-copy-2-line" scope="SYSTEM" defaultOpen reloadKey={props.templatesReloadKey} activeId={props.activeTemplateId} onOpen={props.onOpenTemplate} />
-          <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabPersonal} icon="ri-user-3-line" scope="PERSONAL" reloadKey={props.templatesReloadKey} activeId={props.activeTemplateId} onOpen={props.onOpenTemplate} />
-          <ProjectTemplateGroups reloadKey={props.templatesReloadKey} activeId={props.activeTemplateId} onOpen={props.onOpenTemplate} />
+          <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabSystem} icon="ri-file-copy-2-line" scope="SYSTEM" defaultOpen canManage={props.canManageSystem} handlers={templateHandlers} />
+          <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabPersonal} icon="ri-user-3-line" scope="PERSONAL" canManage handlers={templateHandlers} />
+          <ProjectTemplateGroups handlers={templateHandlers} />
         </ul>
       </Section>
 

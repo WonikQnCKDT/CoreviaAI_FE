@@ -721,16 +721,16 @@ describe("노트 화면 (api 모드)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
     expect(await within(dialog()).findByText(NOTE_TEXT.linkTargetsFailed)).toBeTruthy();
   });
-  it("노트 화면 하나에서 템플릿 관리 창을 연다(노트·템플릿 탭 없음)", async () => {
+  it("노트 화면 하나에서 템플릿 아이콘으로 새 노트 탭(템플릿 고르기)을 연다(노트·템플릿 화면 탭 없음, 관리 창 없음)", async () => {
     const { unexpected } = apiHandlers();
     await renderApi();
     expect(screen.queryByRole("tab", { name: NOTE_TEXT.myNotes })).toBeNull();
     expect(screen.queryByText(NOTE_TEXT.comingSoonDescription)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.manageTitle }));
-    const templates = screen.getByRole("dialog", { name: NOTE_TEMPLATE_TEXT.manageTitle });
-    expect(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabSystem })).toBeTruthy();
-    fireEvent.click(within(templates).getByRole("tab", { name: NOTE_TEMPLATE_TEXT.tabPersonal }));
-    expect(await within(templates).findByRole("button", { name: NOTE_TEMPLATE_TEXT.newTemplate })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
+    expect(screen.getByRole("tab", { name: NOTE_TEMPLATE_TEXT.newNoteTab }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: NOTE_TEMPLATE_TEXT.pickTitle })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("region", { name: NOTE_TEMPLATE_TEXT.tabPersonal }).textContent).toContain(NOTE_TEMPLATE_TEXT.empty));
     expect(unexpected).toEqual([]);
   });
 });
@@ -744,7 +744,7 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
     });
     await renderApi();
     // 왼쪽 패널 템플릿 구역 > 내 템플릿에서 고르면 노트 자리에 양식이 뜬다
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEMPLATE_TEXT.open }));
+    fireEvent.click(screen.getByRole("button", { name: NOTE_SECTION_TEXT.templates }));
     fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }));
     fireEvent.click(await screen.findByRole("button", { name: "업무일지" }));
     // 프로젝트 이름을 받지 못하면 번호로 묶어 보여 준다
