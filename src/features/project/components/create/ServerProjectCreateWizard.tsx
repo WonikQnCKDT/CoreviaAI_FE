@@ -25,7 +25,6 @@ import {
   lookupFailureMessage,
   memberRoleOptions,
   needsGateApprover,
-  permissionsOf,
   plannedPhases,
   removeMember,
   requiredBlockers,
@@ -41,10 +40,7 @@ import {
 import ServerDepartmentSelect from "@/features/project/components/create/ServerDepartmentSelect";
 import GateApproverRoleSelect from "@/features/project/components/create/GateApproverRoleSelect";
 import ServerMemberInvite from "@/features/project/components/create/ServerMemberInvite";
-import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
-import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import InfoTip from "@/components/ui/InfoTip";
-import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import {
   PROJECT_ACTOR_DESC,
   PROJECT_CREATE_TEXT,
@@ -71,18 +67,18 @@ type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "faile
 
 const VISIBILITIES: Visibility[] = ["company", "department", "members"];
 
-type WizardStepId = 0 | 1 | 2 | 3 | 4 | 5;
+type WizardStepId = 0 | 1 | 2 | 3 | 4;
 
 const WIZARD_STEPS: { id: WizardStepId; readonly label: string; errorKeys: (keyof CreateErrors)[] }[] = [
   { id: 0, get label() { return PROJECT_CREATE_TEXT.stepBasic; }, errorKeys: ["name", "code", "period", "departments"] },
   { id: 1, get label() { return PROJECT_CREATE_TEXT.stepTemplate; }, errorKeys: [] },
   { id: 2, get label() { return PROJECT_CREATE_TEXT.stepFeatures; }, errorKeys: [] },
-  { id: 3, get label() { return PROJECT_CREATE_TEXT.stepActors; }, errorKeys: ["actors", "approver"] },
-  { id: 4, get label() { return PROJECT_CREATE_TEXT.stepPermissions; }, errorKeys: ["permissions"] },
-  { id: 5, get label() { return PROJECT_CREATE_TEXT.stepMembers; }, errorKeys: ["members"] },
+  // 역할별 권한은 템플릿 기본값을 쓴다. 서버가 권한 칸을 거부하면 역할 단계에서 알린다
+  { id: 3, get label() { return PROJECT_CREATE_TEXT.stepActors; }, errorKeys: ["actors", "approver", "permissions"] },
+  { id: 4, get label() { return PROJECT_CREATE_TEXT.stepMembers; }, errorKeys: ["members"] },
 ];
 
-const LAST_STEP: WizardStepId = 5;
+const LAST_STEP: WizardStepId = 4;
 
 const stepForErrorField = (field: keyof CreateErrors): WizardStepId =>
   WIZARD_STEPS.find((s) => s.errorKeys.includes(field))?.id ?? 0;
@@ -327,7 +323,6 @@ const ServerProjectCreateWizard = function () {
     }
     const actors = selectableActors(options);
     const features = featureChoices(options, plannedPhases(form, options).length > 0, form.features);
-    const permissions = permissionsOf(form, options);
     const inUse = actorsInUse(form);
     const roleOptions = memberRoleOptions(form, options);
     const fieldError = (key: keyof CreateErrors) =>
@@ -678,39 +673,12 @@ const ServerProjectCreateWizard = function () {
                 onChange={(actor) => change((prev) => ({ ...prev, gateApproverActor: actor }), ["approver", "permissions"])}
               />
             )}
+            <p className="mt-3 text-[11px] text-foreground-500">{PROJECT_CREATE_TEXT.permissionsFromTemplate}</p>
+            {fieldError("permissions")}
           </fieldset>
         )}
 
         {step === 4 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] text-foreground-500">{ACTION_PERMISSION_TEXT.hint}</p>
-              <button
-                type="button"
-                className="text-[11px] font-medium text-primary-700 hover:underline disabled:opacity-50"
-                disabled={submitting}
-                onClick={() => change((prev) => ({ ...prev, permissionDraft: {} }), ["permissions"])}
-              >
-                기본 권한으로 되돌리기
-              </button>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-background-200">
-              <ActionPermissionTable
-                table={permissions.table}
-                draft={permissions.draft}
-                editable
-                disabled={submitting}
-                gateApprover={needsGateApprover(form, options) ? form.gateApproverActor : null}
-                onChange={(cell, scope) =>
-                  change((prev) => ({ ...prev, permissionDraft: { ...prev.permissionDraft, [permissionKey(cell)]: scope } }), ["permissions"])
-                }
-              />
-            </div>
-            {fieldError("permissions")}
-          </div>
-        )}
-
-        {step === 5 && (
           <>
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">

@@ -108,3 +108,29 @@ describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
     });
   });
 });
+
+describe("템플릿별 기본 권한 (SCRUM-188)", () => {
+  it("응답의 defaultPermissions를 화면 값으로 바꾸고, 모르는 역할·행위·범위나 필드가 없는 응답은 빈 목록으로 본다", () => {
+    const template = toAdminTemplate(
+      templateDto({
+        defaultPermissions: [
+          { actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" },
+          { actor: "ALIEN", action: "WBS_EDIT", scope: "ALL" },
+          { actor: "QA", action: "UNKNOWN", scope: "ALL" },
+          { actor: "QA", action: "TASK_EDIT", scope: "MAYBE" },
+          null,
+        ],
+      }) as never,
+    );
+    expect(template?.defaultPermissions).toEqual([{ actor: "dev", action: "wbsEdit", scope: "all" }]);
+    expect(toAdminTemplate(templateDto() as never)?.defaultPermissions).toEqual([]);
+    expect(toAdminTemplate(templateDto({ defaultPermissions: null }) as never)?.defaultPermissions).toEqual([]);
+  });
+
+  it("본문에 권한 목록이 있으면 서버 형식으로 보내고(빈 배열 포함), 없으면 필드를 빼서 수정 시 저장된 값을 유지한다", () => {
+    const input = { name: "a", methodology: "none" as const, departmentType: null, phases: [], actors: ["pm" as const, "qa" as const], features: ["kanban" as const], requiredDeliverables: [] };
+    expect(templateBody({ ...input, defaultPermissions: [{ actor: "qa", action: "kanbanMove", scope: "all" }] }).defaultPermissions).toEqual([{ actor: "QA", action: "KANBAN_MOVE", scope: "ALL" }]);
+    expect(templateBody({ ...input, defaultPermissions: [] }).defaultPermissions).toEqual([]);
+    expect("defaultPermissions" in templateBody(input)).toBe(false);
+  });
+});
