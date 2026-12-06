@@ -1023,6 +1023,8 @@
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
+| `mywork.schedule.openProjectOf` | {name} 프로젝트 열기 | mywork.schedule |
+| `mywork.schedule.openTodo` | 할 일 보기 | mywork.schedule |
 | `mywork.schedule.periodInvalid` | 종료는 시작보다 뒤여야 합니다. | mywork.schedule |
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
@@ -1043,6 +1045,8 @@
 | `mywork.schedule.titleRequired` | 제목을 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.titleTooLong` | 제목은 200자 이하로 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.today` | 오늘 | mywork.schedule |
+| `mywork.schedule.todo` | 할 일 | mywork.schedule |
+| `mywork.schedule.todosFailed` | 할 일을 불러오지 못해 캘린더에 표시하지 않았습니다. | mywork.schedule |
 | `mywork.schedule.truncated` | 항목이 많아 일부만 표시합니다. | mywork.schedule |
 | `mywork.schedule.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.schedule |
 | `mywork.schedule.updated` | '{name}' 일정을 수정했습니다. | mywork.schedule |
