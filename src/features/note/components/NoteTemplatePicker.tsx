@@ -75,7 +75,7 @@ export default function NoteTemplatePicker({ reloadKey, onPick }: NoteTemplatePi
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[700px] px-5 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
         <h2 className="text-[15px] font-semibold text-fg-strong">{T.pickTitle}</h2>
         <p className="mb-4 mt-1 text-[12px] text-fg-subtle">{T.pickHint}</p>
         <TemplateCards title={T.tabSystem} scope="SYSTEM" reloadKey={reloadKey} onPick={onPick} />

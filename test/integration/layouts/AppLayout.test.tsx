@@ -139,3 +139,21 @@ describe("AppLayout 접근 제어·세션 가드 (FR-ADM-01, NFR-04, SCRUM-96·1
     await waitFor(() => expect(screen.getByText("프로젝트 목록")).toBeTruthy());
   });
 });
+
+describe("AppLayout 왼쪽 메뉴 기본 접힘", () => {
+  it("처음 열면 메뉴가 접혀 있고, 펼친 상태는 같은 세션에서만 기억한다", async () => {
+    // 예전에 펼쳐 둔 값(localStorage)이 있어도 접힌 채로 시작한다
+    localStorage.setItem("corevia-sidebar-collapsed", "0");
+    renderProtected("/projects", { status: "signedIn" });
+    const toggle = await screen.findByRole("button", { name: "메뉴 펼치기" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    act(() => toggle.click());
+    expect(screen.getByRole("button", { name: "메뉴 접기" }).getAttribute("aria-expanded")).toBe("true");
+    expect(sessionStorage.getItem("corevia-sidebar-collapsed")).toBe("0");
+
+    cleanup();
+    renderProtected("/projects", { status: "signedIn" });
+    expect((await screen.findByRole("button", { name: "메뉴 접기" })).getAttribute("aria-expanded")).toBe("true");
+  });
+});

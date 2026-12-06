@@ -16,11 +16,12 @@ const SIDEBAR_MIN = 180;
 const SIDEBAR_MAX = 360;
 const SIDEBAR_DEFAULT = 220;
 
+/** 메뉴는 접힌 채로 시작한다. 사용자가 편 상태는 같은 탭(세션) 안에서만 기억한다 */
 function loadCollapsed(): boolean {
   try {
-    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+    return sessionStorage.getItem(SIDEBAR_STORAGE_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -36,7 +37,7 @@ function loadWidth(): number {
 
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  // 사용자가 직접 접고 편 상태를 기억합니다. 화면 이동이나 크기 변경으로 자동 펼침되지 않습니다.
+  // 기본은 접힘. 사용자가 직접 접고 편 상태는 세션 동안 기억하며, 화면 이동이나 크기 변경으로 자동 펼침되지 않습니다.
   const [collapsed, setCollapsed] = useState<boolean>(loadCollapsed);
   // 사용자가 드래그로 조절한 메뉴 폭도 함께 기억합니다.
   const [sidebarWidth, setSidebarWidth] = useState<number>(loadWidth);
@@ -48,7 +49,7 @@ export default function AppLayout() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+      sessionStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
     } catch {
       // 저장에 실패해도 화면 동작에는 영향이 없습니다.
     }
@@ -123,7 +124,7 @@ export default function AppLayout() {
             <span>{NOTIFICATION_TEXT.offline}</span>
           </div>
         )}
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+        <main className="w-full px-3 py-3 md:px-4 md:py-4">
           <Outlet />
         </main>
       </div>

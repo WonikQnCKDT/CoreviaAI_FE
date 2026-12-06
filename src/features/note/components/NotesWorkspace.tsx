@@ -692,7 +692,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   }
 
   return (
-    <div className="note-shell flex h-[calc(100vh-136px)] min-h-[620px] items-stretch gap-3">
+    <div className="note-shell flex h-[calc(100vh-120px)] min-h-[620px] items-stretch gap-3">
       {panelOpen && (
         <aside className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:fixed max-lg:inset-y-16 max-lg:left-0 max-lg:z-50 max-lg:rounded-none">
           <NoteFolderPanel
@@ -841,7 +841,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto w-full max-w-[700px] px-5 py-8 md:px-6">
+              <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
                 <NoteHubStatus registration={registrationOf(activeNote.id)} busy={busy} onRequest={() => requestHub(activeNote.id)} />
                 <NoteEditor
                   key={activeNote.id}
