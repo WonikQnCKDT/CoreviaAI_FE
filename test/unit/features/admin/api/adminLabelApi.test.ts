@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAdminLabel, fetchAdminLabels, fetchLabelHistories, updateAdminLabel } from "@/features/admin/api/adminLabelApi";
+import { createAdminLabel, fetchAdminLabels, fetchAllAdminLabels, fetchLabelHistories, updateAdminLabel } from "@/features/admin/api/adminLabelApi";
 
 const ok = (response: unknown) =>
   new Response(JSON.stringify({ success: true, response, error: null }), { status: 200 });
@@ -172,5 +172,41 @@ describe("fetchLabelHistories (GET /api/admin/i18n/labels/{labelId}/histories)",
       ok: false,
       failure: { kind: "http", status: 404 },
     });
+  });
+});
+
+describe("fetchAllAdminLabels (SCRUM-169)", () => {
+  const page = (ids: number[], nextCursor: string | null) =>
+    ok({ items: ids.map((id) => labelDto({ id, labelKey: `button.k${id}` })), nextCursor, hasNext: nextCursor !== null });
+
+  it("100개씩 끝까지 받아 합치고, 조건을 매 쪽에 같이 보내며 받은 개수를 알린다", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(page([1, 2], "c1")).mockResolvedValueOnce(page([3], null));
+    vi.stubGlobal("fetch", fetchMock);
+    const progress: number[] = [];
+    const result = await fetchAllAdminLabels({ keyword: "save", missing: "en", onProgress: (count) => progress.push(count) });
+    expect(result.ok === true && result.data.map(({ id }) => id)).toEqual([1, 2, 3]);
+    expect(progress).toEqual([2, 3]);
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls[0]).toContain("size=100");
+    expect(urls[0]).not.toContain("cursor=");
+    expect(urls[1]).toContain("cursor=c1");
+    expect(urls.every((url) => url.includes("keyword=save") && url.includes("missing=en"))).toBe(true);
+  });
+
+  it("중간 쪽이 실패하면 받은 것을 버리고 실패를 돌려준다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(page([1], "c1")).mockResolvedValueOnce(fail(500, "오류")));
+    const result = await fetchAllAdminLabels({});
+    expect(result.ok).toBe(false);
+  });
+
+  it("서버가 같은 커서를 되돌리거나 hasNext인데 커서가 없으면 멈춘다", async () => {
+    const repeat = vi.fn().mockResolvedValueOnce(page([1], "c1")).mockResolvedValue(page([2], "c1"));
+    vi.stubGlobal("fetch", repeat);
+    const result = await fetchAllAdminLabels({});
+    expect(result.ok === true && result.data.map(({ id }) => id)).toEqual([1, 2]);
+    expect(repeat).toHaveBeenCalledTimes(2);
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok({ items: [labelDto()], nextCursor: null, hasNext: true })));
+    expect((await fetchAllAdminLabels({})).ok).toBe(true);
   });
 });

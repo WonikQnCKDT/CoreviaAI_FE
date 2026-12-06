@@ -240,6 +240,33 @@ export const ADMIN_LABEL_TEXT = defineLabels("admin.label", {
   textOnlyNote: "문구는 HTML로 해석하지 않고 글자 그대로 표시합니다. 변경 이력은 감사 로그에 남습니다.",
   historyDescription: "라벨 등록 및 언어별 문구 수정 이력을 최신순으로 봅니다.",
   historyButtonAria: "{key} 변경 이력",
+  groupNav: "화면별 라벨",
+  groupOption: "{name} {count}개",
+  pageNav: "{name} 라벨 쪽 이동",
+  prevPage: "이전 쪽",
+  nextPage: "다음 쪽",
+  pageButton: "{page}쪽",
+  pageStatus: "{page} / {total}쪽 · {count}개",
+  loadingAll: "라벨을 모두 불러오는 중입니다 ({count}개)",
+});
+
+/** 다국어 라벨을 화면별로 묶을 때 쓰는 묶음 이름(SCRUM-169). 라벨 키 앞부분으로 정한다(labelGroups) */
+export const ADMIN_LABEL_GROUP_TEXT = defineLabels("admin.labelGroup", {
+  menuBar: "메뉴바",
+  auth: "로그인·계정",
+  portfolio: "전체 현황",
+  mywork: "내 업무",
+  note: "노트",
+  knowledge: "지식 허브",
+  project: "프로젝트",
+  work: "WBS·업무",
+  meeting: "회의록",
+  board: "게시판",
+  risk: "리스크",
+  notification: "알림",
+  admin: "시스템 관리",
+  common: "공통",
+  other: "기타",
 });
 
 /** 에러 로그 화면 문구 (02-5) */

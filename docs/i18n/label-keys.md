@@ -253,6 +253,8 @@
 | `admin.label.empty` | 조건에 맞는 라벨이 없습니다 | admin.label |
 | `admin.label.emptyHint` | 검색어나 누락 필터를 바꿔 보세요. | admin.label |
 | `admin.label.emptyMeansMissing` | 영어·번체 중국어를 비우면 번역 누락으로 저장되고 화면에는 한국어로 표시됩니다. | admin.label |
+| `admin.label.groupNav` | 화면별 라벨 | admin.label |
+| `admin.label.groupOption` | {name} {count}개 | admin.label |
 | `admin.label.historyButtonAria` | {key} 변경 이력 | admin.label |
 | `admin.label.historyDescription` | 라벨 등록 및 언어별 문구 수정 이력을 최신순으로 봅니다. | admin.label |
 | `admin.label.key` | 라벨 키 | admin.label |
@@ -260,11 +262,17 @@
 | `admin.label.keyFormat` | 라벨 키는 영문자로 시작하고 점(.)으로 구분한 영문·숫자·밑줄·하이픈 100자 이하로 입력해 주세요. | admin.label |
 | `admin.label.keyRequired` | 라벨 키를 입력해 주세요. | admin.label |
 | `admin.label.loadFailed` | 라벨을 불러오지 못했습니다 | admin.label |
+| `admin.label.loadingAll` | 라벨을 모두 불러오는 중입니다 ({count}개) | admin.label |
 | `admin.label.missing` | 번역 누락 | admin.label |
 | `admin.label.missingAll` | 번역 누락 필터 없음 | admin.label |
 | `admin.label.missingEn` | 영어 번역 누락 | admin.label |
 | `admin.label.missingFilter` | 번역 누락 필터 | admin.label |
 | `admin.label.missingZhTw` | 번체 중국어 번역 누락 | admin.label |
+| `admin.label.nextPage` | 다음 쪽 | admin.label |
+| `admin.label.pageButton` | {page}쪽 | admin.label |
+| `admin.label.pageNav` | {name} 라벨 쪽 이동 | admin.label |
+| `admin.label.pageStatus` | {page} / {total}쪽 · {count}개 | admin.label |
+| `admin.label.prevPage` | 이전 쪽 | admin.label |
 | `admin.label.saved` | {key} 라벨을 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다. | admin.label |
 | `admin.label.searchPlaceholder` | 라벨 키 또는 한국어 문구 검색 | admin.label |
 | `admin.label.textControlCharacter` | 문구에는 줄바꿈·탭 같은 제어 문자를 넣을 수 없습니다. | admin.label |
@@ -276,6 +284,21 @@
 | `admin.label.textZhTw` | 번체 중국어 | admin.label |
 | `admin.label.title` | 다국어 라벨 | admin.label |
 | `admin.label.updatedAt` | 수정일 | admin.label |
+| `admin.labelGroup.admin` | 시스템 관리 | admin.labelGroup |
+| `admin.labelGroup.auth` | 로그인·계정 | admin.labelGroup |
+| `admin.labelGroup.board` | 게시판 | admin.labelGroup |
+| `admin.labelGroup.common` | 공통 | admin.labelGroup |
+| `admin.labelGroup.knowledge` | 지식 허브 | admin.labelGroup |
+| `admin.labelGroup.meeting` | 회의록 | admin.labelGroup |
+| `admin.labelGroup.menuBar` | 메뉴바 | admin.labelGroup |
+| `admin.labelGroup.mywork` | 내 업무 | admin.labelGroup |
+| `admin.labelGroup.note` | 노트 | admin.labelGroup |
+| `admin.labelGroup.notification` | 알림 | admin.labelGroup |
+| `admin.labelGroup.other` | 기타 | admin.labelGroup |
+| `admin.labelGroup.portfolio` | 전체 현황 | admin.labelGroup |
+| `admin.labelGroup.project` | 프로젝트 | admin.labelGroup |
+| `admin.labelGroup.risk` | 리스크 | admin.labelGroup |
+| `admin.labelGroup.work` | WBS·업무 | admin.labelGroup |
 | `admin.loadDepartmentsFailed` | 부서 목록을 불러오지 못했습니다 | admin |
 | `admin.loadHistoryFailed` | 변경 이력을 불러오지 못했습니다 | admin |
 | `admin.loading` | 불러오는 중입니다 | admin |
