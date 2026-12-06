@@ -1409,34 +1409,27 @@
 | `note.template.durationMinutes` | 소요 시간 (분) | note.template |
 | `note.template.edit` | 수정 | note.template |
 | `note.template.empty` | 템플릿이 없습니다. | note.template |
-| `note.template.kind` | 템플릿 종류 | note.template |
-| `note.template.kindBlank` | 빈 노트 | note.template |
-| `note.template.kindCustom` | 사용자 지정 | note.template |
-| `note.template.kindMeeting` | 회의록 | note.template |
-| `note.template.kindWeeklyReport` | 주간 보고서 | note.template |
-| `note.template.kindWorklog` | 업무일지 | note.template |
 | `note.template.linkedTask` | 연결 업무 (선택) | note.template |
+| `note.template.linkedTaskEmpty` | 고를 수 있는 담당 업무가 없습니다. | note.template |
+| `note.template.linkedTaskFailed` | 담당 업무를 불러오지 못했습니다. 연결 없이 작성할 수 있습니다. | note.template |
+| `note.template.linkedTaskHint` | 오늘 앞뒤 30일 안의 끝나지 않은 내 담당 업무에서 고릅니다. | note.template |
+| `note.template.linkedTaskLoading` | 담당 업무를 불러오는 중입니다 | note.template |
+| `note.template.linkedTaskNone` | 연결 안 함 | note.template |
 | `note.template.listFailed` | 템플릿 목록을 불러오지 못했습니다. | note.template |
 | `note.template.loading` | 템플릿을 불러오는 중입니다 | note.template |
 | `note.template.name` | 템플릿 이름 | note.template |
 | `note.template.nameInvalid` | 템플릿 이름은 1자 이상 100자 이하로 입력해 주세요. | note.template |
 | `note.template.newTemplate` | 새 템플릿 | note.template |
 | `note.template.noProjects` | 볼 수 있는 프로젝트가 없습니다. | note.template |
-| `note.template.noteTitle` | 노트 제목 | note.template |
-| `note.template.noteTitleHint` | 비워 두면 템플릿 이름을 씁니다. | note.template |
-| `note.template.noteTitleTooLong` | 노트 제목은 200자까지 입력할 수 있습니다. | note.template |
 | `note.template.open` | 템플릿 | note.template |
 | `note.template.placeholderHint` | {{date}}(오늘 날짜), {{title}}(노트 제목) 자리는 노트를 만들 때 채워집니다. | note.template |
 | `note.template.preview` | 미리보기 | note.template |
 | `note.template.previewEmpty` | 내용이 없는 템플릿입니다. | note.template |
-| `note.template.previewFailed` | 미리보기를 불러오지 못했습니다. | note.template |
-| `note.template.previewLoading` | 미리보기를 만드는 중입니다 | note.template |
-| `note.template.previewRaw` | 값을 입력하면 자리표시자가 채워진 미리보기가 보입니다. | note.template |
+| `note.template.previewOf` | 미리보기: {name} | note.template |
 | `note.template.progress` | 진척률 (%) | note.template |
 | `note.template.project` | 프로젝트 | note.template |
+| `note.template.projectFallback` | 프로젝트 {id} | note.template |
 | `note.template.projectsFailed` | 프로젝트 목록을 불러오지 못했습니다. | note.template |
-| `note.template.readOnlyProject` | 프로젝트 템플릿은 PM만 만들고 고칠 수 있습니다. | note.template |
-| `note.template.readOnlySystem` | 기본 템플릿은 고칠 수 없습니다. | note.template |
 | `note.template.save` | 저장 | note.template |
 | `note.template.saveAsTemplate` | 템플릿으로 저장 | note.template |
 | `note.template.saveAsTemplateBody` | 지금 노트 본문을 내 템플릿으로 저장합니다. 노트는 바뀌지 않습니다. | note.template |
@@ -1451,6 +1444,7 @@
 | `note.template.toastNoteCreated` | 템플릿으로 노트를 만들었습니다. | note.template |
 | `note.template.toastSavedFromNote` | 내 템플릿에 저장했습니다. | note.template |
 | `note.template.toastUpdated` | 템플릿을 저장했습니다. | note.template |
+| `note.template.worklogFields` | 업무일지 항목 | note.template |
 | `note.template.worklogRequired` | 진척률(0~100)과 소요 시간(0~1440분)을 입력해 주세요. | note.template |
 | `note.titleLabel` | 노트 제목 | note |
 | `note.titlePlaceholder` | 제목 | note |

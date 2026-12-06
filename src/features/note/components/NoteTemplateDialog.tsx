@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import * as templateApi from "@/features/note/api/noteTemplateApi";
-import type { NoteTemplate, TemplateKind, TemplateScope, WorklogFields } from "@/features/note/api/noteTemplateApi";
-import NoteTemplatePreview from "@/features/note/components/NoteTemplatePreview";
+import type { NoteTemplate, TemplateScope, WorklogFields } from "@/features/note/api/noteTemplateApi";
+import NoteTemplatePreviewHint from "@/features/note/components/NoteTemplatePreviewHint";
 import { useAuth } from "@/features/auth/authContext";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
+import { useTodayTasks } from "@/features/note/hooks/useTodayTasks";
+import { fillTemplate } from "@/features/note/utils/templateFill";
+import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import { NOTE_TEMPLATE_TEXT as T, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { Note } from "@/features/note/types";
 import type { ApiFailure } from "@/shared/api/client";
@@ -27,15 +30,15 @@ interface NoteTemplateDialogProps {
 }
 
 type ListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
-type PreviewState = { status: "loading" } | { status: "failed" } | { status: "raw" } | { status: "ready"; markdown: string };
 type Form = {
   templateId: string | null;
   name: string;
-  kind: TemplateKind;
   content: string;
   error: string;
 };
 interface WorklogForm {
+  /** 고른 담당 업무(연결 안 함이면 null) */
+  taskId: number | null;
   linkedTask: string;
   progress: string;
   durationMinutes: string;
@@ -47,24 +50,13 @@ const TABS: { scope: TemplateScope; label: () => string }[] = [
   { scope: "PERSONAL", label: () => T.tabPersonal },
   { scope: "PROJECT", label: () => T.tabProject },
 ];
-const KIND_LABEL: Record<TemplateKind, () => string> = {
-  CUSTOM: () => T.kindCustom,
-  BLANK: () => T.kindBlank,
-  WORKLOG: () => T.kindWorklog,
-  MEETING: () => T.kindMeeting,
-  WEEKLY_REPORT: () => T.kindWeeklyReport,
-};
-/** 종류 이름. 이름과 같으면(기본 템플릿) 겹쳐 보이지 않게 비운다 */
-const kindNote = (template: NoteTemplate) => (KIND_LABEL[template.kind]() === template.name ? "" : KIND_LABEL[template.kind]());
 const EMPTY_WORKLOG: WorklogForm = {
+  taskId: null,
   linkedTask: "",
   progress: "",
   durationMinutes: "",
   completed: false,
 };
-/** 입력을 멈춘 뒤 미리보기를 다시 받기까지 기다리는 시간 */
-const PREVIEW_DELAY_MS = 300;
-
 /** 0~max 정수만 받는다(빈 값·소수·음수는 null) */
 const wholeNumber = (raw: string, max: number) => (/^\d{1,4}$/.test(raw.trim()) && Number(raw) <= max ? Number(raw) : null);
 
@@ -81,8 +73,12 @@ const worklogOf = (form: WorklogForm): WorklogFields | null => {
   };
 };
 
+/** 연결 업무로 보낼 이름(서버 제한 200자) */
+const linkedTaskName = (projectName: string, taskTitle: string) => `${projectName} · ${taskTitle}`.slice(0, templateApi.LINKED_TASK_MAX);
+
 /**
- * 노트 템플릿(FR-PSN-08, SCRUM-194): 기본·내·프로젝트 템플릿을 고르고 미리본 뒤 노트를 만든다.
+ * 노트 템플릿(FR-PSN-08, SCRUM-194): 기본·내·프로젝트 템플릿을 고르고 노트를 만든다. 미리보기는 이름 옆 물음표로 본다.
+ * 노트 제목은 템플릿 이름이 되고(서버 기본값), 자리표시자는 서버가 채운다.
  * 내 템플릿과(PM이면) 프로젝트 템플릿은 여기서 만들고 고치고 지운다. 권한은 서버가 다시 판정한다.
  */
 export default function NoteTemplateDialog({ open, onClose, folderId, folderOptions, initialScope = "SYSTEM", onNoteCreated, notify, notifyFailure }: NoteTemplateDialogProps) {
@@ -93,9 +89,7 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [title, setTitle] = useState("");
   const [worklog, setWorklog] = useState<WorklogForm>(EMPTY_WORKLOG);
-  const [preview, setPreview] = useState<PreviewState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
@@ -154,42 +148,37 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
 
   // 고른 템플릿이 바뀌면 입력값을 비운다
   useEffect(() => {
-    setTitle("");
     setWorklog(EMPTY_WORKLOG);
     setConfirmDelete(false);
   }, [selectedId]);
 
   const isWorklog = selected?.kind === "WORKLOG";
   const worklogValue = useMemo(() => (isWorklog ? worklogOf(worklog) : null), [isWorklog, worklog]);
-  const titleTooLong = title.trim().length > templateApi.NOTE_TITLE_FROM_TEMPLATE_MAX;
+  const todayTasks = useTodayTasks(open && isWorklog && !form);
+  const today = kstToday();
 
-  // 미리보기: 서버가 자리표시자를 채운 결과. 업무일지는 값이 다 있어야 받을 수 있어 그전에는 원문을 보여 준다
-  useEffect(() => {
-    if (!open || !selected || form) return;
-    if (isWorklog && !worklogValue) {
-      setPreview({ status: "raw" });
-      return;
-    }
-    const controller = new AbortController();
-    setPreview({ status: "loading" });
-    const timer = window.setTimeout(() => {
-      void templateApi
-        .previewTemplate({
-          templateId: selected.id,
-          title: titleTooLong ? undefined : title,
-          worklog: worklogValue ?? undefined,
-          signal: controller.signal,
-        })
-        .then((result) => {
-          if (controller.signal.aborted) return;
-          setPreview(result.ok === true ? { status: "ready", markdown: result.data } : { status: "failed" });
-        });
-    }, PREVIEW_DELAY_MS);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [open, selected, form, isWorklog, worklogValue, title, titleTooLong]);
+  /** 물음표 미리보기: 오늘 날짜·템플릿 이름(노트 제목)과, 고른 업무일지라면 지금 입력값으로 채운다. 자리표시자 원문은 보이지 않는다 */
+  const previewOf = (item: NoteTemplate) =>
+    fillTemplate(item.content, {
+      date: today,
+      title: item.name,
+      ...(item.id === selectedId && item.kind === "WORKLOG"
+        ? {
+            linkedTask: worklog.linkedTask,
+            progress: wholeNumber(worklog.progress, templateApi.PROGRESS_MAX),
+            durationMinutes: wholeNumber(worklog.durationMinutes, templateApi.DURATION_MAX),
+            completed: worklog.completed,
+          }
+        : {}),
+    });
+
+  /** 담당 업무를 고르면 연결 업무 이름을 정하고, 진척률이 비어 있으면 그 업무의 진척률로 채운다 */
+  const chooseTask = (task: { id: number; title: string; progress: number } | null, projectName = "") =>
+    setWorklog((prev) =>
+      task === null
+        ? { ...prev, taskId: null, linkedTask: "" }
+        : { ...prev, taskId: task.id, linkedTask: linkedTaskName(projectName, task.title), progress: prev.progress.trim() ? prev.progress : String(task.progress) },
+    );
 
   const runOnce = async (work: () => Promise<void>) => {
     if (busyRef.current) return;
@@ -212,11 +201,11 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
 
   const createNote = () =>
     void runOnce(async () => {
-      if (!selected || titleTooLong || (isWorklog && !worklogValue)) return;
+      if (!selected || (isWorklog && !worklogValue)) return;
       const result = await templateApi.createNoteFromTemplate({
         templateId: selected.id,
         folderId: targetFolderId,
-        title,
+        title: "",
         worklog: worklogValue ?? undefined,
       });
       if (result.ok === false) return notifyFailure(result.failure);
@@ -236,8 +225,8 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
       const result =
         form.templateId === null
           ? scope === "SYSTEM"
-            ? await templateApi.createSystemTemplate({ ...input, kind: form.kind })
-            : await templateApi.createTemplate({ ...input, scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL", projectId: projectId ?? undefined, kind: form.kind })
+            ? await templateApi.createSystemTemplate(input)
+            : await templateApi.createTemplate({ ...input, scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL", projectId: projectId ?? undefined })
           : scope === "SYSTEM"
             ? await templateApi.updateSystemTemplate({ ...input, templateId: form.templateId })
             : await templateApi.updateTemplate({ ...input, templateId: form.templateId });
@@ -335,7 +324,6 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                 setForm({
                   templateId: null,
                   name: "",
-                  kind: "CUSTOM",
                   content: "",
                   error: "",
                 });
@@ -361,7 +349,7 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
           ) : (
             <ul aria-label={T.dialogTitle} className="max-h-[46vh] space-y-0.5 overflow-y-auto">
               {items.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} className={`flex items-center gap-1 rounded-md pr-1 ${item.id === selectedId && !form ? "bg-surface-strong" : "hover:bg-surface-hover"}`}>
                   <button
                     type="button"
                     aria-current={item.id === selectedId && !form ? "true" : undefined}
@@ -369,11 +357,11 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                       setSelectedId(item.id);
                       setForm(null);
                     }}
-                    className={`flex min-h-9 w-full cursor-pointer flex-col items-start rounded-md px-2 py-1.5 text-left ${item.id === selectedId && !form ? "bg-surface-strong" : "hover:bg-surface-hover"}`}
+                    className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center px-2 py-1.5 text-left"
                   >
                     <span className="w-full truncate text-[12.5px] font-medium text-fg">{item.name}</span>
-                    {kindNote(item) && <span className="text-[10.5px] text-fg-subtle">{kindNote(item)}</span>}
                   </button>
+                  <NoteTemplatePreviewHint name={item.name} markdown={previewOf(item)} />
                 </li>
               ))}
             </ul>
@@ -398,30 +386,6 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                   onChange={(event) => setForm({ ...form, name: event.target.value, error: "" })}
                 />
               </div>
-              {form.templateId === null && (
-                <div>
-                  <label htmlFor="note-template-kind" className="mb-1 block text-[11.5px] font-medium text-fg-muted">
-                    {T.kind}
-                  </label>
-                  <select
-                    id="note-template-kind"
-                    className="field text-[12.5px]"
-                    value={form.kind}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        kind: event.target.value as TemplateKind,
-                      })
-                    }
-                  >
-                    {templateApi.TEMPLATE_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {KIND_LABEL[kind]()}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
               <div>
                 <label htmlFor="note-template-content" className="mb-1 block text-[11.5px] font-medium text-fg-muted">
                   {T.content}
@@ -454,10 +418,7 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
           ) : selected ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-semibold text-fg-strong">{selected.name}</p>
-                  {kindNote(selected) && <p className="text-[11px] text-fg-subtle">{kindNote(selected)}</p>}
-                </div>
+                <p className="min-w-0 truncate text-[14px] font-semibold text-fg-strong">{selected.name}</p>
                 {writable && (
                   <div className="flex gap-1">
                     <button
@@ -468,7 +429,6 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                         setForm({
                           templateId: selected.id,
                           name: selected.name,
-                          kind: selected.kind,
                           content: selected.content,
                           error: "",
                         })
@@ -482,7 +442,6 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                   </div>
                 )}
               </div>
-              {!writable && <p className="text-[11px] text-fg-subtle">{scope === "SYSTEM" ? T.readOnlySystem : T.readOnlyProject}</p>}
               {confirmDelete && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-subtle px-3 py-2">
                   <p className="text-[12px] text-fg">{formatLabel(T.deleteConfirm, { name: selected.name })}</p>
@@ -497,42 +456,52 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                 </div>
               )}
 
-              <div>
-                <label htmlFor="note-template-title" className="mb-1 block text-[11.5px] font-medium text-fg-muted">
-                  {T.noteTitle}
-                </label>
-                <input
-                  id="note-template-title"
-                  className="field text-[12.5px]"
-                  value={title}
-                  placeholder={selected.name}
-                  maxLength={templateApi.NOTE_TITLE_FROM_TEMPLATE_MAX + 1}
-                  aria-invalid={titleTooLong}
-                  aria-describedby="note-template-title-hint"
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-                <p id="note-template-title-hint" className={`mt-1 text-[11px] ${titleTooLong ? "text-danger" : "text-fg-subtle"}`}>
-                  {titleTooLong ? T.noteTitleTooLong : T.noteTitleHint}
-                </p>
-              </div>
-
               {isWorklog && (
                 <fieldset className="grid gap-2 sm:grid-cols-2">
-                  <legend className="sr-only">{T.kindWorklog}</legend>
-                  <label className="text-[11.5px] font-medium text-fg-muted sm:col-span-2">
-                    {T.linkedTask}
-                    <input
-                      className="field mt-1 text-[12.5px]"
-                      value={worklog.linkedTask}
-                      maxLength={templateApi.LINKED_TASK_MAX}
-                      onChange={(event) =>
-                        setWorklog({
-                          ...worklog,
-                          linkedTask: event.target.value,
+                  <legend className="sr-only">{T.worklogFields}</legend>
+                  <fieldset className="min-w-0 sm:col-span-2">
+                    <legend className="mb-1 text-[11.5px] font-medium text-fg-muted">{T.linkedTask}</legend>
+                    <p className="mb-1 text-[11px] text-fg-subtle">{T.linkedTaskHint}</p>
+                    <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border border-line px-2 py-1.5">
+                      <label className="flex min-h-7 cursor-pointer items-center gap-2 text-[12.5px] text-fg">
+                        <input type="radio" name="note-template-linked-task" className="h-4 w-4 accent-[var(--color-action-primary)]" checked={worklog.taskId === null} onChange={() => chooseTask(null)} />
+                        {T.linkedTaskNone}
+                      </label>
+                      {todayTasks.status === "failed" ? (
+                        <p role="alert" className="text-[11.5px] text-danger">
+                          {T.linkedTaskFailed}
+                        </p>
+                      ) : todayTasks.status !== "ready" ? (
+                        <p role="status" className="text-[11.5px] text-fg-subtle">
+                          {T.linkedTaskLoading}
+                        </p>
+                      ) : todayTasks.groups.length === 0 ? (
+                        <p className="text-[11.5px] text-fg-subtle">{T.linkedTaskEmpty}</p>
+                      ) : (
+                        todayTasks.groups.map((group) => {
+                          const projectName = group.projectName ?? formatLabel(T.projectFallback, { id: group.projectId });
+                          return (
+                            <div key={group.projectId} role="group" aria-label={projectName}>
+                              <p className="mt-1 truncate text-[11px] font-semibold text-fg-muted">{projectName}</p>
+                              {group.tasks.map((task) => (
+                                <label key={task.id} className="flex min-h-7 cursor-pointer items-center gap-2 pl-2 text-[12.5px] text-fg">
+                                  <input
+                                    type="radio"
+                                    name="note-template-linked-task"
+                                    className="h-4 w-4 shrink-0 accent-[var(--color-action-primary)]"
+                                    checked={worklog.taskId === task.id}
+                                    onChange={() => chooseTask(task, projectName)}
+                                  />
+                                  <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                                  <span className="shrink-0 text-[11px] text-fg-subtle">{task.progress}%</span>
+                                </label>
+                              ))}
+                            </div>
+                          );
                         })
-                      }
-                    />
-                  </label>
+                      )}
+                    </div>
+                  </fieldset>
                   <label className="text-[11.5px] font-medium text-fg-muted">
                     {T.progress}
                     <input
@@ -582,32 +551,11 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                 </fieldset>
               )}
 
-              <section aria-label={T.preview} className="rounded-lg border border-line bg-surface-subtle px-4 py-3">
-                <p className="mb-2 text-[11px] font-semibold text-fg-muted">{T.preview}</p>
-                {preview.status === "loading" ? (
-                  <p role="status" className="text-[12px] text-fg-subtle">
-                    {T.previewLoading}
-                  </p>
-                ) : preview.status === "failed" ? (
-                  <p role="alert" className="text-[12px] text-fg">
-                    {T.previewFailed}
-                  </p>
-                ) : preview.status === "raw" ? (
-                  <>
-                    <p className="mb-2 text-[11px] text-fg-subtle">{T.previewRaw}</p>
-                    <NoteTemplatePreview markdown={selected.content} />
-                  </>
-                ) : preview.markdown.trim() ? (
-                  <NoteTemplatePreview markdown={preview.markdown} />
-                ) : (
-                  <p className="text-[12px] text-fg-subtle">{T.previewEmpty}</p>
-                )}
-              </section>
 
               <div className="flex flex-wrap items-end justify-end gap-2">
                 {folderOptions.length > 0 && (
                   <label className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-fg-muted">
-                    {T.saveLocation}
+                    <span className="shrink-0 whitespace-nowrap">{T.saveLocation}</span>
                     <select className="field max-w-[240px] text-[12.5px]" value={targetFolderId ?? ""} onChange={(event) => setTargetFolderId(event.target.value || null)}>
                       {folderOptions.map((option) => (
                         <option key={option.id} value={option.id}>
@@ -617,7 +565,7 @@ export default function NoteTemplateDialog({ open, onClose, folderId, folderOpti
                     </select>
                   </label>
                 )}
-                <button type="button" className="btn-primary" disabled={busy || titleTooLong || (isWorklog && !worklogValue)} onClick={createNote}>
+                <button type="button" className="btn-primary" disabled={busy || (isWorklog && !worklogValue)} onClick={createNote}>
                   <i className="ri-file-add-line" aria-hidden="true" /> {T.createNote}
                 </button>
               </div>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as noteApi from "@/features/note/api/noteApi";
 import * as templateApi from "@/features/note/api/noteTemplateApi";
 import { createDemoApi } from "@/mocks/demoApi";
-import { renderTemplate } from "@/mocks/demoApi/noteTemplates";
+import { DEMO_NOTE_TEMPLATE_STORAGE_KEY, renderTemplate } from "@/mocks/demoApi/noteTemplates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest, installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -162,12 +162,38 @@ describe("프로젝트·시스템 템플릿 권한", () => {
   });
 });
 
+describe("기본 양식", () => {
+  it("업무일지는 요약 표와 체크리스트, 회의록은 할 일 표, 주간 보고서는 실적·계획·이슈 표로 시작한다", async () => {
+    const worklog = await systemTemplate("업무일지");
+    expect(worklog.content).toContain("| {{linkedTask}} | {{progress}} | {{duration}} | {{completion}} |");
+    expect(worklog.content).toContain("## 오늘 한 일");
+    expect(worklog.content).toContain("- [ ] ");
+    expect((await systemTemplate("회의록")).content).toContain("| 할 일 | 담당 | 기한 |");
+    const weekly = (await systemTemplate("주간 보고서")).content;
+    expect(["## 이번 주 실적", "## 다음 주 계획", "## 이슈·리스크"].every((heading) => weekly.includes(heading))).toBe(true);
+  });
+
+  it("저장소에 예전 기본 양식이 그대로 있으면 새 양식으로 바꾸고, 관리자가 고친 양식은 그대로 둔다", async () => {
+    const storage = memoryStorage();
+    const legacyWorklog = ["# {{date}} 업무일지", "", "- 연결 업무(선택): {{linkedTask}}", "- 진척률: {{progress}}", "- 소요 시간: {{duration}}", "- 완료 상태: {{completion}}", "", "## 오늘 한 일", "", "- ", "", "## 이슈·막힘", "", "- "].join("\n");
+    const system = (id: number, kind: string, name: string, content: string) => ({ id, scope: "SYSTEM", ownerId: null, projectId: null, kind, name, content, updatedAt: "2026-11-01T00:00:00.000Z" });
+    storage.setItem(DEMO_NOTE_TEMPLATE_STORAGE_KEY, JSON.stringify({ nextId: 4, templates: [system(2, "WORKLOG", "업무일지", legacyWorklog), system(3, "MEETING", "회의록", "# 우리 회의 양식")] }));
+    installDemoTransport(createDemoApi({ storage, now: () => new Date("2026-11-30T15:30:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+    expect((await systemTemplate("업무일지")).content).toContain("| 연결 업무 | 진척률 | 소요 시간 | 완료 상태 |");
+    expect((await systemTemplate("회의록")).content).toBe("# 우리 회의 양식");
+  });
+
+  it("종류를 보내지 않고 만든 내 템플릿은 사용자 지정(CUSTOM)이다", async () => {
+    expect(must(await templateApi.createTemplate({ scope: "PERSONAL", name: "종류 없음", content: "" })).kind).toBe("CUSTOM");
+  });
+});
+
 describe("미리보기·노트 만들기", () => {
   it("미리보기는 한국 날짜(자정 직후)와 제목을 채운다. 제목이 없으면 템플릿 이름", async () => {
     const meeting = await systemTemplate("회의록");
     const titled = must(await templateApi.previewTemplate({ templateId: meeting.id, title: "주간 회의" }));
     expect(titled).toContain("# 주간 회의");
-    expect(titled).toContain("- 일시: 2026-12-01");
+    expect(titled).toContain("| 2026-12-01 |");
     expect(must(await templateApi.previewTemplate({ templateId: meeting.id }))).toContain("# 회의록");
   });
 
@@ -175,13 +201,9 @@ describe("미리보기·노트 만들기", () => {
     const worklog = await systemTemplate("업무일지");
     expect(failureOf(await templateApi.previewTemplate({ templateId: worklog.id }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateWorklogRequired });
     const done = must(await templateApi.previewTemplate({ templateId: worklog.id, worklog: { linkedTask: "", progress: 100, durationMinutes: 1440, completed: true } }));
-    expect(done).toContain("- 연결 업무(선택): \n");
-    expect(done).toContain("- 진척률: 100%");
-    expect(done).toContain("- 소요 시간: 1440분");
-    expect(done).toContain("- 완료 상태: 완료");
+    expect(done).toContain("|  | 100% | 1440분 | 완료 |");
     const zero = must(await templateApi.previewTemplate({ templateId: worklog.id, worklog: { linkedTask: "로그인 API", progress: 0, durationMinutes: 0, completed: false } }));
-    expect(zero).toContain("로그인 API");
-    expect(zero).toContain("- 완료 상태: 진행 중");
+    expect(zero).toContain("| 로그인 API | 0% | 0분 | 진행 중 |");
     expect(failureOf(await apiRequest({ path: `/me/note-templates/${worklog.id}/preview?progress=101&durationMinutes=0&completed=true` }))).toMatchObject({ status: 400 });
     expect(failureOf(await apiRequest({ path: `/me/note-templates/${worklog.id}/preview?progress=0&durationMinutes=1441&completed=true` }))).toMatchObject({ status: 400 });
   });
@@ -203,7 +225,7 @@ describe("미리보기·노트 만들기", () => {
     expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "" }))).toMatchObject({ status: 400 });
     const fields = { linkedTask: "", progress: 50, durationMinutes: 90, completed: false };
     const note = must(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "오늘", worklog: fields }));
-    expect(note.markdown).toContain("- 소요 시간: 90분");
+    expect(note.markdown).toContain("| 90분 |");
     expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "가".repeat(201), worklog: fields }))).toMatchObject({ status: 400 });
     expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: "99999", title: "x", worklog: fields }))).toMatchObject({ status: 404 });
 
