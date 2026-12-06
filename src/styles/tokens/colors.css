@@ -14,6 +14,7 @@
   --color-bg-subtle: oklch(0.978 0.005 250);        /* 표 헤더·보조 영역 */
   --color-bg-hover-strong: oklch(0.955 0.007 250);  /* 진한 hover (ghost 버튼) */
   --color-bg-selected: oklch(0.97 0.014 254);       /* 선택된 메뉴·항목 */
+  --color-bg-emphasis: oklch(0.36 0.1 262);         /* 요약 배너 같은 강조 면(흰 글자) */
 
   /* 글자 (진한 순) */
   --color-text-strong: oklch(0.208 0.024 258);      /* 제목·강조 */
