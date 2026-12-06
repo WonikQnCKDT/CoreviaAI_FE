@@ -13,7 +13,7 @@ import {
   type HubRegistration,
 } from "@/features/knowledge/api/knowledgeHubApi";
 import * as noteApi from "@/features/note/api/noteApi";
-import type { TemplateScope } from "@/features/note/api/noteTemplateApi";
+import type { NoteTemplate } from "@/features/note/api/noteTemplateApi";
 import { createTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
 import Modal from "@/components/ui/Modal";
 import HubAdminDialog from "@/features/note/components/HubAdminDialog";
@@ -26,7 +26,8 @@ import NoteReadOnlyDoc, { type ReadOnlyDoc } from "@/features/note/components/No
 import NoteSideSections, { type HubListState, type SideDocKey } from "@/features/note/components/NoteSideSections";
 import NoteTabBar from "@/features/note/components/NoteTabBar";
 import NoteTagBar from "@/features/note/components/NoteTagBar";
-import NoteTemplateDialog from "@/features/note/components/NoteTemplateDialog";
+import NoteTemplateDialog, { type TemplateChange } from "@/features/note/components/NoteTemplateDialog";
+import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
@@ -115,7 +116,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [linkBusy, setLinkBusy] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
-  const [templateScope, setTemplateScope] = useState<TemplateScope>("SYSTEM");
+  /** 왼쪽 템플릿 목록에서 고른 템플릿. 노트 자리에 양식과 "이 양식으로 작성"을 띄운다 */
+  const [templateDoc, setTemplateDoc] = useState<NoteTemplate | null>(null);
+  /** 관리 창에서 템플릿을 바꾸면 늘려 왼쪽 목록을 다시 받는다 */
+  const [templatesReloadKey, setTemplatesReloadKey] = useState(0);
+  /** 늘리면 왼쪽 패널의 템플릿 구역을 펼친다 */
+  const [templatesRevealKey, setTemplatesRevealKey] = useState(0);
   const [hub, setHub] = useState<HubListState>({ status: "loading" });
   const [registrations, setRegistrations] = useState<RegistrationsState>({ status: "loading" });
   const [doc, setDoc] = useState<ReadOnlyDoc | null>(null);
@@ -268,6 +274,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       if (!note) return;
       sharedRequest.current += 1;
       setDoc(null);
+      setTemplateDoc(null);
       setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
       setActiveId(noteId);
       setSelectedFolderId(note.folderId);
@@ -343,6 +350,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
     setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
     setDoc(null);
+    setTemplateDoc(null);
     setOpenIds((prev) => [...prev, note.id]);
     setActiveId(note.id);
     setSelectedFolderId(note.folderId);
@@ -580,6 +588,35 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (company) setDoc(companyDoc(company));
   };
 
+  // 읽기 전용 문서를 열면 템플릿 양식은 닫는다
+  useEffect(() => {
+    if (doc) setTemplateDoc(null);
+  }, [doc]);
+
+  /** 템플릿 양식을 노트 자리에 띄운다 */
+  const openTemplate = (template: NoteTemplate) => {
+    sharedRequest.current += 1;
+    setDoc(null);
+    setTemplateDoc(template);
+    if (!isWide()) setPanelOpen(false);
+  };
+
+  /** 관리 창에서 바꾼 템플릿을 왼쪽 목록과 노트 자리의 양식에 반영한다(지운 템플릿의 양식은 닫는다) */
+  const onTemplateChanged = (change: TemplateChange) => {
+    setTemplatesReloadKey((prev) => prev + 1);
+    setTemplateDoc((prev) => {
+      if (!prev) return prev;
+      if (change.kind === "deleted") return change.templateId === prev.id ? null : prev;
+      return change.template.id === prev.id ? change.template : prev;
+    });
+  };
+
+  /** 왼쪽 패널을 열고 템플릿 구역을 펼친다(폴더 패널·빈 화면의 "템플릿" 버튼) */
+  const revealTemplates = () => {
+    setPanelOpen(true);
+    setTemplatesRevealKey((prev) => prev + 1);
+  };
+
   const folderOptions = useMemo(() => state.folders.map((folder) => ({ id: folder.id, label: folderLabel(folder.id) })).sort((a, b) => a.label.localeCompare(b.label)), [state.folders, folderLabel]);
 
   const noteBadge = (note: Note) => {
@@ -642,10 +679,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               if (!isWide()) setPanelOpen(false);
             }}
             onCreateNote={createNote}
-            onOpenTemplates={() => {
-              setTemplateScope("SYSTEM");
-              setTemplatesOpen(true);
-            }}
+            onOpenTemplates={revealTemplates}
             onCreateFolder={onCreateFolder}
             onRenameFolder={onRenameFolder}
             onRenameNote={onRenameNote}
@@ -665,11 +699,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             beforeTree={
               <NoteSideSections
                 activeDocKey={docKeyOf(doc)}
-                activeNoteId={doc ? null : activeId}
-                onOpenTemplates={(scope) => {
-                  setTemplateScope(scope);
-                  setTemplatesOpen(true);
-                }}
+                activeNoteId={doc || templateDoc ? null : activeId}
+                activeTemplateId={templateDoc?.id ?? null}
+                onOpenTemplate={openTemplate}
+                onManageTemplates={() => setTemplatesOpen(true)}
+                templatesReloadKey={templatesReloadKey}
+                templatesRevealKey={templatesRevealKey}
                 hub={hub}
                 onRetryHub={() => loadHub()}
                 onOpenEntry={(entry) => setDoc(entryDoc(entry))}
@@ -708,7 +743,18 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             </>
           }
         />
-        {doc ? (
+        {templateDoc ? (
+          <NoteTemplateWriter
+            key={templateDoc.id}
+            template={templateDoc}
+            folderId={selectedFolderId ?? defaultFolderId}
+            folderOptions={folderOptions}
+            onClose={() => setTemplateDoc(null)}
+            onNoteCreated={showCreated}
+            notify={notify}
+            notifyFailure={notifyFailure}
+          />
+        ) : doc ? (
           <NoteReadOnlyDoc
             key={docKeyOf(doc) ?? undefined}
             doc={doc}
@@ -785,7 +831,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               <button type="button" className="btn-primary" disabled={busy} onClick={() => createNote(selectedFolderId)}>
                 <i className="ri-pencil-line" aria-hidden="true" /> {NOTE_TEXT.newNote}
               </button>
-              <button type="button" className="btn-outline" onClick={() => setTemplatesOpen(true)}>
+              <button type="button" className="btn-outline" onClick={revealTemplates}>
                 <i className="ri-file-copy-2-line" aria-hidden="true" /> {NOTE_TEMPLATE_TEXT.open}
               </button>
             </div>
@@ -811,10 +857,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       <NoteTemplateDialog
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        folderId={selectedFolderId ?? defaultFolderId}
-        folderOptions={folderOptions}
-        initialScope={templateScope}
-        onNoteCreated={showCreated}
+        onChanged={onTemplateChanged}
         notify={notify}
         notifyFailure={notifyFailure}
       />

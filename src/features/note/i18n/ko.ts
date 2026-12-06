@@ -218,7 +218,8 @@ export const NOTE_TEXT = defineLabels("note", {
 /** 노트 템플릿 문구(FR-PSN-08, SCRUM-194) */
 export const NOTE_TEMPLATE_TEXT = defineLabels("note.template", {
   open: "템플릿",
-  dialogTitle: "노트 템플릿",
+  manageTitle: "템플릿 관리",
+  writerTitle: "템플릿: {name}",
   tabSystem: "기본 템플릿",
   tabPersonal: "내 템플릿",
   tabProject: "프로젝트 템플릿",
@@ -228,10 +229,9 @@ export const NOTE_TEMPLATE_TEXT = defineLabels("note.template", {
   loading: "템플릿을 불러오는 중입니다",
   listFailed: "템플릿 목록을 불러오지 못했습니다.",
   empty: "템플릿이 없습니다.",
-  selectHint: "왼쪽에서 템플릿을 고르세요.",
   newTemplate: "새 템플릿",
-  edit: "수정",
-  delete: "삭제",
+  editOf: "{name} 수정",
+  deleteOf: "{name} 삭제",
   deleteConfirm: "'{name}' 템플릿을 삭제할까요? 이 템플릿으로 만든 노트는 그대로 남습니다.",
   confirmDelete: "삭제",
   cancel: "취소",
@@ -277,6 +277,8 @@ export const TASK_NOTE_TEXT = defineLabels("note.task", {
 /** 노트 왼쪽 패널의 구역(템플릿·지식 허브·프로젝트·개인), Figma '노트 추가적으로 필요한 기능' */
 export const NOTE_SECTION_TEXT = defineLabels("note.section", {
   templates: "템플릿 목록",
+  templatesEmpty: "템플릿이 없습니다.",
+  templatesFailed: "템플릿을 불러오지 못했습니다.",
   hub: "지식 허브",
   hubCompany: "전사 공용",
   hubEmpty: "공개된 문서가 없습니다.",
