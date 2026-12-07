@@ -30,7 +30,7 @@ export const fetchProjectNoteFolders = async function (projectId: number, signal
 };
 
 export const fetchProjectNotes = async function (projectId: number, signal?: AbortSignal): Promise<ApiResult<ProjectNoteSummary[]>> {
-  const result = await apiRequest<ProjectNoteDto[]>({ path: `/projects/${projectId}/notes`, signal });
+  const result = await apiRequest<ProjectNoteDto[]>({ path: `/projects/${projectId}/project-notes`, signal });
   if (result.ok === false) return result;
   const items = Array.isArray(result.data) ? result.data : [];
   return {
@@ -48,7 +48,7 @@ export async function createProjectNote(projectId: number, folderIdOrTitle: numb
   const title = typeof folderIdOrTitle === "string" ? folderIdOrTitle : typeof titleOrSignal === "string" ? titleOrSignal : "";
   const requestSignal = titleOrSignal instanceof AbortSignal ? titleOrSignal : signal;
   const body = folderId === null ? { title, content: "" } : { folderId, title, content: "" };
-  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/notes`, body, signal: requestSignal });
+  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal: requestSignal });
   if (result.ok === false) return result;
   return Number.isInteger(result.data) && result.data > 0 ? { ok: true, data: String(result.data) } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
 }
