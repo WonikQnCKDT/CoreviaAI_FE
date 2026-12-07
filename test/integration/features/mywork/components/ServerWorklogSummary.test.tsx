@@ -92,15 +92,13 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
     expect(calls.some((c) => c.path.includes("from=2025-11-30"))).toBe(false);
   });
 
-  it("노트를 저장하면 오른쪽 목록을 다시 받는다", async () => {
-    const { calls } = stubFetch(baseHandlers({ "PUT /api/me/worklogs/2026-12-01": ({ body }) => jsonOk(worklog(TODAY, (body as { content: string }).content)) }));
+  it("오른쪽 업무일지 목록과 작성 영역을 분리한다", async () => {
+    const { calls } = stubFetch(baseHandlers());
     renderTab();
-    const note = await screen.findByRole("textbox", { name: "2026-12-01 업무 노트" });
     const lists = () => calls.filter((c) => c.path.startsWith("/api/me/worklogs?")).length;
     await waitFor(() => expect(lists()).toBe(1));
-    fireEvent.change(note, { target: { value: "오늘 노트 수정" } });
-    fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.saveNote }));
-    await waitFor(() => expect(lists()).toBe(2));
+    expect(screen.queryByRole("textbox", { name: /업무 노트/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "내 업무일지" })).toBeTruthy();
   });
 });
 
@@ -128,14 +126,14 @@ describe("api 모드 업무일지 — AI 요약", () => {
     expect(screen.getByText(JOURNAL_SUMMARY_TEXT.aiNotice)).toBeTruthy();
   });
 
-  it("근거 일지 링크를 누르면 왼쪽에 그날 업무일지를 연다", async () => {
+  it("근거 일지 링크를 누르면 날짜별 작업 기록 날짜를 연다", async () => {
     stubFetch(baseHandlers({ "POST /api/me/worklogs/summary": () => jsonOk(summaryDto()) }));
     renderTab();
     await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
     fireEvent.click(summarizeButton());
     const done = await screen.findByRole("region", { name: JOURNAL_SUMMARY_TEXT.done });
     fireEvent.click(within(done).getByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openSource, { date: "2026-11-28" }) }));
-    expect(((await screen.findByRole("textbox", { name: "2026-11-28 업무 노트" })) as HTMLTextAreaElement).value).toBe("지난 기록");
+    expect((screen.getByLabelText(WORKLOG_TEXT.date) as HTMLInputElement).value).toBe("2026-11-28");
   });
 
   it("요약할 본문이 없으면(aiDraftId=null) 카드 대신 안내를 보이고, 일지 목록으로 돌아갈 수 있다", async () => {
