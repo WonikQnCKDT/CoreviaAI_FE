@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
-import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, templateKeyError, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, templateKeyError, templateMethodologyFor, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
@@ -112,5 +112,13 @@ describe("템플릿 키 (서버 CreateProjectTemplateRequest와 같은 형식, S
   it("등록 실패: 409만 키 중복이고 나머지는 서버 메시지를 보인다", () => {
     expect(interpretTemplateCreateFailure(http(409))).toEqual({ message: ADMIN_TEMPLATE_TEXT.keyDuplicate, keyTaken: true });
     expect(interpretTemplateCreateFailure(http(404, "없음"))).toEqual({ message: "없음", keyTaken: false });
+  });
+});
+
+describe("템플릿 운영 방식은 기본 단계 유무로 정한다", () => {
+  it("단계가 없으면 단계 없음, 하나라도 있으면 폭포수", () => {
+    expect(templateMethodologyFor([])).toBe("none");
+    expect(templateMethodologyFor(["기획"])).toBe("waterfall");
+    expect(templateMethodologyFor(["분석", "설계", "개발", "테스트", "이행"])).toBe("waterfall");
   });
 });
