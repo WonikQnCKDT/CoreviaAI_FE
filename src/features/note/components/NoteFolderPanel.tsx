@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
 import NoteTree, { type TreeAction } from "@/features/note/components/NoteTree";
 import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
@@ -36,6 +36,10 @@ interface NoteFolderPanelProps {
   tagSearch: boolean;
   /** 기본 폴더(수신함). 옮기거나 지울 수 없다 */
   defaultFolderId: string | null;
+  /** 개인 트리 위 구역(템플릿·지식 허브·프로젝트). 검색 중에는 숨긴다 */
+  beforeTree?: ReactNode;
+  /** 노트 제목 옆 표시 */
+  noteBadge?: (note: Note) => ReactNode;
 }
 
 type Dialog =
@@ -214,6 +218,8 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             </ul>
           )
         ) : (
+          <>
+          {props.beforeTree}
           <NoteTree
             state={state}
             titleOf={titleOf}
@@ -227,7 +233,9 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             onAction={onAction}
             onReorder={props.onReorder}
             lockedFolderId={props.defaultFolderId}
+            noteBadge={props.noteBadge}
           />
+          </>
         )}
       </nav>
 

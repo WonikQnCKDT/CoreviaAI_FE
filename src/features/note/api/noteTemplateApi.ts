@@ -18,7 +18,6 @@ const SCOPES: readonly TemplateScope[] = ["PERSONAL", "PROJECT", "SYSTEM"];
 /** 서버 검증과 같은 제한 */
 export const TEMPLATE_NAME_MAX = 100;
 export const TEMPLATE_CONTENT_MAX = 50_000;
-export const NOTE_TITLE_FROM_TEMPLATE_MAX = 200;
 export const LINKED_TASK_MAX = 200;
 export const PROGRESS_MAX = 100;
 export const DURATION_MAX = 1440;
@@ -110,7 +109,8 @@ export const fetchTemplates = async function ({ scope, projectId, signal }: { sc
 export interface TemplateCreateInput {
   scope: "PERSONAL" | "PROJECT";
   projectId?: number;
-  kind: TemplateKind;
+  /** 보내지 않으면 서버가 CUSTOM(사용자 지정)으로 저장한다. 화면은 종류를 고르게 하지 않는다 */
+  kind?: TemplateKind;
   name: string;
   content: string;
 }
@@ -123,7 +123,7 @@ export const createTemplate = async ({ scope, projectId, kind, name, content }: 
       body: {
         scope,
         projectId: scope === "PROJECT" ? (projectId ?? null) : null,
-        kind,
+        ...(kind ? { kind } : {}),
         name: name.trim(),
         content,
       },
@@ -205,7 +205,8 @@ export const createNoteFromTemplate = async function ({
 
 /* ===== 시스템 기본 템플릿 관리(시스템 관리자만. 서버 /api/admin/note-templates) ===== */
 
-export const createSystemTemplate = async ({ kind, name, content }: { kind: TemplateKind; name: string; content: string }) =>
+/** 서버는 기본 템플릿 종류를 필수로 받는다. 화면은 종류를 고르게 하지 않아 CUSTOM(사용자 지정)으로 보낸다 */
+export const createSystemTemplate = async ({ kind = "CUSTOM", name, content }: { kind?: TemplateKind; name: string; content: string }) =>
   one(await apiRequest<NoteTemplateDto>({ method: "POST", path: "/admin/note-templates", body: { kind, name: name.trim(), content } }));
 
 export const updateSystemTemplate = async ({ templateId, name, content }: { templateId: string; name: string; content: string }) =>

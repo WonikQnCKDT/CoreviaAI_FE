@@ -53,12 +53,102 @@ interface Worklog {
 }
 
 const SEED_AT = "2026-11-01T00:00:00.000Z";
-const WORKLOG_CONTENT =
-  "# {{date}} 업무일지\n\n- 연결 업무(선택): {{linkedTask}}\n- 진척률: {{progress}}\n- 소요 시간: {{duration}}\n- 완료 상태: {{completion}}\n\n## 오늘 한 일\n\n- \n\n## 이슈·막힘\n\n- ";
-const MEETING_CONTENT = "# {{title}}\n\n- 일시: {{date}}\n- 참석자:\n\n## 안건\n\n## 결정 사항\n\n## 액션 아이템\n\n- ";
-const WEEKLY_CONTENT = "# 주간 보고 ({{date}})\n\n## 금주 실적\n\n## 차주 계획\n\n## 이슈·리스크\n\n";
+const NEWLINE = String.fromCharCode(10);
+/*
+ * 기본 양식(SCRUM-194 후속). 바로 채워 쓰도록 요약 표 → 할 일 체크리스트 → 이슈 순으로 둔다.
+ * 업무일지 자리표시자(연결 업무·진척률·소요 시간·완료 상태)는 서버 규칙(NoteTemplateService)과 같다.
+ * 서버 기본 템플릿 본문은 DB(마이그레이션)에 있어 서버 쪽은 별도로 반영한다.
+ */
+const WORKLOG_CONTENT = [
+  "# {{date}} 업무일지",
+  "",
+  "| 연결 업무 | 진척률 | 소요 시간 | 완료 상태 |",
+  "| --- | --- | --- | --- |",
+  "| {{linkedTask}} | {{progress}} | {{duration}} | {{completion}} |",
+  "",
+  "## 오늘 한 일",
+  "",
+  "- [ ] ",
+  "",
+  "## 내일 할 일",
+  "",
+  "- [ ] ",
+  "",
+  "## 이슈·도움 필요",
+  "",
+  "- ",
+].join(NEWLINE);
+const MEETING_CONTENT = [
+  "# {{title}}",
+  "",
+  "| 일시 | 장소 | 진행 | 기록 |",
+  "| --- | --- | --- | --- |",
+  "| {{date}} |  |  |  |",
+  "",
+  "**참석자**: ",
+  "",
+  "## 안건",
+  "",
+  "1. ",
+  "",
+  "## 논의 내용",
+  "",
+  "- ",
+  "",
+  "## 결정 사항",
+  "",
+  "- ",
+  "",
+  "## 할 일",
+  "",
+  "| 할 일 | 담당 | 기한 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 다음 회의",
+  "",
+  "- 일시: ",
+  "- 안건: ",
+].join(NEWLINE);
+const WEEKLY_CONTENT = [
+  "# 주간 보고 ({{date}})",
+  "",
+  "## 이번 주 요약",
+  "",
+  "- ",
+  "",
+  "## 이번 주 실적",
+  "",
+  "| 업무 | 진척률 | 상태 | 비고 |",
+  "| --- | --- | --- | --- |",
+  "|  |  |  |  |",
+  "",
+  "## 다음 주 계획",
+  "",
+  "| 업무 | 목표 | 기한 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 이슈·리스크",
+  "",
+  "| 내용 | 영향 | 대응 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 도움 필요",
+  "",
+  "- ",
+].join(NEWLINE);
 
-/** 서버 마이그레이션(V52·V59)의 시스템 기본 템플릿 */
+/** 예전 기본 양식(서버 V52·V59와 같은 본문). 데모 저장소에 이 본문이 그대로 남아 있으면 새 양식으로 바꾼다(고친 양식은 그대로 둔다) */
+const LEGACY_CONTENT: Record<string, string> = {
+  [["# {{date}} 업무일지", "", "- 연결 업무(선택): {{linkedTask}}", "- 진척률: {{progress}}", "- 소요 시간: {{duration}}", "- 완료 상태: {{completion}}", "", "## 오늘 한 일", "", "- ", "", "## 이슈·막힘", "", "- "].join(NEWLINE)]:
+    WORKLOG_CONTENT,
+  [["# {{title}}", "", "- 일시: {{date}}", "- 참석자:", "", "## 안건", "", "## 결정 사항", "", "## 액션 아이템", "", "- "].join(NEWLINE)]: MEETING_CONTENT,
+  [["# 주간 보고 ({{date}})", "", "## 금주 실적", "", "## 차주 계획", "", "## 이슈·리스크", "", ""].join(NEWLINE)]: WEEKLY_CONTENT,
+};
+
+/** 시스템 기본 템플릿(서버 마이그레이션 V52의 4종) */
 const seed = (): TemplateData => ({
   nextId: 5,
   templates: [
@@ -116,8 +206,13 @@ const isStored = (value: unknown): value is StoredTemplate =>
   (value.ownerId === null || typeof value.ownerId === "string") &&
   (value.projectId === null || typeof value.projectId === "string");
 
+const upgradeLegacy = (template: StoredTemplate): StoredTemplate =>
+  template.scope === "SYSTEM" && Object.hasOwn(LEGACY_CONTENT, template.content) ? { ...template, content: LEGACY_CONTENT[template.content] } : template;
+
 const parseData = (raw: unknown): TemplateData | null =>
-  isRecord(raw) && typeof raw.nextId === "number" && Array.isArray(raw.templates) && raw.templates.every(isStored) ? { nextId: raw.nextId, templates: raw.templates } : null;
+  isRecord(raw) && typeof raw.nextId === "number" && Array.isArray(raw.templates) && raw.templates.every(isStored)
+    ? { nextId: raw.nextId, templates: raw.templates.map(upgradeLegacy) }
+    : null;
 
 /** {{이름}}을 값으로 바꾼다. 값이 없는 자리표시자는 그대로 둔다 */
 export const renderTemplate = (content: string, values: Record<string, string>) => content.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (Object.hasOwn(values, key) ? values[key] : whole));
