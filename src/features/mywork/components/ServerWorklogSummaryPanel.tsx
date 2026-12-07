@@ -78,17 +78,15 @@ export default function ServerWorklogSummaryPanel({ today, selectedDate, onSelec
     setSummary({ phase: "idle" });
   };
 
-  /** 기간을 바꾸면 이전 요약은 다른 기간의 것이라 닫는다. 시작이 종료를 넘으면 반대쪽을 같이 옮긴다 */
+  /** 기간을 바꾸면 이전 요약은 다른 기간의 것이라 닫는다. 순서가 틀린 기간은 고치지 않고 안내만 한다(조회는 막힌다) */
   const changeFrom = (value: string) => {
     if (!value) return;
     setFrom(value);
-    if (value > to) setTo(value);
     closeSummary();
   };
   const changeTo = (value: string) => {
     if (!value) return;
     setTo(value);
-    if (value < from) setFrom(value);
     closeSummary();
   };
 
@@ -150,11 +148,11 @@ export default function ServerWorklogSummaryPanel({ today, selectedDate, onSelec
       <div className="card px-4 py-4">
         <p className="text-[12px] font-medium text-foreground-600">{JOURNAL_SUMMARY_TEXT.rangeTitle}</p>
         <div className="mt-2 flex items-center gap-2">
-          <DateBox label={JOURNAL_SUMMARY_TEXT.rangeStart} value={from} max={to} onChange={changeFrom} />
+          <DateBox label={JOURNAL_SUMMARY_TEXT.rangeStart} value={from} onChange={changeFrom} />
           <span className="shrink-0 text-[13px] text-foreground-400" aria-hidden="true">
             ~
           </span>
-          <DateBox label={JOURNAL_SUMMARY_TEXT.rangeEnd} value={to} min={from} onChange={changeTo} />
+          <DateBox label={JOURNAL_SUMMARY_TEXT.rangeEnd} value={to} onChange={changeTo} />
         </div>
         {rangeError && (
           <p role="alert" className="mt-2 text-[11.5px] text-rose-600">

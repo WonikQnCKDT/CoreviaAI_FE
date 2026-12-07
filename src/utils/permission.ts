@@ -120,6 +120,11 @@ export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
 }
 
+/** 첫 화면(로그인 후·왼쪽 위 로고): 전체 현황을 볼 수 있으면 전체 현황, 아니면 내 업무 */
+export function landingPathFor(user: User | undefined | null): "/portfolio" | "/" {
+  return canViewPortfolio(user) ? "/portfolio" : "/";
+}
+
 /**
  * 전체 현황에 보일 본인 관련 프로젝트(2026-12-07 결정). 볼 수 있는 프로젝트(canViewProject) 중
  * - 멤버(PM 포함)인 프로젝트
