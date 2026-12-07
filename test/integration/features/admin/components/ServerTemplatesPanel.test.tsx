@@ -249,3 +249,44 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     expect((calls.find((c) => c.method === "PUT")?.body as { defaultPermissions: unknown }).defaultPermissions).toEqual([]);
   });
 });
+
+describe("템플릿 등록·수정 창에는 운영 방식 선택이 없다", () => {
+  const EDU = { ...EMPTY, id: 4, templateKey: "EDU", name: "교육 과정", features: [], version: 1 };
+
+  it("등록·수정 창 모두 운영 방식 칸이 없다", async () => {
+    stubFetch({ "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]) });
+    render(<ServerTemplatesPanel />);
+    expect(within(await openCreate()).queryByLabelText(ADMIN_TEMPLATE_TEXT.methodology)).toBeNull();
+    cleanup();
+    render(<ServerTemplatesPanel />);
+    expect(within(await openEdit("IT 프로젝트 템플릿")).queryByLabelText(ADMIN_TEMPLATE_TEXT.methodology)).toBeNull();
+  });
+
+  it("등록: 기본 단계가 없으면 운영 방식을 '단계 없음'(NONE)으로 보낸다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY]),
+      "POST /api/admin/project-templates": ({ body }) => jsonOk({ ...(body as object), id: 5, status: "ACTIVE", version: 0 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openCreate();
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.key), { target: { value: "PLAIN" } });
+    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: "단계 없는 템플릿" } });
+    register(dialog);
+    await screen.findByRole("region", { name: "단계 없는 템플릿" });
+    expect((calls.find((c) => c.method === "POST")?.body as { methodology: string; phases: string[] })).toMatchObject({ methodology: "NONE", phases: [] });
+  });
+
+  it("수정: 단계 없음 템플릿에 단계를 넣으면 폭포수(WATERFALL)로 보내 그 단계가 프로젝트 생성에 쓰이게 한다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/project-templates": () => jsonOk([EMPTY, EDU]),
+      "PUT /api/admin/project-templates/EDU": ({ body }) => jsonOk({ ...EDU, ...(body as object), version: 2 }),
+    });
+    render(<ServerTemplatesPanel />);
+    const dialog = await openEdit("교육 과정");
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(ADMIN_TEMPLATE_TEXT.addPhase) }));
+    fireEvent.change(within(dialog).getByLabelText(formatLabel(ADMIN_TEMPLATE_TEXT.phaseName, { index: 1 })), { target: { value: "기획" } });
+    save(dialog);
+    await screen.findByText(formatLabel(ADMIN_TEMPLATE_TEXT.saved, { name: "교육 과정" }));
+    expect((calls.find((c) => c.method === "PUT")?.body as { methodology: string; phases: string[] })).toMatchObject({ methodology: "WATERFALL", phases: ["기획"] });
+  });
+});

@@ -17,8 +17,8 @@ import {
   MAX_TEMPLATE_PHASES,
   TEMPLATE_DEPARTMENT_TYPES,
   TEMPLATE_FEATURES,
-  TEMPLATE_METHODOLOGIES,
   templateKeyError,
+  templateMethodologyFor,
   validateTemplate,
   type TemplateErrors,
 } from "@/features/admin/utils/adminTemplateRules";
@@ -30,15 +30,15 @@ import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import type { ActionPermission, PermissionScope } from "@/features/project/api/actionPermissionApi";
 import type { DepartmentType, ProjectActor, ProjectFeature } from "@/features/project/api/projectApi";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { METHODOLOGY_LABEL, ROLE_LABEL } from "@/shared/i18n/catalog/status";
+import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
-import type { MethodKey, RoleKey } from "@/types";
+import type { RoleKey } from "@/types";
 
 type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "failed"; message: string };
 
 export type TemplateFormMode = { kind: "create" } | { kind: "edit"; template: AdminProjectTemplate };
 
-/** 새 템플릿은 폭포수로 시작한다. "단계 없음"이면 넣은 단계가 프로젝트 생성에 쓰이지 않는다 */
+/** 운영 방식은 화면에서 고르지 않고 보낼 때 기본 단계 유무로 정한다(templateMethodologyFor) */
 const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
   name: template?.name ?? "",
   methodology: template?.methodology ?? "waterfall",
@@ -150,7 +150,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
     setErrors(found);
     if (hasTemplateErrors(found)) return;
     // 뺀 역할·끈 기능의 칸은 서버가 거부하므로 보이는 칸만 보낸다
-    const body: TemplateInput = { ...input, defaultPermissions: permissions.changes };
+    const body: TemplateInput = { ...input, methodology: templateMethodologyFor(input.phases), defaultPermissions: permissions.changes };
 
     controllerRef.current?.abort();
     const controller = new AbortController();
@@ -255,16 +255,6 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={sectionTitle}>
-            {ADMIN_TEMPLATE_TEXT.methodology}
-            <select className="field mt-1 text-sm" value={input.methodology} disabled={submitting} onChange={(e) => update({ methodology: e.target.value as MethodKey })}>
-              {TEMPLATE_METHODOLOGIES.map((m) => (
-                <option key={m} value={m}>
-                  {METHODOLOGY_LABEL[m]}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className={sectionTitle}>
             {ADMIN_TEMPLATE_TEXT.departmentType}
             <select
