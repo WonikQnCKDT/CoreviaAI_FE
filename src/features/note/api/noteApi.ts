@@ -89,7 +89,7 @@ export const toNoteSummary = (dto: NoteSummaryDto): Note => ({
   updatedAt: text(dto.updatedAt),
 });
 
-export const toNote = (dto: NoteDto): Note => ({ ...toNoteSummary(dto), markdown: text(dto.content), createdAt: text(dto.createdAt) || text(dto.updatedAt) });
+export const toNote = (dto: NoteDto): Note => ({ ...toNoteSummary(dto), markdown: text(dto.content), createdAt: text(dto.createdAt) || text(dto.updatedAt), readOnly: dto.readOnly });
 
 export const toLink = (dto: NoteLinkDto): NoteLink | null =>
   isPositive(dto.id) && isPositive(dto.targetId) && Object.hasOwn(LINK_KIND, dto.targetType) ? { kind: LINK_KIND[dto.targetType], id: String(dto.targetId), linkId: String(dto.id) } : null;
