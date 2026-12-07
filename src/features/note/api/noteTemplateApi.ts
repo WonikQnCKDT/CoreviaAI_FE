@@ -181,19 +181,16 @@ export const createNoteFromTemplate = async function ({
   folderId,
   title,
   worklog,
-  content,
 }: {
   templateId: string;
   folderId: string | null;
   title: string;
   worklog?: WorklogFields;
-  content?: string;
 }): Promise<ApiResult<Note>> {
   const body: Record<string, unknown> = {
     folderId: folderId === null ? null : Number(folderId),
   };
   if (title.trim()) body.title = title.trim();
-  if (content !== undefined) body.content = content;
   if (worklog)
     body.worklogFields = {
       linkedTask: worklog.linkedTask.trim() || null,
