@@ -96,3 +96,22 @@ describe("Sidebar 관리 메뉴 (SCRUM-192)", () => {
     expect(isActive(activeName === NAV_TEXT.admin ? NAV_TEXT.projectAdmin : NAV_TEXT.admin)).toBe(false);
   });
 });
+
+describe("Sidebar 메뉴 순서", () => {
+  const mainNames: string[] = [NAV_TEXT.portfolio, NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes];
+  /** 로고·관리 메뉴를 뺀 주 메뉴 이름(화면 순서) */
+  const mainLinks = () => screen.getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? "").filter((label) => mainNames.includes(label));
+
+  it("전체 현황을 볼 수 있으면 맨 위에 둔다", async () => {
+    renderSidebarAt("/", false);
+    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
+    expect(mainLinks().slice(0, 4)).toEqual([NAV_TEXT.portfolio, NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes]);
+  });
+
+  it("전체 현황을 볼 수 없는 시스템 관리자는 내 업무가 맨 위다", async () => {
+    renderSidebarAt("/", true);
+    await screen.findByRole("link", { name: NAV_TEXT.myWork });
+    expect(screen.queryByRole("link", { name: NAV_TEXT.portfolio })).toBeNull();
+    expect(mainLinks()[0]).toBe(NAV_TEXT.myWork);
+  });
+});
