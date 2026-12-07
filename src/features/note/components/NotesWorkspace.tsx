@@ -23,7 +23,7 @@ import NoteFolderPanel from "@/features/note/components/NoteFolderPanel";
 import NoteHubStatus from "@/features/note/components/NoteHubStatus";
 import NoteLinkBar from "@/features/note/components/NoteLinkBar";
 import NoteReadOnlyDoc, { type ReadOnlyDoc } from "@/features/note/components/NoteReadOnlyDoc";
-import NoteSideSections, { type HubListState, type SideDocKey } from "@/features/note/components/NoteSideSections";
+import NoteSideSections, { type BulkToggle, type HubListState, type SectionsOpen, type SideDocKey } from "@/features/note/components/NoteSideSections";
 import NoteTabBar from "@/features/note/components/NoteTabBar";
 import NoteTagBar from "@/features/note/components/NoteTagBar";
 import NoteTemplateEditor, { type TemplateEditTarget } from "@/features/note/components/NoteTemplateEditor";
@@ -153,6 +153,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [hubAdminOpen, setHubAdminOpen] = useState(false);
   const [assistant, setAssistant] = useState<AssistantTab | null>(null);
   const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
+  /** 왼쪽 "개인" 구역(내 폴더·노트 트리). 처음엔 접고, 노트를 만들거나 열면 펼친다 */
+  const [personalOpen, setPersonalOpen] = useState(false);
+  /** 위쪽 구역(템플릿·지식 허브·전사 공용·프로젝트). 프로젝트 상세에서 왔으면 프로젝트 구역을 펼친다 */
+  const [sectionsOpen, setSectionsOpen] = useState<SectionsOpen>(() => ({ templates: false, hub: true, company: true, projects: focusProjectId !== null }));
+  const [bulk, setBulk] = useState<BulkToggle | null>(null);
   const toastTimer = useRef<number | null>(null);
   const opened = useRef(false);
   const busyRef = useRef(false);
@@ -293,8 +298,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     [patchNote],
   );
 
+  /** reveal: 접힌 "개인" 구역을 펼쳐 트리에서 노트를 보인다(처음 자동으로 여는 최근 노트·탭 전환은 펼치지 않는다) */
   const openNote = useCallback(
-    (noteId: string) => {
+    (noteId: string, reveal = true) => {
       const note = state.notes.find((item) => item.id === noteId);
       if (!note) return;
       sharedRequest.current += 1;
@@ -303,6 +309,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
       setActiveId(noteId);
       setSelectedFolderId(note.folderId);
+      if (reveal) setPersonalOpen(true);
       setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id)));
       if (!details[noteId] || details[noteId] === "failed") loadDetail(noteId);
     },
@@ -318,7 +325,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     // 프로젝트 노트를 열러 왔으면 내 최근 노트를 먼저 열지 않는다(왼쪽 프로젝트 목록이 연다)
     if (!requested && focusProjectId !== null && demoExtras) return;
     const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (first) openNote(first.id);
+    if (first) openNote(first.id, first.id === requested);
   }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote, focusProjectId, demoExtras]);
 
   // 프로젝트 노트를 새로 만든 뒤 목록을 다시 받으면 연다
@@ -337,6 +344,15 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       if (result.ok === false) return notifyFailure(result.failure);
       setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
     });
+  };
+
+  /** 하나라도 보이게 펼쳐져 있으면 모든 구역과 폴더를 접고, 아니면 모두 펼친다 */
+  const toggleAll = () => {
+    const expand = !(personalOpen || sectionsOpen.templates || sectionsOpen.hub || sectionsOpen.projects);
+    setExpandedIds(expand ? state.folders.map((folder) => folder.id) : []);
+    setPersonalOpen(expand);
+    setSectionsOpen({ templates: expand, hub: expand, company: expand, projects: expand });
+    setBulk({ expand });
   };
 
   const onProjectNoteCreated = (noteId: string) => {
@@ -382,6 +398,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setOpenIds((prev) => [...prev, note.id]);
     setActiveId(note.id);
     setSelectedFolderId(note.folderId);
+    setPersonalOpen(true);
     if (note.folderId) setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id), note.folderId as string));
   };
 
@@ -415,6 +432,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await noteApi.createFolder({ parentId, name });
       if (result.ok === false) return notifyFailure(result.failure);
       setState((prev) => ({ ...prev, folders: [...prev.folders, result.data] }));
+      setPersonalOpen(true);
       if (parentId) setExpandedIds((prev) => addUnique(prev, parentId));
       notify(NOTE_TEXT.toastFolderCreated);
     });
@@ -716,8 +734,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               setSelectedFolderId(id);
               setExpandedIds((prev) => addUnique(prev, id));
             }}
-            onExpandAll={() => setExpandedIds(state.folders.map((folder) => folder.id))}
-            onCollapseAll={() => setExpandedIds([])}
+            onToggleAll={toggleAll}
             onOpenNote={(id) => {
               openNote(id);
               if (!isWide()) setPanelOpen(false);
@@ -740,8 +757,13 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             onShift={(item, direction) => void runOnce(async () => afterReorder(await noteApi.shiftTreeItem({ item, direction })))}
             onClosePanel={() => setPanelOpen(false)}
             noteBadge={noteBadge}
+            personalOpen={personalOpen}
+            onTogglePersonal={() => setPersonalOpen((prev) => !prev)}
             beforeTree={
               <NoteSideSections
+                sectionsOpen={sectionsOpen}
+                onToggleSection={(key) => setSectionsOpen((prev) => ({ ...prev, [key]: !prev[key] }))}
+                bulk={bulk}
                 activeDocKey={docKeyOf(doc)}
                 activeNoteId={doc || showingTemplateTab ? null : activeId}
                 activeTemplateId={showingTemplateTab ? templateTabTemplateId(templateTab) : null}
@@ -776,7 +798,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           savingId={saver.status === "saving" ? activeId : null}
           panelOpen={panelOpen}
           onSelect={(id) => {
-            if (id !== TEMPLATE_TAB_ID) return openNote(id);
+            if (id !== TEMPLATE_TAB_ID) return openNote(id, false);
             sharedRequest.current += 1;
             setDoc(null);
             setTemplateTabActive(true);

@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
+import NotePanelSection from "@/features/note/components/NotePanelSection";
 import NoteTree, { type TreeAction } from "@/features/note/components/NoteTree";
-import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { DropPosition, Note, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
 import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, matchedTags, NOTE_TITLE_MAX, searchNotes } from "@/features/note/utils/noteRules";
 import { formatLabel } from "@/shared/i18n/store";
@@ -14,8 +15,8 @@ interface NoteFolderPanelProps {
   expandedIds: string[];
   onToggleFolder: (id: string) => void;
   onSelectFolder: (id: string) => void;
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  /** 모든 구역·폴더를 접는다(하나라도 펼쳐져 있으면) 또는 모두 펼친다 */
+  onToggleAll: () => void;
   onOpenNote: (id: string) => void;
   onCreateNote: (folderId: string | null) => void;
   /** 노트 템플릿 창을 연다 */
@@ -36,6 +37,9 @@ interface NoteFolderPanelProps {
   tagSearch: boolean;
   /** 기본 폴더(수신함). 옮기거나 지울 수 없다 */
   defaultFolderId: string | null;
+  /** "개인" 구역(내 폴더·노트 트리)을 펼쳤는지. 접으면 트리를 숨긴다 */
+  personalOpen: boolean;
+  onTogglePersonal: () => void;
   /** 개인 트리 위 구역(템플릿·지식 허브·프로젝트). 검색 중에는 숨긴다 */
   beforeTree?: ReactNode;
   /** 노트 제목 옆 표시 */
@@ -178,7 +182,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
           <button type="button" className={ACTION_BTN} title={sortLabel(sortMode)} aria-label={sortLabel(sortMode)} onClick={nextSort}>
             <i className={SORT_ICON[sortMode]} aria-hidden="true" />
           </button>
-          <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={() => (expandedIds.length > 0 ? props.onCollapseAll() : props.onExpandAll())}>
+          <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={props.onToggleAll}>
             <i className="ri-contract-up-down-line" aria-hidden="true" />
           </button>
         </div>
@@ -220,21 +224,23 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
         ) : (
           <>
           {props.beforeTree}
-          <NoteTree
-            state={state}
-            titleOf={titleOf}
-            sortMode={sortMode}
-            selectedFolderId={selectedFolderId}
-            activeNoteId={activeNoteId}
-            expandedIds={expandedIds}
-            onToggleFolder={props.onToggleFolder}
-            onSelectFolder={props.onSelectFolder}
-            onOpenNote={props.onOpenNote}
-            onAction={onAction}
-            onReorder={props.onReorder}
-            lockedFolderId={props.defaultFolderId}
-            noteBadge={props.noteBadge}
-          />
+          <NotePanelSection id="note-section-personal" icon="ri-user-3-line" title={NOTE_SECTION_TEXT.personal} open={props.personalOpen} onToggle={props.onTogglePersonal}>
+            <NoteTree
+              state={state}
+              titleOf={titleOf}
+              sortMode={sortMode}
+              selectedFolderId={selectedFolderId}
+              activeNoteId={activeNoteId}
+              expandedIds={expandedIds}
+              onToggleFolder={props.onToggleFolder}
+              onSelectFolder={props.onSelectFolder}
+              onOpenNote={props.onOpenNote}
+              onAction={onAction}
+              onReorder={props.onReorder}
+              lockedFolderId={props.defaultFolderId}
+              noteBadge={props.noteBadge}
+            />
+          </NotePanelSection>
           </>
         )}
       </nav>
