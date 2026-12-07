@@ -5,7 +5,7 @@ import {
   addNote,
   checkFolderName,
   checkImportFile,
-  checkTag,
+  isNoteTag,
   dropPositionFor,
   folderItemCount,
   folderMoveTargets,
@@ -16,8 +16,11 @@ import {
   matchedTags,
   moveFolder,
   moveNote,
+  normalizeTags,
+  NOTE_TAGS,
   noteDisplayTitle,
   noteMarkdownForExport,
+  noteTagLabel,
   notesLinkedTo,
   ownedBy,
   parseNotesState,
@@ -180,14 +183,25 @@ describe("노트", () => {
 });
 
 describe("태그·연결", () => {
-  it("'#'와 공백을 빼고, 빈 값·31자·중복·11개째는 막는다", () => {
-    expect(checkTag([], " ##설비 ")).toEqual({ check: "ok", tag: "설비" });
-    expect(checkTag([], " # ").check).toBe("empty");
-    expect(checkTag([], "가".repeat(30)).check).toBe("ok");
-    expect(checkTag([], "가".repeat(31)).check).toBe("tooLong");
-    expect(checkTag(["설비"], "#설비").check).toBe("duplicate");
-    expect(checkTag(Array.from({ length: 10 }, (_, index) => `t${index}`), "새").check).toBe("full");
-    expect(checkTag(Array.from({ length: 9 }, (_, index) => `t${index}`), "새").check).toBe("ok");
+  it("태그는 고정 태그 세 가지만 남기고, 중복 없이 정해진 순서로 맞춘다", () => {
+    expect(NOTE_TAGS).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT"]);
+    expect(normalizeTags(["WEEKLY_REPORT", "MEETING", "WORKLOG", "MEETING"])).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT"]);
+    expect(normalizeTags(["검토", "meeting", 1, null])).toEqual([]);
+    expect(normalizeTags([])).toEqual([]);
+    expect(isNoteTag("MEETING")).toBe(true);
+    expect(isNoteTag("회의록")).toBe(false);
+    expect(noteTagLabel("WORKLOG")).toBe("업무일지");
+    expect(noteTagLabel("옛태그")).toBe("옛태그");
+  });
+
+  it("'#회의록'처럼 태그 이름으로 찾으면 그 태그가 붙은 노트만 찾는다", () => {
+    const tagged = note("t1", null, { title: "주간 점검", tags: ["MEETING"] });
+    const plain = note("t2", null, { title: "회의록 정리법" });
+    expect(searchNotes([tagged, plain], "#회의록").map((note) => note.id)).toEqual(["t1"]);
+    expect(searchNotes([tagged, plain], "#MEETING")).toEqual([]);
+    expect(searchNotes([tagged, plain], "회의록").map((note) => note.id).sort()).toEqual(["t1", "t2"]);
+    expect(matchedTags(tagged, "#회의록")).toEqual(["MEETING"]);
+    expect(matchedTags(tagged, "회의")).toEqual(["MEETING"]);
   });
 
 });
@@ -238,12 +252,12 @@ describe("parseNotesState (저장값 검사)", () => {
     const parsed = parseNotesState({
       folders: [{ id: "a", ownerId: "u1", name: "A", parentId: null, order: 1 }, { id: "bad" }, "x"],
       notes: [
-        { id: "n", ownerId: "u1", title: 3, markdown: "md", folderId: "a", tags: ["t", 1], links: [{ kind: "task", id: "t1" }, { kind: "evil", id: "x" }, { kind: "task" }], createdAt: NOW, updatedAt: NOW },
+        { id: "n", ownerId: "u1", title: 3, markdown: "md", folderId: "a", tags: ["MEETING", "t", 1], links: [{ kind: "task", id: "t1" }, { kind: "evil", id: "x" }, { kind: "task" }], createdAt: NOW, updatedAt: NOW },
         { id: "no-owner", createdAt: NOW, updatedAt: NOW },
       ],
     });
     expect(parsed?.folders.map((item) => item.id)).toEqual(["a"]);
-    expect(parsed?.notes).toEqual([{ id: "n", ownerId: "u1", title: "", markdown: "md", folderId: "a", order: 1, tags: ["t"], links: [{ kind: "task", id: "t1" }], createdAt: NOW, updatedAt: NOW }]);
+    expect(parsed?.notes).toEqual([{ id: "n", ownerId: "u1", title: "", markdown: "md", folderId: "a", order: 1, tags: ["MEETING"], links: [{ kind: "task", id: "t1" }], createdAt: NOW, updatedAt: NOW }]);
   });
 
   it("다른 사람 폴더·없는 폴더를 가리키면 최상위로, 순환하는 폴더도 최상위로 올린다", () => {

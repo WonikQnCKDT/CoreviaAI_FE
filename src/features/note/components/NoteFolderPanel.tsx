@@ -4,7 +4,7 @@ import NotePanelSection from "@/features/note/components/NotePanelSection";
 import NoteTree, { type TreeAction } from "@/features/note/components/NoteTree";
 import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { DropPosition, Note, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
-import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, matchedTags, NOTE_TITLE_MAX, searchNotes } from "@/features/note/utils/noteRules";
+import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, matchedTags, NOTE_TITLE_MAX, noteTagLabel, searchNotes } from "@/features/note/utils/noteRules";
 import { formatLabel } from "@/shared/i18n/store";
 
 interface NoteFolderPanelProps {
@@ -211,7 +211,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
                       <span className="flex w-full flex-wrap gap-1 pl-5">
                         {note.tags.map((tag) => (
                           <span key={tag} className={`rounded px-1 text-[10.5px] ${matchedTags(note, query).includes(tag) ? "bg-action-soft font-semibold text-fg-selected" : "text-fg-subtle"}`}>
-                            #{tag}
+                            #{noteTagLabel(tag)}
                           </span>
                         ))}
                       </span>
