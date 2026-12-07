@@ -227,7 +227,6 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   colNameCode: "프로젝트명 · 코드",
   colDepartment: "주관 부서",
   colPm: "PM",
-  colMethodology: "운영 방식",
   colStage: "현재 단계",
   colPeriod: "기간",
   colProgress: "진척률",

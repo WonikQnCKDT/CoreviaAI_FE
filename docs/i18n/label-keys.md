@@ -2000,7 +2000,6 @@
 | `project.list.allRisks` | 리스크 전체 | project.list |
 | `project.list.allStatuses` | 상태 전체 | project.list |
 | `project.list.colDepartment` | 주관 부서 | project.list |
-| `project.list.colMethodology` | 운영 방식 | project.list |
 | `project.list.colNameCode` | 프로젝트명 · 코드 | project.list |
 | `project.list.colPeriod` | 기간 | project.list |
 | `project.list.colPm` | PM | project.list |
