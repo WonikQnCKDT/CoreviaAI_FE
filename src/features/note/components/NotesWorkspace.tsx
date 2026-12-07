@@ -62,7 +62,7 @@ type DetailStatus = "loading" | "failed" | "ready";
  * 768px 미만에서는 패널이 편집기 자리를 대신 차지하고(겹치지 않는다), 노트·문서·템플릿을 열면 패널을 닫아 편집기를 보인다.
  */
 const SIDE_BY_SIDE_QUERY = "(min-width: 768px)";
-const isWide = () => typeof window.matchMedia !== "function" || window.matchMedia(SIDE_BY_SIDE_QUERY).matches;
+const fitsSideBySide = () => typeof window.matchMedia !== "function" || window.matchMedia(SIDE_BY_SIDE_QUERY).matches;
 /** 제목 입력을 멈춘 뒤 저장까지 기다리는 시간 */
 const TITLE_SAVE_DELAY_MS = 600;
 const SERVER_LINK_KINDS: NoteLink["kind"][] = ["task", "milestone", "schedule"];
@@ -128,7 +128,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const [panelOpen, setPanelOpen] = useState(isWide);
+  const [panelOpen, setPanelOpen] = useState(fitsSideBySide);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
@@ -650,7 +650,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
 
   // 아주 좁은 화면(768px 미만): 패널에서 노트·문서·템플릿을 열면(만들기 포함) 패널을 닫아 편집기 자리를 돌려준다
   useEffect(() => {
-    if (!isWide()) setPanelOpen(false);
+    if (!fitsSideBySide()) setPanelOpen(false);
   }, [activeId, doc, templateTabActive]);
 
   // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
@@ -668,7 +668,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       setDoc(null);
       setTemplateTab(tab);
       setTemplateTabActive(true);
-      if (!isWide()) setPanelOpen(false);
+      if (!fitsSideBySide()) setPanelOpen(false);
     });
   const editTemplate = (target: TemplateEditTarget) => showTemplateTab({ mode: "edit", target, key: ++editSeq.current });
   const closeTemplateTab = () => {
@@ -749,7 +749,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             onToggleAll={toggleAll}
             onOpenNote={(id) => {
               openNote(id);
-              if (!isWide()) setPanelOpen(false);
+              if (!fitsSideBySide()) setPanelOpen(false);
             }}
             onCreateNote={createNote}
             onOpenTemplates={() => showTemplateTab({ mode: "pick" })}
