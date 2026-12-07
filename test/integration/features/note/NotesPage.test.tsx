@@ -865,16 +865,20 @@ describe("업무 상세의 연결 노트 (데모)", () => {
 });
 
 describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", () => {
-  /** 화면 폭(1024px 기준)을 정하고, 나중에 폭을 바꾸는 함수를 돌려준다 */
+  /** 화면 폭(목록·편집기를 나란히 둘 수 있는지)을 정하고, 나중에 폭을 바꾸는 함수를 돌려준다. 물어본 미디어 쿼리는 asked에 남긴다 */
+  const asked: string[] = [];
   const stubWidth = (wide: boolean) => {
     const listeners = new Set<(event: MediaQueryListEvent) => void>();
     const query = {
       matches: wide,
-      media: "(min-width: 1024px)",
+      media: "(min-width: 768px)",
       addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.add(listener),
       removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.delete(listener),
     };
-    vi.stubGlobal("matchMedia", () => query);
+    vi.stubGlobal("matchMedia", (media: string) => {
+      asked.push(media);
+      return query;
+    });
     return (next: boolean) =>
       act(() => {
         query.matches = next;
@@ -884,34 +888,48 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
   const editorArea = () => screen.getByRole("region", { name: NOTE_TEXT.panelTitle });
   const folderPanel = () => screen.queryByTestId("note-folder-panel");
 
-  it("넓은 화면은 목록과 편집기를 나란히 둔다(목록이 편집기 위에 뜨지 않는다)", async () => {
+  it("768px 이상이면 목록과 편집기를 나란히 두고(1024px 미만은 목록을 좁게), 목록이 편집기 위에 뜨지 않는다", async () => {
     stubWidth(true);
     await renderNotes();
+    expect(new Set(asked)).toEqual(new Set(["(min-width: 768px)"]));
     expect(folderPanel()).toBeTruthy();
-    expect(folderPanel()?.className).not.toContain("fixed");
+    const panelClasses = folderPanel()?.className.split(" ") ?? [];
+    expect(panelClasses).toEqual(expect.arrayContaining(["w-[260px]", "max-lg:w-[220px]", "max-md:flex-1"]));
+    expect(panelClasses).not.toContain("fixed");
     expect(editorArea().className.split(" ")).not.toContain("hidden");
+    expect(editorArea().className.split(" ")).not.toContain("max-lg:hidden");
   });
 
-  it("좁은 화면은 목록을 접어 두고, 열면 편집기 자리를 대신 쓰며, 노트를 고르면 다시 편집기를 보인다", async () => {
+  it("목록과 편집기를 나란히 둘 수 있으면 노트를 골라도 목록을 닫지 않는다", async () => {
+    stubWidth(true);
+    await renderNotes();
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "12월 주간회의" } });
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(within(nav).getAllByRole("button", { name: /^12월 주간회의 준비/ })[0]);
+    await waitFor(() => expect(title().value).toBe("12월 주간회의 준비"));
+    expect(folderPanel()).toBeTruthy();
+  });
+
+  it("768px 미만은 목록을 접어 두고, 열면 편집기 자리를 대신 쓰며, 노트를 고르면 다시 편집기를 보인다", async () => {
     stubWidth(false);
     await renderNotes();
     expect(folderPanel()).toBeNull();
-    expect(editorArea().className).not.toContain("max-lg:hidden");
+    expect(editorArea().className).not.toContain("max-md:hidden");
 
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.openPanel }));
     expect(folderPanel()?.className).not.toContain("fixed");
     // 목록이 편집기를 덮지 않고, 좁은 폭에서는 편집기를 숨기고 그 자리를 쓴다
-    expect(editorArea().className).toContain("max-lg:hidden");
+    expect(editorArea().className).toContain("max-md:hidden");
 
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "12월 주간회의" } });
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
     fireEvent.click(within(nav).getAllByRole("button", { name: /^12월 주간회의 준비/ })[0]);
     await waitFor(() => expect(folderPanel()).toBeNull());
     expect(title().value).toBe("12월 주간회의 준비");
-    expect(editorArea().className).not.toContain("max-lg:hidden");
+    expect(editorArea().className).not.toContain("max-md:hidden");
   });
 
-  it("좁은 화면에서 목록의 '새 노트'로 만들면 목록을 닫고 새 노트 편집기를 보인다", async () => {
+  it("768px 미만에서 목록의 '새 노트'로 만들면 목록을 닫고 새 노트 편집기를 보인다", async () => {
     stubWidth(false);
     await renderNotes();
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.openPanel }));
@@ -920,7 +938,7 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
     expect(folderPanel()).toBeNull();
   });
 
-  it("화면이 좁아지면 목록을 접고, 넓어지면 다시 펼친다", async () => {
+  it("화면이 768px 미만으로 좁아지면 목록을 접고, 넓어지면 다시 펼친다", async () => {
     const resize = stubWidth(true);
     await renderNotes();
     expect(folderPanel()).toBeTruthy();
