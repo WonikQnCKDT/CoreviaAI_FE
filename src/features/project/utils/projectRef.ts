@@ -27,5 +27,8 @@ export const userNumberOf = function (user: Pick<User, "id" | "serverUserId">, m
   return toDemoNumber("user", user.id);
 };
 
-/** 노트 화면에서 그 프로젝트의 노트를 펼쳐 여는 주소. 번호를 모르면 노트 화면만 연다 */
-export const notesLink = (projectNumber: number | undefined): string => (projectNumber === undefined ? "/notes" : `/notes?project=${projectNumber}`);
+/**
+ * 프로젝트의 노트 메뉴가 가는 곳: 왼쪽 메뉴의 노트 화면. 노트 기능을 켠 프로젝트·프로젝트 노트 목록 API가 없어
+ * 아직 그 프로젝트로 좁혀 열지 않는다(SCRUM-191)
+ */
+export const PROJECT_NOTES_PATH = "/notes";
