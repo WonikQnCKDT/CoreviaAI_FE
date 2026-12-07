@@ -27,6 +27,17 @@ export function isDescendant(tasks: Task[], taskId: string, maybeDescendantId: s
   return descendantsOf(tasks, taskId).some((t) => t.id === maybeDescendantId);
 }
 
+/** 진척률 가중치: 예상 공수(MD). 공수가 없는 작업도 빠지지 않게 1 MD로 본다(BE ProgressCalculator·데모 API와 같은 규칙, FR-TSK-04) */
+export function effortWeight(task: Pick<Task, "estimate">): number {
+  return task.estimate > 0 ? task.estimate : 1;
+}
+
+/** 예상 공수 가중 평균 진척률(반올림). 작업이 없으면 0 */
+export function weightedProgress(tasks: Pick<Task, "estimate" | "progress">[]): number {
+  const total = tasks.reduce((sum, t) => sum + effortWeight(t), 0);
+  return total > 0 ? Math.round(tasks.reduce((sum, t) => sum + t.progress * effortWeight(t), 0) / total) : 0;
+}
+
 /** 상위 작업의 기간은 하위 작업 기준, 진척률은 예상공수 가중 평균 */
 export function rollupMap(tasks: Task[]): Record<string, RollupValue> {
   const map: Record<string, RollupValue> = {};
@@ -58,11 +69,8 @@ export function rollupMap(tasks: Task[]): Record<string, RollupValue> {
       const estimate = children.reduce((sum, c) => sum + c.estimate, 0);
       const startDate = children.reduce((min, c) => (c.startDate < min ? c.startDate : min), children[0].startDate);
       const endDate = children.reduce((max, c) => (c.endDate > max ? c.endDate : max), children[0].endDate);
-      const weighted = estimate > 0
-        ? children.reduce((sum, c) => sum + c.progress * c.estimate, 0) / estimate
-        : children.reduce((sum, c) => sum + c.progress, 0) / children.length;
       map[task.id] = {
-        progress: Math.round(weighted),
+        progress: weightedProgress(children),
         estimate,
         startDate,
         endDate,
@@ -76,12 +84,7 @@ export function rollupMap(tasks: Task[]): Record<string, RollupValue> {
 export function projectProgress(tasks: Task[], projectId: string): number {
   const projectTasks = tasks.filter((t) => t.projectId === projectId);
   const leaves = projectTasks.filter((t) => t.level === 3 || childrenOf(projectTasks, t.id).length === 0);
-  const estimate = leaves.reduce((sum, t) => sum + t.estimate, 0);
-  if (leaves.length === 0) return 0;
-  if (estimate <= 0) {
-    return Math.round(leaves.reduce((sum, t) => sum + t.progress, 0) / leaves.length);
-  }
-  return Math.round(leaves.reduce((sum, t) => sum + t.progress * t.estimate, 0) / estimate);
+  return weightedProgress(leaves);
 }
 
 /**
@@ -96,10 +99,7 @@ export function displayProjectProgress(tasks: Task[], project: Pick<Project, "id
 export function stageProgress(tasks: Task[], projectId: string, stage: string): number {
   const stageTasks = tasks.filter((t) => t.projectId === projectId && t.stage === stage);
   const leaves = stageTasks.filter((t) => t.level === 3 || childrenOf(stageTasks, t.id).length === 0);
-  if (leaves.length === 0) return 0;
-  const estimate = leaves.reduce((sum, t) => sum + t.estimate, 0);
-  if (estimate <= 0) return Math.round(leaves.reduce((sum, t) => sum + t.progress, 0) / leaves.length);
-  return Math.round(leaves.reduce((sum, t) => sum + t.progress * t.estimate, 0) / estimate);
+  return weightedProgress(leaves);
 }
 
 export function normalizeOrders(tasks: Task[]): Task[] {

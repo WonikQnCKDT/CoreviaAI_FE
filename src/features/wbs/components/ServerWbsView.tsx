@@ -14,6 +14,7 @@ import {
   moveWbsTask,
   updateTaskProgress,
   updateWbsTask,
+  type ProgressResult,
   type WbsItem,
   type WbsStatus,
   type WbsTaskCreateAttributes,
@@ -27,6 +28,7 @@ import WbsProgressDialog from "@/features/wbs/components/WbsProgressDialog";
 import WbsReparentDialog from "@/features/wbs/components/WbsReparentDialog";
 import WbsTaskFormDialog, { type WbsFormTarget } from "@/features/wbs/components/WbsTaskFormDialog";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
+import { useServerProgressRefresh } from "@/features/project/hooks/useServerProjects";
 import { DEPENDENCY_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import {
   canAddSubtask,
@@ -84,6 +86,8 @@ export default function ServerWbsView({ project }: { project: Project & { server
   const projectId = project.serverId;
   const { state, reload, replaceTree, viewer } = useServerWbs(projectId);
   const { mode } = useAuth();
+  // 진척률·상태가 바뀌면 프로젝트·단계 진척률(서버 집계)도 다시 받는다
+  const refreshProjectProgress = useServerProgressRefresh();
   // 기능 구성을 모르면(상세를 받기 전) 켜진 것으로 보고 서버 판정을 따른다
   const kanbanOff = project.features !== undefined && !project.features.includes("kanban");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -213,20 +217,43 @@ export default function ServerWbsView({ project }: { project: Project & { server
     if (ok) closeDialogs();
   };
 
+  /** 작업 진척률·상태가 바뀐 뒤: 상위 작업·단계 진척률이 함께 바뀌므로 트리와 프로젝트 진척률을 다시 받는다 */
+  const afterProgressChange = () => {
+    reload();
+    void refreshProjectProgress(projectId);
+  };
+
   const submitProgress = async (progress: number) => {
     if (!progressTarget) return;
     const item = progressTarget;
+    const saved: { value: ProgressResult | null } = { value: null };
     const ok = await run(
       "progress",
       () => updateTaskProgress({ projectId, taskId: item.id, progress, version: item.version }),
-      () => {
-        // 상위 작업·단계 진척률이 함께 바뀌므로 트리를 다시 받는다
-        reload();
+      (data) => {
+        saved.value = data;
         return formatLabel(WBS_TEXT.progressSaved, { value: progress });
       },
       { inDialog: true },
     );
-    if (ok) closeDialogs();
+    if (!ok) return;
+    closeDialogs();
+    const result = saved.value;
+    // 100%로 저장하면 상태도 완료로 바꾼다(2026-12-07 결정). 서버는 진척률만 바꾸므로 상태 변경 API를 이어서 부른다.
+    // 상태를 바꿀 권한이 없으면 진척률만 저장된 채로 둔다. 상태 변경이 실패해도 저장한 진척률은 다시 받아 보여 준다
+    if (result !== null && result.progress >= 100 && result.status !== "done" && canChangeStatus(viewer, item)) {
+      const failed = (reason: string) => formatLabel(WBS_TEXT.progressSavedStatusFailed, { reason });
+      if (kanbanOff) {
+        setNotice({ tone: "error", text: failed(WBS_TEXT.statusKanbanOff) });
+      } else {
+        const changed = await changeStatus({ ...item, status: result.status, version: result.version }, "done", {
+          success: formatLabel(WBS_TEXT.progressSavedDone, { name: item.name }),
+          failure: failed,
+        });
+        if (changed) return;
+      }
+    }
+    afterProgressChange();
   };
 
   const remove = (item: WbsItem) => {
@@ -272,8 +299,13 @@ export default function ServerWbsView({ project }: { project: Project & { server
   };
 
   /** 상태 바꾸기: 칸반에서 그 상태의 첫 컬럼으로 카드를 옮긴다(서버가 상태·이력을 바꾼다) */
-  const changeStatus = async (item: WbsItem, status: WbsStatus) => {
-    if (busyRef.current || status === item.status) return;
+  const changeStatus = async (
+    item: WbsItem,
+    status: WbsStatus,
+    texts?: { success: string; failure: (reason: string) => string },
+  ): Promise<boolean> => {
+    if (busyRef.current || status === item.status) return false;
+    const fail = (reason: string) => setNotice({ tone: "error", text: texts ? texts.failure(reason) : reason });
     busyRef.current = true;
     setBusy(true);
     const board = await fetchBoard({ projectId });
@@ -284,22 +316,23 @@ export default function ServerWbsView({ project }: { project: Project & { server
     setBusy(false);
     // 화면을 연 뒤 칸반 기능이 꺼졌다(404 FEATURE_DISABLED). 작업이 사라진 것이 아니다
     if (board.ok !== true && board.failure.kind === "http" && board.failure.status === 404) {
-      setNotice({ tone: "error", text: WBS_TEXT.statusKanbanOff });
-      return;
+      fail(WBS_TEXT.statusKanbanOff);
+      return false;
     }
     if (result === null) {
-      setNotice({ tone: "error", text: WBS_TEXT.statusNoColumn });
-      return;
+      fail(WBS_TEXT.statusNoColumn);
+      return false;
     }
     if (result.ok === true) {
-      setNotice({ tone: "success", text: formatLabel(WBS_TEXT.statusChanged, { name: item.name, status: taskStatusLabelOf(TASK_STATUS_TO_CODE[status]) }) });
-      // 상위 작업 상태·진척률이 함께 바뀌므로 트리를 다시 받는다
-      reload();
-      return;
+      setNotice({ tone: "success", text: texts?.success ?? formatLabel(WBS_TEXT.statusChanged, { name: item.name, status: taskStatusLabelOf(TASK_STATUS_TO_CODE[status]) }) });
+      // 완료로 바꾸면 서버가 진척률을 100%로 바꾼다(FR-TSK-04). 상위 작업·단계·프로젝트 진척률도 함께 바뀐다
+      afterProgressChange();
+      return true;
     }
     const view = interpretWbsFailure("update", result.failure);
     if (view.reload) reload();
-    setNotice({ tone: "error", text: view.message });
+    fail(view.message);
+    return false;
   };
 
   const toggleGroup = (key: string) =>
@@ -410,7 +443,8 @@ export default function ServerWbsView({ project }: { project: Project & { server
       );
     }
     return (
-      <div className="flex justify-end gap-0.5">
+      // 폭이 좁으면 버튼을 여러 줄로 감싸 작업명 칸을 밀어내지 않는다
+      <div className="flex flex-wrap justify-end gap-0.5">
         {buttons.map((b) => (
           <button
             key={b.key}
@@ -452,13 +486,13 @@ export default function ServerWbsView({ project }: { project: Project & { server
       data-drop-position={dropTarget?.taskId === item.id ? dropTarget.position : undefined}
       className={rowClassName(item)}
     >
-      <td className="td">
+      <td className="td min-w-[10rem]">
         <div className={`flex items-center gap-1.5 ${depth === 1 ? "pl-6" : ""}`}>
           {pm && <i className="ri-draggable shrink-0 text-foreground-400" aria-hidden="true" title={WBS_TEXT.dragHandle} />}
           {depth === 1 && <i className="ri-corner-down-right-line text-foreground-400" aria-hidden="true" />}
           <button
             type="button"
-            className={`text-left hover:underline ${depth === 0 ? "font-medium text-foreground-950" : "text-foreground-800"}`}
+            className={`min-w-0 break-keep break-words text-left hover:underline ${depth === 0 ? "font-medium text-foreground-950" : "text-foreground-800"}`}
             aria-label={`${WBS_TEXT.openDetail}: ${item.name}`}
             onClick={() => setDetailTaskId(item.id)}
           >
@@ -467,7 +501,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
           {item.source === "aiDraft" && <Badge className="border-violet-200 bg-violet-50 text-violet-700">{WBS_TEXT.aiSource}</Badge>}
         </div>
       </td>
-      <td className="td text-[12px]">
+      <td className="td wbs-col-assignee text-[12px]">
         {(() => {
           const names = assigneeNamesOf(item);
           if (names.length === 0) return WBS_TEXT.unassigned;
@@ -480,15 +514,28 @@ export default function ServerWbsView({ project }: { project: Project & { server
           );
         })()}
       </td>
-      <td className="td whitespace-nowrap text-[12px] tabular-nums" title={item.scheduleDerived ? WBS_TEXT.derivedSchedule : undefined}>
+      <td className="td wbs-col-period whitespace-nowrap text-[12px] tabular-nums" title={item.scheduleDerived ? WBS_TEXT.derivedSchedule : undefined}>
         {period(item)}
         {item.scheduleDerived && <span className="ml-1 text-[10.5px] text-foreground-500">({WBS_TEXT.derivedSchedule})</span>}
       </td>
-      <td className="td text-[12px]">{effortText(item)}</td>
+      <td className="td wbs-col-effort whitespace-nowrap text-[12px]">{effortText(item)}</td>
       <td className="td min-w-[110px]" title={item.subtasks.length > 0 ? WBS_TEXT.derivedProgress : undefined}>
-        <ProgressBar value={item.progress} showLabel />
+        {canEditProgress(viewer, item) ? (
+          <button
+            type="button"
+            className="-mx-1 block w-[calc(100%+0.5rem)] cursor-pointer rounded px-1 py-1 text-left hover:bg-background-100 disabled:cursor-default disabled:opacity-60"
+            aria-label={`${WBS_TEXT.editProgress}: ${item.name} ${item.progress}%`}
+            title={WBS_TEXT.editProgress}
+            disabled={busy}
+            onClick={() => setProgressTarget(item)}
+          >
+            <ProgressBar value={item.progress} showLabel />
+          </button>
+        ) : (
+          <ProgressBar value={item.progress} showLabel />
+        )}
       </td>
-      <td className="td" title={item.subtasks.length > 0 ? WBS_TEXT.derivedStatus : undefined}>
+      <td className="td whitespace-nowrap" title={item.subtasks.length > 0 ? WBS_TEXT.derivedStatus : undefined}>
         {(() => {
           const displayStatus = deriveDisplayStatus(item);
           if (!canChangeStatus(viewer, item)) {
@@ -566,7 +613,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
         const phaseEffortText =
           summary.totalEffort !== null ? formatLabel(WBS_TEXT.personDays, { value: summary.totalEffort }) : WBS_TEXT.noEffort;
         return (
-          <section key={group.key} className="card overflow-x-auto" aria-label={group.name}>
+          <section key={group.key} className="card wbs-table-container overflow-x-auto" aria-label={group.name}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h3 className="text-[13px] font-semibold text-foreground-950">
@@ -617,9 +664,9 @@ export default function ServerWbsView({ project }: { project: Project & { server
                 <thead>
                   <tr>
                     <th className="th">{WBS_TEXT.columnName}</th>
-                    <th className="th">{WBS_TEXT.columnAssignee}</th>
-                    <th className="th">{WBS_TEXT.columnPeriod}</th>
-                    <th className="th">{WBS_TEXT.columnEffort}</th>
+                    <th className="th wbs-col-assignee">{WBS_TEXT.columnAssignee}</th>
+                    <th className="th wbs-col-period">{WBS_TEXT.columnPeriod}</th>
+                    <th className="th wbs-col-effort">{WBS_TEXT.columnEffort}</th>
                     <th className="th">{WBS_TEXT.progress}</th>
                     <th className="th">{WBS_TEXT.columnStatus}</th>
                     <th className="th text-right">{WBS_TEXT.columnActions}</th>
@@ -653,7 +700,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
         />
       )}
       {detailTaskId !== null && (
-        <ServerTaskDetailDialog projectId={projectId} taskId={detailTaskId} viewer={viewer} members={members} onClose={() => setDetailTaskId(null)} onChanged={reload} />
+        <ServerTaskDetailDialog projectId={projectId} taskId={detailTaskId} viewer={viewer} members={members} onClose={() => setDetailTaskId(null)} onChanged={afterProgressChange} />
       )}
       {dependencyTarget && (
         <TaskDependencyDialog

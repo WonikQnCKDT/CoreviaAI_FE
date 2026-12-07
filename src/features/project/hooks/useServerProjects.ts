@@ -168,3 +168,25 @@ export const useServerProjectDetail = function (routeProjectId: string | undefin
 
   return { state, reload };
 };
+
+/**
+ * api 모드: 작업 진척률·상태를 바꾼 뒤 프로젝트·단계 진척률(서버 집계, FR-TSK-04)을 다시 받아 화면 프로젝트에 반영한다.
+ * 프로젝트 상세 화면은 탭을 옮겨도 상세를 다시 받지 않아서, 바꾼 화면이 직접 부른다.
+ * 상세나 단계 중 하나라도 받지 못하면 반영하지 않는다(이전 값이 남고, 다음에 상세를 다시 받을 때 맞춰진다).
+ * 데모 모드는 데모 API가 화면 데이터를 바로 바꾸므로 부르지 않는다.
+ */
+export const useServerProgressRefresh = function () {
+  const { mode } = useAuth();
+  const { syncServerProjectDetail } = useDemoStore();
+  return useCallback(
+    async (serverId: number) => {
+      if (mode !== "api") return;
+      const [detailResult, phasesResult] = await Promise.all([fetchProjectDetail({ projectId: serverId }), fetchProjectPhases({ projectId: serverId })]);
+      if (detailResult.ok !== true) return;
+      const noPhases = phasesResult.ok !== true && phasesResult.failure.kind === "http" && phasesResult.failure.status === 404;
+      if (phasesResult.ok !== true && !noPhases) return;
+      syncServerProjectDetail({ detail: detailResult.data, phases: phasesResult.ok === true ? phasesResult.data : [], members: null });
+    },
+    [mode, syncServerProjectDetail],
+  );
+};

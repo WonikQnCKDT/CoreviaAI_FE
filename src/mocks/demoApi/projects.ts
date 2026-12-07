@@ -12,6 +12,7 @@ import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, HistoryEntry, Milestone, Priority, Project, RoleKey, StageKey, Task, TaskStatus } from "@/types";
 import { TODAY } from "@/utils/date";
+import { weightedProgress } from "@/features/task/utils/taskTree";
 
 /**
  * 데모 프로젝트 업무 API — 03 단계·멤버, 04 WBS(트리·등록·수정·이동·삭제·진척률·선후행·마일스톤), 05 업무 상세·속성·이력·칸반 보드.
@@ -68,16 +69,14 @@ const projectTasks = (state: DemoState, project: Project) => state.tasks.filter(
 const bySortOrder = (a: Task, b: Task) => a.order - b.order || a.id.localeCompare(b.id);
 const childrenOf = (state: DemoState, parent: Task) => state.tasks.filter((t) => t.parentId === parent.id && !t.personal).sort(bySortOrder);
 
-/** 상위 작업 기간·진척률: 하위작업 최소 시작~최대 종료, 예상 공수 가중 평균(공수 미입력은 1인일) */
+/** 상위 작업 기간·진척률: 하위작업 최소 시작~최대 종료, 예상 공수 가중 평균(공수 미입력은 1 MD) */
 const rollup = (task: Task, children: Task[]) => {
   if (children.length === 0) return { startDate: task.startDate, endDate: task.endDate, progress: task.progress, derived: false };
   const dated = children.filter((c) => isDate(c.startDate) && isDate(c.endDate));
-  const weight = (c: Task) => (c.estimate > 0 ? c.estimate : 1);
-  const total = children.reduce((sum, c) => sum + weight(c), 0);
   return {
     startDate: dated.length ? dated.map((c) => c.startDate).sort()[0] : task.startDate,
     endDate: dated.length ? dated.map((c) => c.endDate).sort().reverse()[0] : task.endDate,
-    progress: Math.round(children.reduce((sum, c) => sum + c.progress * weight(c), 0) / total),
+    progress: weightedProgress(children),
     derived: true,
   };
 };
@@ -973,13 +972,12 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     const { project, state } = scope;
     const stages = stagesOf(project);
     const current = stages.indexOf(project.stage);
-    const tasks = projectTasks(state, project).filter((t) => !t.parentId);
+    // 서버처럼 리프 작업(하위작업이 없는 작업)의 예상 공수 가중 평균(공수 미입력은 1 MD)
+    const all = projectTasks(state, project);
+    const leaves = all.filter((t) => !all.some((c) => c.parentId === t.id));
     return ok(
       stages.map((stage, index) => {
-        const stageTasks = tasks.filter((t) => t.stage === stage);
-        const weight = (t: Task) => (t.estimate > 0 ? t.estimate : 1);
-        const total = stageTasks.reduce((sum, t) => sum + weight(t), 0);
-        const progress = total > 0 ? Math.round(stageTasks.reduce((sum, t) => sum + rollup(t, childrenOf(state, t)).progress * weight(t), 0) / total) : 0;
+        const progress = weightedProgress(leaves.filter((t) => t.stage === stage));
         return {
           id: phaseIdOf(project, stage),
           name: phaseName(stage),

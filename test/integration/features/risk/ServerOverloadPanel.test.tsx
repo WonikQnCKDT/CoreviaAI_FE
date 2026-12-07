@@ -46,7 +46,7 @@ describe("ServerOverloadPanel 인력 편중 (FR-AIR-03, SCRUM-137)", () => {
     expect(within(rows[0]).getByText("150%")).toBeTruthy();
     expect(within(rows[0]).getByText(formatLabel(OVERLOAD_TEXT.overBy, { over: "30" }))).toBeTruthy();
     expect(within(rows[1]).getByText("125.5%")).toBeTruthy();
-    expect(within(rows[0]).getByText("15인일")).toBeTruthy();
+    expect(within(rows[0]).getByText("15 MD")).toBeTruthy();
     expect(within(rows[0]).getByText("10일")).toBeTruthy();
     expect(within(section).getByText(formatLabel(OVERLOAD_TEXT.description, { threshold: 120 }))).toBeTruthy();
     expect(within(section).getByText(formatLabel(OVERLOAD_TEXT.runDate, { date: "2026-11-28" }))).toBeTruthy();
