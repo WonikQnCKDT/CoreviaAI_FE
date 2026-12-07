@@ -92,6 +92,36 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
     expect(calls.some((c) => c.path.includes("from=2025-11-30"))).toBe(false);
   });
 
+  it("시작일·종료일을 직접 골라 그 기간(양끝 포함)을 조회한다. 기본 7일보다 긴 기간도 된다", async () => {
+    const { calls } = stubFetch(baseHandlers());
+    renderTab();
+    await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
+    fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: "2026-09-01" } });
+    fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeEnd), { target: { value: "2026-11-30" } });
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-09-01&to=2026-11-30")).toBe(true));
+    expect(screen.queryByRole("alert")).toBeNull();
+    // 날짜 칸이 서로를 제한하지 않는다(시작일을 종료일 뒤로도 고를 수 있고, 그때는 안내로 막는다)
+    expect(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart).getAttribute("max")).toBeNull();
+    expect(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeEnd).getAttribute("min")).toBeNull();
+  });
+
+  it.each([
+    ["같은 날", "2026-12-01"],
+    ["종료일보다 늦은 날", "2026-12-05"],
+  ])("시작일이 %s이면 종료일을 바꾸지 않고 조회를 막은 채 안내한다", async (_, start) => {
+    const { calls } = stubFetch(baseHandlers());
+    renderTab();
+    await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
+    const listCalls = () => calls.filter((c) => c.path.startsWith("/api/me/worklogs?")).length;
+    const before = listCalls();
+    fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: start } });
+    expect((await screen.findByRole("alert")).textContent).toBe(JOURNAL_SUMMARY_TEXT.rangeOrder);
+    expect((screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeEnd) as HTMLInputElement).value).toBe("2026-12-01");
+    expect((summarizeButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) })).toBeNull();
+    expect(listCalls()).toBe(before);
+  });
+
   it("오른쪽 업무일지 목록과 작성 영역을 분리한다", async () => {
     const { calls } = stubFetch(baseHandlers());
     renderTab();
