@@ -5,6 +5,7 @@ import MyWorkPage from "@/pages/mywork/page";
 import ProjectDetailLayout from "@/pages/project-detail/layout";
 import ServerNotificationBell from "@/features/notification/components/ServerNotificationBell";
 import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
+import { TASK_FILTERS } from "@/features/mywork/utils/filters";
 import { projects } from "@/mocks/projects";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -96,5 +97,21 @@ describe("데모 초기화", () => {
     expect(localStorage.getItem("coreviaai-demo-api-directory-v2")).toBeNull();
     expect(localStorage.getItem("coreviaai-demo-ids-v1")).toBeNull();
     expect(localStorage.getItem("corevia.language")).toBe("ko");
+  });
+});
+
+describe("내 업무 목록 필터 — 주소로 정해 열기(전체 현황 카드에서 이동)", () => {
+  const pressed = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) }).getAttribute("aria-pressed");
+
+  it("?filter=late면 지연 필터로 연다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/?tab=todo&filter=late", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    await waitFor(() => expect(pressed(TASK_FILTERS.find((item) => item.key === "late")?.label ?? "")).toBe("true"));
+  });
+
+  it("모르는 값이면 저장된 필터(기본 진행 중)로 연다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/?tab=todo&filter=bogus", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    await waitFor(() => expect(pressed(TASK_FILTERS.find((item) => item.key === "open")?.label ?? "")).toBe("true"));
   });
 });

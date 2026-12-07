@@ -1,11 +1,15 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/features/auth/authContext";
+import MyWorkDashboard from "@/features/dashboard/components/MyWorkDashboard";
+import ProjectDashboard from "@/features/dashboard/components/ProjectDashboard";
+import { DASHBOARD_TAB_TEXT, PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
+import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import { useDemoStore } from "@/stores/DemoStore";
-import { Badge, RiskBadge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import RiskScoreBadge from "@/components/ui/RiskScoreBadge";
 import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
-import StatCard from "@/components/ui/StatCard";
 import NoAccess from "@/components/ui/NoAccess";
 import Avatar from "@/components/ui/Avatar";
 import { formatDate, TODAY, diffDays } from "@/utils/date";
@@ -17,16 +21,14 @@ import { NO_DEPARTMENT } from "@/features/project/utils/serverProject";
 import type { Health, Project, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
-import { PROJECT_FOCUS_LABEL } from "@/shared/i18n/catalog/status";
 import { PORTFOLIO_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { RISK_LEVEL_TO_HEALTH } from "@/shared/codes/codeStore";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 
-type FocusKey = "all" | "ongoing" | "late" | "done";
-
-const FOCUS_LABEL: Record<FocusKey, string> = PROJECT_FOCUS_LABEL;
+type DashboardTab = "mywork" | "projects";
+const isDashboardTab = (value: string | null): value is DashboardTab => value === "mywork" || value === "projects";
 
 /** 완료되지 않았는데 종료일이 지난 프로젝트. 렌더링 값에 의존하지 않아 컴포넌트 밖에 둔다 */
 const isLateProject = (project: Project) => project.status !== "done" && project.endDate < TODAY;
@@ -60,8 +62,14 @@ export default function PortfolioPage() {
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
   const [risk, setRisk] = useState<"all" | Health>("all");
-  const [focus, setFocus] = useState<FocusKey>("all");
   const listRef = useRef<HTMLDivElement | null>(null);
+  const { mode } = useAuth();
+  // 데모 모드는 데모 기준일, api 모드는 한국 날짜(내 업무 화면과 같다)
+  const today = mode === "api" ? kstToday() : TODAY;
+  // 탭은 주소(?tab=)에 둔다. 기본은 프로젝트 현황(전체 현황의 원래 내용)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab: DashboardTab = isDashboardTab(requestedTab) ? requestedTab : "projects";
 
   const allowed = canViewPortfolio(currentUser);
 
@@ -79,17 +87,6 @@ export default function PortfolioPage() {
     [scoped],
   );
 
-  const metrics = useMemo(() => {
-    const done = scoped.filter((project) => project.status === "done").length;
-    const late = scoped.filter((project) => isLateProject(project)).length;
-    return {
-      total: scoped.length,
-      done,
-      late,
-      ongoing: scoped.length - done - late,
-    };
-  }, [scoped]);
-
   const rows = useMemo(() => {
     return scoped
       .filter((project) => {
@@ -98,12 +95,7 @@ export default function PortfolioPage() {
         const matchesDept = dept === "all" || project.dept === dept;
         const matchesPm = pm === "all" || project.pmId === pm;
         const matchesRisk = risk === "all" || riskLevel(project.riskScore) === risk;
-        const matchesFocus =
-          focus === "all" ||
-          (focus === "done" && project.status === "done") ||
-          (focus === "late" && isLateProject(project)) ||
-          (focus === "ongoing" && project.status !== "done" && !isLateProject(project));
-        return matchesStatus && matchesStage && matchesDept && matchesPm && matchesRisk && matchesFocus;
+        return matchesStatus && matchesStage && matchesDept && matchesPm && matchesRisk;
       })
       .map((project) => ({
         project,
@@ -116,7 +108,7 @@ export default function PortfolioPage() {
         if (a.late !== b.late) return a.late ? -1 : 1;
         return b.project.riskScore - a.project.riskScore;
       });
-  }, [scoped, status, stage, dept, pm, risk, focus, tasks, users]);
+  }, [scoped, status, stage, dept, pm, risk, tasks, users]);
 
   const gradeCounts = useMemo(() => {
     const base = { danger: 0, caution: 0, normal: 0, done: 0 };
@@ -126,39 +118,10 @@ export default function PortfolioPage() {
     return base;
   }, [scoped]);
 
-  const deptStats = useMemo(() => {
-    const map = new Map<string, { progressTotal: number; progressCount: number; count: number; riskTotal: number; openTasks: number; projects: number }>();
-    scoped.forEach((project) => {
-      const entry = map.get(project.dept) || { progressTotal: 0, progressCount: 0, count: 0, riskTotal: 0, openTasks: 0, projects: 0 };
-      // 진척률을 모르는 서버 프로젝트는 부서 평균에서 뺀다(0%로 넣으면 평균이 내려간다)
-      const progress = displayProjectProgress(tasks, project);
-      if (progress !== null) {
-        entry.progressTotal += progress;
-        entry.progressCount += 1;
-      }
-      entry.riskTotal += project.riskScore;
-      entry.count += 1;
-      entry.projects += 1;
-      entry.openTasks += tasks.filter((t) => t.projectId === project.id && t.status !== "done").length;
-      map.set(project.dept, entry);
-    });
-    return Array.from(map.entries())
-      .map(([name, value]) => ({
-        name,
-        progress: value.progressCount > 0 ? Math.round(value.progressTotal / value.progressCount) : null,
-        risk: Math.round(value.riskTotal / Math.max(value.count, 1)),
-        openTasks: value.openTasks,
-        projects: value.projects,
-      }))
-      .sort((a, b) => b.risk - a.risk);
-  }, [scoped, tasks]);
-
   const depts = Array.from(new Set(scoped.map((p) => p.dept)));
   const pmList = users.filter((u) => scoped.some((p) => p.pmId === u.id));
-  const topRisk = useMemo(
-    () => [...scoped].sort((a, b) => b.riskScore - a.riskScore).slice(0, 5),
-    [scoped],
-  );
+  // 위쪽 대시보드는 필터와 관계없이 볼 수 있는 프로젝트 전체 기준
+  const dashboardProjects = useMemo(() => scoped.map((project) => ({ project, progress: displayProjectProgress(tasks, project) })), [scoped, tasks]);
 
   if (!allowed) {
     return (
@@ -195,35 +158,71 @@ export default function PortfolioPage() {
     setDept("all");
     setPm("all");
     setRisk("all");
-    setFocus("all");
   };
 
-  const applyFocus = (next: FocusKey) => {
-    setFocus(next);
-    window.setTimeout(() => {
-      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-  };
-
-  const metricCards: { key: FocusKey; label: string; value: number; hint: string; tone: "default" | "primary" | "danger" | "success" }[] = [
-    { key: "all", label: PROJECT_FOCUS_LABEL.all, value: metrics.total, hint: PORTFOLIO_TEXT.hintAll, tone: "default" },
-    { key: "ongoing", label: PROJECT_FOCUS_LABEL.ongoing, value: metrics.ongoing, hint: PORTFOLIO_TEXT.hintOngoing, tone: "primary" },
-    { key: "late", label: PROJECT_FOCUS_LABEL.late, value: metrics.late, hint: PORTFOLIO_TEXT.hintLate, tone: "danger" },
-    { key: "done", label: PROJECT_FOCUS_LABEL.done, value: metrics.done, hint: PORTFOLIO_TEXT.hintDone, tone: "success" },
-  ];
+  const showList = () => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const selectTab = (next: DashboardTab) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("tab", next);
+        return params;
+      },
+      { replace: true },
+    );
+  const tabButton = (key: DashboardTab, label: string) => (
+    <button
+      key={key}
+      type="button"
+      role="tab"
+      id={`portfolio-tab-${key}`}
+      aria-selected={tab === key}
+      aria-controls={`portfolio-panel-${key}`}
+      tabIndex={tab === key ? 0 : -1}
+      onClick={() => selectTab(key)}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const next = key === "mywork" ? "projects" : "mywork";
+        selectTab(next);
+        document.getElementById(`portfolio-tab-${next}`)?.focus();
+      }}
+      className={`relative min-h-11 flex-1 cursor-pointer rounded-xl border text-[14px] font-semibold transition ${
+        tab === key ? "border-info-line bg-action-soft text-fg-selected" : "border-line bg-surface text-fg-muted hover:bg-surface-hover"
+      }`}
+    >
+      {label}
+      {tab === key && <span className="absolute bottom-1 left-1/2 h-[3px] w-28 -translate-x-1/2 rounded-full bg-action" aria-hidden="true" />}
+    </button>
+  );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div role="tablist" aria-label={DASHBOARD_TAB_TEXT.tabsLabel} className="flex gap-3">
+        {tabButton("mywork", DASHBOARD_TAB_TEXT.myWork)}
+        {tabButton("projects", DASHBOARD_TAB_TEXT.projects)}
+      </div>
+
+      {tab === "mywork" ? (
+        <div role="tabpanel" id="portfolio-panel-mywork" aria-labelledby="portfolio-tab-mywork">
+          <MyWorkDashboard today={today} />
+        </div>
+      ) : (
+      <div role="tabpanel" id="portfolio-panel-projects" aria-labelledby="portfolio-tab-projects" className="space-y-4">
+      {scoped.length === 0 ? (
+        <EmptyState icon="ri-inbox-line" title={PORTFOLIO_TEXT.emptyProjectsTitle} description={PORTFOLIO_TEXT.emptyProjectsDescription} />
+      ) : (
+        <ProjectDashboard projects={dashboardProjects} today={today} onShowList={showList} />
+      )}
+
+      <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div>
+          <h2 className="text-[15px] font-semibold text-foreground-950">{PROJECT_DASHBOARD_TEXT.tableTitle}</h2>
           <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground-500">
             <span className="inline-flex items-center gap-1 rounded border border-background-300 bg-background-50 px-1.5 py-[1px] text-[10px] font-medium text-foreground-600">
               <i className="ri-eye-line" /> {PORTFOLIO_TEXT.readOnly}
             </span>
             {PORTFOLIO_TEXT.scopeViewable} {scoped.length}{COMMON_UI_TEXT.countUnit}
-          </p>
-          <p className="text-[12px] text-foreground-500">
-            {PORTFOLIO_TEXT.summaryDescription}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -234,134 +233,6 @@ export default function PortfolioPage() {
             <i className="ri-folder-line" /> {COMMON_UI_TEXT.goToProjects}
           </Link>
         </div>
-      </div>
-
-      <section aria-label={PORTFOLIO_TEXT.metricsAria}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {metricCards.map((card) => (
-            <div key={card.key} className={`rounded-xl ${focus === card.key ? "ring-2 ring-primary-300" : ""}`}>
-              <StatCard
-                label={card.label}
-                value={card.value}
-                unit={COMMON_UI_TEXT.countUnit}
-                hint={card.hint}
-                tone={card.tone}
-                onClick={() => applyFocus(card.key)}
-              />
-            </div>
-          ))}
-        </div>
-        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-foreground-500">
-          <i className="ri-cursor-line" />
-          {PORTFOLIO_TEXT.clickMetricHint}
-          {focus !== "all" && (
-            <button
-              type="button"
-              onClick={() => setFocus("all")}
-              className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2 py-[1px] text-[10.5px] font-medium text-primary-700"
-            >
-              {formatLabel(PORTFOLIO_TEXT.activeFocusChip, { label: FOCUS_LABEL[focus] })} <i className="ri-close-line text-[11px]" />
-            </button>
-          )}
-        </p>
-      </section>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <section className="card xl:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-3">
-            <div>
-              <h3 className="text-[13.5px] font-semibold text-foreground-950">{PORTFOLIO_TEXT.topRiskTitle}</h3>
-              <p className="mt-0.5 text-[11px] text-foreground-500">{PORTFOLIO_TEXT.topRiskDescription}</p>
-            </div>
-            <Badge className="border-background-300 bg-background-100 text-foreground-600">{PORTFOLIO_TEXT.ruleBasedDemoScore}</Badge>
-          </div>
-          {topRisk.length === 0 ? (
-            <EmptyState icon="ri-inbox-line" title={PORTFOLIO_TEXT.emptyProjectsTitle} description={PORTFOLIO_TEXT.emptyProjectsDescription} />
-          ) : (
-            <ul className="divide-y divide-background-200">
-              {topRisk.map((project, index) => {
-                const pmUser = users.find((u) => u.id === project.pmId);
-                const progress = displayProjectProgress(tasks, project);
-                const late = isLateProject(project);
-                return (
-                  <li key={project.id}>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => navigate(`/projects/${project.id}`)}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          navigate(`/projects/${project.id}`);
-                        }
-                      }}
-                      className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-background-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-300"
-                    >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-background-100 text-[11px] font-semibold tabular-nums text-foreground-600">
-                        {index + 1}
-                      </span>
-                      <span className="flex h-7 w-[58px] shrink-0 items-center justify-center">
-                        <RiskScoreBadge score={project.riskScore} health={project.status} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
-                          <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground-950">
-                            {project.name}
-                          </span>
-                          {late && (
-                            <span className="shrink-0">
-                              <Badge className="border-rose-200 bg-rose-50 text-rose-600">{PORTFOLIO_TEXT.lateBadge}</Badge>
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-0.5 flex min-w-0 truncate text-[11px] text-foreground-500">
-                          {project.dept} · {PROJECT_LIST_TEXT.colPm} {pmUser?.name} ·{" "}
-                          {formatLabel(PORTFOLIO_TEXT.endDateSuffix, { date: formatDate(project.endDate) })}
-                        </span>
-                      </span>
-                      <span className="hidden w-[110px] shrink-0 sm:block">
-                        <ProgressBar value={progress} showLabel />
-                      </span>
-                      <i className="ri-arrow-right-s-line shrink-0 text-foreground-400" />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="card">
-          <div className="border-b border-background-200 px-4 py-3">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PORTFOLIO_TEXT.deptProgressTitle}</h3>
-            <p className="mt-0.5 text-[11px] text-foreground-500">
-              {PORTFOLIO_TEXT.deptScope} · {PORTFOLIO_TEXT.noIndividualMetric}
-            </p>
-          </div>
-          <ul className="space-y-3 px-4 py-3.5">
-            {deptStats.length === 0 && <li className="py-6 text-center text-[12px] text-foreground-500">{PORTFOLIO_TEXT.emptyDeptData}</li>}
-            {deptStats.map((item) => (
-              <li key={item.name}>
-                <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-medium text-foreground-800">{item.name}</span>
-                  <span className="text-foreground-600">
-                    {formatLabel(PORTFOLIO_TEXT.deptItemCount, { projects: item.projects, openTasks: item.openTasks })}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="flex-1">
-                    <ProgressBar value={item.progress} showLabel />
-                  </div>
-                  <RiskBadge score={item.risk} />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="border-t border-background-200 bg-background-100 px-4 py-2.5 text-[10.5px] leading-4 text-foreground-500">
-            {PORTFOLIO_TEXT.execPrivacyNote}
-          </div>
-        </section>
       </div>
 
       <div ref={listRef} className="scroll-mt-20">
@@ -515,15 +386,14 @@ export default function PortfolioPage() {
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11px] text-foreground-500">
             <span>{PORTFOLIO_TEXT.footerRowHint}</span>
-            <Link
-              to={focus === "all" ? "/projects" : `/projects?focus=${focus}`}
-              className="flex items-center gap-1 font-medium text-primary-600 hover:text-primary-700"
-            >
+            <Link to="/projects" className="flex items-center gap-1 font-medium text-primary-600 hover:text-primary-700">
               <i className="ri-folder-line" /> {PORTFOLIO_TEXT.viewSameInProjects}
             </Link>
           </div>
         </section>
       </div>
+      </div>
+      )}
     </div>
   );
 }

@@ -42,6 +42,7 @@ export default {
           subtle: "var(--color-bg-subtle)",
           strong: "var(--color-bg-hover-strong)",
           selected: "var(--color-bg-selected)",
+          emphasis: "var(--color-bg-emphasis)",
         },
         // 글자: text-fg(기본), text-fg-strong … text-fg-placeholder (진한 순)
         fg: {
