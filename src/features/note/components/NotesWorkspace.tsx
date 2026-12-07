@@ -57,8 +57,12 @@ type TreeState = { status: "loading" } | { status: "failed"; message: string } |
 type RegistrationsState = { status: "loading" | "failed" } | { status: "ready"; byNote: Record<string, HubRegistration> };
 type DetailStatus = "loading" | "failed" | "ready";
 
-/** 넓은 화면(1024px 이상)이면 폴더 패널을 옆에 둔다. 좁은 화면에서는 노트를 고르면 패널을 닫는다 */
-const isWide = () => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1024px)").matches;
+/**
+ * 넓은 화면(1024px 이상, Tailwind lg)이면 폴더 패널을 편집기 옆에 둔다.
+ * 좁은 화면에서는 패널이 편집기 자리를 대신 차지하고(겹치지 않는다), 노트·문서·템플릿을 열면 패널을 닫아 편집기를 보인다.
+ */
+const WIDE_QUERY = "(min-width: 1024px)";
+const isWide = () => typeof window.matchMedia !== "function" || window.matchMedia(WIDE_QUERY).matches;
 /** 제목 입력을 멈춘 뒤 저장까지 기다리는 시간 */
 const TITLE_SAVE_DELAY_MS = 600;
 const SERVER_LINK_KINDS: NoteLink["kind"][] = ["task", "milestone", "schedule"];
@@ -178,6 +182,15 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     },
     [],
   );
+
+  // 화면 폭이 넓어지면 패널을 옆에 펼치고, 좁아지면 접어 편집기를 남긴다
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(WIDE_QUERY);
+    const onChange = (event: MediaQueryListEvent) => setPanelOpen(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   const patchNote = useCallback((noteId: string, patch: Partial<Note>) => {
     setState((prev) => ({ ...prev, notes: prev.notes.map((note) => (note.id === noteId ? { ...note, ...patch } : note)) }));
@@ -635,6 +648,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (doc) setTemplateTabActive(false);
   }, [doc]);
 
+  // 좁은 화면: 패널에서 노트·문서·템플릿을 열면(만들기 포함) 패널을 닫아 편집기 자리를 돌려준다
+  useEffect(() => {
+    if (!isWide()) setPanelOpen(false);
+  }, [activeId, doc, templateTabActive]);
+
   // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
   const canManageSystemTemplates = mode === "api" ? account?.systemRole === "admin" : isSystemAdmin(currentUser);
 
@@ -711,9 +729,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   }
 
   return (
-    <div className="note-shell flex h-[calc(100vh-120px)] min-h-[620px] items-stretch gap-3">
+    <div className="note-shell flex h-[calc(100vh-120px)] min-h-[420px] items-stretch gap-3">
       {panelOpen && (
-        <aside className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:fixed max-lg:inset-y-16 max-lg:left-0 max-lg:z-50 max-lg:rounded-none">
+        <aside data-testid="note-folder-panel" className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:w-auto max-lg:min-w-0 max-lg:flex-1">
           <NoteFolderPanel
             state={state}
             titleOf={titleOf}
@@ -784,7 +802,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         </aside>
       )}
 
-      <section aria-label={NOTE_TEXT.panelTitle} aria-busy={busy || undefined} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      <section
+        aria-label={NOTE_TEXT.panelTitle}
+        aria-busy={busy || undefined}
+        className={`flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface ${panelOpen ? "max-lg:hidden" : ""}`}
+      >
         <NoteTabBar
           tabs={tabs}
           activeId={showingTemplateTab ? TEMPLATE_TAB_ID : activeId}
@@ -863,7 +885,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
+              <div className="mx-auto w-full max-w-[880px] px-4 py-3 md:px-5 md:py-4 xl:py-5">
                 <NoteHubStatus registration={registrationOf(activeNote.id)} busy={busy} onRequest={() => requestHub(activeNote.id)} />
                 <NoteEditor
                   key={activeNote.id}
