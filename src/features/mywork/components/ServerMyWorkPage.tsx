@@ -16,7 +16,7 @@ import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
 import { createTodo, deleteTodo, updateTodo, type TodoInput, type TodoItem } from "@/features/mywork/api/todoApi";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
+import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
 import { interpretTodoFailure, matchesFilter, requestIdFor, todoStats, type PendingCreate, type TodoAction } from "@/features/mywork/utils/todoRules";
 import type { ApiResult } from "@/shared/api/client";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
@@ -127,7 +127,11 @@ export default function ServerMyWorkPage() {
     setCalendarDate(date);
     setTab("calendar");
   };
-  const [filter, setFilterState] = useState<TaskFilter>(loadTaskFilter);
+  // 전체 현황의 "지연 업무 보기" 등은 ?filter=로 목록 필터를 정해 연다
+  const [filter, setFilterState] = useState<TaskFilter>(() => {
+    const requested = searchParams.get("filter");
+    return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
+  });
   const [dialog, setDialog] = useState<DialogTarget>(null);
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
