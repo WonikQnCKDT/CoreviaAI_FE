@@ -322,7 +322,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
   };
 
   return (
-    <div className="mb-1 border-b border-line-subtle pb-1">
+    <div>
       <NotePanelSection id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
         <ul>
           <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabSystem} icon="ri-file-copy-2-line" scope="SYSTEM" defaultOpen canManage={props.canManageSystem} handlers={templateHandlers} />
