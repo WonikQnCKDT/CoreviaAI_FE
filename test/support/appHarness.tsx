@@ -48,6 +48,7 @@ export const renderApp = function ({
   route,
   routes,
   wrap,
+  auth,
 }: {
   mode: AuthMode;
   route: string;
@@ -55,6 +56,8 @@ export const renderApp = function ({
   routes: { path: string; element: ReactNode; children?: { path: string; element: ReactNode }[] }[];
   /** 저장소 안에서 화면을 감쌀 때(예: 서버 프로젝트를 미리 넣기) */
   wrap?: (children: ReactNode) => ReactNode;
+  /** 로그인 상태를 바꿀 때(예: 시스템 관리자 계정) */
+  auth?: Partial<AuthContextValue>;
 }) {
   if (mode === "demo") installTestDemoApi();
   else installDemoTransport(null);
@@ -71,7 +74,7 @@ export const renderApp = function ({
   );
   return render(
     <DemoStoreProvider>
-      <AuthContext.Provider value={fakeAuth(mode)}>{wrap ? wrap(tree) : tree}</AuthContext.Provider>
+      <AuthContext.Provider value={fakeAuth(mode, auth)}>{wrap ? wrap(tree) : tree}</AuthContext.Provider>
     </DemoStoreProvider>,
   );
 };

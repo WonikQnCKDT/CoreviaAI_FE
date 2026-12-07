@@ -321,6 +321,18 @@ export const DEMO_TEXT = {
   noteLinkDuplicated: "이미 연결된 항목입니다",
   /** 기본 폴더 이름(서버 NoteService.INBOX_NAME) */
   noteInbox: "수신함",
+
+  /* ----- 노트 템플릿(FR-PSN-08) ----- */
+  /** 404 NOTE_TEMPLATE_NOT_FOUND */
+  noteTemplateNotFound: "노트 템플릿을 찾을 수 없습니다",
+  /** 400 NOTE_TEMPLATE_NAME_REQUIRED */
+  noteTemplateNameRequired: "템플릿 이름은 1자 이상 100자 이하로 입력해 주세요",
+  /** 400 NOTE_TEMPLATE_SCOPE_INVALID */
+  noteTemplateScopeInvalid: "템플릿 범위와 요청 값이 맞지 않습니다",
+  /** 403 NOTE_TEMPLATE_FORBIDDEN */
+  noteTemplateForbidden: "이 템플릿을 변경할 권한이 없습니다",
+  /** 400 NOTE_TEMPLATE_WORKLOG_FIELDS_REQUIRED */
+  noteTemplateWorklogRequired: "업무일지 템플릿의 진척률, 소요 시간, 완료 상태를 입력해 주세요",
 } as const;
 
 /** "{name}" 같은 자리에 값을 넣는다(데모 서버 메시지용) */

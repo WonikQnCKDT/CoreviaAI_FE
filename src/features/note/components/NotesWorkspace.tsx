@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { Editor } from "@tiptap/react";
 import * as noteApi from "@/features/note/api/noteApi";
+import { createTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
+import Modal from "@/components/ui/Modal";
 import NoteEditor from "@/features/note/components/NoteEditor";
 import NoteFolderPanel from "@/features/note/components/NoteFolderPanel";
 import NoteLinkBar from "@/features/note/components/NoteLinkBar";
 import NoteTabBar from "@/features/note/components/NoteTabBar";
 import NoteTagBar from "@/features/note/components/NoteTagBar";
+import NoteTemplateDialog from "@/features/note/components/NoteTemplateDialog";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
-import { NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
 import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
@@ -80,6 +83,8 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
   const toastTimer = useRef<number | null>(null);
   const opened = useRef(false);
   const busyRef = useRef(false);
@@ -217,18 +222,37 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
 
   /* ----- 만들기·바꾸기 ----- */
 
+  /** 새로 만든 노트(빈 노트·템플릿으로 만든 노트)를 목록에 넣고 연다 */
+  const showCreated = (note: Note) => {
+    setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
+    setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
+    setOpenIds((prev) => [...prev, note.id]);
+    setActiveId(note.id);
+    setSelectedFolderId(note.folderId);
+    if (note.folderId) setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id), note.folderId as string));
+  };
+
   const createNote = (folderId: string | null) =>
     void runOnce(async () => {
       const result = await noteApi.createNote({ folderId: folderId ?? defaultFolderId, title: NOTE_TEXT.newNote });
       if (result.ok === false) return notifyFailure(result.failure);
-      const note = result.data;
-      setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
-      setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
-      setOpenIds((prev) => [...prev, note.id]);
-      setActiveId(note.id);
-      setSelectedFolderId(note.folderId);
-      if (note.folderId) setExpandedIds((prev) => addUnique(prev, ...folderPath(state.folders, note.folderId).map((folder) => folder.id), note.folderId as string));
+      showCreated(result.data);
     });
+
+  /** 지금 노트 본문을 내 템플릿으로 저장한다(편집 중인 본문 그대로. 노트는 바뀌지 않는다) */
+  const submitSaveTemplate = () => {
+    if (!saveTemplate || !activeNote) return;
+    const name = saveTemplate.name.trim();
+    if (!name || name.length > TEMPLATE_NAME_MAX) return setSaveTemplate({ ...saveTemplate, error: NOTE_TEMPLATE_TEXT.nameInvalid });
+    const content = editor && !editor.isDestroyed ? editor.getMarkdown() : activeNote.markdown;
+    if (content.length > TEMPLATE_CONTENT_MAX) return setSaveTemplate({ ...saveTemplate, error: NOTE_TEMPLATE_TEXT.contentTooLong });
+    void runOnce(async () => {
+      const result = await createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name, content });
+      if (result.ok === false) return notifyFailure(result.failure);
+      setSaveTemplate(null);
+      notify(NOTE_TEMPLATE_TEXT.toastSavedFromNote);
+    });
+  };
 
   const replaceFolder = (folder: NoteFolder) => setState((prev) => ({ ...prev, folders: prev.folders.map((item) => (item.id === folder.id ? folder : item)) }));
 
@@ -462,6 +486,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               if (!isWide()) setPanelOpen(false);
             }}
             onCreateNote={createNote}
+            onOpenTemplates={() => setTemplatesOpen(true)}
             onCreateFolder={onCreateFolder}
             onRenameFolder={onRenameFolder}
             onRenameNote={onRenameNote}
@@ -496,7 +521,14 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         {activeNote && activeStatus === "ready" ? (
           <>
             <div className="min-w-0 max-w-full overflow-hidden border-b border-line-subtle px-3 py-2">
-              <NoteToolbar editor={editor} saveStatus={saver.status} onExport={exportNote} onImport={(file) => void importNote(file)} onOpenNewWindow={openNewWindow} />
+              <NoteToolbar
+                editor={editor}
+                saveStatus={saver.status}
+                onExport={exportNote}
+                onImport={(file) => void importNote(file)}
+                onOpenNewWindow={openNewWindow}
+                onSaveAsTemplate={() => setSaveTemplate({ name: titleOf(activeNote).slice(0, TEMPLATE_NAME_MAX), error: "" })}
+              />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-[700px] px-5 py-8 md:px-6">
@@ -551,12 +583,70 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
               <p className="text-[13.5px] font-semibold text-fg-strong">{NOTE_TEXT.emptyTitle}</p>
               <p className="mt-1 text-[12px] leading-5 text-fg-subtle">{NOTE_TEXT.emptyDescription}</p>
             </div>
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => createNote(selectedFolderId)}>
-              <i className="ri-pencil-line" aria-hidden="true" /> {NOTE_TEXT.newNote}
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => createNote(selectedFolderId)}>
+                <i className="ri-pencil-line" aria-hidden="true" /> {NOTE_TEXT.newNote}
+              </button>
+              <button type="button" className="btn-outline" onClick={() => setTemplatesOpen(true)}>
+                <i className="ri-file-copy-2-line" aria-hidden="true" /> {NOTE_TEMPLATE_TEXT.open}
+              </button>
+            </div>
           </div>
         )}
       </section>
+
+      <NoteTemplateDialog
+        open={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        folderId={selectedFolderId ?? defaultFolderId}
+        onNoteCreated={showCreated}
+        notify={notify}
+        notifyFailure={notifyFailure}
+      />
+
+      <Modal
+        open={saveTemplate !== null}
+        title={NOTE_TEMPLATE_TEXT.saveAsTemplateTitle}
+        description={NOTE_TEMPLATE_TEXT.saveAsTemplateBody}
+        onClose={() => setSaveTemplate(null)}
+        width="max-w-sm"
+        footer={
+          <>
+            <button type="button" className="btn-outline" onClick={() => setSaveTemplate(null)}>
+              {NOTE_TEMPLATE_TEXT.cancel}
+            </button>
+            <button type="button" className="btn-primary" disabled={busy} onClick={submitSaveTemplate}>
+              {NOTE_TEMPLATE_TEXT.save}
+            </button>
+          </>
+        }
+      >
+        {saveTemplate && (
+          <div>
+            <label htmlFor="note-save-template-name" className="mb-1 block text-[11.5px] font-medium text-fg-muted">
+              {NOTE_TEMPLATE_TEXT.name}
+            </label>
+            <input
+              id="note-save-template-name"
+              autoFocus
+              className="field text-[12.5px]"
+              value={saveTemplate.name}
+              maxLength={TEMPLATE_NAME_MAX + 1}
+              aria-invalid={Boolean(saveTemplate.error)}
+              aria-describedby={saveTemplate.error ? "note-save-template-error" : undefined}
+              onChange={(event) => setSaveTemplate({ name: event.target.value, error: "" })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") submitSaveTemplate();
+              }}
+            />
+            {saveTemplate.error && (
+              <p id="note-save-template-error" role="alert" className="mt-1 text-[11.5px] text-danger">
+                {saveTemplate.error}
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-fg-strong px-3.5 py-2 text-[12px] font-medium text-fg-on-action shadow-panel">
