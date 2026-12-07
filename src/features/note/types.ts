@@ -36,6 +36,7 @@ export interface Note {
   links: NoteLink[];
   createdAt: string;
   updatedAt: string;
+  readOnly?: boolean;
 }
 
 export interface NotesState {

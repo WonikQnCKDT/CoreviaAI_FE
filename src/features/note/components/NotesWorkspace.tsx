@@ -335,6 +335,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     void noteApi.fetchNote({ noteId }).then((result) => {
       if (request !== sharedRequest.current) return;
       if (result.ok === false) return notifyFailure(result.failure);
+      if (!result.data.readOnly) {
+        setState((prev) => prev.notes.some((note) => note.id === noteId) ? prev : { ...prev, notes: [...prev.notes, result.data] });
+        setPendingOpenId(noteId);
+        return;
+      }
       setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
     });
   };
@@ -757,7 +762,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 onOpenCompany={(note) => setDoc(companyDoc(note))}
                 hubAdmin={hubAdmin}
                 onManageHub={() => setHubAdminOpen(true)}
-                projectNotesSupported={demoExtras}
+                projectNotesSupported={demoExtras || mode === "api"}
                 onOpenProjectNote={openProjectNote}
                 onProjectNoteCreated={onProjectNoteCreated}
                 focusProjectId={focusProjectId}
