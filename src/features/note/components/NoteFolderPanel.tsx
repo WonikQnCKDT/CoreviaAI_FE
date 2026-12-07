@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import NoteTree, { type TreeAction } from "@/features/note/components/NoteTree";
-import { NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { DropPosition, Note, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
 import { checkFolderName, FOLDER_NAME_MAX, folderMoveTargets, folderPath, matchedTags, NOTE_TITLE_MAX, searchNotes } from "@/features/note/utils/noteRules";
 import { formatLabel } from "@/shared/i18n/store";
@@ -18,6 +18,8 @@ interface NoteFolderPanelProps {
   onCollapseAll: () => void;
   onOpenNote: (id: string) => void;
   onCreateNote: (folderId: string | null) => void;
+  /** 노트 템플릿 창을 연다 */
+  onOpenTemplates: () => void;
   onCreateFolder: (parentId: string | null, name: string) => void;
   onRenameFolder: (id: string, name: string) => void;
   onRenameNote: (id: string, title: string) => void;
@@ -159,9 +161,12 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.newNote} aria-label={NOTE_TEXT.newNote} onClick={() => props.onCreateNote(selectedFolderId)}>
             <i className="ri-pencil-line" aria-hidden="true" />
+          </button>
+          <button type="button" className={ACTION_BTN} title={NOTE_TEMPLATE_TEXT.open} aria-label={NOTE_TEMPLATE_TEXT.open} onClick={props.onOpenTemplates}>
+            <i className="ri-file-copy-2-line" aria-hidden="true" />
           </button>
           <button type="button" className={ACTION_BTN} title={NOTE_TEXT.newFolder} aria-label={NOTE_TEXT.newFolder} onClick={() => open({ mode: "createFolder", parentId: selectedFolderId, value: "" })}>
             <i className="ri-folder-add-line" aria-hidden="true" />
