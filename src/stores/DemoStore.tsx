@@ -371,7 +371,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           if (key === "assigneeId") return prev.users.find((u) => u.id === value)?.name || "없음";
           if (key === "status") return TASK_STATUS_LABEL[value as TaskStatus] || String(value);
           if (key === "priority") return PRIORITY_LABEL[value as Priority] || String(value);
-          if (key === "estimate") return `${value} 인일`;
+          if (key === "estimate") return `${value} MD`;
           if (key === "progress") return `${value}%`;
           if (key === "predecessors") {
             const ids = value as string[];

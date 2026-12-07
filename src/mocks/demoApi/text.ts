@@ -237,7 +237,7 @@ export const DEMO_TEXT = {
   /** 400 기한 없음 */
   actionItemNeedsDue: "업무로 만들려면 기한을 지정해 주세요",
   /** 담당자 가용 인일 초과 경고(FR-DOC-03) */
-  overloadWarning: "{name}의 {start} ~ {end} 할당 공수가 {allocated}인일로 가용 {capacity}인일을 넘습니다",
+  overloadWarning: "{name}의 {start} ~ {end} 할당 공수가 {allocated} MD로 가용 {capacity} MD를 넘습니다",
   /** 403 지식 문서 작성 권한 없음(KB-01: 멤버만 작성) */
   kbWriteForbidden: "지식 문서는 프로젝트 멤버만 저장할 수 있습니다",
   /* ----- 03 프로젝트 멤버·설정 ----- */

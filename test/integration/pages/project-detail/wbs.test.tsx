@@ -1001,7 +1001,7 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
     const analysis = await screen.findByRole("region", { name: "분석" });
     expect(within(analysis).getByText("작업 2건")).toBeTruthy();
     expect(within(analysis).getByText("기간 2026-12-01 ~ 2026-12-18")).toBeTruthy();
-    expect(within(analysis).getByText("예상 공수 6인일")).toBeTruthy();
+    expect(within(analysis).getByText("예상 공수 6 MD")).toBeTruthy();
 
     // 작업이 없는 단계는 기간·공수 요약을 표시하지 않는다
     const design = screen.getByRole("region", { name: "설계" });

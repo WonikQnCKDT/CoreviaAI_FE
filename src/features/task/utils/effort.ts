@@ -14,7 +14,7 @@ export function formatEffortValue(value: number | null | undefined): string {
   return safe.toFixed(1).replace(/\.0$/, "");
 }
 
-/** "3 인일" 처럼 단위를 붙인 표기 */
+/** "3 MD" 처럼 단위를 붙인 표기 */
 export function effortUnitText(value: number | null | undefined): string {
   return formatLabel(TASK_EFFORT_TEXT.p1Inil, { p1: formatEffortValue(value) });
 }
