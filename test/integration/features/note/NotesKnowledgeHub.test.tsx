@@ -188,10 +188,15 @@ describe("지식 허브 (api 모드)", () => {
   it("프로젝트 노트 API에서 프로젝트 폴더와 기본 세 분류, 해당 노트를 표시한다", async () => {
     const { calls, unexpected } = apiHandlers({
       "GET /api/projects": () => jsonOk({
-        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
+        items: [
+          { id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+          { id: 78, code: "NO-NOTE-78", name: "노트 기능 없는 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+        ],
         nextCursor: null,
         hasNext: false,
       }),
+      "GET /api/projects/77": () => jsonOk({ features: ["NOTE"] }),
+      "GET /api/projects/78": () => jsonOk({ features: ["WBS"] }),
       "GET /api/projects/77/note-folders": () => jsonOk([
         { id: 10, parentId: null, name: "노트 프로젝트", sortOrder: 0, defaultFolder: true },
         { id: 11, parentId: 10, name: "업무일지", sortOrder: 0, defaultFolder: true },
@@ -205,6 +210,7 @@ describe("지식 허브 (api 모드)", () => {
     renderApp({ mode: "api", route: "/notes", routes });
     const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     const project = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) });
+    expect(within(nav).queryByRole("button", { name: formatLabel(S.toggle, { name: "노트 기능 없는 프로젝트" }) })).toBeNull();
     fireEvent.click(project);
     expect(await within(nav).findByText("업무일지")).toBeTruthy();
     expect(within(nav).getByText("회의록")).toBeTruthy();
