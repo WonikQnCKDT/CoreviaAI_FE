@@ -6,9 +6,10 @@ import { interpretScheduleFailure } from "@/features/mywork/utils/scheduleRules"
 import { formatLabel } from "@/shared/i18n/store";
 import { diffDays } from "@/utils/date";
 
-/** 요약 기간 확인(양끝 포함 366일 이내, 시작 ≤ 종료). 문제가 없으면 null */
+/** 조회·요약 기간 확인(양끝 포함 366일 이내, 시작 < 종료). 문제가 없으면 null */
 export const validateSummaryRange = function (from: string, to: string): string | null {
-  if (from > to) return JOURNAL_SUMMARY_TEXT.rangeOrder;
+  // 시작일은 종료일보다 앞서야 한다(같은 날도 막는다). 양끝 날짜는 조회에 포함한다
+  if (from >= to) return JOURNAL_SUMMARY_TEXT.rangeOrder;
   if (diffDays(from, to) >= WORKLOG_SUMMARY_MAX_DAYS) return formatLabel(JOURNAL_SUMMARY_TEXT.rangeTooLong, { max: WORKLOG_SUMMARY_MAX_DAYS });
   return null;
 };
