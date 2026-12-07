@@ -185,6 +185,35 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
 const hubAdminAuth = { account: { userId: 5, loginId: "hub", name: "허브 관리자", systemRole: "user" as const, mustChangePassword: false, additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] } };
 
 describe("지식 허브 (api 모드)", () => {
+  it("프로젝트 노트 API에서 프로젝트 폴더와 기본 세 분류, 해당 노트를 표시한다", async () => {
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/projects": () => jsonOk({
+        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
+        nextCursor: null,
+        hasNext: false,
+      }),
+      "GET /api/projects/77/note-folders": () => jsonOk([
+        { id: 10, parentId: null, name: "노트 프로젝트", sortOrder: 0, defaultFolder: true },
+        { id: 11, parentId: 10, name: "업무일지", sortOrder: 0, defaultFolder: true },
+        { id: 12, parentId: 10, name: "회의록", sortOrder: 1, defaultFolder: true },
+        { id: 13, parentId: 10, name: "주간보고서", sortOrder: 2, defaultFolder: true },
+      ]),
+      "GET /api/projects/77/project-notes": () => jsonOk([
+        { id: 101, folderId: 11, title: "프로젝트 업무일지", updatedAt: "2026-12-06T00:00:00Z", authorName: "개발자" },
+      ]),
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) })).toBeTruthy();
+    expect(await within(nav).findByText("업무일지")).toBeTruthy();
+    expect(within(nav).getByText("회의록")).toBeTruthy();
+    expect(within(nav).getByText("주간보고서")).toBeTruthy();
+    expect(within(nav).getByText("프로젝트 업무일지")).toBeTruthy();
+    expect(calls.some((call) => call.path === "/api/projects/77/note-folders")).toBe(true);
+    expect(calls.some((call) => call.path === "/api/projects/77/project-notes")).toBe(true);
+    expect(unexpected).toEqual([]);
+  });
+
   it("예전 주소(?project=)로 와도 프로젝트 노트는 선택되지 않는다", async () => {
     const { calls, unexpected } = apiHandlers();
     renderApp({ mode: "api", route: "/notes?project=77", routes });
