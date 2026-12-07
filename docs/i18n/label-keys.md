@@ -1546,12 +1546,15 @@
 | `portfolio.allStages` | 단계 전체 | portfolio |
 | `portfolio.colDeadline` | 마감 | portfolio |
 | `portfolio.colStageShort` | 단계 | portfolio |
-| `portfolio.emptyProjectsDescription` | 조회 범위에 프로젝트가 없습니다. | portfolio |
+| `portfolio.emptyProjectsDescription` | 멤버·PM이거나 소속 부서가 주관하는 프로젝트가 없습니다. | portfolio |
 | `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
 | `portfolio.ended` | 종료 | portfolio |
 | `portfolio.filteredCount` | {total}건 중 {shown}건 표시 | portfolio |
 | `portfolio.footerRowHint` | 행을 클릭하면 해당 프로젝트 상세로 이동합니다. | portfolio |
 | `portfolio.lateBadge` | 지연 | portfolio |
+| `portfolio.membershipChecking` | 참여한 프로젝트를 확인하고 있습니다 | portfolio |
+| `portfolio.membershipFailed` | 참여 여부를 확인하지 못한 프로젝트 {count}개는 빠져 있습니다. | portfolio |
+| `portfolio.membershipTruncated` | 프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다. | portfolio |
 | `portfolio.mywork.agendaAllDay` | 종일 | portfolio.mywork |
 | `portfolio.mywork.agendaEmpty` | 오늘 일정이 없어요. | portfolio.mywork |
 | `portfolio.mywork.agendaFailed` | 오늘 일정을 불러오지 못했어요. | portfolio.mywork |

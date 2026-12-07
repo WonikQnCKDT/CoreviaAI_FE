@@ -16,7 +16,9 @@ import { formatDate, TODAY, diffDays } from "@/utils/date";
 import { HEALTH_LABEL, STAGES, riskLevel } from "@/utils/ui";
 import { isBuiltInStage, stageLabel, stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canViewPortfolio, canViewProject } from "@/utils/permission";
+import { canViewPortfolio, canViewProject, isRelatedProject } from "@/utils/permission";
+import { useProjectMemberships, type MembershipTarget } from "@/features/dashboard/hooks/useProjectMemberships";
+import { SCHEDULE_PROJECT_MAX } from "@/features/dashboard/hooks/useProjectSchedules";
 import { NO_DEPARTMENT } from "@/features/project/utils/serverProject";
 import type { Health, Project, StageKey } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -73,13 +75,27 @@ export default function PortfolioPage() {
 
   const allowed = canViewPortfolio(currentUser);
 
+  const visible = useMemo(() => (allowed ? projects.filter((project) => canViewProject(project, currentUser)) : []), [allowed, projects, currentUser]);
+  // 목록만으로 본인 관련인지 모르는 서버 프로젝트(전사 공개, PM 아님)는 멤버 API로 참여 여부를 확인한다
+  const membershipTargets = useMemo<MembershipTarget[]>(
+    () =>
+      isApi
+        ? visible
+            .filter((project) => project.serverId !== undefined && !isRelatedProject(project, currentUser))
+            .map((project) => ({ id: project.id, number: project.serverId as number }))
+        : [],
+    [isApi, visible, currentUser],
+  );
+  const { state: membership, reload: reloadMembership } = useProjectMemberships(membershipTargets, currentUser.serverUserId);
+
+  // 전체 현황은 본인 관련 프로젝트만 보인다(데모·api 같은 기준, isRelatedProject)
   const scoped = useMemo(() => {
-    if (!allowed) return [];
+    if (membership.phase !== "ready") return [];
     // 주관 부서 없이 만든 데모 프로젝트도 서버 프로젝트처럼 '-'로 보인다
-    return projects
-      .filter((project) => canViewProject(project, currentUser))
+    return visible
+      .filter((project) => isRelatedProject(project, currentUser) || membership.memberIds.has(project.id))
       .map((project) => (project.dept ? project : { ...project, dept: NO_DEPARTMENT }));
-  }, [allowed, projects, currentUser]);
+  }, [visible, membership, currentUser]);
 
   // 기본 단계 + 볼 수 있는 프로젝트가 지금 있는 사용자 정의 단계
   const stageOptions = useMemo<StageKey[]>(
@@ -209,7 +225,23 @@ export default function PortfolioPage() {
         </div>
       ) : (
       <div role="tabpanel" id="portfolio-panel-projects" aria-labelledby="portfolio-tab-projects" className="space-y-4">
-      {scoped.length === 0 ? (
+      {membership.phase === "ready" && (membership.failed > 0 || membership.truncated) && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-[12px] text-warning">
+          <i className="ri-error-warning-line" aria-hidden="true" />
+          {membership.failed > 0 && <span>{formatLabel(PORTFOLIO_TEXT.membershipFailed, { count: membership.failed })}</span>}
+          {membership.truncated && <span>{formatLabel(PORTFOLIO_TEXT.membershipTruncated, { max: SCHEDULE_PROJECT_MAX })}</span>}
+          {membership.failed > 0 && (
+            <button type="button" className="cursor-pointer font-semibold underline" onClick={reloadMembership}>
+              {PROJECT_TEXT.retry}
+            </button>
+          )}
+        </p>
+      )}
+      {membership.phase === "loading" ? (
+        <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
+          {PORTFOLIO_TEXT.membershipChecking}
+        </p>
+      ) : scoped.length === 0 ? (
         <EmptyState icon="ri-inbox-line" title={PORTFOLIO_TEXT.emptyProjectsTitle} description={PORTFOLIO_TEXT.emptyProjectsDescription} />
       ) : (
         <ProjectDashboard projects={dashboardProjects} today={today} onShowList={showList} />
