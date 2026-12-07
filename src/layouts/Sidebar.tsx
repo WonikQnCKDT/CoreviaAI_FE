@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
-import { canUseSystemAdmin, canViewPortfolio } from "@/utils/permission";
+import { canUseSystemAdmin, canViewPortfolio, landingPathFor } from "@/utils/permission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_SECTIONS, resolveAdminRoute } from "@/features/admin/adminSections";
@@ -99,7 +99,8 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className={`flex h-16 items-center gap-2 border-b border-background-200 px-3 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
-          <Link to="/" className="flex min-w-0 items-center gap-2.5" onClick={onClose} aria-label={MENU_TEXT.home}>
+          {/* 로고는 로그인 후 첫 화면과 같은 곳(전체 현황 또는 내 업무)으로 간다 */}
+          <Link to={landingPathFor(currentUser)} className="flex min-w-0 items-center gap-2.5" onClick={onClose} aria-label={MENU_TEXT.home}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-background-50">
               <BrandLogo className="h-[18px] w-auto" />
             </span>
