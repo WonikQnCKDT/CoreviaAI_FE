@@ -17,7 +17,6 @@ import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_SORT_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_FOCUS_LABEL } from "@/shared/i18n/catalog/status";
-import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 import type { ProjectCreatedState } from "@/features/project/components/create/ServerProjectCreateWizard";
 import { PROJECT_CREATE_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
@@ -326,7 +325,6 @@ export default function ProjectsPage() {
                   <th className="th">{PROJECT_LIST_TEXT.colNameCode}</th>
                   <th className="th w-[116px]">{PROJECT_LIST_TEXT.colDepartment}</th>
                   <th className="th w-[102px]">{PROJECT_LIST_TEXT.colPm}</th>
-                  <th className="th w-[92px]">{PROJECT_LIST_TEXT.colMethodology}</th>
                   <th className="th w-[82px]">{PROJECT_LIST_TEXT.colStage}</th>
                   <th className="th w-[184px]">{PROJECT_LIST_TEXT.colPeriod}</th>
                   <th className="th w-[152px]">{PROJECT_LIST_TEXT.colProgress}</th>
@@ -356,7 +354,6 @@ export default function ProjectsPage() {
                         <span className="text-[12px]">{pmUser?.name}</span>
                       </span>
                     </td>
-                    <td className="td text-[12px]">{METHODOLOGY_LABEL[project.method]}</td>
                     <td className="td">
                       {project.serverId !== undefined && !project.serverStageKnown ? (
                         // 목록 API에는 단계 정보가 없어, 상세에서 단계를 받기 전에는 표시하지 않는다.
