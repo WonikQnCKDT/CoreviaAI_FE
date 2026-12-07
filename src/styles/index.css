@@ -237,6 +237,32 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--color-text-secondary);
   }
 
+  /*
+   * WBS 표: 가로 스크롤 대신 표가 놓인 폭(사이드바·패널에 따라 달라 화면 폭이 아니라 컨테이너 폭)을 보고
+   * 덜 중요한 열부터 숨긴다. 예상 공수 → 담당자 → 기간 순. 숨긴 값은 업무 상세에서 본다.
+   */
+  .wbs-table-container {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 1023px) {
+    .wbs-col-effort {
+      display: none;
+    }
+  }
+
+  @container (max-width: 879px) {
+    .wbs-col-assignee {
+      display: none;
+    }
+  }
+
+  @container (max-width: 719px) {
+    .wbs-col-period {
+      display: none;
+    }
+  }
+
   /* ---------- motion ---------- */
   @keyframes dialog-in {
     from {
