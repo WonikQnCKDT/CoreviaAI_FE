@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as noteApi from "@/features/note/api/noteApi";
-import { createProjectNote, fetchProjectNotes } from "@/features/note/api/projectNoteApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
-import { apiRequest, installDemoTransport } from "@/shared/api/client";
+import { apiRequest, installDemoTransport, type ApiResult } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
 import { connectDemoStore } from "@/stores/demoStoreBridge";
 import { createInitialState } from "@/stores/DemoStore";
@@ -30,6 +29,17 @@ const asUser = (userId: string) => {
   state = { ...state, currentUserId: userId };
 };
 const projectNo = (id: string) => toDemoNumber("project", id);
+/** 화면은 아직 프로젝트 노트 API를 부르지 않아(SCRUM-191) 데모 API를 바로 부른다 */
+const fetchProjectNotes = async (projectId: number): Promise<ApiResult<{ id: string; title: string; updatedAt: string; authorName: string | null }[]>> => {
+  const result = await apiRequest<{ id: number; title: string; updatedAt: string; authorName: string | null }[]>({ path: `/projects/${projectId}/notes` });
+  if (result.ok === false) return result;
+  return { ok: true, data: result.data.map((item) => ({ ...item, id: String(item.id) })) };
+};
+const createProjectNote = async (projectId: number, title: string): Promise<ApiResult<string>> => {
+  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/notes`, body: { title, content: "" } });
+  if (result.ok === false) return result;
+  return { ok: true, data: String(result.data) };
+};
 
 beforeEach(() => {
   resetDemoIds();

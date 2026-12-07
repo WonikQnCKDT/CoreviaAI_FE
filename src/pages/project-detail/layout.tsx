@@ -12,7 +12,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import type { ProjectOutletContext } from "@/features/project/hooks/useProjectOutlet";
 import { PROJECT_FEATURE_LABEL, PROJECT_FEATURE_OFF_TEXT } from "@/features/project/i18n/ko";
 import { featureOfPath, firstEnabledPath, isPathEnabled } from "@/features/project/utils/projectMenu";
-import { notesLink, projectNumberOf } from "@/features/project/utils/projectRef";
+import { PROJECT_NOTES_PATH } from "@/features/project/utils/projectRef";
 
 interface TabItem {
   readonly label: string;
@@ -167,7 +167,7 @@ export default function ProjectDetailLayout() {
                 ref={active ? activeRef : undefined}
                 to={
                   tab.basePath === NOTES_BASE
-                    ? notesLink(projectNumberOf(project, mode))
+                    ? PROJECT_NOTES_PATH
                     : linkPath
                       ? `/projects/${project.id}/${linkPath}`
                       : `/projects/${project.id}`

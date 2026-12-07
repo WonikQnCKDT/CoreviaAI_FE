@@ -82,7 +82,7 @@ const updatedLabel = (iso: string) => {
 const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...list, ...ids]));
 
 const docKeyOf = (doc: ReadOnlyDoc | null): SideDocKey | null =>
-  !doc ? null : doc.kind === "entry" ? `entry:${doc.registrationId}` : doc.kind === "company" ? `company:${doc.id}` : `shared:${doc.noteId}`;
+  !doc ? null : doc.kind === "entry" ? `entry:${doc.registrationId}` : `company:${doc.id}`;
 const entryDoc = (entry: HubEntry): ReadOnlyDoc => ({ kind: "entry", registrationId: entry.registrationId, noteId: String(entry.noteId), versionNo: entry.versionNo, title: entry.title, content: entry.content });
 const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt });
 
@@ -110,11 +110,6 @@ const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // 프로젝트 상세의 노트 메뉴로 오면(?project=번호) 그 프로젝트의 노트를 연다. 처음 연 값만 쓴다
-  const [focusProjectId] = useState(() => {
-    const raw = searchParams.get("project");
-    return raw && /^\d{1,9}$/.test(raw) && Number(raw) > 0 ? Number(raw) : null;
-  });
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -152,17 +147,15 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [doc, setDoc] = useState<ReadOnlyDoc | null>(null);
   const [hubAdminOpen, setHubAdminOpen] = useState(false);
   const [assistant, setAssistant] = useState<AssistantTab | null>(null);
-  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
   /** 왼쪽 "개인" 구역(내 폴더·노트 트리). 처음엔 접고, 노트를 만들거나 열면 펼친다 */
   const [personalOpen, setPersonalOpen] = useState(false);
-  /** 위쪽 구역(템플릿·지식 허브·전사 공용·프로젝트). 프로젝트 상세에서 왔으면 프로젝트 구역을 펼친다 */
-  const [sectionsOpen, setSectionsOpen] = useState<SectionsOpen>(() => ({ templates: false, hub: true, company: true, projects: focusProjectId !== null }));
+  /** 위쪽 구역(템플릿·지식 허브·전사 공용·프로젝트) */
+  const [sectionsOpen, setSectionsOpen] = useState<SectionsOpen>({ templates: false, hub: true, company: true, projects: false });
   const [bulk, setBulk] = useState<BulkToggle | null>(null);
   const toastTimer = useRef<number | null>(null);
   const opened = useRef(false);
   const busyRef = useRef(false);
   /** 마지막으로 연 읽기 전용 노트 요청. 늦게 온 이전 응답이 지금 화면을 덮지 않게 한다 */
-  const sharedRequest = useRef(0);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -303,7 +296,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     (noteId: string, reveal = true) => {
       const note = state.notes.find((item) => item.id === noteId);
       if (!note) return;
-      sharedRequest.current += 1;
       setDoc(null);
       setTemplateTabActive(false);
       setOpenIds((prev) => (prev.includes(noteId) ? prev : [...prev, noteId]));
@@ -322,29 +314,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     opened.current = true;
     const raw = searchParams.get("note");
     const requested = raw ? resolveNoteParam(raw) : null;
-    // 프로젝트 노트를 열러 왔으면 내 최근 노트를 먼저 열지 않는다(왼쪽 프로젝트 목록이 연다)
-    if (!requested && focusProjectId !== null && demoExtras) return;
     const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
     if (first) openNote(first.id, first.id === requested);
-  }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote, focusProjectId, demoExtras]);
-
-  // 프로젝트 노트를 새로 만든 뒤 목록을 다시 받으면 연다
-  useEffect(() => {
-    if (!pendingOpenId || !state.notes.some((note) => note.id === pendingOpenId)) return;
-    setPendingOpenId(null);
-    openNote(pendingOpenId);
-  }, [pendingOpenId, state.notes, openNote]);
-
-  /** 프로젝트 노트: 내 노트면 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다 */
-  const openProjectNote = (noteId: string) => {
-    if (state.notes.some((note) => note.id === noteId)) return openNote(noteId);
-    const request = ++sharedRequest.current;
-    void noteApi.fetchNote({ noteId }).then((result) => {
-      if (request !== sharedRequest.current) return;
-      if (result.ok === false) return notifyFailure(result.failure);
-      setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
-    });
-  };
+  }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
 
   /** 하나라도 보이게 펼쳐져 있으면 모든 구역과 폴더를 접고, 아니면 모두 펼친다 */
   const toggleAll = () => {
@@ -353,13 +325,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setPersonalOpen(expand);
     setSectionsOpen({ templates: expand, hub: expand, company: expand, projects: expand });
     setBulk({ expand });
-  };
-
-  const onProjectNoteCreated = (noteId: string) => {
-    setPendingOpenId(noteId);
-    void loadTree().then((result) => {
-      if (result !== true && result !== null) notifyFailure(result);
-    });
   };
 
   const requestHub = (noteId: string) =>
@@ -652,7 +617,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const showTemplateTab = (tab: TemplateTab) =>
     guardTemplateEdit(() => {
       templateDirty.current = false;
-      sharedRequest.current += 1;
       setDoc(null);
       setTemplateTab(tab);
       setTemplateTabActive(true);
@@ -779,10 +743,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 onOpenCompany={(note) => setDoc(companyDoc(note))}
                 hubAdmin={hubAdmin}
                 onManageHub={() => setHubAdminOpen(true)}
-                projectNotesSupported={demoExtras}
-                onOpenProjectNote={openProjectNote}
-                onProjectNoteCreated={onProjectNoteCreated}
-                focusProjectId={focusProjectId}
                 notifyFailure={notifyFailure}
               />
             }
@@ -799,7 +759,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           panelOpen={panelOpen}
           onSelect={(id) => {
             if (id !== TEMPLATE_TAB_ID) return openNote(id, false);
-            sharedRequest.current += 1;
             setDoc(null);
             setTemplateTabActive(true);
           }}
