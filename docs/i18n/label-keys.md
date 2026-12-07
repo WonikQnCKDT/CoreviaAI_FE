@@ -915,10 +915,10 @@
 | `meeting.task.assignee` | 담당자 | meeting.task |
 | `meeting.task.cancel` | 취소 | meeting.task |
 | `meeting.task.content` | 할 일 | meeting.task |
-| `meeting.task.description` | PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 인일을 넘으면 경고합니다. | meeting.task |
+| `meeting.task.description` | PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 공수(MD)를 넘으면 경고합니다. | meeting.task |
 | `meeting.task.dueDate` | 기한 | meeting.task |
 | `meeting.task.dueRequired` | 기한을 입력해 주세요. | meeting.task |
-| `meeting.task.effort` | 예상 공수 (인일, 선택) | meeting.task |
+| `meeting.task.effort` | 예상 공수 (MD, 선택) | meeting.task |
 | `meeting.task.effortInvalid` | 예상 공수는 0.1 이상의 숫자로 입력해 주세요. | meeting.task |
 | `meeting.task.noPhase` | 단계 없음 | meeting.task |
 | `meeting.task.phase` | WBS 단계 | meeting.task |
@@ -2187,16 +2187,16 @@
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
 | `risk.overload.availableValue` | {days}일 | risk.overload |
-| `risk.overload.colAvailable` | 가용 인일 | risk.overload |
+| `risk.overload.colAvailable` | 가용 공수(MD) | risk.overload |
 | `risk.overload.colCount` | 편중 인원 | risk.overload |
 | `risk.overload.colDepartment` | 부서 | risk.overload |
 | `risk.overload.colEffort` | 할당 공수 | risk.overload |
 | `risk.overload.colName` | 담당자 | risk.overload |
 | `risk.overload.colRate` | 할당률 | risk.overload |
 | `risk.overload.countValue` | {count}명 | risk.overload |
-| `risk.overload.description` | 담당 업무의 할당 공수를 가용 인일(평일, 투입률 100%)로 나눈 값이 임계값 {threshold}%를 넘은 사람입니다. | risk.overload |
+| `risk.overload.description` | 담당 업무의 할당 공수를 가용 공수(MD, 평일·투입률 100%)로 나눈 값이 임계값 {threshold}%를 넘은 사람입니다. | risk.overload |
 | `risk.overload.descriptionDepartments` | 임계값 {threshold}%를 넘은 인원 수를 부서별로 봅니다. 경영진에게는 개인 단위 업무량을 보여 주지 않습니다. | risk.overload |
-| `risk.overload.effortValue` | {effort}인일 | risk.overload |
+| `risk.overload.effortValue` | {effort} MD | risk.overload |
 | `risk.overload.emptyDepartments` | 임계값을 넘은 인원이 있는 부서가 없습니다. | risk.overload |
 | `risk.overload.emptyPm` | 임계값을 넘은 담당자가 없습니다. | risk.overload |
 | `risk.overload.emptySelf` | 본인의 할당 공수는 임계값 이내입니다. | risk.overload |
@@ -2874,9 +2874,9 @@
 | `screen.task.assigneeMultiSelect.p1DamdangjaHaeje` | {p1} 담당자 해제 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaek` | 선택 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaekhalSuIssneunMembeogaEopsseupnida` | 선택할 수 있는 멤버가 없습니다. | screen.task.assigneeMultiSelect |
-| `screen.task.effort.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1인일은 1명이 하루 동안 수행하는 작업량입니다. 여러 명이 나누어 수행하면 달력상 소요기간은 달라질 수 있습니다. | screen.task.effort |
+| `screen.task.effort.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1 MD는 1명이 하루 동안 수행하는 작업량입니다. 여러 명이 나누어 수행하면 달력상 소요기간은 달라질 수 있습니다. | screen.task.effort |
 | `screen.task.effort.m1myeongGijunP1IlBunryang` | 1명 기준 {p1}일 분량 | screen.task.effort |
-| `screen.task.effort.p1Inil` | {p1} 인일 | screen.task.effort |
+| `screen.task.effort.p1Inil` | {p1} MD | screen.task.effort |
 | `screen.task.ganttToolbar.deuraegeuhayeoTulbaIdong` | 드래그하여 툴바 이동 | screen.task.ganttToolbar |
 | `screen.task.ganttToolbar.ganteuDogu` | 간트 도구 | screen.task.ganttToolbar |
 | `screen.task.ganttToolbar.ganteuDoguMoeum` | 간트 도구 모음 | screen.task.ganttToolbar |
@@ -2935,7 +2935,7 @@
 | `screen.task.taskDetailPanel.wanryoJogeon` | 완료 조건 | screen.task.taskDetailPanel |
 | `screen.task.taskDetailPanel.wanryoJogeoniDeungrokdoejiAnhassseupnida` | 완료 조건이 등록되지 않았습니다. | screen.task.taskDetailPanel |
 | `screen.task.taskDetailPanel.yeoreoMyeongeulJijeonghaedoEopmuneunHana` | 여러 명을 지정해도 업무는 하나로 유지되며, 선택한 모든 담당자의 ‘내 업무’에 함께 표시됩니다. | screen.task.taskDetailPanel |
-| `screen.task.taskDetailPanel.yesangJakeopryangInil` | 예상 작업량 (인일) | screen.task.taskDetailPanel |
+| `screen.task.taskDetailPanel.yesangJakeopryangInil` | 예상 작업량 (MD) | screen.task.taskDetailPanel |
 | `screen.task.taskDetailPanel.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.task.taskDetailPanel |
 | `screen.task.taskFormModal.botong` | 보통 | screen.task.taskFormModal |
 | `screen.task.taskFormModal.damdangja` | 담당자 | screen.task.taskFormModal |
@@ -2957,7 +2957,7 @@
 | `screen.task.taskFormModal.useonsunwi` | 우선순위 | screen.task.taskFormModal |
 | `screen.task.taskFormModal.yeoreoMyeongSeontaekGaneung` | (여러 명 선택 가능) | screen.task.taskFormModal |
 | `screen.task.taskFormModal.yesangJakeopryangeun0bodaKeoyaHapnida` | 예상 작업량은 0보다 커야 합니다. | screen.task.taskFormModal |
-| `screen.task.taskFormModal.yesangJakeopryangInil` | 예상 작업량 (인일) | screen.task.taskFormModal |
+| `screen.task.taskFormModal.yesangJakeopryangInil` | 예상 작업량 (MD) | screen.task.taskFormModal |
 | `screen.task.taskFormModal.yesangJakeopryangSeolmyeong` | 예상 작업량 설명 | screen.task.taskFormModal |
 | `screen.task.taskFormModal.yeTonghapgeomsaekApiSeongneungJeomgeom` | 예) 통합검색 API 성능 점검 | screen.task.taskFormModal |
 | `screen.task.workPlanTabs.eopmuBogiJeonhwan` | 업무 보기 전환 | screen.task.workPlanTabs |
@@ -3184,8 +3184,8 @@
 | `wbs.form.description` | 설명 (선택) | wbs.form |
 | `wbs.form.descriptionTooLong` | 설명은 2000자 이하로 입력해 주세요. | wbs.form |
 | `wbs.form.editTitle` | 작업 수정 | wbs.form |
-| `wbs.form.effort` | 예상 공수 (인일, 선택) | wbs.form |
-| `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9인일, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
+| `wbs.form.effort` | 예상 공수 (MD, 선택) | wbs.form |
+| `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9 MD, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
 | `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
@@ -3306,13 +3306,15 @@
 | `wbs.server.noPhase` | 단계 미지정 | wbs.server |
 | `wbs.server.notFound` | 대상 작업이나 단계를 찾을 수 없습니다. WBS를 새로 불러왔습니다. | wbs.server |
 | `wbs.server.openDetail` | 업무 상세 | wbs.server |
-| `wbs.server.personDays` | {value}인일 | wbs.server |
+| `wbs.server.personDays` | {value} MD | wbs.server |
 | `wbs.server.phaseDerivedSchedule` | 소속 작업 기간으로 자동 산출 | wbs.server |
 | `wbs.server.phaseEffort` | 예상 공수 {effort} | wbs.server |
 | `wbs.server.phasePeriod` | 기간 {period} | wbs.server |
 | `wbs.server.phaseTaskCount` | 작업 {count}건 | wbs.server |
 | `wbs.server.progress` | 진척률 | wbs.server |
 | `wbs.server.progressSaved` | 진척률을 {value}%로 저장했습니다. | wbs.server |
+| `wbs.server.progressSavedDone` | '{name}'의 진척률을 100%로 저장하고 상태를 완료로 바꿨습니다. | wbs.server |
+| `wbs.server.progressSavedStatusFailed` | 진척률은 100%로 저장했지만 상태는 완료로 바꾸지 못했습니다. {reason} | wbs.server |
 | `wbs.server.reparent` | 상위 작업 변경 | wbs.server |
 | `wbs.server.reparentDescription` | {name}의 위치를 변경합니다. 다른 단계의 상위 작업 아래로 옮기면 해당 단계로 함께 이동합니다. | wbs.server |
 | `wbs.server.reparentRoot` | 최상위 작업으로 올리기 | wbs.server |

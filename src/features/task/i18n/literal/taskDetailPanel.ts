@@ -22,7 +22,7 @@ export const TASK_TASKDETAILPANEL_TEXT = defineLabels("screen.task.taskDetailPan
   sangtae: "상태",
   sijakil: "시작일",
   jongryoil: "종료일",
-  yesangJakeopryangInil: "예상 작업량 (인일)",
+  yesangJakeopryangInil: "예상 작업량 (MD)",
   yesangJakeopryangSeolmyeong: "예상 작업량 설명",
   useonsunwi: "우선순위",
   seolmyeong: "설명",

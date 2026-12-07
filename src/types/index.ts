@@ -98,6 +98,8 @@ export interface Project {
    * 서버 프로젝트인데 값이 없으면 아직 모르는 것이며, 데모 업무로 계산한 값으로 대신하지 않는다.
    */
   serverProgress?: number;
+  /** 서버가 계산한 단계별 진척률(단계 API, 리프 작업 예상 공수 가중 평균). 단계를 받은 뒤에 채워진다 */
+  serverStageProgress?: Partial<Record<StageKey, number>>;
   /**
    * 서버 프로젝트에서 켜 둔 기능 모듈(FR-PRJ-06). 상세 API에만 있어 상세를 받은 뒤에 채워진다.
    * 값이 없으면(데모 프로젝트·상세 전) 모든 메뉴를 보인다. 꺼진 모듈의 데이터는 서버가 보존한다.

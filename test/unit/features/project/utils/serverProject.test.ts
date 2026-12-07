@@ -216,3 +216,20 @@ describe("기능 구성 (FR-PRJ-06)", () => {
   });
 });
 
+describe("mergeServerDetail 단계 진척률 (FR-TSK-04)", () => {
+  it("단계 API의 진척률을 단계 키별로 담는다(사용자 정의 단계 포함)", () => {
+    const { project } = mergeServerDetail({
+      detail: detail(),
+      phases: [phase({ id: 1, name: "분석", stage: "analysis", progress: 40 }), phase({ id: 2, name: "고객 검수", stage: null, order: 2, progress: 0 })],
+      members: null,
+      users,
+    });
+    expect(project.serverStageProgress).toEqual({ analysis: 40, "custom:고객 검수": 0 });
+  });
+
+  it("단계를 받지 못했으면(null) 이전 단계 진척률을 그대로 둔다", () => {
+    const first = mergeServerDetail({ detail: detail(), phases: [phase({ id: 1, name: "분석", stage: "analysis", progress: 40 })], members: null, users }).project;
+    const { project } = mergeServerDetail({ detail: detail(), phases: null, members: null, existing: first, users });
+    expect(project.serverStageProgress).toEqual({ analysis: 40 });
+  });
+});

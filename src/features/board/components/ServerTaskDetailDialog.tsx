@@ -12,6 +12,7 @@ import {
   type TaskType,
 } from "@/features/board/api/boardApi";
 import { TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
+import { effortUnitText } from "@/features/task/utils/effort";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import {
@@ -142,7 +143,7 @@ export default function ServerTaskDetailDialog({ projectId, taskId, viewer, memb
     const facts: [string, string][] = [
       [TASK_DETAIL_TEXT.assignee, assigneeNamesOf(task).join(", ") || TASK_DETAIL_TEXT.none],
       [TASK_DETAIL_TEXT.period, task.startDate ? `${task.startDate} ~ ${task.endDate}${task.scheduleDerived ? ` (${TASK_DETAIL_TEXT.derived})` : ""}` : TASK_DETAIL_TEXT.none],
-      [TASK_DETAIL_TEXT.effort, task.estimatedEffort === null ? TASK_DETAIL_TEXT.none : String(task.estimatedEffort)],
+      [TASK_DETAIL_TEXT.effort, task.estimatedEffort === null ? TASK_DETAIL_TEXT.none : effortUnitText(task.estimatedEffort)],
       [TASK_DETAIL_TEXT.source, task.source === "aiDraft" ? TASK_DETAIL_TEXT.sourceAi : TASK_DETAIL_TEXT.sourceManual],
       [TASK_DETAIL_TEXT.createdBy, [task.createdBy?.name, dateTime(task.createdAt)].filter(Boolean).join(" · ") || TASK_DETAIL_TEXT.none],
     ];

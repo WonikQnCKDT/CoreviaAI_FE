@@ -1001,12 +1001,27 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
     const analysis = await screen.findByRole("region", { name: "분석" });
     expect(within(analysis).getByText("작업 2건")).toBeTruthy();
     expect(within(analysis).getByText("기간 2026-12-01 ~ 2026-12-18")).toBeTruthy();
-    expect(within(analysis).getByText("예상 공수 6인일")).toBeTruthy();
+    expect(within(analysis).getByText("예상 공수 6 MD")).toBeTruthy();
 
     // 작업이 없는 단계는 기간·공수 요약을 표시하지 않는다
     const design = screen.getByRole("region", { name: "설계" });
     expect(within(design).getByText("작업 0건")).toBeTruthy();
     expect(within(design).queryByText(/^기간 /)).toBeNull();
+  });
+
+  it("좁은 폭에서 숨길 열(예상 공수·담당자·기간)만 표시하고, 작업명·진척률·상태·작업 열은 항상 보인다", async () => {
+    renderServerWith(baseHandlers("PM", [task({ id: 101, phaseId: 1, name: "요구사항 수집", estimatedEffort: 2 })]));
+    const analysis = await screen.findByRole("region", { name: "분석" });
+    // 열 숨김은 표가 놓인 폭(컨테이너 쿼리)으로 정한다
+    expect(analysis.classList.contains("wbs-table-container")).toBe(true);
+    const headers = within(analysis).getAllByRole("columnheader");
+    const hideClassOf = (cell: HTMLElement) => [...cell.classList].find((name) => name.startsWith("wbs-col-")) ?? null;
+    expect(headers.map(hideClassOf)).toEqual([null, "wbs-col-assignee", "wbs-col-period", "wbs-col-effort", null, null, null]);
+    // 본문 칸도 머리글과 같은 열을 숨긴다
+    const cells = within(within(analysis).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map(hideClassOf)).toEqual(headers.map(hideClassOf));
+    // 작업명은 글자 단위가 아니라 단어 단위로 줄바꿈한다
+    expect(within(analysis).getByRole("button", { name: `${WBS_TEXT.openDetail}: 요구사항 수집` }).className).toContain("break-keep");
   });
 
   it("PM이 작업 아래에 하위작업을 등록(3레벨: 단계>작업>하위작업)하면 parentTaskId와 함께 전송하고 트리에 표시한다", async () => {
