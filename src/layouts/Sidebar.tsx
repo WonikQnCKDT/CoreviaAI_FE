@@ -67,8 +67,8 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
           collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""
         }`}
       >
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-          <i className={`${entry.icon} text-[15px]`} aria-hidden="true" />
+        <span className={`flex h-4 w-4 shrink-0 items-center justify-center ${collapsed ? "lg:size-[var(--size-nav-icon-collapsed)]" : ""}`}>
+          <i className={`${entry.icon} text-[15px] ${collapsed ? "lg:text-[length:var(--size-nav-icon-collapsed)] lg:leading-none" : ""}`} aria-hidden="true" />
         </span>
         <span className={`flex-1 truncate ${collapsed ? "lg:hidden" : ""}`}>{entry.label}</span>
         {collapsed && (
