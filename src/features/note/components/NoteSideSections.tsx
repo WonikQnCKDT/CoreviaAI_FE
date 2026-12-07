@@ -276,7 +276,7 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
   const { sectionsOpen: open, onToggleSection: toggle, bulk } = props;
-  const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
+  const projects = useTemplateProjects(open.projects && props.projectNotesSupported, "note");
   const { hub } = props;
   const [openDepartments, setOpenDepartments] = useState<ReadonlySet<string>>(() => new Set());
   const companyGroups = useMemo(() => groupByDepartment(hub.status === "ready" ? hub.companies : []), [hub]);
