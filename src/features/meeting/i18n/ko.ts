@@ -64,12 +64,12 @@ export const MEETING_TEXT = defineLabels("meeting.server", {
 /** 액션아이템 → 업무 (FR-DOC-03, PM 승인) */
 export const MEETING_TASK_TEXT = defineLabels("meeting.task", {
   title: "액션아이템을 업무로 만들기",
-  description: "PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 인일을 넘으면 경고합니다.",
+  description: "PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 공수(MD)를 넘으면 경고합니다.",
   content: "할 일",
   assignee: "담당자",
   unassigned: "미배정",
   dueDate: "기한",
-  effort: "예상 공수 (인일, 선택)",
+  effort: "예상 공수 (MD, 선택)",
   phase: "WBS 단계",
   noPhase: "단계 없음",
   submit: "업무로 등록",
