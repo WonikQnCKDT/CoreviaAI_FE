@@ -13,7 +13,12 @@ import type { MethodKey } from "@/types";
  * 최종 판정은 서버가 하며, enum이 바뀌어 어긋나면 서버 400 메시지를 그대로 보여 준다.
  */
 
-export const TEMPLATE_METHODOLOGIES: readonly MethodKey[] = ["none", "waterfall"];
+/**
+ * 관리자는 운영 방식을 고르지 않는다. 서버는 운영 방식을 필수로 받으므로 기본 단계 유무로 정한다:
+ * 단계가 있으면 폭포수, 없으면 단계 없음. 프로젝트 생성은 "단계 없음" 템플릿의 단계를 쓰지 않으므로,
+ * 이렇게 해야 관리자가 넣은 단계가 늘 프로젝트에 쓰인다.
+ */
+export const templateMethodologyFor = (phases: readonly string[]): MethodKey => (phases.length > 0 ? "waterfall" : "none");
 export const TEMPLATE_DEPARTMENT_TYPES: readonly (DepartmentType | null)[] = [null, "sw"];
 /** PM은 공통(부서 유형 없음), 나머지는 SW 부서 액터 */
 const ACTORS_BY_DEPARTMENT: Record<"none" | DepartmentType, readonly ProjectActor[]> = {
