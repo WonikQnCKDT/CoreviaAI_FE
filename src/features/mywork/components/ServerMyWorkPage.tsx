@@ -110,16 +110,9 @@ export default function ServerMyWorkPage() {
   }, [tab]);
   /** 캘린더에서 노트를 골랐을 때 업무일지를 열 날짜 */
   const [journalDate, setJournalDate] = useState<string | undefined>(undefined);
-  /** 상단 [업무일지 작성]을 누를 때마다 올려 오늘 노트 입력칸에 커서를 둔다 */
-  const [journalFocus, setJournalFocus] = useState(0);
   const openNote = (date: string) => {
     setJournalDate(date);
     setTab("journal");
-  };
-  const writeJournal = () => {
-    setJournalDate(undefined);
-    setTab("journal");
-    setJournalFocus((value) => value + 1);
   };
   /** 업무일지에서 캘린더로 돌아갈 때 열 날짜 */
   const [calendarDate, setCalendarDate] = useState<string | undefined>(linkedDate);
@@ -368,9 +361,6 @@ export default function ServerMyWorkPage() {
         meta={
           // 데모 화면과 같은 상단 버튼 두 개
           <>
-            <button type="button" className="btn-outline whitespace-nowrap" onClick={writeJournal}>
-              <i className="ri-edit-2-line" aria-hidden="true" /> {BUTTON_TEXT.writeJournal}
-            </button>
             <button type="button" className="btn-primary whitespace-nowrap" onClick={openCreate}>
               <i className="ri-add-line" aria-hidden="true" /> {TODO_TEXT.add}
             </button>
@@ -403,7 +393,7 @@ export default function ServerMyWorkPage() {
           onOpenTodo={openTodo}
           projectName={projectName}
         />}
-      {tab === "journal" && <ServerJournalTab today={today} initialDate={journalDate} focusRequest={journalFocus} onOpenCalendar={openCalendar} />}
+      {tab === "journal" && <ServerJournalTab today={today} initialDate={journalDate} onOpenCalendar={openCalendar} />}
 
       {dialog && (
         <ServerTodoDialog

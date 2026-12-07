@@ -127,33 +127,26 @@ describe("api 모드 업무일지", () => {
     ...overrides,
   });
 
-  it("노트는 입력칸의 텍스트로 보여 주고(HTML로 그리지 않음), 저장하면 PUT으로 보낸다", async () => {
+  it("자유 입력 업무 노트는 제거하고 작업 기록은 유지한다", async () => {
     const { calls } = stubFetch({
       ...dayHandlers(),
       "PUT /api/me/worklogs/2026-12-01": ({ body }) => jsonOk({ logDate: TODAY, content: (body as { content: string }).content, createdAt: "", updatedAt: "" }),
     });
-    const { container } = renderTab(<ServerJournalTab today={TODAY} />);
-    const note = (await screen.findByRole("textbox", { name: "2026-12-01 업무 노트" })) as HTMLTextAreaElement;
-    expect(note.value).toBe("# 오늘\n<script>x</script>");
-    expect(container.querySelector("script")).toBeNull();
-    expect(screen.getByRole("button", { name: WORKLOG_TEXT.saveNote })).toHaveProperty("disabled", true);
-    fireEvent.change(note, { target: { value: "# 오늘\n- 설계 검토" } });
-    expect(screen.getByText(WORKLOG_TEXT.unsaved)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.saveNote }));
-    expect(await screen.findByText("2026-12-01 업무 노트를 저장했습니다.")).toBeTruthy();
-    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ content: "# 오늘\n- 설계 검토", projectId: null });
-    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("설계 검토");
+    renderTab(<ServerJournalTab today={TODAY} />);
+    await screen.findByRole("button", { name: WORKLOG_TEXT.today });
+    expect(screen.queryByRole("textbox", { name: /업무 노트/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: WORKLOG_TEXT.saveNote })).toBeNull();
+    expect(calls.some((c) => c.method === "PUT" && c.path === "/api/me/worklogs/2026-12-01")).toBe(false);
   });
 
-  it("저장하지 않은 노트가 있으면 날짜를 바꾸기 전에 확인하고, 취소하면 그대로 둔다", async () => {
+  it("날짜 변경은 자유 입력 노트 확인 없이 동작한다", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     stubFetch(dayHandlers());
     renderTab(<ServerJournalTab today={TODAY} />);
-    const note = await screen.findByRole("textbox", { name: "2026-12-01 업무 노트" });
-    fireEvent.change(note, { target: { value: "작성 중" } });
+    await screen.findByRole("button", { name: WORKLOG_TEXT.today });
     fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.prevDay }));
-    expect(confirm).toHaveBeenCalledWith(WORKLOG_TEXT.confirmLeave);
-    expect(((screen.getByRole("textbox", { name: "2026-12-01 업무 노트" })) as HTMLTextAreaElement).value).toBe("작성 중");
+    expect(confirm).not.toHaveBeenCalled();
+    expect((screen.getByLabelText(WORKLOG_TEXT.date) as HTMLInputElement).value).toBe("2026-11-30");
     confirm.mockRestore();
   });
 
@@ -202,16 +195,15 @@ describe("api 모드 업무일지", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
-  it("기록이 없는 날(404)은 빈 노트, 오른쪽 기간 목록의 일지를 누르면 그날로 간다", async () => {
+  it("기존 날짜별 기록은 업무일지 노트 편집기에 표시하지 않는다", async () => {
     const { calls } = stubFetch({
       ...dayHandlers({ "GET /api/me/worklogs/2026-12-01": () => jsonFail(404, "업무일지를 찾을 수 없습니다") }),
       "GET /api/me/worklogs/2026-11-28": () => jsonOk({ logDate: "2026-11-28", content: "지난 기록", createdAt: "", updatedAt: "" }),
       "GET /api/me/worklogs/2026-11-28/tasks": () => jsonOk({ items: [], hasNext: false }),
     });
     renderTab(<ServerJournalTab today={TODAY} />);
-    expect(((await screen.findByRole("textbox", { name: "2026-12-01 업무 노트" })) as HTMLTextAreaElement).value).toBe("");
-    fireEvent.click(await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) }));
-    expect(((await screen.findByRole("textbox", { name: "2026-11-28 업무 노트" })) as HTMLTextAreaElement).value).toBe("지난 기록");
+    await screen.findByRole("button", { name: WORKLOG_TEXT.today });
+    expect(screen.queryByRole("textbox", { name: /업무 노트/ })).toBeNull();
     // 처음 조회 기간은 오늘을 포함한 최근 7일(양끝 포함)
     expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-11-25&to=2026-12-01")).toBe(true);
   });
@@ -342,7 +334,7 @@ describe("api 모드 내 일정: 주·일 보기와 업무일지 연결", () => 
     expect(screen.getByText(formatLabel(SCHEDULE_TEXT.monthTitle, { year: 2026, month: 11 }))).toBeTruthy();
   });
 
-  it("업무일지의 캘린더 버튼은 그 날짜를 넘기고, 저장하지 않은 노트는 확인 뒤에만 넘긴다", async () => {
+  it("업무일지의 캘린더 버튼은 선택 날짜를 확인 없이 넘긴다", async () => {
     stubFetch({
       "GET /api/me/worklogs/2026-12-01": () => jsonOk({ logDate: TODAY, content: "원래 내용", createdAt: "", updatedAt: "" }),
       "GET /api/me/worklogs/2026-12-01/tasks": () => jsonOk({ items: [], hasNext: false }),
@@ -352,14 +344,9 @@ describe("api 모드 내 일정: 주·일 보기와 업무일지 연결", () => 
     const onOpenCalendar = vi.fn();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderTab(<ServerJournalTab today={TODAY} onOpenCalendar={onOpenCalendar} />);
-    const note = await screen.findByRole("textbox", { name: formatLabel(WORKLOG_TEXT.noteTitle, { date: TODAY }) });
-    fireEvent.change(note, { target: { value: "고치는 중" } });
+    await screen.findByRole("button", { name: WORKLOG_TEXT.today });
     fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.openCalendar }));
-    expect(confirm).toHaveBeenCalledWith(WORKLOG_TEXT.confirmLeave);
-    expect(onOpenCalendar).not.toHaveBeenCalled();
-
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: WORKLOG_TEXT.openCalendar }));
+    expect(confirm).not.toHaveBeenCalled();
     expect(onOpenCalendar).toHaveBeenCalledWith(TODAY);
     confirm.mockRestore();
   });
