@@ -8,7 +8,7 @@ import PortfolioPage from "@/pages/portfolio/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
-import { createAdminTemplate } from "@/features/admin/api/adminTemplateApi";
+import { createAdminTemplate, fetchAdminTemplates, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
 import { findTemplate } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -93,8 +93,8 @@ afterEach(() => {
   resetCodeCache();
 });
 
-describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
-  it("6단계(기본 정보→템플릿→사용 기능→참여 역할→역할별 권한→멤버 초대)로 나뉘고 운영 방식은 따로 고르지 않으며 서버 조회와 연결된다", async () => {
+describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
+  it("5단계(기본 정보→템플릿→사용 기능→참여 역할→멤버 초대)로 나뉘고 역할별 권한 단계가 없으며 운영 방식은 따로 고르지 않으며 서버 조회와 연결된다", async () => {
     stubFetch({ "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS), "GET /api/departments": () => jsonOk(DEPARTMENTS) });
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
 
@@ -111,7 +111,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect(screen.getByRole("radio", { name: PROJECT_TEMPLATE_LABEL.itProject }).getAttribute("aria-describedby")).toBe("server-create-template-itProject-desc");
     expect(document.getElementById("server-create-template-itProject-desc")?.textContent).toBe(PROJECT_TEMPLATE_DESC.itProject);
 
-    // 6단계: 멤버
+    // 5단계: 멤버
     goStep("멤버");
     expect(screen.getByText(PROJECT_CREATE_TEXT.creatorPm)).toBeTruthy();
     expect(screen.getByText(formatLabel(PROJECT_CREATE_TEXT.membersInvited, { count: 0 }))).toBeTruthy();
@@ -120,25 +120,26 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect(screen.queryByText("박지훈")).toBeNull();
 
     const stepsNav = screen.getByRole("navigation", { name: PROJECT_CREATE_TEXT.stepsNavAria });
-    // Figma: 단계 이름이 제목이고, 'n / 6 단계'와 진행 막대(단계마다 한 칸)로 위치를 보인다
+    // Figma: 단계 이름이 제목이고, 'n / 5 단계'와 진행 막대(단계마다 한 칸)로 위치를 보인다
     expect(within(stepsNav).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       "1. 기본 정보",
       "2. 템플릿",
       "3. 사용 기능",
       "4. 참여 역할",
-      "5. 역할별 권한",
-      "6. 멤버 초대",
+      "5. 멤버 초대",
     ]);
-    expect(within(stepsNav).getByText("6 / 6 단계")).toBeTruthy();
+    expect(within(stepsNav).getByText("5 / 5 단계")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "멤버 초대" })).toBeTruthy();
-    expect(within(stepsNav).getByRole("button", { name: "6. 멤버 초대" }).getAttribute("aria-current")).toBe("step");
+    expect(within(stepsNav).getByRole("button", { name: "5. 멤버 초대" }).getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) })).toBeTruthy();
-    // 빈 템플릿은 산출물 기능이 없어 승인 역할을 묻지 않는다
+    // 빈 템플릿은 산출물 기능이 없어 승인 역할을 묻지 않는다. 권한은 바꾸지 않고 템플릿 기본값을 쓴다고 알린다
     goStep("참여 역할");
     expect(screen.queryByRole("combobox", { name: PROJECT_CREATE_TEXT.approver })).toBeNull();
+    expect(screen.getByText(PROJECT_CREATE_TEXT.permissionsFromTemplate)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: ACTION_PERMISSION_TEXT.tableLabel })).toBeNull();
   });
 
-  it("산출물 기능을 켜면 게이트 승인 역할을 골라야 하고, 고른 역할과 바꾼 권한만 보낸다", async () => {
+  it("산출물 기능을 켜면 게이트 승인 역할을 골라야 하고, 템플릿 기본 권한은 서버에 맡기고 승인 역할의 산출물 승인만 보낸다", async () => {
     const { calls } = stubFetch({
       "GET /api/projects/creation-options": () => jsonOk(CREATION_OPTIONS),
       "GET /api/departments": () => jsonOk(DEPARTMENTS),
@@ -159,24 +160,13 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect([...approver.options].map(({ textContent }) => textContent)).toEqual([PROJECT_CREATE_TEXT.approverPlaceholder, "현업 담당자", "개발자", "QA"]);
     fireEvent.change(approver, { target: { value: "dev" } });
 
-    // 승인 역할의 산출물 승인은 '전체'로 잠기고, 다른 칸은 바꿀 수 있다
-    goStep("역할별 권한");
-    const cell = (action: string, actor: string) => screen.queryByRole("combobox", { name: formatLabel(ACTION_PERMISSION_TEXT.cellLabel, { action, actor }) });
-    expect(cell("산출물 승인·반려", "개발자")).toBeNull();
-    fireEvent.change(cell("WBS 편집", "QA") as HTMLElement, { target: { value: "none" } });
-
     goStep("멤버");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "승인 역할" }));
     const body = calls.find(({ method, path }) => method === "POST" && path === "/api/projects")?.body as { permissions: unknown[] };
     expect(body).toMatchObject({ gateApproverActor: "DEVELOPER", methodology: "WATERFALL" });
-    expect(body.permissions).toHaveLength(2);
-    expect(body.permissions).toEqual(
-      expect.arrayContaining([
-        { actor: "QA", action: "WBS_EDIT", scope: "NONE" },
-        { actor: "DEVELOPER", action: "DELIVERABLE_REVIEW", scope: "ALL" },
-      ]),
-    );
+    // IT 템플릿의 기본 권한(개발자 업무 수정 전체)은 서버가 템플릿에서 채우므로 다시 보내지 않는다
+    expect(body.permissions).toEqual([{ actor: "DEVELOPER", action: "DELIVERABLE_REVIEW", scope: "ALL" }]);
   });
 
   it("서버가 성공을 돌려준 뒤에만 목록으로 가서 성공 안내를 띄우고 서버 목록을 다시 받는다", async () => {
@@ -328,8 +318,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
     expect(screen.getByText(PROJECT_CREATE_TEXT.approverRequired)).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox", { name: PROJECT_CREATE_TEXT.approver }), { target: { value: "biz" } });
 
-    // 5단계 → 6단계: 멤버 검색 및 초대
-    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
+    // 5단계: 멤버 검색 및 초대
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     const search = screen.getByRole("combobox", { name: PROJECT_CREATE_TEXT.membersSearch });
     fireEvent.focus(search);
@@ -558,7 +547,7 @@ describe("api 모드 프로젝트 생성 (6단계 위자드)", () => {
   });
 });
 
-describe("데모 모드 프로젝트 생성 (6단계)", () => {
+describe("데모 모드 프로젝트 생성 (5단계)", () => {
   const renderDemo = (route = "/projects/new") =>
     renderApp({
       mode: "demo",
@@ -600,11 +589,11 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     expect(screen.getByText(DEMO_CREATE_TEXT.phasesNone)).toBeTruthy();
   });
 
-  it("기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 역할별 권한 → 멤버 초대 순서로 만들고, 고른 기능을 저장하며 서버를 부르지 않는다", async () => {
+  it("기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 멤버 초대 순서로 만들고(역할별 권한 단계 없음), 고른 기능을 저장하며 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderDemo();
 
-    // 1단계: 제목이 단계 이름이고 'n / 6 단계'가 보인다
+    // 1단계: 제목이 단계 이름이고 'n / 5 단계'가 보인다
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepBasic })).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "데모 시연 프로젝트" } });
@@ -622,14 +611,10 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepActors })).toBeTruthy();
     expect(screen.getByText(DEMO_CREATE_TEXT.auto)).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: PROJECT_CREATE_TEXT.approver })).toBeNull();
+    expect(screen.getByText(PROJECT_CREATE_TEXT.permissionsFromTemplate)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: ACTION_PERMISSION_TEXT.tableLabel })).toBeNull();
     next();
-    // 5단계: 역할별 권한 — 켠 기능의 작업만 보인다
-    expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepPermissions })).toBeTruthy();
-    expect(screen.queryByRole("rowheader", { name: "칸반 카드 이동" })).toBeNull();
-    expect(screen.queryByRole("rowheader", { name: "WBS 편집" })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: "PM" })).toBeTruthy();
-    next();
-    // 6단계: 멤버 초대 — 마지막 단계라 '다음 단계' 대신 '프로젝트 생성'
+    // 5단계: 멤버 초대 — 마지막 단계라 '다음 단계' 대신 '프로젝트 생성'
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepMembers })).toBeTruthy();
     expect(screen.queryByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
@@ -638,12 +623,25 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("폭포수 템플릿은 게이트 승인 역할을 골라야 넘어가고, 고른 역할과 바꾼 권한을 프로젝트에 저장한다", async () => {
+  it("폭포수 템플릿은 게이트 승인 역할을 골라야 넘어가고, 고른 역할과 관리자가 정한 IT 템플릿 기본 권한을 프로젝트에 저장한다", async () => {
     stubFetch({});
-    renderDemo();
+    renderDemo("/projects");
+    // 시스템 관리자가 IT 프로젝트 템플릿에 '개발자 WBS 편집 = 전체'를 정해 둔 상태(데모 관리 API로 저장)
+    const listed = await fetchAdminTemplates();
+    const it = listed.ok === true ? listed.data.find(({ templateKey }) => templateKey === "itProject") : undefined;
+    if (!it) throw new Error("IT 템플릿이 없다");
+    const saved = await updateAdminTemplate({ templateKey: it.templateKey, version: it.version, input: { ...it, defaultPermissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] } });
+    expect(saved.ok).toBe(true);
+    // 선택지를 다 받았는지 화면으로 확인하려고 등록 템플릿 하나를 둔다
+    await createAdminTemplate({
+      templateKey: "EDU",
+      input: { name: "교육 과정", methodology: "none", departmentType: null, phases: [], actors: ["pm"], features: [], requiredDeliverables: [] },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "승인 역할" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-GATE" } });
     next();
+    expect(await screen.findByRole("radio", { name: /교육 과정/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: new RegExp(findTemplate("waterfall").title) }));
     next();
     next();
@@ -658,9 +656,6 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     expect(approver.value).toBe("");
     fireEvent.click(qa);
     fireEvent.change(approver, { target: { value: "qa" } });
-    next();
-
-    fireEvent.change(screen.getByRole("combobox", { name: formatLabel(ACTION_PERMISSION_TEXT.cellLabel, { action: "WBS 편집", actor: "개발자" }) }), { target: { value: "all" } });
     next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`승인 설정: ${JSON.stringify({ role: "qa", scopes: { "DEVELOPER:WBS_EDIT": "ALL" } })}`)).toBeTruthy();
@@ -684,7 +679,7 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     // 이전 단계로 돌아와도 고른 부서가 남아 있다
     fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.previous) }));
     expect(((await screen.findByRole("checkbox", { name: path })) as HTMLInputElement).checked).toBe(true);
-    for (let step = 1; step < 6; step += 1) next();
+    for (let step = 1; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "DX개발팀", depts: ["DX개발팀", "인사팀"] })}`)).toBeTruthy();
   });
@@ -694,7 +689,7 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     renderDemo();
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "부서 없음" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-NODEPT" } });
-    for (let step = 1; step < 6; step += 1) next();
+    for (let step = 1; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "", depts: [] })}`)).toBeTruthy();
     // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
@@ -732,7 +727,6 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     next();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "qa" } });
     next();
-    next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     const stages = ["custom:기획", "dev"];
     expect(await screen.findByText(`단계: ${JSON.stringify({ method: "waterfall", stage: stages[0], stages })}`)).toBeTruthy();
@@ -759,7 +753,7 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     fireEvent.click(dialog.getByRole("button", { name: DEMO_CREATE_TEXT.apply }));
     next();
     expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 6 }))).toBeTruthy();
-    for (let step = 3; step < 6; step += 1) next();
+    for (let step = 3; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`단계: ${JSON.stringify({ method: "none", stage: "analysis" })}`)).toBeTruthy();
     expect(screen.getByText("예시 업무: 0건")).toBeTruthy();
@@ -770,7 +764,7 @@ describe("데모 모드 프로젝트 생성 (6단계)", () => {
     renderDemo();
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "복수 역할" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-ROLE" } });
-    for (let step = 1; step < 6; step += 1) next();
+    for (let step = 1; step < 5; step += 1) next();
 
     fireEvent.click(screen.getByRole("button", { name: formatLabel(DEMO_CREATE_TEXT.memberInvite, { name: "박지훈" }) }));
     const roles = within(screen.getByRole("group", { name: formatLabel(DEMO_CREATE_TEXT.memberRole, { name: "박지훈" }) }));

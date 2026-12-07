@@ -23,6 +23,11 @@ import {
   type TemplateErrors,
 } from "@/features/admin/utils/adminTemplateRules";
 import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
+import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
+import { templatePermissions } from "@/features/project/utils/actionPermissionDefaults";
+import { permissionKey } from "@/features/project/utils/actionPermissionRules";
+import type { ActionPermission, PermissionScope } from "@/features/project/api/actionPermissionApi";
 import type { DepartmentType, ProjectActor, ProjectFeature } from "@/features/project/api/projectApi";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { METHODOLOGY_LABEL, ROLE_LABEL } from "@/shared/i18n/catalog/status";
@@ -42,6 +47,7 @@ const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
   actors: template?.actors ?? ["pm"],
   features: template?.features ?? [],
   requiredDeliverables: template?.requiredDeliverables ?? [],
+  defaultPermissions: template?.defaultPermissions ?? [],
 });
 
 const departmentLabel = (type: DepartmentType | null) => (type === "sw" ? ADMIN_TEMPLATE_TEXT.departmentSw : ADMIN_TEMPLATE_TEXT.departmentNone);
@@ -71,6 +77,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
   const keyRef = useRef<HTMLInputElement>(null);
   const failureRef = useRef<HTMLParagraphElement>(null);
   const submitting = submit.phase === "submitting";
+  const permissions = templatePermissions({ actors: input.actors, features: input.features, permissions: input.defaultPermissions ?? [] });
 
   useEffect(() => {
     controllerRef.current?.abort();
@@ -129,6 +136,12 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
   const setDeliverable = (index: number, patch: Partial<{ phaseName: string; name: string }>) =>
     update({ requiredDeliverables: input.requiredDeliverables.map((d, i) => (i === index ? { ...d, ...patch } : d)) });
 
+  /** 공통 기본값과 같아진 칸은 목록에서 뺀다 */
+  const setPermission = (cell: ActionPermission, scope: PermissionScope) => {
+    const others = (input.defaultPermissions ?? []).filter((item) => permissionKey(item) !== permissionKey(cell));
+    update({ defaultPermissions: scope === cell.scope ? others : [...others, { actor: cell.actor, action: cell.action, scope }] });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!mode || submitting) return;
@@ -136,6 +149,8 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
     const found: TemplateErrors = { ...validateTemplate(input, template?.templateKey), ...(keyError ? { templateKey: keyError } : {}) };
     setErrors(found);
     if (hasTemplateErrors(found)) return;
+    // 뺀 역할·끈 기능의 칸은 서버가 거부하므로 보이는 칸만 보낸다
+    const body: TemplateInput = { ...input, defaultPermissions: permissions.changes };
 
     controllerRef.current?.abort();
     const controller = new AbortController();
@@ -143,8 +158,8 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
     setSubmit({ phase: "submitting" });
     const result =
       mode.kind === "create"
-        ? await createAdminTemplate({ templateKey, input, signal: controller.signal })
-        : await updateAdminTemplate({ templateKey: mode.template.templateKey, input, version: mode.template.version, signal: controller.signal });
+        ? await createAdminTemplate({ templateKey, input: body, signal: controller.signal })
+        : await updateAdminTemplate({ templateKey: mode.template.templateKey, input: body, version: mode.template.version, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (result.ok === true) {
       setSubmit({ phase: "idle" });
@@ -355,6 +370,25 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
             })}
           </div>
           {alertText(errors.features, "template-features-error")}
+        </fieldset>
+
+        <fieldset className="space-y-1.5">
+          <legend className={sectionTitle}>{ADMIN_TEMPLATE_TEXT.permissions}</legend>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-[11px] text-foreground-500">{ADMIN_TEMPLATE_TEXT.permissionsHint}</p>
+            <button
+              type="button"
+              className="btn-ghost shrink-0 py-1 text-xs"
+              disabled={submitting || permissions.changes.length === 0}
+              onClick={() => update({ defaultPermissions: [] })}
+            >
+              {ADMIN_TEMPLATE_TEXT.permissionsReset}
+            </button>
+          </div>
+          <p className="text-[11px] text-foreground-500">{ACTION_PERMISSION_TEXT.hint}</p>
+          <div className="overflow-hidden rounded-md border border-background-200">
+            <ActionPermissionTable table={permissions.table} draft={permissions.draft} editable disabled={submitting} gateApprover={null} onChange={setPermission} />
+          </div>
         </fieldset>
 
         <fieldset className="space-y-1.5">

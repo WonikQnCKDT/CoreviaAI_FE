@@ -188,7 +188,7 @@ describe("열람", () => {
 describe("회사 문서", () => {
   it("누구나 읽고(관리자가 아니면 readOnly), 쓰기는 관리자만(403)", async () => {
     const list = must(await hubApi.listCompanyNotes());
-    expect(list).toHaveLength(6);
+    expect(list).toHaveLength(22);
     expect(list.every((note) => note.readOnly)).toBe(true);
     expect(failureOf(await hubApi.saveCompanyNote({ title: "새 문서", content: "" }))).toMatchObject({ status: 403 });
     expect(failureOf(await hubApi.deleteCompanyNote(list[0].id))).toMatchObject({ status: 403 });

@@ -6,8 +6,8 @@ import { parseNotesState } from "@/features/note/utils/noteRules";
  * 데모 노트 저장값(이 브라우저 localStorage). 데모 노트 API(src/mocks/demoApi/notes.ts)가 같은 키에 읽고 쓰고,
  * 업무 상세의 연결 노트(데모 전용)가 여기서 읽는다. 저장값이 없거나 깨졌으면 시드로 시작한다.
  */
-/** v2: 순서·노트 링크·새 데모 데이터(이전 v1 저장값은 쓰지 않고 새 시드로 시작한다) */
-export const NOTES_STORAGE_KEY = "coreviaai-demo-notes-v2";
+/** v3: 서비스 기획 PM 업무 노트로 바꾼 데모 데이터(이전 저장값은 쓰지 않고 새 시드로 시작한다) */
+export const NOTES_STORAGE_KEY = "coreviaai-demo-notes-v3";
 
 const seed = (): NotesState => structuredClone(noteSeed);
 

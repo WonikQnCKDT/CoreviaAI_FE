@@ -43,9 +43,42 @@ describe("지식 허브 (데모)", () => {
     fireEvent.click(await within(nav).findByRole("button", { name: "출장·경비 정산 기준" }));
     expect(await screen.findByRole("heading", { level: 2, name: "출장·경비 정산 기준" })).toBeTruthy();
     expect(screen.queryByLabelText(NOTE_TEXT.titleLabel)).toBeNull();
-    expect(screen.getByText(/숙박비 상한/)).toBeTruthy();
+    expect(screen.getByText(/숙박비 상한을 넘으면/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: S.close }));
     expect(await screen.findByLabelText(NOTE_TEXT.titleLabel)).toBeTruthy();
+  });
+
+  it("부서 문서는 전사 공용 안에서 부서 폴더(접힌 채)로 묶이고, 펼치면 부서명을 뺀 제목으로 보인다", async () => {
+    await renderDemo();
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    const departments = ["DX기획팀", "DX개발팀", "DX품질팀", "시스템운영팀", "설비기술팀", "품질경영팀", "경영지원팀", "인사팀"];
+    for (const department of departments) {
+      const folder = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: department }) });
+      expect(folder.getAttribute("aria-expanded")).toBe("false");
+    }
+    expect(within(nav).queryByRole("button", { name: "코드 리뷰 가이드" })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: /^\[/ })).toBeNull();
+
+    fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "DX개발팀" }) }));
+    expect(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "DX개발팀" }) }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(within(nav).getByRole("button", { name: "코드 리뷰 가이드" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "[DX개발팀] 코드 리뷰 가이드" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "코드 리뷰 가이드" }).getAttribute("aria-current")).toBe("page");
+
+    fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "DX개발팀" }) }));
+    expect(within(nav).queryByRole("button", { name: "코드 리뷰 가이드" })).toBeNull();
+  });
+
+  it("AI 근거로 부서 문서를 열면 그 부서 폴더를 펼친다", async () => {
+    await renderDemo();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.ask) }));
+    const panel = screen.getByRole("complementary", { name: A.panelTitle });
+    fireEvent.change(within(panel).getByLabelText(A.placeholder), { target: { value: "법인카드 한도" } });
+    fireEvent.click(within(panel).getByRole("button", { name: A.send }));
+    fireEvent.click(await within(panel).findByRole("button", { name: "[경영지원팀] 법인카드 사용 기준" }));
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    await waitFor(() => expect(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "경영지원팀" }) }).getAttribute("aria-expanded")).toBe("true"));
+    expect(within(nav).getByRole("button", { name: "법인카드 사용 기준" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("내 노트의 공개 문서는 버전 이력과 원본 노트 열기를 보인다", async () => {
@@ -100,7 +133,7 @@ describe("지식 허브 (데모)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(A.summarize) }));
     const summary = await screen.findByRole("region", { name: A.summaryTitle });
     expect(within(summary).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(within(summary).getByText(/생산 설비는 일간 점검/)).toBeTruthy();
+    expect(within(summary).getByText(/한 화면에서 할 일은 하나로 정하고/)).toBeTruthy();
     fireEvent.click(within(summary).getByRole("button", { name: new RegExp(A.again) }));
     expect(screen.getByRole("region", { name: A.summaryTitle })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: A.close }));
@@ -112,9 +145,26 @@ describe("지식 허브 (데모)", () => {
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
     fireEvent.click(within(nav).getByRole("button", { name: S.projects }));
     fireEvent.click(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) }));
-    expect(await within(nav).findAllByRole("button", { name: "프로젝트 노트2" })).toBeTruthy();
+    expect(await within(nav).findAllByRole("button", { name: "화면 목록과 우선순위" })).toBeTruthy();
     fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.newProjectNote, { name: "사내 업무포털 고도화" }) }));
     await waitFor(() => expect(title().value).toBe(S.newProjectNoteTitle));
+  });
+
+  it("프로젝트 상세의 노트 메뉴로 오면(?project=) 그 프로젝트를 펼치고 최근 프로젝트 노트를 연다", async () => {
+    renderApp({ mode: "demo", route: "/notes?project=1", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
+    const group = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) });
+    expect(group.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(title().value).toMatch(/^(업무포털 요구사항 정리|화면 목록과 우선순위|권한 체계 회의 메모)$/));
+    expect(within(nav).getAllByRole("button", { name: title().value }).some((button) => button.getAttribute("aria-current") === "page")).toBe(true);
+  });
+
+  it("잘못된 project 값은 무시하고 평소처럼 연다", async () => {
+    renderApp({ mode: "demo", route: "/notes?project=<script>", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    await screen.findByLabelText(NOTE_TEXT.titleLabel);
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("템플릿 구역에서 템플릿을 고르면 노트 자리(새 노트 탭)에 양식과 저장 위치·작성 버튼이 뜬다", async () => {
@@ -152,6 +202,16 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
 const hubAdminAuth = { account: { userId: 5, loginId: "hub", name: "허브 관리자", systemRole: "user" as const, mustChangePassword: false, additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] } };
 
 describe("지식 허브 (api 모드)", () => {
+  it("프로젝트 상세에서 오면(?project=) 프로젝트 구역을 펼쳐 서버 지원 전 안내를 보인다", async () => {
+    const { unexpected } = apiHandlers();
+    renderApp({ mode: "api", route: "/notes?project=77", routes });
+    await screen.findByLabelText(NOTE_TEXT.titleLabel);
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
+    expect(within(nav).getByText(S.projectNotesPending)).toBeTruthy();
+    expect(unexpected).toEqual([]);
+  });
+
   it("등록 신청은 noteId만 보내고, 프로젝트 구역은 서버 지원 전 안내만 보인다", async () => {
     const { calls, unexpected } = apiHandlers({ "POST /api/me/knowledge-hub/registrations": () => jsonOk(registration({})) });
     renderApp({ mode: "api", route: "/notes", routes });
@@ -184,6 +244,21 @@ describe("지식 허브 (api 모드)", () => {
     fireEvent.click(within(screen.getByRole("dialog", { name: H.requestTitle })).getByRole("button", { name: H.requestConfirm }));
     expect(await screen.findByText(H.duplicated)).toBeTruthy();
     expect(await within(main()).findByText(H.statusPending)).toBeTruthy();
+  });
+
+  it("api 모드도 제목 앞 [부서명]으로 부서 폴더를 묶고, 부서 표시가 없는 문서는 그대로 둔다", async () => {
+    const company = (id: number, title: string) => ({ id, folderId: null, title, content: `# ${title}`, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z", readOnly: true });
+    const { unexpected } = apiHandlers({
+      "GET /api/knowledge-hub/company-notes": () => jsonOk([company(3, "[품질팀] 검사 기준"), company(2, "보안 지침"), company(1, "[] 이름 없는 부서")]),
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    expect(await within(nav).findByRole("button", { name: "보안 지침" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "[] 이름 없는 부서" })).toBeTruthy();
+    fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "품질팀" }) }));
+    fireEvent.click(within(nav).getByRole("button", { name: "검사 기준" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "[품질팀] 검사 기준" })).toBeTruthy();
+    expect(unexpected).toEqual([]);
   });
 
   it("남이 쓴 회사 문서 본문의 HTML·javascript: 링크는 실행되지 않고 글자로만 보인다", async () => {

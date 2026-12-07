@@ -253,6 +253,8 @@
 | `admin.label.empty` | 조건에 맞는 라벨이 없습니다 | admin.label |
 | `admin.label.emptyHint` | 검색어나 누락 필터를 바꿔 보세요. | admin.label |
 | `admin.label.emptyMeansMissing` | 영어·번체 중국어를 비우면 번역 누락으로 저장되고 화면에는 한국어로 표시됩니다. | admin.label |
+| `admin.label.groupNav` | 화면별 라벨 | admin.label |
+| `admin.label.groupOption` | {name} {count}개 | admin.label |
 | `admin.label.historyButtonAria` | {key} 변경 이력 | admin.label |
 | `admin.label.historyDescription` | 라벨 등록 및 언어별 문구 수정 이력을 최신순으로 봅니다. | admin.label |
 | `admin.label.key` | 라벨 키 | admin.label |
@@ -260,11 +262,17 @@
 | `admin.label.keyFormat` | 라벨 키는 영문자로 시작하고 점(.)으로 구분한 영문·숫자·밑줄·하이픈 100자 이하로 입력해 주세요. | admin.label |
 | `admin.label.keyRequired` | 라벨 키를 입력해 주세요. | admin.label |
 | `admin.label.loadFailed` | 라벨을 불러오지 못했습니다 | admin.label |
+| `admin.label.loadingAll` | 라벨을 모두 불러오는 중입니다 ({count}개) | admin.label |
 | `admin.label.missing` | 번역 누락 | admin.label |
 | `admin.label.missingAll` | 번역 누락 필터 없음 | admin.label |
 | `admin.label.missingEn` | 영어 번역 누락 | admin.label |
 | `admin.label.missingFilter` | 번역 누락 필터 | admin.label |
 | `admin.label.missingZhTw` | 번체 중국어 번역 누락 | admin.label |
+| `admin.label.nextPage` | 다음 쪽 | admin.label |
+| `admin.label.pageButton` | {page}쪽 | admin.label |
+| `admin.label.pageNav` | {name} 라벨 쪽 이동 | admin.label |
+| `admin.label.pageStatus` | {page} / {total}쪽 · {count}개 | admin.label |
+| `admin.label.prevPage` | 이전 쪽 | admin.label |
 | `admin.label.saved` | {key} 라벨을 저장했습니다. 다른 사용자 화면에는 다음에 문구를 불러올 때 반영됩니다. | admin.label |
 | `admin.label.searchPlaceholder` | 라벨 키 또는 한국어 문구 검색 | admin.label |
 | `admin.label.textControlCharacter` | 문구에는 줄바꿈·탭 같은 제어 문자를 넣을 수 없습니다. | admin.label |
@@ -276,6 +284,21 @@
 | `admin.label.textZhTw` | 번체 중국어 | admin.label |
 | `admin.label.title` | 다국어 라벨 | admin.label |
 | `admin.label.updatedAt` | 수정일 | admin.label |
+| `admin.labelGroup.admin` | 시스템 관리 | admin.labelGroup |
+| `admin.labelGroup.auth` | 로그인·계정 | admin.labelGroup |
+| `admin.labelGroup.board` | 게시판 | admin.labelGroup |
+| `admin.labelGroup.common` | 공통 | admin.labelGroup |
+| `admin.labelGroup.knowledge` | 지식 허브 | admin.labelGroup |
+| `admin.labelGroup.meeting` | 회의록 | admin.labelGroup |
+| `admin.labelGroup.menuBar` | 메뉴바 | admin.labelGroup |
+| `admin.labelGroup.mywork` | 내 업무 | admin.labelGroup |
+| `admin.labelGroup.note` | 노트 | admin.labelGroup |
+| `admin.labelGroup.notification` | 알림 | admin.labelGroup |
+| `admin.labelGroup.other` | 기타 | admin.labelGroup |
+| `admin.labelGroup.portfolio` | 전체 현황 | admin.labelGroup |
+| `admin.labelGroup.project` | 프로젝트 | admin.labelGroup |
+| `admin.labelGroup.risk` | 리스크 | admin.labelGroup |
+| `admin.labelGroup.work` | WBS·업무 | admin.labelGroup |
 | `admin.loadDepartmentsFailed` | 부서 목록을 불러오지 못했습니다 | admin |
 | `admin.loadHistoryFailed` | 변경 이력을 불러오지 못했습니다 | admin |
 | `admin.loading` | 불러오는 중입니다 | admin |
@@ -410,6 +433,9 @@
 | `admin.template.noDeliverables` | 필수 산출물 없음 | admin.template |
 | `admin.template.noPhases` | 기본 단계 없음 | admin.template |
 | `admin.template.notFound` | 템플릿을 찾을 수 없습니다. 목록을 다시 불러왔습니다. | admin.template |
+| `admin.template.permissions` | 역할별 기본 권한 | admin.template |
+| `admin.template.permissionsHint` | 이 템플릿으로 만드는 프로젝트가 처음 쓰는 권한입니다. 고른 역할과 사용 기능의 칸만 보입니다. 만든 뒤에는 프로젝트 PM이 설정에서 바꿉니다. | admin.template |
+| `admin.template.permissionsReset` | 공통 기본값으로 되돌리기 | admin.template |
 | `admin.template.phaseDuplicate` | 단계 이름이 겹칩니다. | admin.template |
 | `admin.template.phaseName` | 단계 이름 {index} | admin.template |
 | `admin.template.phaseRequired` | 단계 이름을 입력해 주세요. | admin.template |
@@ -1023,6 +1049,8 @@
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
+| `mywork.schedule.openProjectOf` | {name} 프로젝트 열기 | mywork.schedule |
+| `mywork.schedule.openTodo` | 할 일 보기 | mywork.schedule |
 | `mywork.schedule.periodInvalid` | 종료는 시작보다 뒤여야 합니다. | mywork.schedule |
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
@@ -1043,6 +1071,8 @@
 | `mywork.schedule.titleRequired` | 제목을 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.titleTooLong` | 제목은 200자 이하로 입력해 주세요. | mywork.schedule |
 | `mywork.schedule.today` | 오늘 | mywork.schedule |
+| `mywork.schedule.todo` | 할 일 | mywork.schedule |
+| `mywork.schedule.todosFailed` | 할 일을 불러오지 못해 캘린더에 표시하지 않았습니다. | mywork.schedule |
 | `mywork.schedule.truncated` | 항목이 많아 일부만 표시합니다. | mywork.schedule |
 | `mywork.schedule.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.schedule |
 | `mywork.schedule.updated` | '{name}' 일정을 수정했습니다. | mywork.schedule |
@@ -1654,6 +1684,7 @@
 | `project.create.optionsFailed` | 생성 선택지(템플릿·운영 방식·액터·기능)를 불러오지 못했습니다. 필수 항목이라 이 정보 없이는 만들 수 없습니다. | project.create |
 | `project.create.periodHint` | 기간은 비워 두고 만든 뒤 입력할 수 있습니다. | project.create |
 | `project.create.periodInvalid` | 시작일은 종료일보다 늦을 수 없습니다. | project.create |
+| `project.create.permissionsFromTemplate` | 역할별 권한은 고른 템플릿의 기본 권한으로 정해집니다. 만든 뒤 프로젝트 설정에서 PM이 바꿀 수 있습니다. | project.create |
 | `project.create.phasesCount` | {count} / {max} | project.create |
 | `project.create.phasesNone` | 단계 없이 시작합니다. | project.create |
 | `project.create.phasesTitle` | 프로젝트 단계 | project.create |
@@ -1668,7 +1699,6 @@
 | `project.create.stepBasic` | 기본 정보 | project.create |
 | `project.create.stepFeatures` | 사용 기능 | project.create |
 | `project.create.stepMembers` | 멤버 초대 | project.create |
-| `project.create.stepPermissions` | 역할별 권한 | project.create |
 | `project.create.stepProgress` | {current} / {total} 단계 | project.create |
 | `project.create.stepsNavAria` | 프로젝트 생성 단계 | project.create |
 | `project.create.stepTemplate` | 템플릿 | project.create |
@@ -1744,7 +1774,6 @@
 | `project.demoCreate.stepBasic` | 기본 정보 | project.demoCreate |
 | `project.demoCreate.stepFeatures` | 사용 기능 | project.demoCreate |
 | `project.demoCreate.stepMembers` | 멤버 초대 | project.demoCreate |
-| `project.demoCreate.stepPermissions` | 역할별 권한 | project.demoCreate |
 | `project.demoCreate.stepTemplate` | 템플릿 | project.demoCreate |
 | `project.demoCreate.template` | 템플릿 | project.demoCreate |
 | `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |

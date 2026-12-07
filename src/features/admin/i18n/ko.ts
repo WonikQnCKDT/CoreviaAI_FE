@@ -240,6 +240,33 @@ export const ADMIN_LABEL_TEXT = defineLabels("admin.label", {
   textOnlyNote: "문구는 HTML로 해석하지 않고 글자 그대로 표시합니다. 변경 이력은 감사 로그에 남습니다.",
   historyDescription: "라벨 등록 및 언어별 문구 수정 이력을 최신순으로 봅니다.",
   historyButtonAria: "{key} 변경 이력",
+  groupNav: "화면별 라벨",
+  groupOption: "{name} {count}개",
+  pageNav: "{name} 라벨 쪽 이동",
+  prevPage: "이전 쪽",
+  nextPage: "다음 쪽",
+  pageButton: "{page}쪽",
+  pageStatus: "{page} / {total}쪽 · {count}개",
+  loadingAll: "라벨을 모두 불러오는 중입니다 ({count}개)",
+});
+
+/** 다국어 라벨을 화면별로 묶을 때 쓰는 묶음 이름(SCRUM-169). 라벨 키 앞부분으로 정한다(labelGroups) */
+export const ADMIN_LABEL_GROUP_TEXT = defineLabels("admin.labelGroup", {
+  menuBar: "메뉴바",
+  auth: "로그인·계정",
+  portfolio: "전체 현황",
+  mywork: "내 업무",
+  note: "노트",
+  knowledge: "지식 허브",
+  project: "프로젝트",
+  work: "WBS·업무",
+  meeting: "회의록",
+  board: "게시판",
+  risk: "리스크",
+  notification: "알림",
+  admin: "시스템 관리",
+  common: "공통",
+  other: "기타",
 });
 
 /** 에러 로그 화면 문구 (02-5) */
@@ -390,6 +417,9 @@ export const ADMIN_TEMPLATE_TEXT = defineLabels("admin.template", {
   addDeliverable: "산출물 추가",
   removeDeliverable: "산출물 {index} 삭제",
   noDeliverables: "필수 산출물 없음",
+  permissions: "역할별 기본 권한",
+  permissionsHint: "이 템플릿으로 만드는 프로젝트가 처음 쓰는 권한입니다. 고른 역할과 사용 기능의 칸만 보입니다. 만든 뒤에는 프로젝트 PM이 설정에서 바꿉니다.",
+  permissionsReset: "공통 기본값으로 되돌리기",
   summaryPhases: "단계 {count}개",
   summaryDeliverables: "필수 산출물 {count}개",
   saved: "{name} 템플릿을 저장했습니다. 이후에 만드는 프로젝트부터 적용됩니다.",

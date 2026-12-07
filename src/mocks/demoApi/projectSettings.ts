@@ -519,6 +519,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
         defaultActors: template.actors,
         defaultFeatures: template.features,
         requiredDeliverables: template.requiredDeliverables,
+        defaultPermissions: template.defaultPermissions ?? [],
       })),
       methodologies: [
         { value: "NONE", enabled: true },

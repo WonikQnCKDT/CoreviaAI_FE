@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, fetchProjectNotes, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT } from "@/features/note/i18n/ko";
+import { groupByDepartment } from "@/features/note/utils/companyFolders";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -39,6 +40,8 @@ interface NoteSideSectionsProps {
   /** 프로젝트 노트를 연다. 내 노트인지는 화면이 판단한다 */
   onOpenProjectNote: (noteId: string) => void;
   onProjectNoteCreated: (noteId: string) => void;
+  /** 프로젝트 상세의 노트 메뉴로 왔을 때(?project=) 그 프로젝트를 펼치고 최근 노트를 연다 */
+  focusProjectId: number | null;
   notifyFailure: (failure: ApiFailure) => void;
 }
 
@@ -198,8 +201,11 @@ function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
 type ProjectNotesState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: ProjectNoteSummary[] };
 
 /** 프로젝트 하나의 노트 목록. 펼칠 때 받는다 */
-function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
-  const [open, setOpen] = useState(false);
+function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
+  const [open, setOpen] = useState(focused);
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  // 프로젝트 상세에서 왔으면 목록을 받은 뒤 한 번만 최근 노트를 연다
+  const autoOpened = useRef(!focused);
   const [state, setState] = useState<ProjectNotesState>({ status: "loading" });
   const [creating, setCreating] = useState(false);
 
@@ -221,6 +227,17 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
     return () => controller.abort();
   }, [open, load]);
 
+  useEffect(() => {
+    if (focused) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [focused]);
+
+  useEffect(() => {
+    if (autoOpened.current || state.status !== "ready") return;
+    autoOpened.current = true;
+    const latest = [...state.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    if (latest) onOpen(latest.id);
+  }, [state, onOpen]);
+
   const create = async () => {
     if (creating) return;
     setCreating(true);
@@ -233,7 +250,7 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
   };
 
   return (
-    <li>
+    <li ref={rowRef}>
       <div className="flex items-center gap-0.5">
         <button type="button" aria-expanded={open} onClick={() => setOpen((prev) => !prev)} className={`${ROW} text-fg hover:bg-surface-hover`} aria-label={formatLabel(S.toggle, { name })}>
           <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
@@ -286,12 +303,37 @@ function ProjectNotes({ projectId, name, activeNoteId, onOpen, onCreated, notify
  * 노트 왼쪽 패널의 개인 트리 위 구역(Figma): 템플릿 / 지식 허브 > 전사 공용 / 프로젝트.
  * 템플릿을 고르면 노트 자리에 양식과 "이 양식으로 작성" 버튼이 뜬다(SCRUM-194). 관리할 수 있는 묶음은 + 와 수정·삭제 버튼으로 노트 자리에서 고친다.
  * 분류·공개 범위(부서/전사)는 서버 API에 없어 지식 허브는 전사 공용 하나만 둔다.
+ * 전사 공용 안에서 제목이 "[부서명] "으로 시작하는 회사 문서는 부서 폴더로 묶고, 폴더 안에서는 부서명을 뺀 제목을 보인다.
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
-  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: false });
+  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: props.focusProjectId !== null });
   const toggle = (key: keyof typeof open) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
   const { hub } = props;
+  const [openDepartments, setOpenDepartments] = useState<ReadonlySet<string>>(() => new Set());
+  const companyGroups = useMemo(() => groupByDepartment(hub.status === "ready" ? hub.companies : []), [hub]);
+  const toggleDepartment = (department: string) =>
+    setOpenDepartments((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(department)) next.add(department);
+      return next;
+    });
+  // AI 근거 등으로 부서 문서를 열면 그 부서 폴더를 펼쳐 지금 문서를 보인다
+  const activeDepartment = companyGroups.folders.find((folder) => folder.notes.some(({ note }) => props.activeDocKey === `company:${note.id}`))?.department ?? null;
+  useEffect(() => {
+    if (activeDepartment) setOpenDepartments((prev) => (prev.has(activeDepartment) ? prev : new Set(prev).add(activeDepartment)));
+  }, [activeDepartment]);
+  const companyRow = (note: HubCompanyNote, title: string) => {
+    const active = props.activeDocKey === `company:${note.id}`;
+    return (
+      <li key={`company-${note.id}`}>
+        <button type="button" onClick={() => props.onOpenCompany(note)} aria-current={active ? "page" : undefined} title={note.title} className={`${ROW} ${rowTone(active)}`}>
+          <i className="ri-file-shield-2-line text-[13px] text-fg-subtle" aria-hidden="true" />
+          <span className="truncate">{title}</span>
+        </button>
+      </li>
+    );
+  };
   const templateHandlers: TemplateHandlers = {
     reloadKey: props.templatesReloadKey,
     activeId: props.activeTemplateId,
@@ -346,18 +388,29 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
               </li>
             )}
             {hub.status === "ready" && hub.entries.length === 0 && hub.companies.length === 0 && <li className="px-2 py-1 text-[11px] text-fg-subtle">{S.hubEmpty}</li>}
-            {hub.status === "ready" &&
-              hub.companies.map((note) => {
-                const active = props.activeDocKey === `company:${note.id}`;
-                return (
-                  <li key={`company-${note.id}`}>
-                    <button type="button" onClick={() => props.onOpenCompany(note)} aria-current={active ? "page" : undefined} className={`${ROW} ${rowTone(active)}`}>
-                      <i className="ri-file-shield-2-line text-[13px] text-fg-subtle" aria-hidden="true" />
-                      <span className="truncate">{note.title}</span>
-                    </button>
-                  </li>
-                );
-              })}
+            {companyGroups.common.map((note) => companyRow(note, note.title))}
+            {companyGroups.folders.map((folder) => {
+              const expanded = openDepartments.has(folder.department);
+              return (
+                <li key={`department-${folder.department}`}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-label={formatLabel(S.toggle, { name: folder.department })}
+                    onClick={() => toggleDepartment(folder.department)}
+                    className={`${ROW} text-fg hover:bg-surface-hover`}
+                  >
+                    <i className={`${expanded ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
+                    <i className={`${expanded ? "ri-folder-open-line" : "ri-folder-3-line"} text-[13px] text-fg-subtle`} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">{folder.department}</span>
+                    <span className="shrink-0 text-[10.5px] tabular-nums text-fg-subtle" aria-hidden="true">
+                      {folder.notes.length}
+                    </span>
+                  </button>
+                  {expanded && <ul className="pl-4">{folder.notes.map(({ note, title }) => companyRow(note, title))}</ul>}
+                </li>
+              );
+            })}
             {hub.status === "ready" &&
               hub.entries.map((entry) => {
                 const active = props.activeDocKey === `entry:${entry.registrationId}`;
@@ -388,6 +441,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
                   projectId={project.id}
                   name={project.name}
                   activeNoteId={props.activeDocKey?.startsWith("shared:") ? props.activeDocKey.slice("shared:".length) : props.activeNoteId}
+                  focused={project.id === props.focusProjectId}
                   onOpen={props.onOpenProjectNote}
                   onCreated={props.onProjectNoteCreated}
                   notifyFailure={props.notifyFailure}

@@ -1,14 +1,15 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import { fetchAdminLabels, updateAdminLabel, type AdminLabel, type MissingLanguage } from "@/features/admin/api/adminLabelApi";
+import { fetchAllAdminLabels, updateAdminLabel, type AdminLabel, type MissingLanguage } from "@/features/admin/api/adminLabelApi";
 import LabelFormDialog, { type LabelFormMode } from "@/features/admin/components/LabelFormDialog";
 import LabelHistoryDialog from "@/features/admin/components/LabelHistoryDialog";
 import RowEditActions from "@/features/admin/components/RowEditActions";
 import RowTextCell from "@/features/admin/components/RowTextCell";
-import { useCursorList } from "@/features/admin/hooks/useCursorList";
+import LabelPager from "@/features/admin/components/LabelPager";
 import { useRowTextEditor } from "@/features/admin/hooks/useRowTextEditor";
 import { ADMIN_LABEL_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
-import { formatDateTime } from "@/features/admin/utils/adminFormat";
+import { adminErrorMessage, formatDateTime } from "@/features/admin/utils/adminFormat";
+import { clampPage, groupLabels, LABEL_PAGE_SIZE, labelGroupName, labelGroupOf, pageCountOf, pageItems, type LabelGroupId } from "@/features/admin/utils/labelGroups";
 import { TEXT_COLUMNS } from "@/features/admin/utils/labelTextColumns";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -18,8 +19,11 @@ const SEARCH_DELAY_MS = 300;
 
 type Notice = { text: string; canApply: boolean } | null;
 
+type ListState = { phase: "loading"; count: number } | { phase: "error"; message: string } | { phase: "ready"; items: AdminLabel[] };
+
 /**
  * 다국어 라벨 관리(02-4). 검색·번역 누락 필터·등록·문구 수정.
+ * 조건에 맞는 라벨을 모두 받아 라벨 키 앞부분으로 화면별로 묶고, 묶음마다 20개씩 쪽으로 나눠 보인다(SCRUM-169).
  * 문구는 [수정]이나 칸을 눌러 그 줄을 그 자리에서 고치고 Enter·[저장]으로 저장한다(세 언어 문구와 version을 한 번에 보낸다).
  */
 const ServerLabelsPanel = function () {
@@ -39,21 +43,47 @@ const ServerLabelsPanel = function () {
   }, [keywordInput]);
 
   const query = useMemo(() => ({ keyword, missing: missing || null }), [keyword, missing]);
-  const fetchPage = useCallback(
-    ({ cursor, signal }: { cursor: string | null; signal: AbortSignal }) => fetchAdminLabels({ ...query, cursor, signal }),
-    [query],
-  );
-  const { state, reload, loadMore, replaceItem, prependItem } = useCursorList<AdminLabel>({
-    queryKey: JSON.stringify(query),
-    fetchPage,
-  });
+  const [state, setState] = useState<ListState>({ phase: "loading", count: 0 });
+  const [groupId, setGroupId] = useState<LabelGroupId | null>(null);
+  const [page, setPage] = useState(1);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const reload = useCallback(() => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setState({ phase: "loading", count: 0 });
+    void fetchAllAdminLabels({
+      ...query,
+      signal: controller.signal,
+      onProgress: (count) => {
+        if (!controller.signal.aborted) setState({ phase: "loading", count });
+      },
+    }).then((result) => {
+      if (controller.signal.aborted) return;
+      setState(result.ok === true ? { phase: "ready", items: result.data } : { phase: "error", message: adminErrorMessage(result.failure) });
+    });
+  }, [query]);
+
+  useEffect(() => {
+    reload();
+    return () => controllerRef.current?.abort();
+  }, [reload]);
+
+  const replaceItem = (next: AdminLabel) =>
+    setState((prev) => (prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === next.id ? next : item)) } : prev));
+
+  const groups = useMemo(() => (state.phase === "ready" ? groupLabels(state.items) : []), [state]);
+  // 고른 묶음이 검색 결과에 없으면 첫 묶음을 보인다
+  const group = groups.find(({ id }) => id === groupId) ?? groups[0] ?? null;
+  const currentPage = group ? clampPage(page, group.labels.length) : 1;
 
   const filtered = Boolean(keyword || missing);
 
   const editor = useRowTextEditor<AdminLabel>({
     update: (label, texts, signal) => updateAdminLabel({ labelId: label.id, texts, version: label.version, signal }),
     onSaved: (saved) => {
-      replaceItem((item) => item.id === saved.id, saved);
+      replaceItem(saved);
       setNotice({ text: formatLabel(ADMIN_LABEL_TEXT.saved, { key: saved.labelKey }), canApply: true });
     },
     onStale: (message) => {
@@ -62,10 +92,25 @@ const ServerLabelsPanel = function () {
     },
   });
 
+  /** 다른 묶음·쪽으로 옮기면 고치던 줄은 닫는다(보이지 않는 줄을 고친 채로 두지 않는다) */
+  const showPage = (nextGroup: LabelGroupId, nextPage: number) => {
+    editor.cancel();
+    setGroupId(nextGroup);
+    setPage(nextPage);
+  };
+
   const handleSaved = ({ label, created }: { label: AdminLabel; created: boolean }) => {
     setFormMode(null);
-    if (created) prependItem(label);
-    else replaceItem((item) => item.id === label.id, label);
+    if (created && state.phase === "ready") {
+      // 새 라벨이 들어간 묶음과 쪽을 연다. 검색 조건과 맞지 않아도 등록한 것을 바로 확인할 수 있게 목록에 넣는다
+      const items = [...state.items, label];
+      setState({ phase: "ready", items });
+      const target = labelGroupOf(label.labelKey);
+      const index = groupLabels(items).find(({ id }) => id === target)?.labels.findIndex(({ id }) => id === label.id) ?? 0;
+      showPage(target, Math.floor(Math.max(index, 0) / LABEL_PAGE_SIZE) + 1);
+    } else if (!created) {
+      replaceItem(label);
+    }
     setNotice({
       text: formatLabel(created ? ADMIN_LABEL_TEXT.created : ADMIN_LABEL_TEXT.saved, { key: label.labelKey }),
       canApply: true,
@@ -83,7 +128,7 @@ const ServerLabelsPanel = function () {
     if (state.phase === "loading") {
       return (
         <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
-          {ADMIN_TEXT.loading}
+          {state.count > 0 ? formatLabel(ADMIN_LABEL_TEXT.loadingAll, { count: state.count }) : ADMIN_TEXT.loading}
         </p>
       );
     }
@@ -98,8 +143,7 @@ const ServerLabelsPanel = function () {
         </div>
       );
     }
-    const { items, hasNext, more } = state;
-    if (items.length === 0) {
+    if (!group) {
       return (
         <EmptyState
           icon="ri-translate-2"
@@ -123,8 +167,28 @@ const ServerLabelsPanel = function () {
         />
       );
     }
+    const items = pageItems(group.labels, currentPage);
+    const groupName = labelGroupName(group.id);
     return (
       <>
+        <div role="group" aria-label={ADMIN_LABEL_TEXT.groupNav} className="flex flex-wrap gap-1.5 border-b border-background-200 px-4 py-2.5">
+          {groups.map(({ id, labels }) => {
+            const selected = id === group.id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selected}
+                className={`min-h-7 cursor-pointer rounded-md border px-2.5 py-1 text-xs ${
+                  selected ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 text-foreground-700 hover:bg-background-100"
+                }`}
+                onClick={() => showPage(id, 1)}
+              >
+                {formatLabel(ADMIN_LABEL_TEXT.groupOption, { name: labelGroupName(id), count: labels.length })}
+              </button>
+            );
+          })}
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse">
             <thead>
@@ -204,18 +268,13 @@ const ServerLabelsPanel = function () {
             </tbody>
           </table>
         </div>
-        {hasNext && (
-          <div className="border-t border-background-200 px-4 py-3 text-center">
-            <button type="button" className="btn-outline" onClick={loadMore} disabled={more.phase === "loading"}>
-              {more.phase === "loading" ? ADMIN_TEXT.loadingMore : more.phase === "error" ? BUTTON_TEXT.retry : ADMIN_TEXT.loadMore}
-            </button>
-            {more.phase === "error" && (
-              <p role="alert" className="mt-1 text-xs text-rose-600">
-                {more.message}
-              </p>
-            )}
-          </div>
-        )}
+        <LabelPager
+          label={formatLabel(ADMIN_LABEL_TEXT.pageNav, { name: groupName })}
+          page={currentPage}
+          total={pageCountOf(group.labels.length)}
+          count={group.labels.length}
+          onChange={(next) => showPage(group.id, next)}
+        />
       </>
     );
   };

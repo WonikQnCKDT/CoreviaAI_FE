@@ -1,12 +1,12 @@
 import type { ProjectFeatureKey, RoleKey, BuiltInStageKey, Visibility } from "@/types";
 import { isBuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
-import type { PermissionDraft } from "@/features/project/utils/actionPermissionRules";
+import type { ActionPermissionChange } from "@/features/project/api/actionPermissionApi";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { PROJECT_ACTOR_DESC, PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 
 /**
- * 데모 모드 프로젝트 생성 창(6단계)의 입력 모델과 선택지.
+ * 데모 모드 프로젝트 생성 창(5단계)의 입력 모델과 선택지.
  * 문구는 읽을 때마다 현재 언어로 바꾸도록 getter로 둔다(모듈을 불러올 때 고정하지 않는다).
  */
 
@@ -39,12 +39,10 @@ export interface ProjectFormState {
   actors: RoleKey[];
   /** 게이트 승인 역할. 산출물 기능을 켰을 때만 쓴다 */
   gateApprover: RoleKey | null;
-  /** 역할별 권한에서 고른 값. 기본값과 같은 칸은 저장하지 않는다 */
-  permissionDraft: PermissionDraft;
   members: ProjectMemberDraft[];
 }
 
-export const TOTAL_STEPS = 6;
+export const TOTAL_STEPS = 5;
 
 /** 단계 제목(1부터). 현재 언어로 읽는다 */
 export const stepTitle = (step: number): string =>
@@ -53,7 +51,6 @@ export const stepTitle = (step: number): string =>
     DEMO_CREATE_TEXT.stepTemplate,
     DEMO_CREATE_TEXT.stepFeatures,
     DEMO_CREATE_TEXT.stepActors,
-    DEMO_CREATE_TEXT.stepPermissions,
     DEMO_CREATE_TEXT.stepMembers,
   ][step - 1] ?? "";
 
@@ -77,6 +74,8 @@ export interface TemplateMeta {
   /** PM 외 참여 역할 */
   actors: RoleKey[];
   method: MethodOption;
+  /** 관리자가 정한 역할별 기본 권한(공통 기본값과 다른 칸). 기본 카드는 templatePermissionsOf로 찾는다 */
+  permissions?: ActionPermissionChange[];
 }
 
 const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
@@ -124,7 +123,7 @@ export function findTemplate(key: TemplateKey, templates: TemplateMeta[] = TEMPL
 export const registeredTemplates = (options: CreationOptions): TemplateMeta[] =>
   options.templates
     .filter(({ value }) => !isBuiltInTemplate(value))
-    .map(({ value, name, defaultMethodology, defaultPhases, defaultActors, defaultFeatures }) => {
+    .map(({ value, name, defaultMethodology, defaultPhases, defaultActors, defaultFeatures, defaultPermissions }) => {
       const stages = defaultMethodology === "none" ? [] : defaultPhases;
       const hasStages = stages.length > 0;
       return {
@@ -136,8 +135,19 @@ export const registeredTemplates = (options: CreationOptions): TemplateMeta[] =>
         features: defaultFeatures.filter((key) => FEATURES.some((item) => item.key === key && !item.locked && (hasStages || !item.waterfallOnly))),
         actors: ALL_ACTORS.filter((role) => defaultActors.includes(role)),
         method: hasStages ? "waterfall" : "none",
+        permissions: defaultPermissions,
       };
     });
+
+/** 기본 카드가 따르는 서버 기본 템플릿. 단계 있는 카드는 IT 프로젝트, 나머지는 빈 프로젝트 */
+const BUILT_IN_SOURCE: Record<string, "empty" | "itProject"> = { free: "empty", default: "empty", waterfall: "itProject" };
+
+/** 카드의 역할별 기본 권한. 관리자가 등록한 템플릿은 카드에, 기본 카드는 대응하는 서버 기본 템플릿에 있다 */
+export const templatePermissionsOf = (template: TemplateMeta, options: CreationOptions | null): ActionPermissionChange[] => {
+  if (template.permissions) return template.permissions;
+  const source = Object.hasOwn(BUILT_IN_SOURCE, template.key) ? BUILT_IN_SOURCE[template.key] : null;
+  return options?.templates.find(({ value }) => value === source)?.defaultPermissions ?? [];
+};
 
 export interface FeatureMeta {
   key: FeatureKey;
