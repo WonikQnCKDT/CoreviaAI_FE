@@ -1374,18 +1374,11 @@
 | `note.section.hubFailed` | 지식 허브를 불러오지 못했습니다. | note.section |
 | `note.section.hubManage` | 지식허브 관리 | note.section |
 | `note.section.loading` | 불러오는 중… | note.section |
-| `note.section.newProjectNote` | {name}에 새 노트 | note.section |
-| `note.section.newProjectNoteTitle` | 새 프로젝트 노트 | note.section |
 | `note.section.openOriginal` | 원본 노트 열기 | note.section |
 | `note.section.personal` | 개인 | note.section |
-| `note.section.projectNotesEmpty` | 프로젝트 노트가 없습니다. | note.section |
-| `note.section.projectNotesFailed` | 프로젝트 노트를 불러오지 못했습니다. | note.section |
 | `note.section.projectNotesPending` | 서버 지원 전 · 프로젝트 노트 목록 API가 준비되면 여기에 표시됩니다. | note.section |
 | `note.section.projects` | 프로젝트 | note.section |
-| `note.section.projectsEmpty` | 노트를 쓸 수 있는 프로젝트가 없습니다. | note.section |
 | `note.section.projectsFailed` | 프로젝트를 불러오지 못했습니다. | note.section |
-| `note.section.readOnly` | 읽기 전용 | note.section |
-| `note.section.readOnlyShared` | 다른 멤버가 공유한 노트라 읽기만 할 수 있습니다. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |

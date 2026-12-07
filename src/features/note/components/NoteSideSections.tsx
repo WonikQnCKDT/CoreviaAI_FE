@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, fetchProjectNoteFolders, fetchProjectNotes, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
+import NotePanelSection from "@/features/note/components/NotePanelSection";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT } from "@/features/note/i18n/ko";
 import { groupByDepartment } from "@/features/note/utils/companyFolders";
@@ -11,9 +12,32 @@ import { formatLabel } from "@/shared/i18n/store";
 /** 노트 화면에서 지금 보고 있는 읽기 전용 문서(지식 허브 문서, 회사 문서, 남이 공유한 프로젝트 노트) */
 export type SideDocKey = `entry:${number}` | `company:${number}` | `shared:${string}`;
 
+/** 노트 패널 위쪽 구역(템플릿 목록·지식 허브·그 안의 전사 공용·프로젝트)이 펼쳐졌는지 */
+export interface SectionsOpen {
+  templates: boolean;
+  hub: boolean;
+  company: boolean;
+  projects: boolean;
+}
+
+/** 패널의 "전체 접기 또는 펼치기". 누를 때마다 새 값이 와서 구역 안의 묶음(템플릿 묶음·부서 폴더)도 같이 접고 편다 */
+export interface BulkToggle {
+  expand: boolean;
+}
+
+/** 묶음 하나의 펼침을 "전체 접기 또는 펼치기"에 맞춘다(새로 그려질 때도 마지막 명령을 따른다) */
+const useBulkToggle = function (bulk: BulkToggle | null, setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    if (bulk) setOpen(bulk.expand);
+  }, [bulk, setOpen]);
+};
+
 export type HubListState = { status: "loading" } | { status: "failed" } | { status: "ready"; entries: HubEntry[]; companies: HubCompanyNote[] };
 
 interface NoteSideSectionsProps {
+  sectionsOpen: SectionsOpen;
+  onToggleSection: (key: keyof SectionsOpen) => void;
+  bulk: BulkToggle | null;
   /** 지금 열린 읽기 전용 문서 */
   activeDocKey: SideDocKey | null;
   activeNoteId: string | null;
@@ -35,45 +59,15 @@ interface NoteSideSectionsProps {
   /** 지식 허브 관리자면 관리 창을 여는 버튼을 보인다 */
   hubAdmin: boolean;
   onManageHub: () => void;
-  /** 프로젝트 노트 목록 API가 있는 모드(데모). 아니면 "서버 지원 전" 안내만 */
+  /** 프로젝트 노트 API를 지원하는 모드 */
   projectNotesSupported: boolean;
-  /** 프로젝트 노트를 연다. 내 노트인지는 화면이 판단한다 */
   onOpenProjectNote: (noteId: string) => void;
   onProjectNoteCreated: (noteId: string) => void;
-  /** 프로젝트 상세의 노트 메뉴로 왔을 때(?project=) 그 프로젝트를 펼치고 최근 노트를 연다 */
-  focusProjectId: number | null;
   notifyFailure: (failure: ApiFailure) => void;
 }
 
 const ROW = "flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12px]";
 const rowTone = (active: boolean) => (active ? "bg-surface-strong font-medium text-fg-strong" : "text-fg hover:bg-surface-hover");
-
-function Section({ id, icon, title, open, onToggle, action, children }: { id: string; icon: string; title: string; open: boolean; onToggle: () => void; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-title`} className="mb-1">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          id={`${id}-title`}
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
-          className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-[11.5px] font-semibold text-fg-muted hover:bg-surface-hover"
-        >
-          <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[13px] text-fg-subtle`} aria-hidden="true" />
-          <i className={`${icon} text-[13px] text-fg-subtle`} aria-hidden="true" />
-          <span className="truncate">{title}</span>
-        </button>
-        {action}
-      </div>
-      {open && (
-        <div id={`${id}-body`} className="pl-3">
-          {children}
-        </div>
-      )}
-    </section>
-  );
-}
 
 type TemplateListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
 
@@ -81,6 +75,7 @@ const ICON_BTN = "flex h-6 w-6 shrink-0 cursor-pointer items-center justify-cent
 
 interface TemplateHandlers {
   reloadKey: number;
+  bulk: BulkToggle | null;
   activeId: string | null;
   onOpen: (template: NoteTemplate) => void;
   onEdit: (template: NoteTemplate) => void;
@@ -91,6 +86,7 @@ interface TemplateHandlers {
 /** 템플릿 묶음 하나(기본·내·프로젝트 하나). 펼칠 때 받는다. 관리할 수 있으면 + 와 행마다 수정·삭제 버튼을 둔다 */
 function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, canManage, handlers }: { label: string; icon: string; scope: TemplateScope; projectId?: number; defaultOpen?: boolean; canManage: boolean; handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(defaultOpen);
+  useBulkToggle(handlers.bulk, setOpen);
   const [state, setState] = useState<TemplateListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const { reloadKey, activeId } = handlers;
@@ -139,7 +135,7 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
           {state.status === "ready" &&
             state.items.map((template) => (
               <li key={template.id} className="group flex items-center gap-0.5">
-                <button type="button" onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
+                <button type="button" data-testid={`note-template-${template.id}`} onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
                   <i className="ri-file-list-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
                   <span className="truncate">{template.name}</span>
                 </button>
@@ -164,6 +160,7 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
 /** 프로젝트 템플릿: 내 프로젝트를 펼치면 프로젝트별 템플릿 묶음을 보인다(PM인 프로젝트만 관리) */
 function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(false);
+  useBulkToggle(handlers.bulk, setOpen);
   const projects = useTemplateProjects(open);
   const label = NOTE_TEMPLATE_TEXT.tabProject;
   return (
@@ -278,8 +275,7 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
  * 전사 공용 안에서 제목이 "[부서명] "으로 시작하는 회사 문서는 부서 폴더로 묶고, 폴더 안에서는 부서명을 뺀 제목을 보인다.
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
-  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: props.focusProjectId !== null });
-  const toggle = (key: keyof typeof open) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  const { sectionsOpen: open, onToggleSection: toggle, bulk } = props;
   const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
   const { hub } = props;
   const [openDepartments, setOpenDepartments] = useState<ReadonlySet<string>>(() => new Set());
@@ -292,6 +288,15 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
     });
   // AI 근거 등으로 부서 문서를 열면 그 부서 폴더를 펼쳐 지금 문서를 보인다
   const activeDepartment = companyGroups.folders.find((folder) => folder.notes.some(({ note }) => props.activeDocKey === `company:${note.id}`))?.department ?? null;
+  // 전체 접기·펼치기는 누를 때 한 번만 적용한다(지식 허브를 다시 받아도 사용자가 바꾼 부서 폴더를 되돌리지 않는다).
+  // 지식 허브를 받는 중이면 다 받은 뒤 적용한다
+  const appliedBulk = useRef<BulkToggle | null>(null);
+  const departmentFolders = companyGroups.folders;
+  useEffect(() => {
+    if (!bulk || appliedBulk.current === bulk || hub.status !== "ready") return;
+    appliedBulk.current = bulk;
+    setOpenDepartments(bulk.expand ? new Set(departmentFolders.map((folder) => folder.department)) : new Set());
+  }, [bulk, departmentFolders, hub.status]);
   useEffect(() => {
     if (activeDepartment) setOpenDepartments((prev) => (prev.has(activeDepartment) ? prev : new Set(prev).add(activeDepartment)));
   }, [activeDepartment]);
@@ -308,6 +313,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
   };
   const templateHandlers: TemplateHandlers = {
     reloadKey: props.templatesReloadKey,
+    bulk,
     activeId: props.activeTemplateId,
     onOpen: props.onOpenTemplate,
     onEdit: props.onEditTemplate,
@@ -317,15 +323,15 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
 
   return (
     <div className="mb-1 border-b border-line-subtle pb-1">
-      <Section id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
+      <NotePanelSection id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
         <ul>
           <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabSystem} icon="ri-file-copy-2-line" scope="SYSTEM" defaultOpen canManage={props.canManageSystem} handlers={templateHandlers} />
           <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabPersonal} icon="ri-user-3-line" scope="PERSONAL" canManage handlers={templateHandlers} />
           <ProjectTemplateGroups handlers={templateHandlers} />
         </ul>
-      </Section>
+      </NotePanelSection>
 
-      <Section
+      <NotePanelSection
         id="note-section-hub"
         icon="ri-book-read-line"
         title={S.hub}
@@ -397,9 +403,9 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
               })}
           </ul>
         )}
-      </Section>
+      </NotePanelSection>
 
-      <Section id="note-section-projects" icon="ri-briefcase-4-line" title={S.projects} open={open.projects} onToggle={() => toggle("projects")}>
+      <NotePanelSection id="note-section-projects" icon="ri-briefcase-4-line" title={S.projects} open={open.projects} onToggle={() => toggle("projects")}>
         {!props.projectNotesSupported ? (
           <p className="px-2 py-1 text-[11px] leading-4 text-fg-subtle">{S.projectNotesPending}</p>
         ) : projects.status === "ready" ? (
@@ -413,7 +419,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
                   projectId={project.id}
                   name={project.name}
                   activeNoteId={props.activeDocKey?.startsWith("shared:") ? props.activeDocKey.slice("shared:".length) : props.activeNoteId}
-                  focused={project.id === props.focusProjectId}
+                  focused={false}
                   onOpen={props.onOpenProjectNote}
                   onCreated={props.onProjectNoteCreated}
                   notifyFailure={props.notifyFailure}
@@ -422,20 +428,12 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
             </ul>
           )
         ) : projects.status === "failed" ? (
-          <p role="alert" className="px-2 py-1 text-[11px] text-danger">
-            {S.projectsFailed}
-          </p>
+          <p role="alert" className="px-2 py-1 text-[11px] text-danger">{S.projectsFailed}</p>
         ) : (
-          <p role="status" className="px-2 py-1 text-[11px] text-fg-subtle">
-            {S.loading}
-          </p>
+          <p role="status" className="px-2 py-1 text-[11px] text-fg-subtle">{S.loading}</p>
         )}
-      </Section>
+      </NotePanelSection>
 
-      <p className="mt-1 flex items-center gap-1.5 px-1.5 text-[11.5px] font-semibold text-fg-muted">
-        <i className="ri-user-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
-        {S.personal}
-      </p>
     </div>
   );
 }
