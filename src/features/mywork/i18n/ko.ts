@@ -202,7 +202,7 @@ export const JOURNAL_SUMMARY_TEXT = defineLabels("mywork.journalSummary", {
   warningsTitle: "확인할 점",
   missingDates: "작성하지 않은 날 {count}일: {dates}",
   insufficientDates: "내용이 비어 있는 날 {count}일: {dates}",
-  rangeOrder: "시작일은 종료일보다 늦을 수 없습니다.",
+  rangeOrder: "시작일은 종료일보다 앞선 날짜로 골라 주세요.",
   rangeTooLong: "조회 기간은 {max}일 이내로 골라 주세요.",
   aiFailed: "AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
   aiUnavailable: "AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
