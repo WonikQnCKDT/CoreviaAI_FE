@@ -8,6 +8,7 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { PROGRESS_FETCH_CONCURRENCY, PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
+import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다 */
 const summaryDto = (id: number, name: string) => ({
@@ -118,5 +119,27 @@ describe("서버 프로젝트 진척률 표시 (PR #2 P2)", () => {
       wrap: (tree) => <SeedDetail details={[detail(77, "구매 발주", 70)]}>{tree}</SeedDetail>,
     });
     expect((await screen.findByText("70%")).closest("p")?.textContent).toContain("진척률");
+  });
+});
+
+describe("프로젝트 목록에는 운영 방식을 보이지 않는다", () => {
+  const methodologyTexts = Object.values(METHODOLOGY_LABEL);
+
+  it("api 모드: 운영 방식 열 제목과 값(폭포수 등)이 없다", async () => {
+    stubFetch({
+      "GET /api/projects": () => jsonOk(listPage([summaryDto(77, "구매 발주")])),
+      "GET /api/projects/77": () => jsonOk(detailDto(77, "구매 발주", 70)),
+    });
+    renderList();
+    await screen.findByText("구매 발주");
+    expect(screen.queryByRole("columnheader", { name: "운영 방식" })).toBeNull();
+    methodologyTexts.forEach((text) => expect(within(rowOf("구매 발주")).queryByText(text)).toBeNull());
+  });
+
+  it("데모 모드: 운영 방식 열 제목과 값이 없다", async () => {
+    renderApp({ mode: "demo", route: "/projects", routes: [{ path: "/projects", element: <ProjectsPage /> }] });
+    const table = await screen.findByRole("table");
+    expect(within(table).queryByRole("columnheader", { name: "운영 방식" })).toBeNull();
+    methodologyTexts.forEach((text) => expect(within(table).queryByText(text)).toBeNull());
   });
 });
