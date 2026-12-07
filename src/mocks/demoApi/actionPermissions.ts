@@ -25,6 +25,7 @@ const ACTIONS = [
   { action: "KANBAN_MOVE", feature: "KANBAN", pmRequired: false, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
   { action: "COMMENT_WRITE", feature: "KANBAN", pmRequired: false, pmOnly: false, software: ["ALL", "ALL", "ALL"] },
   { action: "MEETING_EDIT", feature: "MEETING", pmRequired: false, pmOnly: false, software: ["OWN", "OWN", "OWN"] },
+  { action: "NOTE_EDIT", feature: "NOTE", pmRequired: true, pmOnly: false, software: ["OWN", "OWN", "OWN"] },
   { action: "BOARD_POST", feature: "BOARD", pmRequired: false, pmOnly: false, software: ["OWN", "OWN", "OWN"] },
   { action: "DELIVERABLE_SUBMIT", feature: "DELIVERABLE", pmRequired: false, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
   { action: "DELIVERABLE_REVIEW", feature: "DELIVERABLE", pmRequired: false, pmOnly: false, software: ["ALL", "NONE", "ALL"] },
