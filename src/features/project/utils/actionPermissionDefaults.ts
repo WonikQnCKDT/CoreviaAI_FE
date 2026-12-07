@@ -39,6 +39,7 @@ const DEFINITIONS: Definition[] = [
   row("deliverableReview", "deliverable", ["all", "none", "all"]),
   row("issueEdit", "issue", ["own", "own", "own"]),
   row("fileUpload", "file", ["all", "all", "all"]),
+  row("noteEdit", "note", ["own", "own", "own"], { pmRequired: true }),
 ];
 
 const defaultScope = function (actor: ProjectActor, { action, software }: Definition): PermissionScope {

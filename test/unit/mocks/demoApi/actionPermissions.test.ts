@@ -60,9 +60,9 @@ afterEach(() => {
 });
 
 describe("조회", () => {
-  it("6액터 × 15작업의 기본값을 준다", async () => {
+  it("6액터 × 16작업의 기본값을 준다", async () => {
     const rows = await read();
-    expect(rows).toHaveLength(90);
+    expect(rows).toHaveLength(96);
     expect(scopeOf(rows, "pm", "wbsEdit")).toBe("all");
     expect(scopeOf(rows, "pm", "deliverableReview")).toBe("none");
     expect(scopeOf(rows, "dev", "memberManage")).toBe("none");
@@ -73,9 +73,9 @@ describe("조회", () => {
 
   it("PM이 아닌 멤버·경영진도 볼 수 있고, 시스템 관리자는 404", async () => {
     as("u2");
-    expect(await read()).toHaveLength(90);
+    expect(await read()).toHaveLength(96);
     as("u11");
-    expect(await read()).toHaveLength(90);
+    expect(await read()).toHaveLength(96);
     as("u13");
     expect(failureOf(await fetchActionPermissions({ projectId: P1 }))?.status).toBe(404);
   });
@@ -87,7 +87,7 @@ describe("조회", () => {
     saved.set(STORAGE_KEY, JSON.stringify({ ...meta, actionScopes: { p1: { "DEVELOPER:WBS_EDIT": "TEAM" } } }));
     expect(scopeOf(await read(), "dev", "wbsEdit")).toBe("own");
     saved.set(STORAGE_KEY, JSON.stringify({ ...meta, actionScopes: [] }));
-    expect(must(await update({ actor: "dev", action: "wbsEdit", scope: "all" }))).toHaveLength(90);
+    expect(must(await update({ actor: "dev", action: "wbsEdit", scope: "all" }))).toHaveLength(96);
   });
 });
 

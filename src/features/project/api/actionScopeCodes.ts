@@ -27,6 +27,7 @@ export const ACTION_FROM_DTO = {
   DELIVERABLE_REVIEW: "deliverableReview",
   ISSUE_EDIT: "issueEdit",
   FILE_UPLOAD: "fileUpload",
+  NOTE_EDIT: "noteEdit",
 } as const;
 
 export type ActionDto = keyof typeof ACTION_FROM_DTO;

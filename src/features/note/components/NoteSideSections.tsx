@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
+import { createProjectNote, fetchProjectNoteFolders, fetchProjectNotes, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
 import NotePanelSection from "@/features/note/components/NotePanelSection";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT } from "@/features/note/i18n/ko";
@@ -9,7 +10,7 @@ import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
 /** 노트 화면에서 지금 보고 있는 읽기 전용 문서(지식 허브 문서, 회사 문서, 남이 공유한 프로젝트 노트) */
-export type SideDocKey = `entry:${number}` | `company:${number}`;
+export type SideDocKey = `entry:${number}` | `company:${number}` | `shared:${string}`;
 
 /** 노트 패널 위쪽 구역(템플릿 목록·지식 허브·그 안의 전사 공용·프로젝트)이 펼쳐졌는지 */
 export interface SectionsOpen {
@@ -58,6 +59,10 @@ interface NoteSideSectionsProps {
   /** 지식 허브 관리자면 관리 창을 여는 버튼을 보인다 */
   hubAdmin: boolean;
   onManageHub: () => void;
+  /** 프로젝트 노트 API를 지원하는 모드 */
+  projectNotesSupported: boolean;
+  onOpenProjectNote: (noteId: string) => void;
+  onProjectNoteCreated: (noteId: string) => void;
   notifyFailure: (failure: ApiFailure) => void;
 }
 
@@ -190,6 +195,79 @@ function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
   );
 }
 
+type ProjectNotesState = { status: "loading" } | { status: "failed" } | { status: "ready"; folders: ProjectNoteFolder[]; items: ProjectNoteSummary[] };
+
+/** 프로젝트 폴더와 그 안의 기본 분류·노트를 표시한다. */
+function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
+  const [open, setOpen] = useState(focused);
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  const autoOpened = useRef(!focused);
+  const [state, setState] = useState<ProjectNotesState>({ status: "loading" });
+  const [creatingFolderId, setCreatingFolderId] = useState<number | null>(null);
+  const load = useCallback((signal?: AbortSignal) => {
+    setState({ status: "loading" });
+    void Promise.all([fetchProjectNoteFolders(projectId, signal), fetchProjectNotes(projectId, signal)]).then(([folders, notes]) => {
+      if (signal?.aborted) return;
+      setState(folders.ok && folders.data.length === 0 ? { status: "ready", folders: [], items: [] } : folders.ok && notes.ok ? { status: "ready", folders: folders.data, items: notes.data } : { status: "failed" });
+    });
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [open, load]);
+  useEffect(() => { if (focused) rowRef.current?.scrollIntoView?.({ block: "nearest" }); }, [focused]);
+  useEffect(() => {
+    if (autoOpened.current || state.status !== "ready") return;
+    autoOpened.current = true;
+    const latest = [...state.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    if (latest) onOpen(latest.id);
+  }, [state, onOpen]);
+
+  const create = async (folder: ProjectNoteFolder) => {
+    if (creatingFolderId !== null) return;
+    setCreatingFolderId(folder.id);
+    const result = await createProjectNote(projectId, folder.id, S.newProjectNoteTitle);
+    setCreatingFolderId(null);
+    if (result.ok === false) return notifyFailure(result.failure);
+    load();
+    onCreated(result.data);
+  };
+
+  if (state.status === "ready" && !state.folders.some((folder) => folder.parentId === null)) return null;
+  const root = state.status === "ready" ? state.folders.find((folder) => folder.parentId === null) : null;
+  const children = state.status === "ready" ? state.folders.filter((folder) => folder.parentId === (root?.id ?? -1)).sort((a, b) => a.sortOrder - b.sortOrder) : [];
+  return (
+    <li ref={rowRef}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((prev) => !prev)} className={`${ROW} text-fg hover:bg-surface-hover`} aria-label={formatLabel(S.toggle, { name })}>
+        <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[12px] text-fg-subtle`} aria-hidden="true" />
+        <i className="ri-folder-2-line text-[13px] text-fg-subtle" aria-hidden="true" />
+        <span className="truncate">{name}</span>
+      </button>
+      {open && state.status === "loading" && <p role="status" className="pl-7 py-1 text-[11px] text-fg-subtle">{S.loading}</p>}
+      {open && state.status === "failed" && <p role="alert" className="flex items-center gap-2 pl-7 py-1 text-[11px] text-danger">{S.projectNotesFailed}<button type="button" className="cursor-pointer underline" onClick={() => load()}>{S.retry}</button></p>}
+      {open && state.status === "ready" && (
+        <ul className="pl-4">
+          {children.map((folder) => (
+            <li key={folder.id}>
+              <div className="flex items-center gap-0.5">
+                <span className={`${ROW} cursor-default`}><i className="ri-folder-3-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{folder.name}</span></span>
+                <button type="button" disabled={creatingFolderId !== null} onClick={() => void create(folder)} aria-label={formatLabel(S.newProjectNote, { name: folder.name })} title={formatLabel(S.newProjectNote, { name: folder.name })} className={ICON_BTN}><i className="ri-add-line text-[13px]" aria-hidden="true" /></button>
+              </div>
+              <ul className="pl-4">
+                {state.items.filter((note) => note.folderId === folder.id).map((note) => (
+                  <li key={note.id}><button type="button" onClick={() => onOpen(note.id)} aria-current={note.id === activeNoteId ? "page" : undefined} className={`${ROW} ${rowTone(note.id === activeNoteId)}`}><i className="ri-file-text-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{note.title || S.newProjectNoteTitle}</span></button></li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
 /**
  * 노트 왼쪽 패널의 개인 트리 위 구역(Figma): 템플릿 / 지식 허브 > 전사 공용 / 프로젝트.
  * 템플릿을 고르면 노트 자리에 양식과 "이 양식으로 작성" 버튼이 뜬다(SCRUM-194). 관리할 수 있는 묶음은 + 와 수정·삭제 버튼으로 노트 자리에서 고친다.
@@ -198,6 +276,7 @@ function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
   const { sectionsOpen: open, onToggleSection: toggle, bulk } = props;
+  const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
   const { hub } = props;
   const [openDepartments, setOpenDepartments] = useState<ReadonlySet<string>>(() => new Set());
   const companyGroups = useMemo(() => groupByDepartment(hub.status === "ready" ? hub.companies : []), [hub]);
@@ -327,8 +406,32 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
       </NotePanelSection>
 
       <NotePanelSection id="note-section-projects" icon="ri-briefcase-4-line" title={S.projects} open={open.projects} onToggle={() => toggle("projects")}>
-        {/* 노트 기능을 켠 프로젝트·프로젝트 노트 목록을 주는 API가 없어 데모·api 모두 안내만 보인다(SCRUM-191) */}
-        <p className="px-2 py-1 text-[11px] leading-4 text-fg-subtle">{S.projectNotesPending}</p>
+        {!props.projectNotesSupported ? (
+          <p className="px-2 py-1 text-[11px] leading-4 text-fg-subtle">{S.projectNotesPending}</p>
+        ) : projects.status === "ready" ? (
+          projects.projects.length === 0 ? (
+            <p className="px-2 py-1 text-[11px] text-fg-subtle">{S.projectsEmpty}</p>
+          ) : (
+            <ul>
+              {projects.projects.map((project) => (
+                <ProjectNotes
+                  key={project.id}
+                  projectId={project.id}
+                  name={project.name}
+                  activeNoteId={props.activeDocKey?.startsWith("shared:") ? props.activeDocKey.slice("shared:".length) : props.activeNoteId}
+                  focused={false}
+                  onOpen={props.onOpenProjectNote}
+                  onCreated={props.onProjectNoteCreated}
+                  notifyFailure={props.notifyFailure}
+                />
+              ))}
+            </ul>
+          )
+        ) : projects.status === "failed" ? (
+          <p role="alert" className="px-2 py-1 text-[11px] text-danger">{S.projectsFailed}</p>
+        ) : (
+          <p role="status" className="px-2 py-1 text-[11px] text-fg-subtle">{S.loading}</p>
+        )}
       </NotePanelSection>
 
     </div>

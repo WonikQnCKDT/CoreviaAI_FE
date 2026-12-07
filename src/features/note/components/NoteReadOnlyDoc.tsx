@@ -6,7 +6,8 @@ import { formatLabel } from "@/shared/i18n/store";
 
 export type ReadOnlyDoc =
   | { kind: "entry"; registrationId: number; noteId: string; versionNo: number; title: string; content: string }
-  | { kind: "company"; id: number; title: string; content: string; updatedAt: string };
+  | { kind: "company"; id: number; title: string; content: string; updatedAt: string }
+  | { kind: "shared"; noteId: string; title: string; content: string; updatedAt: string };
 
 interface NoteReadOnlyDocProps {
   doc: ReadOnlyDoc;
@@ -41,8 +42,11 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
     return () => controller.abort();
   }, [registrationId]);
 
-  const meta =
-    doc.kind === "entry" ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}` : `${S.companyDoc} · ${dateLabel(doc.updatedAt)}`;
+  const meta = doc.kind === "entry"
+    ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}`
+    : doc.kind === "company"
+      ? `${S.companyDoc} · ${dateLabel(doc.updatedAt)}`
+      : `${S.projectNote} · ${dateLabel(doc.updatedAt)}`;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
