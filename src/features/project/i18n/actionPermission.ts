@@ -53,6 +53,7 @@ export const PROJECT_ACTION_LABEL: Record<ProjectAction, string> = defineLabels(
   deliverableReview: "산출물 승인·반려",
   issueEdit: "이슈 등록·수정",
   fileUpload: "파일 업로드",
+  noteEdit: "프로젝트 노트 작성·편집",
 });
 
 /** 게시판·이슈·산출물·업무 상세에서 내 권한을 확인하지 못했을 때 */
