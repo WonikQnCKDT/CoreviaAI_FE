@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 import Sidebar from "@/layouts/Sidebar";
 import { useDemoStore } from "@/stores/DemoStore";
-import { NAV_TEXT } from "@/shared/i18n/catalog/menu";
+import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { renderApp } from "@test/support/appHarness";
 
 const AsRole = ({ children, admin }: { children: ReactNode; admin: boolean }) => {
@@ -94,6 +94,20 @@ describe("Sidebar 관리 메뉴 (SCRUM-192)", () => {
     await screen.findByRole("link", { name: NAV_TEXT.admin });
     expect(isActive(activeName)).toBe(true);
     expect(isActive(activeName === NAV_TEXT.admin ? NAV_TEXT.projectAdmin : NAV_TEXT.admin)).toBe(false);
+  });
+});
+
+describe("Sidebar 왼쪽 위 로고", () => {
+  it("전체 현황을 볼 수 있으면 로고를 눌러 전체 현황(/portfolio)으로 간다", async () => {
+    renderSidebarAt("/projects", false);
+    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
+    expect(screen.getByRole("link", { name: MENU_TEXT.home }).getAttribute("href")).toBe("/portfolio");
+  });
+
+  it("전체 현황을 볼 수 없으면 로고는 내 업무(/)로 간다(로그인 후 첫 화면과 같은 규칙)", async () => {
+    renderSidebarAt("/projects", true);
+    await screen.findByRole("link", { name: NAV_TEXT.myWork });
+    expect(screen.getByRole("link", { name: MENU_TEXT.home }).getAttribute("href")).toBe("/");
   });
 });
 
