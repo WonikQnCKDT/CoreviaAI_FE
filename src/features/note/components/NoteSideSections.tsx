@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, fetchProjectNotes, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
+import NotePanelSection from "@/features/note/components/NotePanelSection";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT } from "@/features/note/i18n/ko";
 import { groupByDepartment } from "@/features/note/utils/companyFolders";
@@ -47,33 +48,6 @@ interface NoteSideSectionsProps {
 
 const ROW = "flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12px]";
 const rowTone = (active: boolean) => (active ? "bg-surface-strong font-medium text-fg-strong" : "text-fg hover:bg-surface-hover");
-
-function Section({ id, icon, title, open, onToggle, action, children }: { id: string; icon: string; title: string; open: boolean; onToggle: () => void; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-title`} className="mb-1">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          id={`${id}-title`}
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
-          className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-[11.5px] font-semibold text-fg-muted hover:bg-surface-hover"
-        >
-          <i className={`${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"} text-[13px] text-fg-subtle`} aria-hidden="true" />
-          <i className={`${icon} text-[13px] text-fg-subtle`} aria-hidden="true" />
-          <span className="truncate">{title}</span>
-        </button>
-        {action}
-      </div>
-      {open && (
-        <div id={`${id}-body`} className="pl-3">
-          {children}
-        </div>
-      )}
-    </section>
-  );
-}
 
 type TemplateListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
 
@@ -345,15 +319,15 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
 
   return (
     <div className="mb-1 border-b border-line-subtle pb-1">
-      <Section id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
+      <NotePanelSection id="note-section-templates" icon="ri-file-copy-2-line" title={S.templates} open={open.templates} onToggle={() => toggle("templates")}>
         <ul>
           <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabSystem} icon="ri-file-copy-2-line" scope="SYSTEM" defaultOpen canManage={props.canManageSystem} handlers={templateHandlers} />
           <TemplateGroup label={NOTE_TEMPLATE_TEXT.tabPersonal} icon="ri-user-3-line" scope="PERSONAL" canManage handlers={templateHandlers} />
           <ProjectTemplateGroups handlers={templateHandlers} />
         </ul>
-      </Section>
+      </NotePanelSection>
 
-      <Section
+      <NotePanelSection
         id="note-section-hub"
         icon="ri-book-read-line"
         title={S.hub}
@@ -425,9 +399,9 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
               })}
           </ul>
         )}
-      </Section>
+      </NotePanelSection>
 
-      <Section id="note-section-projects" icon="ri-briefcase-4-line" title={S.projects} open={open.projects} onToggle={() => toggle("projects")}>
+      <NotePanelSection id="note-section-projects" icon="ri-briefcase-4-line" title={S.projects} open={open.projects} onToggle={() => toggle("projects")}>
         {!props.projectNotesSupported ? (
           <p className="px-2 py-1 text-[11px] leading-4 text-fg-subtle">{S.projectNotesPending}</p>
         ) : projects.status === "ready" ? (
@@ -458,12 +432,8 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
             {S.loading}
           </p>
         )}
-      </Section>
+      </NotePanelSection>
 
-      <p className="mt-1 flex items-center gap-1.5 px-1.5 text-[11.5px] font-semibold text-fg-muted">
-        <i className="ri-user-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
-        {S.personal}
-      </p>
     </div>
   );
 }
