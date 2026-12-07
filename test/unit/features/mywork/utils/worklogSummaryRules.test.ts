@@ -44,9 +44,11 @@ describe("toWorklogSummary (POST /api/me/worklogs/summary 응답 변환)", () =>
   });
 });
 
-describe("validateSummaryRange (양끝 포함 366일 이내)", () => {
-  it("같은 날·366일은 되고, 367일과 시작 > 종료는 막는다", () => {
-    expect(validateSummaryRange("2026-12-01", "2026-12-01")).toBeNull();
+describe("validateSummaryRange (양끝 포함 366일 이내, 시작 < 종료)", () => {
+  it("하루 차이·366일은 되고, 같은 날·시작 > 종료·367일은 막는다", () => {
+    expect(validateSummaryRange("2026-11-30", "2026-12-01")).toBeNull();
+    // 시작일이 종료일과 같거나 늦으면 막는다
+    expect(validateSummaryRange("2026-12-01", "2026-12-01")).toBe(JOURNAL_SUMMARY_TEXT.rangeOrder);
     expect(validateSummaryRange("2025-12-01", "2026-12-01")).toBeNull();
     expect(validateSummaryRange("2025-11-30", "2026-12-01")).toBe(formatLabel(JOURNAL_SUMMARY_TEXT.rangeTooLong, { max: 366 }));
     expect(validateSummaryRange("2026-12-02", "2026-12-01")).toBe(JOURNAL_SUMMARY_TEXT.rangeOrder);
