@@ -204,7 +204,8 @@ describe("지식 허브 (api 모드)", () => {
     });
     renderApp({ mode: "api", route: "/notes", routes });
     const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    expect(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) })).toBeTruthy();
+    const project = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) });
+    fireEvent.click(project);
     expect(await within(nav).findByText("업무일지")).toBeTruthy();
     expect(within(nav).getByText("회의록")).toBeTruthy();
     expect(within(nav).getByText("주간보고서")).toBeTruthy();
