@@ -114,10 +114,25 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
 
 /**
  * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
- * 보이는 프로젝트는 프로젝트 목록과 같은 범위(canViewProject)다.
+ * 보이는 프로젝트는 볼 수 있는 프로젝트 중 본인 관련 프로젝트(isRelatedProject)다.
  */
 export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
+}
+
+/**
+ * 전체 현황에 보일 본인 관련 프로젝트(2026-12-07 결정). 볼 수 있는 프로젝트(canViewProject) 중
+ * - 멤버(PM 포함)인 프로젝트
+ * - 데모 프로젝트: 주관 부서 중 하나가 본인 부서, 경영진은 본인 부서·하위 부서(isInExecutiveScope)
+ * - 서버 프로젝트: 로그인 응답에 부서가 없어 FE는 본인 부서를 모른다. 서버는 부서 공개·멤버 전용 프로젝트를
+ *   멤버나 본인 부서(경영진은 하위 부서 포함)에게만 내려 주므로, 전사 공개가 아니면 본인 관련으로 본다.
+ *   전사 공개 서버 프로젝트는 PM이 아니면 여기서 false이고, 멤버 여부는 멤버 API로 따로 확인한다.
+ */
+export function isRelatedProject(project: Project | undefined | null, user: User | undefined | null): boolean {
+  if (!project || !user || !canViewProject(project, user)) return false;
+  if (isProjectMember(project, user.id)) return true;
+  if (project.serverId !== undefined) return project.visibility !== "company";
+  return projectDepts(project).includes(user.dept) || isInExecutiveScope(project, user);
 }
 
 /** 경영진에게는 개인 단위 업무량·일지·순위를 노출하지 않습니다. */

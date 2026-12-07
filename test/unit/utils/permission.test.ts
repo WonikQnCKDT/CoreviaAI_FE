@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole } from "@/utils/permission";
+import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isRelatedProject } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -142,6 +142,49 @@ describe("전체 현황 접근 (DSH-02)", () => {
     expect(canViewPortfolio(admin)).toBe(false);
     expect(canViewPortfolio(user({ active: false }))).toBe(false);
     expect(canViewPortfolio(null)).toBe(false);
+  });
+});
+
+describe("isRelatedProject (전체 현황 본인 관련 프로젝트, 2026-12-07)", () => {
+  /** 다른 부서(인사팀) 주관, u1·u2는 멤버가 아니다 */
+  const others = (overrides: Partial<Project> = {}) => project({ dept: "인사팀", pmId: "u7", members: [{ userId: "u7", role: "pm" }], ...overrides });
+
+  it("데모: 멤버·PM이면 부서와 관계없이 본인 관련이다", () => {
+    expect(isRelatedProject(others({ members: [{ userId: "u7", role: "pm" }, { userId: "u1", role: "dev" }] }), user())).toBe(true);
+    expect(isRelatedProject(others({ pmId: "u1", members: [{ userId: "u1", role: "pm" }] }), user())).toBe(true);
+  });
+
+  it("데모: 멤버가 아니어도 주관 부서 중 하나가 본인 부서면 본인 관련이다(전사 공개 포함)", () => {
+    expect(isRelatedProject(others({ dept: "DX기획팀" }), user({ id: "u3" }))).toBe(true);
+    expect(isRelatedProject(others({ depts: ["인사팀", "DX기획팀"] }), user({ id: "u3" }))).toBe(true);
+    expect(isRelatedProject(others({ visibility: "department", dept: "DX기획팀" }), user({ id: "u3" }))).toBe(true);
+  });
+
+  it("데모: 볼 수는 있어도 다른 부서의 전사 공개 프로젝트이고 멤버가 아니면 빠진다", () => {
+    expect(canViewProject(others(), user({ id: "u3" }))).toBe(true);
+    expect(isRelatedProject(others(), user({ id: "u3" }))).toBe(false);
+    expect(isRelatedProject(others({ depts: [] , dept: "" }), user({ id: "u3" }))).toBe(false);
+  });
+
+  it("데모 경영진: 본인 부서·하위 부서 주관이면 본인 관련, 범위 밖 전사 공개는 빠진다", () => {
+    expect(isRelatedProject(others({ dept: "DX개발팀" }), exec)).toBe(true);
+    expect(isRelatedProject(others({ visibility: "members", dept: "DX본부" }), exec)).toBe(true);
+    expect(isRelatedProject(others(), exec)).toBe(false);
+  });
+
+  it("서버 프로젝트: PM이거나 부서 공개·멤버 전용이면 본인 관련, PM이 아닌 전사 공개는 목록만으로는 빠진다(멤버 API로 따로 확인)", () => {
+    expect(isRelatedProject(others({ serverId: 7, pmId: "u1", members: [{ userId: "u1", role: "pm" }] }), user())).toBe(true);
+    expect(isRelatedProject(others({ serverId: 7, visibility: "department" }), user({ id: "u3" }))).toBe(true);
+    expect(isRelatedProject(others({ serverId: 7, visibility: "members" }), exec)).toBe(true);
+    // 서버 프로젝트는 주관 부서 이름이 본인 부서와 같아도 그것만으로 판정하지 않는다(로그인 응답에 부서가 없다)
+    expect(isRelatedProject(others({ serverId: 7, dept: "DX기획팀" }), user({ id: "u3" }))).toBe(false);
+  });
+
+  it("시스템 관리자·비활성·없음은 늘 false", () => {
+    expect(isRelatedProject(project(), admin)).toBe(false);
+    expect(isRelatedProject(project(), user({ active: false }))).toBe(false);
+    expect(isRelatedProject(project(), null)).toBe(false);
+    expect(isRelatedProject(null, user())).toBe(false);
   });
 });
 
