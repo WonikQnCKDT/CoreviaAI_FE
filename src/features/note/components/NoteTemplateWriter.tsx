@@ -99,7 +99,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[700px] px-5 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-fg-subtle">
             <i className="ri-file-copy-2-line" aria-hidden="true" />

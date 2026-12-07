@@ -9,7 +9,7 @@ import I18nProvider from "@/app/I18nProvider";
 import { AuthContext } from "@/features/auth/authContext";
 import { DemoStoreProvider, useDemoStore } from "@/stores/DemoStore";
 import { ADMIN_TAB_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
-import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
+import { ADMIN_LABEL_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { fetchAdminLabels, updateAdminLabel } from "@/features/admin/api/adminLabelApi";
 import { resetLabels, translate } from "@/shared/i18n/store";
 import { resetCodeCache } from "@/shared/codes/codeStore";
@@ -163,6 +163,8 @@ describe("데모 모드 시스템 관리", () => {
     renderAdmin();
     await waitFor(() => expect(translate("code.TASK_STATUS.DONE", "")).toBe("끝남"));
     await openTab(ADMIN_TAB_TEXT.labels);
+    // 라벨은 화면별 묶음·쪽으로 나뉘어 있어 검색으로 찾는다(SCRUM-169)
+    fireEvent.change(await screen.findByRole("searchbox", { name: ADMIN_LABEL_TEXT.searchPlaceholder }), { target: { value: "codeGroup.RISK_LEVEL" } });
     expect((await screen.findAllByText("codeGroup.RISK_LEVEL")).length).toBeGreaterThan(0);
     expect(calls).toEqual([]);
   });

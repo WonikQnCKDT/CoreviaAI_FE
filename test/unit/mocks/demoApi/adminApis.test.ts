@@ -382,6 +382,30 @@ describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
     expect(must(await fetchAdminTemplates())).toHaveLength(3);
     expect(must(await updateAdminTemplate({ templateKey: "EDU", input: { ...input, name: "교육" }, version: 0 }))).toMatchObject({ name: "교육", version: 1 });
   });
+
+  it("역할별 기본 권한을 저장·반환하고, 서버와 같은 규칙으로 거부하며, 수정에서 빼면 저장된 값을 유지한다(SCRUM-188)", async () => {
+    const input = { name: "개발", methodology: "none" as const, departmentType: "sw" as const, phases: [], actors: ["pm" as const, "dev" as const], features: ["wbs" as const], requiredDeliverables: [] };
+    const devWbs = { actor: "dev" as const, action: "wbsEdit" as const, scope: "all" as const };
+    // 시드 템플릿은 명시 권한이 없다
+    expect(must(await fetchAdminTemplates()).every(({ defaultPermissions }) => defaultPermissions.length === 0)).toBe(true);
+    expect(must(await createAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions: [devWbs] } })).defaultPermissions).toEqual([devWbs]);
+
+    const reject = async (defaultPermissions: { actor: "pm" | "dev" | "qa"; action: "wbsEdit" | "kanbanMove" | "memberManage" | "deliverableReview"; scope: "all" | "own" | "none" }[]) =>
+      failureOf(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions }, version: 0 }));
+    expect(await reject([{ actor: "qa", action: "wbsEdit", scope: "all" }])).toMatchObject({ status: 400, code: "ACTOR_NOT_AVAILABLE" });
+    expect(await reject([{ actor: "dev", action: "kanbanMove", scope: "all" }])).toMatchObject({ status: 400, code: "ACTION_FEATURE_DISABLED" });
+    expect(await reject([{ actor: "dev", action: "memberManage", scope: "all" }])).toMatchObject({ status: 400, code: "PM_ONLY_PERMISSION" });
+    expect(await reject([{ actor: "pm", action: "wbsEdit", scope: "own" }])).toMatchObject({ status: 400, code: "PM_REQUIRED_PERMISSION_LOCKED" });
+    expect(await reject([devWbs, { ...devWbs, scope: "own" }])).toMatchObject({ status: 400, code: "DUPLICATE_ACTION_PERMISSION" });
+    expect(failureOf(await transport({ method: "PUT", path: "/admin/project-templates/DEV", body: { version: 0, defaultPermissions: new Array(91).fill({ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }) } }))).toMatchObject({ status: 400 });
+
+    // 생략하면 유지, 빈 배열이면 모두 공통 기본값
+    const kept = must(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, name: "개발 2" }, version: 0 }));
+    expect(kept.defaultPermissions).toEqual([devWbs]);
+    // 저장된 권한이 바뀐 구성(개발자 제외)과 맞지 않으면 함께 보내야 한다
+    expect(failureOf(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, actors: ["pm"] }, version: 1 }))).toMatchObject({ status: 400, code: "ACTOR_NOT_AVAILABLE" });
+    expect(must(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions: [] }, version: 1 })).defaultPermissions).toEqual([]);
+  });
 });
 
 describe("데모 에러 로그 API (02-5)", () => {

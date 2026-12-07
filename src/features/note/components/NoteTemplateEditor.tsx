@@ -70,7 +70,7 @@ export default function NoteTemplateEditor({ target, onCancel, onSaved, onChange
         <NoteToolbar editor={editor} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[700px] px-5 py-6 md:px-6">
+        <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
           <label htmlFor="note-template-name" className="mb-1 block text-[11.5px] font-medium text-fg-muted">
             {T.name}
           </label>

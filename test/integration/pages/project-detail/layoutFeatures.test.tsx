@@ -58,6 +58,7 @@ const renderLayout = (route: string) =>
               <Route path="issues" element={screenOf("이슈")} />
       <Route path="notes" element={screenOf("노트")} />
               <Route path="collab/board" element={screenOf("게시판")} />
+              <Route path="collab/meetings" element={screenOf("회의록")} />
               <Route path="collab/deliverables" element={screenOf("산출물")} />
               <Route path="risk" element={screenOf("리스크")} />
             </Route>
@@ -131,6 +132,30 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.collab)?.getAttribute("href")).toBe("/projects/77/collab/board"));
     expect(screen.queryByRole("link", { name: PROJECT_MENU_TEXT.meeting })).toBeNull();
     expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.deliverables })).toBeTruthy();
+  });
+
+  it("회의록은 협업 문서 아래에 있고, 노트 메뉴는 노트 화면에서 이 프로젝트의 노트를 연다", async () => {
+    stubFetch(handlers(() => ["BOARD", "MEETING", "DELIVERABLE", "NOTE"]));
+    renderLayout("/projects/77/collab/board");
+    await screen.findByText("게시판 화면");
+    await waitFor(() => expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.meeting }).getAttribute("href")).toBe("/projects/77/collab/meetings"));
+    expect(menuLink(PROJECT_MENU_TEXT.projectNotes)?.getAttribute("href")).toBe("/notes?project=77");
+    // 회의록은 위 메뉴에 따로 보이지 않는다(협업 문서 하위 메뉴만)
+    expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.meeting })).toBeNull();
+  });
+
+  it("노트 기능을 끄면 노트 메뉴가 없다", async () => {
+    stubFetch(handlers(() => ["BOARD", "MEETING"]));
+    renderLayout("/projects/77/collab/board");
+    await screen.findByText("게시판 화면");
+    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.collab)).toBeTruthy());
+    expect(menuLink(PROJECT_MENU_TEXT.projectNotes)).toBeNull();
+  });
+
+  it("회의록 주소도 회의록 기능을 따른다(끄면 막는다)", async () => {
+    stubFetch(handlers(() => ["BOARD"]));
+    renderLayout("/projects/77/collab/meetings");
+    expect(await screen.findByText(PROJECT_FEATURE_OFF_TEXT.title)).toBeTruthy();
   });
 
   it("모든 모듈을 끈 프로젝트(빈 배열)도 공통 메뉴는 보인다", async () => {

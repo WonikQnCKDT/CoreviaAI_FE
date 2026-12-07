@@ -14,7 +14,8 @@ import IssuesPage from "@/pages/project-detail/issues";
 import BoardPage from "@/pages/project-detail/board";
 import DeliverablesPage from "@/pages/project-detail/deliverables";
 import ProjectFilesPage from "@/pages/project-detail/files";
-import ProjectNotesPage from "@/pages/project-detail/notes";
+import ProjectNotesRedirect from "@/pages/project-detail/notes";
+import MeetingsPage from "@/pages/project-detail/meetings";
 import MissingPage from "@/pages/project-detail/missing";
 import RiskPage from "@/pages/project-detail/risk";
 import WbsDraftPage from "@/pages/project-detail/wbs-draft";
@@ -48,9 +49,10 @@ const routes: RouteObject[] = [
           { path: "kanban", element: <KanbanPage /> },
           { path: "issues", element: <IssuesPage /> },
           { path: "collab/board", element: <BoardPage /> },
+          { path: "collab/meetings", element: <MeetingsPage /> },
           { path: "collab/deliverables", element: <DeliverablesPage /> },
           { path: "files", element: <ProjectFilesPage /> },
-          { path: "notes", element: <ProjectNotesPage /> },
+          { path: "notes", element: <ProjectNotesRedirect /> },
           { path: "risk", element: <RiskPage /> },
           { path: "report", element: <ReportPage /> },
           { path: "settings", element: <ProjectSettingsPage /> },

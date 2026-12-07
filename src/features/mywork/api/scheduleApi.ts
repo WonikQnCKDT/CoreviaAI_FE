@@ -301,23 +301,6 @@ export const saveWorklog = async function ({ logDate, content, projectId = null,
   return mapResult(result, (dto) => ({ logDate, content: text(dto?.content), projectId: positive(dto?.projectId) ? dto.projectId : null }));
 };
 
-/** GET /api/projects/{projectId}/worklog-notes?from&to — 해당 프로젝트 PM 전용. 개인 일지 원문은 포함하지 않는다. */
-export interface ProjectWorklog {
-  userId: number;
-  logDate: string;
-  content: string;
-  updatedAt: string;
-}
-
-export const fetchProjectWorklogs = async function ({ projectId, from, to, signal }: { projectId: number; from: string; to: string; signal?: AbortSignal }): Promise<ApiResult<ProjectWorklog[]>> {
-  const result = await apiRequest<{ userId: number; logDate: string; content: string | null; updatedAt: string }[]>({
-    path: `/projects/${enc(projectId)}/worklog-notes?${query({ from, to })}`,
-    signal,
-  });
-  return mapResult(result, (items) => (Array.isArray(items) ? items : []).filter((item) => item && positive(item.userId) && /^\d{4}-\d{2}-\d{2}$/.test(text(item.logDate)))
-    .map((item) => ({ userId: item.userId, logDate: item.logDate, content: text(item.content), updatedAt: text(item.updatedAt) })));
-};
-
 /** GET /api/me/worklogs/{date}/tasks — 그날 본인의 업무별 기록 */
 export const fetchWorklogTasks = function ({ logDate, signal }: { logDate: string; signal?: AbortSignal }) {
   return collectPages(

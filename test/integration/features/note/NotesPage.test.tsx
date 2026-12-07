@@ -31,7 +31,7 @@ const routes = [
 const noteNo = (id: string) => toDemoNumber("note", id);
 const folderNo = (id: string) => toDemoNumber("noteFolder", id);
 
-/** 기본은 '프로젝트 노트1'을 연다 */
+/** 기본은 '업무포털 요구사항 정리'을 연다 */
 const renderNotes = async function (route = `/notes?note=${noteNo("nt-project-1")}`) {
   const view = renderApp({ mode: "demo", route, routes });
   await screen.findByLabelText(NOTE_TEXT.titleLabel);
@@ -119,7 +119,7 @@ describe("노트 화면 (데모)", () => {
 
   it("노트 이름 변경(빈 이름은 막음)·이동(최상위 없음)·삭제를 메뉴로 한다", async () => {
     await renderNotes();
-    menuOf("프로젝트 노트2");
+    menuOf("화면 목록과 우선순위");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.rename }));
     fireEvent.change(within(dialog()).getByLabelText(NOTE_TEXT.noteName), { target: { value: "  " } });
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.save }));
@@ -135,10 +135,10 @@ describe("노트 화면 (데모)", () => {
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmMove }));
     await waitFor(async () => expect((await savedNote("nt-project-2")).folderId).toBe(folderNo("nf-mentor")));
 
-    menuOf("프로젝트 노트1");
+    menuOf("업무포털 요구사항 정리");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
-    await waitFor(() => expect(screen.queryByRole("tab", { name: "프로젝트 노트1" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "업무포털 요구사항 정리" })).toBeNull());
     expect((await savedNotes()).some((note) => note.id === noteNo("nt-project-1"))).toBe(false);
   });
 
@@ -173,16 +173,16 @@ describe("노트 화면 (데모)", () => {
     await renderNotes();
     fireEvent.change(title(), { target: { value: "" } });
     await waitFor(() => expect(screen.getByText(NOTE_TEXT.saved)).toBeTruthy());
-    expect((await savedNote("nt-project-1")).title).toBe("프로젝트 노트1");
+    expect((await savedNote("nt-project-1")).title).toBe("업무포털 요구사항 정리");
   });
 
   it("검색은 제목·태그와 열어 본 노트의 본문에서 찾고, 없으면 안내한다", async () => {
     await renderNotes();
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "설비점검" } });
-    expect(screen.getAllByRole("button", { name: /프로젝트 노트/ }).length).toBeGreaterThanOrEqual(2);
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "교대조 인수인계는" } });
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "화면기획" } });
+    expect(screen.getAllByRole("button", { name: /업무포털 요구사항 정리|화면 목록과 우선순위/ }).length).toBeGreaterThanOrEqual(2);
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "요구사항은 현업 인터뷰" } });
     const results = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("프로젝트 노트1")]);
+    expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("업무포털 요구사항 정리")]);
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "없는-검색어-zzz" } });
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
   });
@@ -195,7 +195,7 @@ describe("노트 화면 (데모)", () => {
     await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toContain("검토"));
 
     fireEvent.click(await screen.findByRole("button", { name: NOTE_TEXT.addTag }));
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "설비점검" } });
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "화면기획" } });
     fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
     expect(screen.getByRole("alert").textContent).toBe(NOTE_TEXT.tagDuplicate);
     fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Escape" });
@@ -233,7 +233,7 @@ describe("노트 화면 (데모)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_TEXT.addLink) }));
     fireEvent.click(within(dialog()).getByRole("radio", { name: NOTE_TEXT.linkNotes }));
     const results = within(dialog()).getByRole("list", { name: NOTE_TEXT.linkResults });
-    expect(within(results).queryByRole("checkbox", { name: /프로젝트 노트1/ })).toBeNull();
+    expect(within(results).queryByRole("checkbox", { name: /업무포털 요구사항 정리/ })).toBeNull();
     expect(within(results).queryByRole("checkbox", { name: /u2 개인 메모/ })).toBeNull();
     fireEvent.click(within(results).getByRole("checkbox", { name: /2차 멘토링 정리/ }));
     await waitFor(async () => expect(await savedLinks("nt-project-1")).toContainEqual(expect.objectContaining({ targetType: "NOTE", targetId: noteNo("nt-mentor-1") })));
@@ -256,8 +256,8 @@ describe("노트 화면 (데모)", () => {
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.exportMd }));
     expect(click).toHaveBeenCalled();
     const text = await (blob as unknown as Blob).text();
-    expect(text.startsWith("# 프로젝트 노트1\n\n## 교대 인수인계 체크리스트")).toBe(true);
-    expect(screen.getByText(/프로젝트 노트1\.md/)).toBeTruthy();
+    expect(text.startsWith("# 업무포털 요구사항 정리\n\n## 사내 업무포털 고도화 요구사항 현황")).toBe(true);
+    expect(screen.getByText(/업무포털 요구사항 정리\.md/)).toBeTruthy();
   });
 
   it(".md 불러오기: 형식·크기를 확인하고, 위험한 링크는 빼고 본문을 바꾼다", async () => {
@@ -274,7 +274,7 @@ describe("노트 화면 (데모)", () => {
     const markdown = (await savedNote("nt-project-1")).content;
     expect(markdown).not.toContain("javascript:");
     expect(markdown).toContain("[좋은](https://a.com)");
-    expect(title().value).toBe("프로젝트 노트1");
+    expect(title().value).toBe("업무포털 요구사항 정리");
   });
 
   it("본문이 50,000자를 넘으면 보내지 않고 저장하지 못했다고 알린다", async () => {
@@ -283,7 +283,7 @@ describe("노트 화면 (데모)", () => {
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.importMd), { target: { files: [new File(["가".repeat(50_001)], "long.md")] } });
     expect(await screen.findByText(NOTE_TEXT.contentTooLong)).toBeTruthy();
     expect(screen.getByText(NOTE_TEXT.saveFailed)).toBeTruthy();
-    expect((await savedNote("nt-project-1")).content).toContain("교대 인수인계 체크리스트");
+    expect((await savedNote("nt-project-1")).content).toContain("사내 업무포털 고도화 요구사항 현황");
   });
 });
 
@@ -344,7 +344,7 @@ describe("왼쪽 목록 끌어서 순서 바꾸기 (데모)", () => {
 
   it("키보드로도 항목 메뉴의 위로 이동으로 순서를 바꾼다", async () => {
     await renderNotes();
-    menuOf("프로젝트 노트2");
+    menuOf("화면 목록과 우선순위");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.moveUp }));
     await waitFor(() => expect(treeOrder().indexOf(noteRow("nt-project-2"))).toBe(treeOrder().indexOf(noteRow("nt-project-1")) - 1));
   });
@@ -391,17 +391,17 @@ describe("편집기 툴바", () => {
   it("글자를 고르고 굵게·기울임·밑줄·취소선을 누르면 그 글자에 적용되고, 선택 영역이 그대로 남는다", async () => {
     await renderNotes();
     const editor = await ready();
-    const range = select(editor, "설비 가동 상태");
+    const range = select(editor, "결재선 자동 지정");
     expect(press(NOTE_TEXT.bold)).toBe(true);
     expect(editor.state.selection.from).toBe(range.from);
     expect(editor.state.selection.to).toBe(range.to);
-    expect(editor.getHTML()).toContain("<strong>설비 가동 상태</strong>");
+    expect(editor.getHTML()).toContain("<strong>결재선 자동 지정</strong>");
     expect(screen.getByRole("button", { name: NOTE_TEXT.bold }).getAttribute("aria-pressed")).toBe("true");
     press(NOTE_TEXT.italic);
     press(NOTE_TEXT.underline);
     press(NOTE_TEXT.strike);
     expect(editor.isActive("italic") && editor.isActive("underline") && editor.isActive("strike")).toBe(true);
-    await waitFor(async () => expect(await savedMarkdown()).toMatch(/\*\*.*설비 가동 상태.*\*\*/));
+    await waitFor(async () => expect(await savedMarkdown()).toMatch(/\*\*.*결재선 자동 지정.*\*\*/));
     expect(await savedMarkdown()).toContain("<u>");
     expect(await savedMarkdown()).toContain("~~");
   });
@@ -409,7 +409,7 @@ describe("편집기 툴바", () => {
   it("목록 버튼 하나에서 글머리·번호 목록을 고르고, 고른 목록에 체크 표시가 된다", async () => {
     await renderNotes();
     const editor = await ready();
-    select(editor, "체크리스트는 인수자와");
+    select(editor, "쟁점은 담당 부서와");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.listMenu }));
     press(NOTE_TEXT.orderedList);
     expect(editor.isActive("orderedList")).toBe(true);
@@ -423,7 +423,7 @@ describe("편집기 툴바", () => {
   it("표·체크리스트·인용·구분선·코드 블록은 더 보기 밖에 있고, 더 보기에는 링크 주소 입력이 없다", async () => {
     await renderNotes();
     const editor = await ready();
-    select(editor, "교대조 인수인계는");
+    select(editor, "요구사항은 현업 인터뷰");
     press(NOTE_TEXT.quote);
     expect(editor.isActive("blockquote")).toBe(true);
     expect(screen.getByRole("button", { name: NOTE_TEXT.quote }).getAttribute("aria-pressed")).toBe("true");
@@ -778,7 +778,7 @@ describe("업무 상세의 연결 노트 (데모)", () => {
     });
     expect(screen.getByText(TASK_NOTE_TEXT.title)).toBeTruthy();
     expect(screen.queryByRole("button", { name: formatLabel(TASK_NOTE_TEXT.open, { name: "u2 개인 메모" }) })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(TASK_NOTE_TEXT.open, { name: "프로젝트 노트1" }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(TASK_NOTE_TEXT.open, { name: "업무포털 요구사항 정리" }) }));
     expect(screen.getByTestId("where").textContent).toBe("/notes?note=nt-project-1");
   });
 

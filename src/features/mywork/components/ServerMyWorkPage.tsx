@@ -212,6 +212,18 @@ export default function ServerMyWorkPage() {
   };
 
   const ready = state.phase === "ready" ? state : null;
+  /** 캘린더에서 고른 할 일. 할 일 탭에서 그 줄로 스크롤하고 강조한다 */
+  const [focusTodoKey, setFocusTodoKey] = useState<string | null>(null);
+  const focusRowRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (tab === "todo" && focusTodoKey) focusRowRef.current?.scrollIntoView?.({ block: "center" });
+  }, [tab, focusTodoKey]);
+  const openTodo = (item: TodoItem) => {
+    // 완료한 항목은 완료 필터, 그 밖은 '진행 중'에서 보인다
+    setFilter(item.done ? "done" : "open");
+    setFocusTodoKey(item.key);
+    setTab("todo");
+  };
   const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
   const visible = all.filter((item) => matchesFilter(item, filter));
@@ -271,7 +283,12 @@ export default function ServerMyWorkPage() {
         ) : (
           <ul className="card divide-y divide-background-200">
             {visible.map((item) => (
-              <li key={item.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+              <li
+                key={item.key}
+                ref={item.key === focusTodoKey ? focusRowRef : undefined}
+                aria-current={item.key === focusTodoKey ? "true" : undefined}
+                className={`flex flex-wrap items-center gap-3 px-4 py-2.5 ${item.key === focusTodoKey ? "bg-primary-50" : ""}`}
+              >
                 {item.source === "personal" ? (
                   // 데모 화면과 같은 완료 처리 버튼(누르면 완료 처리·완료 취소)
                   <button
@@ -372,7 +389,16 @@ export default function ServerMyWorkPage() {
           description={TODO_TEXT.approvalPendingDesc}
         />
       )}
-      {tab === "calendar" && <ServerCalendarTab today={today} initialDate={calendarDate} initialEventId={linkedEventId} onOpenNote={openNote} />}
+      {tab === "calendar" && <ServerCalendarTab
+          today={today}
+          initialDate={calendarDate}
+          initialEventId={linkedEventId}
+          onOpenNote={openNote}
+          todos={ready ? ready.active.filter((item) => item.source === "personal") : null}
+          todosFailed={state.phase === "error"}
+          onOpenTodo={openTodo}
+          projectName={projectName}
+        />}
       {tab === "journal" && <ServerJournalTab today={today} initialDate={journalDate} focusRequest={journalFocus} onOpenCalendar={openCalendar} />}
 
       {dialog && (

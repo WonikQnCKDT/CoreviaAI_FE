@@ -16,17 +16,15 @@ import {
   TOTAL_STEPS,
   findTemplate,
   registeredTemplates,
+  templatePermissionsOf,
   stepTitle,
   type FeatureKey,
   type ProjectFormState,
   type TemplateKey,
   type TemplateMeta,
 } from "@/features/project/components/create/demo/wizardModel";
-import ActionPermissionTable from "@/features/project/components/settings/ActionPermissionTable";
-import { fetchCreationOptions, toActionPermissionDtos } from "@/features/project/api/projectApi";
-import { creationPermissions } from "@/features/project/utils/actionPermissionDefaults";
-import { permissionKey } from "@/features/project/utils/actionPermissionRules";
-import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
+import { fetchCreationOptions, toActionPermissionDtos, type CreationOptions } from "@/features/project/api/projectApi";
+import { creationPermissions, permissionDraftOf } from "@/features/project/utils/actionPermissionDefaults";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { lookupFailureMessage } from "@/features/project/utils/serverCreate";
@@ -40,8 +38,9 @@ const ACTORS_STEP = 4;
 const UNSAVED_MESSAGE = () => T.unsaved;
 
 /**
- * 데모 모드 프로젝트 생성 창(6단계: 기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 역할별 권한 → 멤버 초대).
+ * 데모 모드 프로젝트 생성 창(5단계: 기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 멤버 초대).
  * 샘플 저장소에만 만들고 서버를 부르지 않는다. 운영 방식은 템플릿의 것을 쓴다.
+ * 역할별 권한은 고른 템플릿의 기본 권한(시스템 관리자가 정함)을 쓰고 이 창에서는 바꾸지 않는다(SCRUM-188).
  */
 export default function DemoProjectCreateWizard() {
   const navigate = useNavigate();
@@ -66,20 +65,23 @@ export default function DemoProjectCreateWizard() {
       features: [...preset.features],
       actors: [...preset.actors],
       gateApprover: null,
-      permissionDraft: {},
       members: [],
     };
   });
 
   // 시스템 관리자가 등록한 템플릿은 기본 카드 뒤에 붙인다. 받지 못해도 기본 카드로 만들 수 있다
   const [registered, setRegistered] = useState<TemplateMeta[]>([]);
+  const [creationOptions, setCreationOptions] = useState<CreationOptions | null>(null);
   const [templatesError, setTemplatesError] = useState<string | null>(null);
   const templates = [...TEMPLATES, ...registered];
   useEffect(() => {
     const controller = new AbortController();
     fetchCreationOptions({ signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
-      if (result.ok === true) setRegistered(registeredTemplates(result.data));
+      if (result.ok === true) {
+        setRegistered(registeredTemplates(result.data));
+        setCreationOptions(result.data);
+      }
       else setTemplatesError(lookupFailureMessage(result.failure));
     });
     return () => controller.abort();
@@ -123,7 +125,13 @@ export default function DemoProjectCreateWizard() {
   const needsApprover = form.method === "waterfall" && form.features.includes("deliverable");
   const approverRole = needsApprover ? form.gateApprover : null;
   const approverMissing = needsApprover && approverRole === null;
-  const permissions = creationPermissions({ actors: ["pm", ...form.actors], features: form.features, draft: form.permissionDraft, gateApprover: approverRole });
+  // 데모 저장소는 공통 기본값과 달라진 칸만 저장하므로, 템플릿 기본 권한도 공통 기본값 위의 변경으로 넘긴다
+  const permissions = creationPermissions({
+    actors: ["pm", ...form.actors],
+    features: form.features,
+    draft: permissionDraftOf(templatePermissionsOf(findTemplate(form.template, templates), creationOptions)),
+    gateApprover: approverRole,
+  });
   const isLast = step === TOTAL_STEPS;
 
   const patchForm = (patch: Partial<ProjectFormState>) => {
@@ -327,21 +335,8 @@ export default function DemoProjectCreateWizard() {
               onApproverChange={(gateApprover) => patchForm({ gateApprover })}
             />
           )}
+          {step === ACTORS_STEP && <p className="mt-3 text-[11px] text-foreground-600">{PROJECT_CREATE_TEXT.permissionsFromTemplate}</p>}
           {step === 5 && (
-            <div className="space-y-2">
-              <p className="text-[11px] text-foreground-600">{ACTION_PERMISSION_TEXT.hint}</p>
-              <div className="overflow-hidden rounded-xl border border-background-200">
-                <ActionPermissionTable
-                  table={permissions.table}
-                  draft={permissions.draft}
-                  editable
-                  gateApprover={approverRole}
-                  onChange={(cell, scope) => setForm((prev) => ({ ...prev, permissionDraft: { ...prev.permissionDraft, [permissionKey(cell)]: scope } }))}
-                />
-              </div>
-            </div>
-          )}
-          {step === 6 && (
             <StepMembers
               users={users}
               currentUserId={currentUser.id}

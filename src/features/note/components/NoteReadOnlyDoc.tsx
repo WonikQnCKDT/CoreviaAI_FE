@@ -47,7 +47,7 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <article className="mx-auto w-full max-w-[700px] px-5 py-8 md:px-6">
+      <article className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="mb-1 text-[11px] text-fg-subtle">{meta}</p>

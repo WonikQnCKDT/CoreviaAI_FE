@@ -20,6 +20,7 @@ import {
 } from "@/features/mywork/api/scheduleApi";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
 import { SCHEDULE_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
+import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { projectItemLink } from "@/features/mywork/utils/calendarLinks";
 import {
   calendarPeriod,
@@ -41,7 +42,10 @@ type LoadState =
   | { phase: "error"; message: string }
   | { phase: "ready"; events: PersonalEvent[]; items: CalendarProjectItem[]; notes: Set<string>; truncated: boolean };
 
-type DayItem = { key: string; kind: "event"; event: PersonalEvent } | { key: string; kind: "project"; item: CalendarProjectItem };
+type DayItem =
+  | { key: string; kind: "event"; event: PersonalEvent }
+  | { key: string; kind: "project"; item: CalendarProjectItem }
+  | { key: string; kind: "todo"; todo: TodoItem };
 
 /** 월 칸에는 3개까지만 보여 주고, 주 칸은 모두 보여 준다 */
 const MAX_IN_MONTH_CELL = 3;
@@ -55,9 +59,16 @@ const mondayFirst = function () {
 const sourceLabel = (source: ProjectItemSource) =>
   source === "TASK" ? SCHEDULE_TEXT.task : source === "MILESTONE" ? MILESTONE_TEXT.title : MEETING_TEXT.title;
 
-/** 프로젝트 항목은 프로젝트 색, 개인 일정은 초록 */
+/** 프로젝트 항목은 프로젝트 색, 개인 일정은 초록, 할 일은 주황 */
 const itemChipClass = (item: DayItem) =>
-  item.kind === "project" ? projectColor(projectColorKeyOf(item.item.projectId)).chip : "bg-emerald-50 text-emerald-700";
+  item.kind === "project" ? projectColor(projectColorKeyOf(item.item.projectId)).chip : item.kind === "todo" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700";
+
+const itemBadgeClass = (item: DayItem) =>
+  item.kind === "project"
+    ? `${projectColor(projectColorKeyOf(item.item.projectId)).border} ${itemChipClass(item)}`
+    : item.kind === "todo"
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : "border-emerald-200 bg-emerald-50 text-emerald-700";
 
 /**
  * api 모드 내 일정(FR-PSN-02): 월·주·일 보기 + 선택한 날의 목록.
@@ -65,18 +76,29 @@ const itemChipClass = (item: DayItem) =>
  * 프로젝트 항목은 프로젝트별 색으로 구분하고, 날짜를 고르면 그 날의 항목과 업무 노트를 보여 준다.
  * 저장은 서버 성공 뒤 보고 있는 범위를 다시 받아 반영한다.
  * initialDate가 있으면 그 날짜가 포함된 달·주·날을 연다(업무일지에서 돌아올 때).
+ * 직접 추가한 할 일(마감일이 있는 개인 TODO)은 내 업무 화면이 받은 목록을 마감일에 보여 준다. 배정 업무는 /me/calendar의 업무로 보인다.
+ * 업무·마일스톤·회의는 제목을 누르면 그 화면으로, 프로젝트 이름을 누르면 프로젝트로, 할 일은 할 일 탭의 그 항목으로 간다.
  */
 export default function ServerCalendarTab({
   today = kstToday(),
   initialDate,
   initialEventId,
   onOpenNote,
+  todos = null,
+  todosFailed = false,
+  onOpenTodo,
+  projectName = (projectId: number) => `#${projectId}`,
 }: {
   today?: string;
   initialDate?: string;
   /** 주소로 들어온 일정(노트의 일정 연결). 처음 받은 목록에 있으면 수정 창을 한 번 연다 */
   initialEventId?: number;
   onOpenNote?: (date: string) => void;
+  /** 표시할 할 일(완료하지 않은 개인 TODO). null이면 아직 받는 중 */
+  todos?: TodoItem[] | null;
+  todosFailed?: boolean;
+  onOpenTodo?: (todo: TodoItem) => void;
+  projectName?: (projectId: number) => string;
 }) {
   const { mode } = useAuth();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
@@ -240,6 +262,10 @@ export default function ServerCalendarTab({
     state.items.forEach((item) =>
       coveredDates(item, firstDate, nextDate).forEach((d) => push(d, { key: `p-${item.source}-${item.id}`, kind: "project", item })),
     );
+    (todos ?? []).forEach((todo) => {
+      // 보고 있는 범위 안의 마감일만(월 보기는 앞뒤 달 칸도 같은 범위 규칙을 따른다)
+      if (todo.dueDate && todo.dueDate >= firstDate && todo.dueDate < nextDate) push(todo.dueDate, { key: `t-${todo.key}`, kind: "todo", todo });
+    });
   }
   const dayItems = byDate.get(selected) ?? [];
   const hasNote = state.phase === "ready" && state.notes.has(selected);
@@ -263,7 +289,8 @@ export default function ServerCalendarTab({
   ];
 
   const itemLabel = (item: DayItem) =>
-    item.kind === "event" ? `${item.event.allDay ? SCHEDULE_TEXT.allDayBadge : kstTimeOf(item.event.startAt)} ${item.event.title}` : item.item.title;
+    item.kind === "event" ? `${item.event.allDay ? SCHEDULE_TEXT.allDayBadge : kstTimeOf(item.event.startAt)} ${item.event.title}` : item.kind === "todo" ? item.todo.title : item.item.title;
+  const badgeLabel = (item: DayItem) => (item.kind === "project" ? sourceLabel(item.item.source) : item.kind === "todo" ? SCHEDULE_TEXT.todo : SCHEDULE_TEXT.personal);
 
   return (
     <div className="space-y-3">
@@ -308,6 +335,7 @@ export default function ServerCalendarTab({
       {state.phase === "ready" && (
         <>
           {state.truncated && <p className="text-[11.5px] text-amber-700">{SCHEDULE_TEXT.truncated}</p>}
+          {todosFailed && <p role="status" className="text-[11.5px] text-amber-700">{SCHEDULE_TEXT.todosFailed}</p>}
           {view !== "day" && (
             <div className="card overflow-hidden">
               <div className="grid grid-cols-7 border-b border-background-200 bg-background-100 text-center text-[11px] font-medium text-foreground-600">
@@ -353,10 +381,27 @@ export default function ServerCalendarTab({
               <ul className="space-y-1.5">
                 {dayItems.map((item) => (
                   <li key={item.key} className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                    <Badge className={item.kind === "project" ? `${projectColor(projectColorKeyOf(item.item.projectId)).border} ${itemChipClass(item)}` : "border-emerald-200 bg-emerald-50 text-emerald-700"}>
-                      {item.kind === "project" ? sourceLabel(item.item.source) : SCHEDULE_TEXT.personal}
-                    </Badge>
-                    <span className="min-w-0 flex-1 break-words text-foreground-900">{itemLabel(item)}</span>
+                    <Badge className={itemBadgeClass(item)}>{badgeLabel(item)}</Badge>
+                    {item.kind === "project" ? (
+                      <Link className="min-w-0 flex-1 break-words text-foreground-900 underline-offset-2 hover:underline" to={projectItemLink(item.item)}>
+                        {itemLabel(item)}
+                      </Link>
+                    ) : item.kind === "todo" && onOpenTodo ? (
+                      <button type="button" className="min-w-0 flex-1 break-words text-left text-foreground-900 underline-offset-2 hover:underline" onClick={() => onOpenTodo(item.todo)}>
+                        {itemLabel(item)}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 flex-1 break-words text-foreground-900">{itemLabel(item)}</span>
+                    )}
+                    {item.kind === "project" && (
+                      <Link
+                        className="text-[11.5px] text-foreground-500 underline-offset-2 hover:text-foreground-900 hover:underline"
+                        to={`/projects/${item.item.projectId}`}
+                        aria-label={formatLabel(SCHEDULE_TEXT.openProjectOf, { name: projectName(item.item.projectId) })}
+                      >
+                        {projectName(item.item.projectId)}
+                      </Link>
+                    )}
                     {item.kind === "event" && item.event.memo && <span className="w-full whitespace-pre-wrap pl-1 text-[11.5px] text-foreground-500">{item.event.memo}</span>}
                     {item.kind === "project" && item.item.source === "TASK" && item.item.status && (
                       <StatusBadge status={item.item.status} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.item.status])} />
@@ -366,6 +411,12 @@ export default function ServerCalendarTab({
                         onClick={() => { setDialogError(""); setDialog({ mode: "edit", event: item.event }); }}>
                         {SCHEDULE_TEXT.edit}
                       </button>
+                    ) : item.kind === "todo" ? (
+                      onOpenTodo && (
+                        <button type="button" className="btn-ghost px-2 py-0.5 text-[12px]" aria-label={`${SCHEDULE_TEXT.openTodo}: ${item.todo.title}`} onClick={() => onOpenTodo(item.todo)}>
+                          {SCHEDULE_TEXT.openTodo}
+                        </button>
+                      )
                     ) : (
                       <Link className="btn-ghost px-2 py-0.5 text-[12px]" to={projectItemLink(item.item)} aria-label={`${SCHEDULE_TEXT.openProject}: ${item.item.title}`}>
                         {SCHEDULE_TEXT.openProject}

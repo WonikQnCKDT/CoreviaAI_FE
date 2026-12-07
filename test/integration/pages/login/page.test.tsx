@@ -103,6 +103,8 @@ const renderDemoLogin = (from?: string) => {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/" element={<div>홈 화면</div>} />
+            <Route path="/portfolio" element={<div>대시보드 화면</div>} />
+            <Route path="/projects" element={<div>프로젝트 화면</div>} />
             <Route path="/admin/*" element={<div>관리 화면</div>} />
           </Routes>
         </MemoryRouter>
@@ -127,11 +129,33 @@ describe("LoginPage 데모 모드 (데모 API, api 화면과 같음)", () => {
     expect(screen.getByRole("button", { name: ACCOUNT_TEXT.openApply })).toBeTruthy();
   });
 
-  it("대표 PM 계정으로 로그인하면 홈으로 이동한다", async () => {
+  it("로그인하면 첫 화면으로 전체 현황(대시보드)이 열린다", async () => {
     renderDemoLogin();
     await screen.findByLabelText("아이디");
     submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("대시보드 화면")).toBeTruthy();
+  });
+
+  it("첫 화면(/)으로 돌아가려던 사용자도 대시보드로, 대시보드를 볼 수 없는 시스템 관리자는 내 업무(/)로 간다", async () => {
+    renderDemoLogin("/");
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("대시보드 화면")).toBeTruthy();
+    cleanup();
+    localStorage.clear();
+    sessionStorage.clear();
+
+    renderDemoLogin();
+    await screen.findByLabelText("아이디");
+    submit("junho.baek", DEMO_LOGIN_PASSWORD);
     expect(await screen.findByText("홈 화면")).toBeTruthy();
+  });
+
+  it("다른 화면으로 돌아가려던 경우에는 그 화면으로 간다", async () => {
+    renderDemoLogin("/projects");
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("프로젝트 화면")).toBeTruthy();
   });
 
   it("관리 하위 경로(/admin/projects/pm)로 돌아가려던 시스템 관리자는 그 경로로, 일반 사용자는 홈으로 간다(SCRUM-192)", async () => {
