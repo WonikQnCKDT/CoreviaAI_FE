@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as templateApi from "@/features/note/api/noteTemplateApi";
 import type { NoteTemplate, WorklogFields } from "@/features/note/api/noteTemplateApi";
 import NoteTemplatePreview from "@/features/note/components/NoteTemplatePreview";
@@ -55,9 +55,10 @@ const linkedTaskName = (projectName: string, taskTitle: string) => `${projectNam
 export default function NoteTemplateWriter({ template, folderId, folderOptions, onPickOther, onNoteCreated, notify, notifyFailure }: NoteTemplateWriterProps) {
   const [targetFolderId, setTargetFolderId] = useState<string | null>(folderId);
   const [worklog, setWorklog] = useState<WorklogForm>(EMPTY_WORKLOG);
+  const [draftContent, setDraftContent] = useState(template.content);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const isWorklog = template.kind === "WORKLOG";
+  const isWorklog = template.tags?.includes("WORKLOG") === true || template.kind === "WORKLOG";
   const worklogValue = useMemo(() => (isWorklog ? worklogOf(worklog) : null), [isWorklog, worklog]);
   const tasks = useTodayTasks(isWorklog);
 
@@ -74,6 +75,8 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
       : {}),
   });
 
+  useEffect(() => setDraftContent(preview), [preview]);
+
   /** 담당 업무를 고르면 연결 업무 이름을 정하고, 진척률이 비어 있으면 그 업무의 진척률로 채운다 */
   const chooseTask = (task: { id: number; title: string; progress: number } | null, projectName = "") =>
     setWorklog((prev) =>
@@ -87,7 +90,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
     busyRef.current = true;
     setBusy(true);
     try {
-      const result = await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: targetFolderId, title: "", worklog: worklogValue ?? undefined });
+      const result = await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: isWorklog ? null : targetFolderId, title: "", worklog: worklogValue ?? undefined, content: draftContent });
       if (result.ok === false) return notifyFailure(result.failure);
       onNoteCreated(result.data);
       notify(T.toastNoteCreated);
@@ -110,8 +113,9 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
           </button>
         </div>
 
-        <section aria-label={formatLabel(T.previewOf, { name: template.name })} className="rounded-lg border border-line bg-surface-subtle px-5 py-4">
-          {preview.trim() ? <NoteTemplatePreview markdown={preview} /> : <p className="text-[12px] text-fg-subtle">{T.previewEmpty}</p>}
+        <section aria-label={formatLabel(T.previewOf, { name: template.name })} className="space-y-3 rounded-lg border border-line bg-surface-subtle px-5 py-4">
+          <textarea aria-label={`${template.name} 본문`} maxLength={50000} value={draftContent} onChange={(event) => setDraftContent(event.target.value)} className="min-h-56 w-full resize-y rounded-md border border-line bg-surface p-3 text-[13px] leading-6 text-fg outline-none focus:border-line-focus" />
+          {draftContent.trim() ? <NoteTemplatePreview markdown={draftContent} /> : <p className="text-[12px] text-fg-subtle">{T.previewEmpty}</p>}
         </section>
 
         <div className="mt-4 space-y-3">
@@ -196,7 +200,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-subtle pt-3">
-            {folderOptions.length > 0 && (
+            {!isWorklog && folderOptions.length > 0 && (
               <label className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-fg-muted">
                 <span className="shrink-0 whitespace-nowrap">{T.saveLocation}</span>
                 <select className="field max-w-[240px] text-[12.5px]" value={targetFolderId ?? ""} onChange={(event) => setTargetFolderId(event.target.value || null)}>

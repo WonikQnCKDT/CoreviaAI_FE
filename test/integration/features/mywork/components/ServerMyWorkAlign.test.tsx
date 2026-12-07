@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("api 모드 내 업무 — 데모 화면과 맞춘 상단 버튼", () => {
-  it("[업무일지 작성]을 누르면 업무일지 탭으로 가서 오늘 노트 입력칸에 커서를 둔다", async () => {
+  it("업무일지 화면에서는 템플릿 작성만 제공하고 자유 작성 진입 버튼은 없다", async () => {
     stubFetch({
       ...todoHandlers,
       "GET /api/me/worklogs": () => jsonOk([]),
@@ -43,17 +43,8 @@ describe("api 모드 내 업무 — 데모 화면과 맞춘 상단 버튼", () =
     );
     renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
     expect(await screen.findByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.writeJournal) }));
-    const note = await screen.findByRole("textbox", { name: / 업무 노트$/ });
-    await waitFor(() => expect(document.activeElement).toBe(note));
+    expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.writeJournal) })).toBeNull();
     expect(screen.getByRole("button", { name: new RegExp(TODO_TEXT.add) })).toBeTruthy();
-
-    // 다시 눌러도 탭을 새로 그리지 않아 저장하지 않은 노트가 남고, 커서는 다시 입력칸으로 간다
-    fireEvent.change(note, { target: { value: "쓰던 노트" } });
-    (screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.writeJournal) }) as HTMLButtonElement).focus();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(BUTTON_TEXT.writeJournal) }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: / 업무 노트$/ })));
-    expect((screen.getByRole("textbox", { name: / 업무 노트$/ }) as HTMLTextAreaElement).value).toBe("쓰던 노트");
   });
 });
 

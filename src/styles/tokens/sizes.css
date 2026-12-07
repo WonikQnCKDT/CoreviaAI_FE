@@ -40,6 +40,7 @@
   --space-inline-nav-icon-text: var(--base-2-5);
 
   /* size */
+  --size-nav-icon-collapsed: 22px; /* 접힌 왼쪽 메뉴의 아이콘(칸·글리프) */
   --size-border-default: var(--base-px);
   --size-focus-ring: var(--base-0-75);
   --size-scrollbar: var(--base-2);

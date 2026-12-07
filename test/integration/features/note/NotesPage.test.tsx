@@ -40,6 +40,11 @@ const renderNotes = async function (route = `/notes?note=${noteNo("nt-project-1"
 const title = () => screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement;
 const menuOf = (name: string) => fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.itemMenu, { name }) }));
 const dialog = () => screen.getByRole("dialog");
+/** 왼쪽 "개인" 구역(내 폴더·노트 트리)의 접기 버튼 */
+const personalToggle = () => screen.getByRole("button", { name: NOTE_SECTION_TEXT.personal });
+const openPersonal = () => {
+  if (personalToggle().getAttribute("aria-expanded") === "false") fireEvent.click(personalToggle());
+};
 
 /** 데모 API에 저장된 값(화면과 같은 요청으로 읽는다) */
 const read = async function <T>(path: string): Promise<T> {
@@ -77,10 +82,61 @@ describe("노트 화면 (데모)", () => {
   it("최근 수정한 내 노트를 열고, 다른 사람(u2) 노트는 보이지 않는다", async () => {
     await renderNotes("/notes");
     expect(title().value).toBe("12월 주간회의 준비");
+    openPersonal();
     expect(screen.getByRole("button", { name: /^프로젝트\s*\d/ })).toBeTruthy();
     expect(screen.queryByText("u2 개인 메모")).toBeNull();
     expect(screen.queryByText("내 메모")).toBeNull();
     expect(screen.getByText(NOTE_TEXT.privateOnly)).toBeTruthy();
+  });
+
+  it("개인 구역은 처음에 접혀 있고, 눌러서 펴고 접으며, 새 노트를 만들거나 모두 펼치기를 누르면 펼친다", async () => {
+    await renderNotes("/notes");
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /^수신함\s*\d/ })).toBeNull();
+
+    fireEvent.click(personalToggle());
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /^수신함\s*\d/ })).toBeTruthy();
+    fireEvent.click(personalToggle());
+    expect(screen.queryByRole("button", { name: /^수신함\s*\d/ })).toBeNull();
+
+    // 최근 노트의 폴더가 펼쳐져 있어 첫 번째는 모두 접기, 두 번째가 모두 펼치기
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(personalToggle());
+
+    fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
+    await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("전체 접기 또는 펼치기는 네 구역과 그 안의 템플릿 묶음·부서 폴더·내 폴더를 모두 접고 편다", async () => {
+    await renderNotes("/notes");
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    const section = (name: string) => within(nav).getByRole("button", { name });
+    const sections = [NOTE_SECTION_TEXT.templates, NOTE_SECTION_TEXT.hub, NOTE_SECTION_TEXT.projects, NOTE_SECTION_TEXT.personal];
+    const department = formatLabel(NOTE_SECTION_TEXT.toggle, { name: "경영지원팀" });
+    await within(nav).findByRole("button", { name: department });
+    expect(section(NOTE_SECTION_TEXT.hub).getAttribute("aria-expanded")).toBe("true");
+
+    // 지식 허브가 펼쳐져 있어 먼저 모두 접는다
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(sections.map((name) => section(name).getAttribute("aria-expanded"))).toEqual(["false", "false", "false", "false"]);
+    expect(within(nav).queryByRole("button", { name: department })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(sections.map((name) => section(name).getAttribute("aria-expanded"))).toEqual(["true", "true", "true", "true"]);
+    expect(within(nav).getByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }).getAttribute("aria-expanded")).toBe("true");
+    expect(within(nav).getByRole("button", { name: department }).getAttribute("aria-expanded")).toBe("true");
+    // 내 폴더의 하위 폴더까지 펼쳐진다
+    expect(row(folderRow("nf-ai"))).toBeTruthy();
+  });
+
+  it("주소로 노트를 열면(?note=) 개인 구역을 펼쳐 그 노트를 보인다", async () => {
+    await renderNotes();
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("폴더 없던 노트는 기본 폴더(수신함)에 들어가고, 수신함은 옮기거나 지울 수 없다", async () => {
@@ -331,6 +387,22 @@ describe("왼쪽 목록 끌어서 순서 바꾸기 (데모)", () => {
     expect(row(folderRow("nf-mentor")).querySelector(".ring-2")).toBeTruthy();
     fireEvent.drop(row(folderRow("nf-mentor")), { dataTransfer: dataTransfer() });
     await waitFor(async () => expect((await savedNote("nt-project-2")).folderId).toBe(folderNo("nf-mentor")));
+  });
+
+  it("노트를 폴더의 위·아래 끝으로 끌어도 앞·뒤 선 없이 폴더 안에 넣는다(폴더는 늘 노트 위)", async () => {
+    await renderNotes();
+    dragTo(noteRow("nt-project-2"), folderRow("nf-mentor"), 2);
+    expect(row(folderRow("nf-mentor")).querySelector(".ring-2")).toBeTruthy();
+    expect(row(folderRow("nf-mentor")).querySelector(".bg-action")).toBeNull();
+  });
+
+  it("폴더를 노트 위로 끌면 놓을 자리가 없고 놓아도 바뀌지 않는다", async () => {
+    await renderNotes();
+    const before = treeOrder();
+    dragTo(folderRow("nf-mentor"), noteRow("nt-project-1"), 5);
+    expect(row(noteRow("nt-project-1")).querySelector(".ring-2, .bg-action")).toBeNull();
+    fireEvent.drop(row(noteRow("nt-project-1")), { dataTransfer: dataTransfer() });
+    expect(treeOrder()).toEqual(before);
   });
 
   it("폴더를 자기 하위 폴더 위로 끌면 놓을 자리 선이 보이지 않고 놓아도 바뀌지 않는다", async () => {
@@ -691,11 +763,14 @@ describe("노트 화면 (api 모드)", () => {
     await waitFor(() => expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/me/notes/101/links/900")).toBe(true));
   });
 
-  it("서버 지원 전 기능: 태그는 비활성·안내, 노트 연결 종류는 고를 수 없고, 직접 정렬(끌기)이 없다", async () => {
-    apiHandlers();
+  it("서버 API에서 고정 태그만 고를 수 있고, 노트 연결 종류와 직접 정렬은 제한된다", async () => {
+    const { calls } = apiHandlers();
     await renderApi();
-    expect((screen.getByRole("button", { name: NOTE_TEXT.addTag }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(NOTE_TEXT.tagsServerPending)).toBeTruthy();
+    openPersonal();
+    expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
+    expect(screen.queryByRole("button", { name: NOTE_TEXT.addTag })).toBeNull();
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);
@@ -708,6 +783,7 @@ describe("노트 화면 (api 모드)", () => {
   it("내용이 있는 폴더 삭제는 서버 안내(409)를 보이고 목록에서 지우지 않는다", async () => {
     apiHandlers({ "DELETE /api/me/note-folders/2": () => jsonFail(409, "하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다. 먼저 옮기거나 삭제해 주세요") });
     await renderApi();
+    openPersonal();
     menuOf("회의");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
@@ -746,7 +822,7 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
     // 왼쪽 패널 템플릿 구역 > 내 템플릿에서 고르면 노트 자리에 양식이 뜬다
     fireEvent.click(screen.getByRole("button", { name: NOTE_SECTION_TEXT.templates }));
     fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }));
-    fireEvent.click(await screen.findByRole("button", { name: "업무일지" }));
+    fireEvent.click(await screen.findByTestId("note-template-8"));
     // 프로젝트 이름을 받지 못하면 번호로 묶어 보여 준다
     fireEvent.click(await screen.findByRole("radio", { name: /SCRUM-194/ }));
     fireEvent.change(screen.getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });

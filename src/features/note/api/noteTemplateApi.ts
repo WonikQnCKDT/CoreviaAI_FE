@@ -11,6 +11,7 @@ import type { Note } from "@/features/note/types";
 
 export type TemplateScope = "PERSONAL" | "PROJECT" | "SYSTEM";
 export type TemplateKind = "CUSTOM" | "BLANK" | "WORKLOG" | "MEETING" | "WEEKLY_REPORT";
+export type NoteTag = "WORKLOG" | "MEETING" | "WEEKLY_REPORT";
 
 export const TEMPLATE_KINDS: readonly TemplateKind[] = ["CUSTOM", "BLANK", "WORKLOG", "MEETING", "WEEKLY_REPORT"];
 const SCOPES: readonly TemplateScope[] = ["PERSONAL", "PROJECT", "SYSTEM"];
@@ -32,6 +33,7 @@ export interface NoteTemplate {
   name: string;
   content: string;
   updatedAt: string;
+  tags: NoteTag[];
 }
 
 /** 업무일지 템플릿에 채울 값. 진척률·소요 시간·완료 상태는 필수, 연결 업무는 선택 */
@@ -50,6 +52,7 @@ interface NoteTemplateDto {
   name: string;
   content: string | null;
   updatedAt: string;
+  tags?: NoteTag[];
 }
 
 interface CursorPageDto<T> {
@@ -74,6 +77,7 @@ export const toTemplate = (dto: NoteTemplateDto): NoteTemplate | null =>
         name: typeof dto.name === "string" ? dto.name : "",
         content: typeof dto.content === "string" ? dto.content : "",
         updatedAt: typeof dto.updatedAt === "string" ? dto.updatedAt : "",
+        tags: Array.isArray(dto.tags) ? dto.tags.filter((tag): tag is NoteTag => tag === "WORKLOG" || tag === "MEETING" || tag === "WEEKLY_REPORT") : [],
       }
     : null;
 
@@ -90,12 +94,13 @@ const one = (result: ApiResult<NoteTemplateDto>): ApiResult<NoteTemplate> => {
 };
 
 /** 범위별 목록(최신순)을 끝까지 받는다. PROJECT는 projectId가 필요하다 */
-export const fetchTemplates = async function ({ scope, projectId, signal }: { scope: TemplateScope; projectId?: number; signal?: AbortSignal }): Promise<ApiResult<NoteTemplate[]>> {
+export const fetchTemplates = async function ({ scope, projectId, tag, signal }: { scope: TemplateScope; projectId?: number; tag?: NoteTag; signal?: AbortSignal }): Promise<ApiResult<NoteTemplate[]>> {
   const templates: NoteTemplate[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query = new URLSearchParams({ scope, size: String(PAGE_SIZE) });
     if (scope === "PROJECT" && projectId !== undefined) query.set("projectId", String(projectId));
+    if (tag) query.set("tag", tag);
     if (cursor) query.set("cursor", cursor);
     const result: ApiResult<CursorPageDto<NoteTemplateDto>> = await apiRequest<CursorPageDto<NoteTemplateDto>>({ path: `/me/note-templates?${query}`, signal });
     if (result.ok === false) return { ok: false, failure: result.failure };
@@ -176,16 +181,19 @@ export const createNoteFromTemplate = async function ({
   folderId,
   title,
   worklog,
+  content,
 }: {
   templateId: string;
   folderId: string | null;
   title: string;
   worklog?: WorklogFields;
+  content?: string;
 }): Promise<ApiResult<Note>> {
   const body: Record<string, unknown> = {
     folderId: folderId === null ? null : Number(folderId),
   };
   if (title.trim()) body.title = title.trim();
+  if (content !== undefined) body.content = content;
   if (worklog)
     body.worklogFields = {
       linkedTask: worklog.linkedTask.trim() || null,

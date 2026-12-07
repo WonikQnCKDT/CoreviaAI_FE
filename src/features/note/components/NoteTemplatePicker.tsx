@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
+import { fetchTemplates, type NoteTemplate, type NoteTag, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import NoteTemplatePreviewHint from "@/features/note/components/NoteTemplatePreviewHint";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT as T } from "@/features/note/i18n/ko";
@@ -10,12 +10,13 @@ interface NoteTemplatePickerProps {
   /** 바뀌면 목록을 다시 받는다(템플릿을 고치거나 지운 뒤) */
   reloadKey: number;
   onPick: (template: NoteTemplate) => void;
+  tag?: NoteTag;
 }
 
 type ListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
 
 /** 템플릿 묶음 하나(기본·내·프로젝트 하나)의 카드 목록 */
-function TemplateCards({ title, showTitle = true, scope, projectId, reloadKey, onPick }: { title: string; showTitle?: boolean; scope: TemplateScope; projectId?: number; reloadKey: number; onPick: (template: NoteTemplate) => void }) {
+function TemplateCards({ title, showTitle = true, scope, projectId, tag, reloadKey, onPick }: { title: string; showTitle?: boolean; scope: TemplateScope; projectId?: number; tag?: NoteTag; reloadKey: number; onPick: (template: NoteTemplate) => void }) {
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const today = kstToday();
@@ -23,12 +24,12 @@ function TemplateCards({ title, showTitle = true, scope, projectId, reloadKey, o
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: "loading" });
-    void fetchTemplates({ scope, projectId, signal: controller.signal }).then((result) => {
+    void fetchTemplates({ scope, projectId, tag, signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
       setState(result.ok === true ? { status: "ready", items: result.data } : { status: "failed" });
     });
     return () => controller.abort();
-  }, [scope, projectId, reloadKey, attempt]);
+  }, [scope, projectId, tag, reloadKey, attempt]);
 
   return (
     <section aria-label={title} className="mb-5">
@@ -50,7 +51,7 @@ function TemplateCards({ title, showTitle = true, scope, projectId, reloadKey, o
         <ul className="grid gap-2 sm:grid-cols-2">
           {state.items.map((template) => (
             <li key={template.id} className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-surface pr-2 hover:border-line-strong hover:bg-surface-hover">
-              <button type="button" onClick={() => onPick(template)} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-[12.5px] font-medium text-fg">
+              <button type="button" data-testid={`note-template-${template.id}`} onClick={() => onPick(template)} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-[12.5px] font-medium text-fg">
                 <i className="ri-file-list-3-line text-[15px] text-fg-subtle" aria-hidden="true" />
                 <span className="truncate">{template.name}</span>
               </button>
@@ -67,7 +68,7 @@ function TemplateCards({ title, showTitle = true, scope, projectId, reloadKey, o
  * 템플릿으로 새 노트를 만들 때 노트 자리에 뜨는 고르기 화면(SCRUM-194).
  * 기본·내 템플릿과, 고른 프로젝트의 템플릿을 카드로 보이고, 고르면 그 양식(NoteTemplateWriter)으로 넘어간다.
  */
-export default function NoteTemplatePicker({ reloadKey, onPick }: NoteTemplatePickerProps) {
+export default function NoteTemplatePicker({ reloadKey, onPick, tag }: NoteTemplatePickerProps) {
   const projects = useTemplateProjects(true);
   const [projectId, setProjectId] = useState<number | null>(null);
   const projectList = projects.status === "ready" ? projects.projects : [];
@@ -78,8 +79,8 @@ export default function NoteTemplatePicker({ reloadKey, onPick }: NoteTemplatePi
       <div className="mx-auto w-full max-w-[880px] px-4 py-5 md:px-5">
         <h2 className="text-[15px] font-semibold text-fg-strong">{T.pickTitle}</h2>
         <p className="mb-4 mt-1 text-[12px] text-fg-subtle">{T.pickHint}</p>
-        <TemplateCards title={T.tabSystem} scope="SYSTEM" reloadKey={reloadKey} onPick={onPick} />
-        <TemplateCards title={T.tabPersonal} scope="PERSONAL" reloadKey={reloadKey} onPick={onPick} />
+        <TemplateCards title={T.tabSystem} scope="SYSTEM" tag={tag} reloadKey={reloadKey} onPick={onPick} />
+        <TemplateCards title={T.tabPersonal} scope="PERSONAL" tag={tag} reloadKey={reloadKey} onPick={onPick} />
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="text-[12px] font-semibold text-fg-muted">{T.tabProject}</h3>
           {projects.status === "ready" && projectList.length > 0 && selectedProject ? (
@@ -102,7 +103,7 @@ export default function NoteTemplatePicker({ reloadKey, onPick }: NoteTemplatePi
             </p>
           )}
         </div>
-        {selectedProject && <TemplateCards key={selectedProject.id} title={`${T.tabProject} · ${selectedProject.name}`} showTitle={false} scope="PROJECT" projectId={selectedProject.id} reloadKey={reloadKey} onPick={onPick} />}
+        {selectedProject && <TemplateCards key={selectedProject.id} title={`${T.tabProject} · ${selectedProject.name}`} showTitle={false} scope="PROJECT" projectId={selectedProject.id} tag={tag} reloadKey={reloadKey} onPick={onPick} />}
       </div>
     </div>
   );

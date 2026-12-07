@@ -41,18 +41,11 @@ describe("예전 프로젝트 노트 주소", () => {
     expect(await screen.findByText("/projects/77/collab/meetings")).toBeTruthy();
   });
 
-  it("업무일지 탭과 노트 주소는 노트 화면으로 가고, 업무일지를 보이지 않는다", async () => {
-    renderAt("/projects/p1/notes?tab=worklogs", "demo");
-    expect(await screen.findByText("/notes?project=1")).toBeTruthy();
-  });
-
-  it("모르는 프로젝트면 노트 화면만 연다", async () => {
-    renderAt("/projects/zzz/notes");
-    expect(await screen.findByText("/notes")).toBeTruthy();
-  });
-
-  it("화면 목록에 없는 숫자 번호는 그 번호로 노트 화면을 연다", async () => {
-    renderAt("/projects/77/notes");
-    expect(await screen.findByText("/notes?project=77")).toBeTruthy();
+  it("업무일지 탭·노트 주소는 프로젝트와 상관없이 노트 화면으로만 간다(프로젝트로 좁혀 열지 않는다)", async () => {
+    for (const route of ["/projects/p1/notes?tab=worklogs", "/projects/77/notes", "/projects/zzz/notes"]) {
+      const view = renderAt(route, "demo");
+      expect(await screen.findByText("/notes")).toBeTruthy();
+      view.unmount();
+    }
   });
 });

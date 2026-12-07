@@ -140,31 +140,15 @@ describe("지식 허브 (데모)", () => {
     expect(screen.queryByRole("complementary", { name: A.panelTitle })).toBeNull();
   });
 
-  it("프로젝트 구역에서 프로젝트 노트를 보고 새로 만든다", async () => {
-    await renderDemo();
-    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    fireEvent.click(within(nav).getByRole("button", { name: S.projects }));
-    fireEvent.click(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) }));
-    expect(await within(nav).findAllByRole("button", { name: "화면 목록과 우선순위" })).toBeTruthy();
-    fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.newProjectNote, { name: "사내 업무포털 고도화" }) }));
-    await waitFor(() => expect(title().value).toBe(S.newProjectNoteTitle));
-  });
-
-  it("프로젝트 상세의 노트 메뉴로 오면(?project=) 그 프로젝트를 펼치고 최근 프로젝트 노트를 연다", async () => {
+  it("프로젝트 구역은 데모도 서버 지원 전 안내만 보이고(이름·새 노트 버튼 없음), 예전 주소(?project=)는 평소처럼 연다", async () => {
     renderApp({ mode: "demo", route: "/notes?project=1", routes });
     const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
-    const group = await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) });
-    expect(group.getAttribute("aria-expanded")).toBe("true");
-    await waitFor(() => expect(title().value).toMatch(/^(업무포털 요구사항 정리|화면 목록과 우선순위|권한 체계 회의 메모)$/));
-    expect(within(nav).getAllByRole("button", { name: title().value }).some((button) => button.getAttribute("aria-current") === "page")).toBe(true);
-  });
-
-  it("잘못된 project 값은 무시하고 평소처럼 연다", async () => {
-    renderApp({ mode: "demo", route: "/notes?project=<script>", routes });
-    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     await screen.findByLabelText(NOTE_TEXT.titleLabel);
-    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("false");
+    const projects = within(nav).getByRole("button", { name: S.projects });
+    expect(projects.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(projects);
+    expect(within(nav).getByText(S.projectNotesPending)).toBeTruthy();
+    expect(within(nav).queryByRole("button", { name: formatLabel(S.toggle, { name: "사내 업무포털 고도화" }) })).toBeNull();
   });
 
   it("템플릿 구역에서 템플릿을 고르면 노트 자리(새 노트 탭)에 양식과 저장 위치·작성 버튼이 뜬다", async () => {
@@ -202,13 +186,16 @@ const apiHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}) =>
 const hubAdminAuth = { account: { userId: 5, loginId: "hub", name: "허브 관리자", systemRole: "user" as const, mustChangePassword: false, additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] } };
 
 describe("지식 허브 (api 모드)", () => {
-  it("프로젝트 상세에서 오면(?project=) 프로젝트 구역을 펼쳐 서버 지원 전 안내를 보인다", async () => {
-    const { unexpected } = apiHandlers();
+  it("예전 주소(?project=)로 와도 프로젝트 구역은 접혀 있고, 프로젝트·프로젝트 노트 API를 부르지 않는다", async () => {
+    const { calls, unexpected } = apiHandlers();
     renderApp({ mode: "api", route: "/notes?project=77", routes });
     await screen.findByLabelText(NOTE_TEXT.titleLabel);
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    expect(within(nav).getByRole("button", { name: S.projects }).getAttribute("aria-expanded")).toBe("true");
+    const projects = within(nav).getByRole("button", { name: S.projects });
+    expect(projects.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(projects);
     expect(within(nav).getByText(S.projectNotesPending)).toBeTruthy();
+    expect(calls.some((call) => call.path.startsWith("/api/projects"))).toBe(false);
     expect(unexpected).toEqual([]);
   });
 

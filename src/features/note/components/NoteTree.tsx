@@ -45,6 +45,8 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
   const blocked = dragging?.kind === "folder" ? folderWithDescendants(state.folders, dragging.id) : null;
   const canDropOn = (ref: TreeItemRef) => {
     if (!dragging || sameRef(dragging, ref)) return false;
+    // 폴더는 늘 노트 위에 보여 노트 앞·뒤에는 폴더를 놓을 수 없다
+    if (dragging.kind === "folder" && ref.kind === "note") return false;
     if (!blocked) return true;
     if (ref.kind === "folder") return !blocked.has(ref.id);
     const folderId = state.notes.find((note) => note.id === ref.id)?.folderId;
@@ -73,7 +75,9 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
             event.stopPropagation();
             event.dataTransfer.dropEffect = "move";
             const rect = event.currentTarget.getBoundingClientRect();
-            const position = dropPositionFor(ref.kind, event.clientY - rect.top, rect.height);
+            const offered = dropPositionFor(ref.kind, event.clientY - rect.top, rect.height);
+            // 앞·뒤 자리는 같은 종류끼리만. 노트를 폴더에 끌면 그 안에 넣는다
+            const position = dragging?.kind === ref.kind ? offered : "inside";
             if (!drop || !sameRef(drop.ref, ref) || drop.position !== position) setDrop({ ref, position });
           },
           onDrop: (event: DragEvent<HTMLDivElement>) => {

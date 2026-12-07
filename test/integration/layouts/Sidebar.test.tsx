@@ -115,3 +115,28 @@ describe("Sidebar 메뉴 순서", () => {
     expect(mainLinks()[0]).toBe(NAV_TEXT.myWork);
   });
 });
+
+describe("Sidebar 접힌 상태의 메뉴 아이콘", () => {
+  const renderSidebar = (collapsed: boolean) =>
+    renderApp({
+      mode: "api",
+      route: "/",
+      routes: [{ path: "*", element: <Sidebar mobileOpen={false} onClose={() => {}} collapsed={collapsed} onToggleCollapse={() => {}} /> }],
+      wrap: (tree) => <AsRole admin={false}>{tree}</AsRole>,
+    });
+  const iconBox = (name: string) => screen.getByRole("link", { name }).querySelector("span");
+
+  it("접히면 아이콘 칸과 글리프를 22px token으로 키우고 가운데 정렬한다", async () => {
+    renderSidebar(true);
+    const link = await screen.findByRole("link", { name: NAV_TEXT.portfolio });
+    expect(link.className).toContain("lg:justify-center");
+    expect(iconBox(NAV_TEXT.portfolio)?.className).toContain("lg:size-[var(--size-nav-icon-collapsed)]");
+    expect(iconBox(NAV_TEXT.portfolio)?.querySelector("i")?.className).toContain("lg:text-[length:var(--size-nav-icon-collapsed)]");
+  });
+
+  it("펼친 상태는 지금 크기(16px 칸)를 유지한다", async () => {
+    renderSidebar(false);
+    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
+    expect(iconBox(NAV_TEXT.portfolio)?.className).not.toContain("size-nav-icon-collapsed");
+  });
+});

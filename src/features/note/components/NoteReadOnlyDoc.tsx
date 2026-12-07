@@ -42,8 +42,11 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
     return () => controller.abort();
   }, [registrationId]);
 
-  const meta =
-    doc.kind === "entry" ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}` : doc.kind === "company" ? `${S.companyDoc} · ${dateLabel(doc.updatedAt)}` : `${S.readOnly} · ${dateLabel(doc.updatedAt)}`;
+  const meta = doc.kind === "entry"
+    ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}`
+    : doc.kind === "company"
+      ? `${S.companyDoc} · ${dateLabel(doc.updatedAt)}`
+      : `${S.projectNote} · ${dateLabel(doc.updatedAt)}`;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -64,12 +67,6 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
             </button>
           </div>
         </div>
-        {doc.kind === "shared" && (
-          <p role="note" className="mb-4 rounded-lg border border-line bg-surface-subtle px-3 py-2 text-[12px] text-fg-muted">
-            <i className="ri-lock-line mr-1" aria-hidden="true" />
-            {S.readOnlyShared}
-          </p>
-        )}
         <MarkdownPreview source={doc.content} />
         {doc.kind === "entry" && (
           <details className="mt-8 rounded-lg border border-line px-3 py-2">
