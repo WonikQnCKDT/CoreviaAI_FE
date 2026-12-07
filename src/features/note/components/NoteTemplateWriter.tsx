@@ -57,7 +57,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
   const [worklog, setWorklog] = useState<WorklogForm>(EMPTY_WORKLOG);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const isWorklog = template.kind === "WORKLOG";
+  const isWorklog = template.tags?.includes("WORKLOG") === true || template.kind === "WORKLOG";
   const worklogValue = useMemo(() => (isWorklog ? worklogOf(worklog) : null), [isWorklog, worklog]);
   const tasks = useTodayTasks(isWorklog);
 
@@ -87,7 +87,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
     busyRef.current = true;
     setBusy(true);
     try {
-      const result = await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: targetFolderId, title: "", worklog: worklogValue ?? undefined });
+      const result = await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: isWorklog ? null : targetFolderId, title: "", worklog: worklogValue ?? undefined });
       if (result.ok === false) return notifyFailure(result.failure);
       onNoteCreated(result.data);
       notify(T.toastNoteCreated);
@@ -196,7 +196,7 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-subtle pt-3">
-            {folderOptions.length > 0 && (
+            {!isWorklog && folderOptions.length > 0 && (
               <label className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-fg-muted">
                 <span className="shrink-0 whitespace-nowrap">{T.saveLocation}</span>
                 <select className="field max-w-[240px] text-[12.5px]" value={targetFolderId ?? ""} onChange={(event) => setTargetFolderId(event.target.value || null)}>

@@ -691,11 +691,13 @@ describe("노트 화면 (api 모드)", () => {
     await waitFor(() => expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/me/notes/101/links/900")).toBe(true));
   });
 
-  it("서버 지원 전 기능: 태그는 비활성·안내, 노트 연결 종류는 고를 수 없고, 직접 정렬(끌기)이 없다", async () => {
-    apiHandlers();
+  it("서버 API에서 고정 태그만 고를 수 있고, 노트 연결 종류와 직접 정렬은 제한된다", async () => {
+    const { calls } = apiHandlers();
     await renderApi();
-    expect((screen.getByRole("button", { name: NOTE_TEXT.addTag }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(NOTE_TEXT.tagsServerPending)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
+    expect(screen.queryByRole("button", { name: NOTE_TEXT.addTag })).toBeNull();
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);
@@ -746,7 +748,7 @@ describe("업무일지 템플릿 FE-BE 계약", () => {
     // 왼쪽 패널 템플릿 구역 > 내 템플릿에서 고르면 노트 자리에 양식이 뜬다
     fireEvent.click(screen.getByRole("button", { name: NOTE_SECTION_TEXT.templates }));
     fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }));
-    fireEvent.click(await screen.findByRole("button", { name: "업무일지" }));
+    fireEvent.click(await screen.findByTestId("note-template-8"));
     // 프로젝트 이름을 받지 못하면 번호로 묶어 보여 준다
     fireEvent.click(await screen.findByRole("radio", { name: /SCRUM-194/ }));
     fireEvent.change(screen.getByLabelText(NOTE_TEMPLATE_TEXT.progress), { target: { value: "75" } });

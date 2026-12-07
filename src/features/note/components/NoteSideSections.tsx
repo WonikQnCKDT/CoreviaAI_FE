@@ -139,7 +139,7 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
           {state.status === "ready" &&
             state.items.map((template) => (
               <li key={template.id} className="group flex items-center gap-0.5">
-                <button type="button" onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
+                <button type="button" data-testid={`note-template-${template.id}`} onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
                   <i className="ri-file-list-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
                   <span className="truncate">{template.name}</span>
                 </button>
