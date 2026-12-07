@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, User } from "@/types";
-import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isRelatedProject } from "@/utils/permission";
+import { canContributeToProject, canCreateProject, canEditProject, canViewPortfolio, canViewProject, hasProjectRole, isRelatedProject, landingPathFor } from "@/utils/permission";
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: "u1",
@@ -142,6 +142,13 @@ describe("전체 현황 접근 (DSH-02)", () => {
     expect(canViewPortfolio(admin)).toBe(false);
     expect(canViewPortfolio(user({ active: false }))).toBe(false);
     expect(canViewPortfolio(null)).toBe(false);
+  });
+  it("첫 화면(로그인 후·로고)은 전체 현황을 볼 수 있으면 /portfolio, 아니면 내 업무(/)", () => {
+    expect(landingPathFor(user({ id: "u3" }))).toBe("/portfolio");
+    expect(landingPathFor(exec)).toBe("/portfolio");
+    expect(landingPathFor(admin)).toBe("/");
+    expect(landingPathFor(user({ active: false }))).toBe("/");
+    expect(landingPathFor(null)).toBe("/");
   });
 });
 

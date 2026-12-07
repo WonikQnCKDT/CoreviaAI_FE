@@ -1008,7 +1008,7 @@
 | `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
 | `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
 | `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 늦을 수 없습니다. | mywork.journalSummary |
+| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 앞선 날짜로 골라 주세요. | mywork.journalSummary |
 | `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
 | `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
 | `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
@@ -2003,7 +2003,6 @@
 | `project.list.allRisks` | 리스크 전체 | project.list |
 | `project.list.allStatuses` | 상태 전체 | project.list |
 | `project.list.colDepartment` | 주관 부서 | project.list |
-| `project.list.colMethodology` | 운영 방식 | project.list |
 | `project.list.colNameCode` | 프로젝트명 · 코드 | project.list |
 | `project.list.colPeriod` | 기간 | project.list |
 | `project.list.colPm` | PM | project.list |
