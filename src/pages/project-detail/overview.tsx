@@ -227,7 +227,8 @@ export default function ProjectOverviewPage() {
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {stages.map((stage, index) => {
-            const value = stageProgress(tasks, project.id, stage.key);
+            // 서버 프로젝트는 서버가 계산한 단계 진척률을 쓴다(데모 업무가 없어 계산하면 0%가 된다)
+            const value = project.serverId !== undefined ? project.serverStageProgress?.[stage.key] ?? 0 : stageProgress(tasks, project.id, stage.key);
             const milestone = project.milestones.find((m) => m.stage === stage.key);
             const isCurrent = project.stage === stage.key;
             const isDone = value >= 100;

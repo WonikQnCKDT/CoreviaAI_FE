@@ -3313,6 +3313,8 @@
 | `wbs.server.phaseTaskCount` | 작업 {count}건 | wbs.server |
 | `wbs.server.progress` | 진척률 | wbs.server |
 | `wbs.server.progressSaved` | 진척률을 {value}%로 저장했습니다. | wbs.server |
+| `wbs.server.progressSavedDone` | '{name}'의 진척률을 100%로 저장하고 상태를 완료로 바꿨습니다. | wbs.server |
+| `wbs.server.progressSavedStatusFailed` | 진척률은 100%로 저장했지만 상태는 완료로 바꾸지 못했습니다. {reason} | wbs.server |
 | `wbs.server.reparent` | 상위 작업 변경 | wbs.server |
 | `wbs.server.reparentDescription` | {name}의 위치를 변경합니다. 다른 단계의 상위 작업 아래로 옮기면 해당 단계로 함께 이동합니다. | wbs.server |
 | `wbs.server.reparentRoot` | 최상위 작업으로 올리기 | wbs.server |
