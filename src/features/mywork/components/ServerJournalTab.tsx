@@ -8,6 +8,10 @@ import EmptyState from "@/components/ui/EmptyState";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
 import NoteEditor from "@/features/note/components/NoteEditor";
 import type { Note } from "@/features/note/types";
+import { fetchAllNotes } from "@/features/note/api/noteApi";
+import type { NoteTemplate } from "@/features/note/api/noteTemplateApi";
+import NoteTemplatePicker from "@/features/note/components/NoteTemplatePicker";
+import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import ServerWorklogSummaryPanel from "@/features/mywork/components/ServerWorklogSummaryPanel";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
@@ -80,6 +84,9 @@ export default function ServerJournalTab({
   const [listRevision, setListRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [worklogNotes, setWorklogNotes] = useState<Note[]>([]);
+  const [worklogTemplate, setWorklogTemplate] = useState<NoteTemplate | null>(null);
+  const [choosingWorklogTemplate, setChoosingWorklogTemplate] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
   const editorRef = useRef<Editor | null>(null);
@@ -231,9 +238,42 @@ export default function ServerJournalTab({
     ? [...new Set([...projects.map((project) => projectNumberOf(project, mode)).filter((id): id is number => id !== undefined), ...day.tasks.map((task) => task.projectId), ...(projectId === null ? [] : [projectId])])]
     : [];
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchAllNotes({ signal: controller.signal, tag: "WORKLOG" }).then((result) => {
+      if (!controller.signal.aborted && result.ok) setWorklogNotes(result.data.notes);
+    });
+    return () => controller.abort();
+  }, [listRevision]);
+
+  const worklogTemplateUi = worklogTemplate ? (
+    <NoteTemplateWriter
+      template={worklogTemplate}
+      folderId={null}
+      folderOptions={[]}
+      onPickOther={() => setWorklogTemplate(null)}
+      onNoteCreated={() => { setWorklogTemplate(null); setChoosingWorklogTemplate(false); setListRevision((value) => value + 1); }}
+      notify={(text) => setNotice({ tone: "success", text })}
+      notifyFailure={() => setNotice({ tone: "error", text: "업무일지를 만들지 못했습니다." })}
+    />
+  ) : choosingWorklogTemplate ? (
+    <NoteTemplatePicker tag="WORKLOG" reloadKey={listRevision} onPick={setWorklogTemplate} />
+  ) : null;
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
       <div className="space-y-3 lg:col-span-2">
+        <section className="card space-y-2 p-3" aria-label="내 업무일지">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold text-foreground-950">내 업무일지</h2>
+            <button type="button" className="btn-primary px-2 py-1 text-[12px]" onClick={() => { setWorklogTemplate(null); setChoosingWorklogTemplate(true); }}>
+              <i className="ri-add-line" aria-hidden="true" /> 템플릿으로 작성
+            </button>
+          </div>
+          {worklogTemplateUi}
+          {!worklogTemplateUi && worklogNotes.length === 0 && <p className="text-[12px] text-foreground-500">업무일지 태그가 있는 노트가 없습니다.</p>}
+          {!worklogTemplateUi && worklogNotes.length > 0 && <ul className="divide-y divide-background-200">{worklogNotes.map((note) => <li key={note.id} className="py-2"><Link className="block truncate text-[12.5px] font-medium text-foreground-800 hover:underline" to={`/notes?note=${encodeURIComponent(note.id)}`}>{note.title || "제목 없음"}</Link><time className="text-[10.5px] text-foreground-500">{note.updatedAt.slice(0, 10)}</time></li>)}</ul>}
+        </section>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className="btn-outline px-2 py-1" aria-label={WORKLOG_TEXT.prevDay} onClick={() => changeDate(addDays(date, -1))}><i className="ri-arrow-left-s-line" aria-hidden="true" /></button>
           <input type="date" className="field w-auto text-[13px]" aria-label={WORKLOG_TEXT.date} value={date} onChange={(e) => e.target.value && changeDate(e.target.value)} />
