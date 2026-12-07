@@ -56,6 +56,8 @@ export const WBS_TEXT = defineLabels("wbs.server", {
   deleted: "'{name}'을(를) 삭제했습니다.",
   moved: "순서를 바꿨습니다.",
   progressSaved: "진척률을 {value}%로 저장했습니다.",
+  progressSavedDone: "'{name}'의 진척률을 100%로 저장하고 상태를 완료로 바꿨습니다.",
+  progressSavedStatusFailed: "진척률은 100%로 저장했지만 상태는 완료로 바꾸지 못했습니다. {reason}",
   forbidden: "이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다.",
   concurrent: "다른 사용자가 먼저 수정했습니다. 최신 WBS를 다시 불러왔으니 확인한 뒤 다시 시도해 주세요.",
   notFound: "대상 작업이나 단계를 찾을 수 없습니다. WBS를 새로 불러왔습니다.",

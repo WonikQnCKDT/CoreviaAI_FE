@@ -207,6 +207,29 @@ describe("04 진척률", () => {
     const done = find(tree, task("t1211"))!;
     expect(statusOf(await updateTaskProgress({ projectId: P1, taskId: done.id, progress: 80, version: done.version }))).toBe(400);
   });
+
+  it("단계·상위 작업 진척률은 서버처럼 리프 작업의 예상 공수 가중 평균이다(공수가 없으면 1 MD)", async () => {
+    // 분석 단계를 두 작업으로 바꾼다: 상위 작업(공수 10)의 하위작업 2 MD 100% · 공수 없는 하위작업 0%, 단독 작업 1 MD 0%
+    const base = state.tasks.find((t) => t.id === "t101")!;
+    const others = state.tasks.filter((t) => t.projectId !== "p1" || t.stage !== "analysis");
+    const parent = { ...base, id: "x1", parentId: null, level: 2 as const, estimate: 10, progress: 0, status: "progress" as const };
+    const sub1 = { ...base, id: "x11", parentId: "x1", level: 3 as const, estimate: 2, progress: 100, status: "done" as const };
+    const sub2 = { ...base, id: "x12", parentId: "x1", level: 3 as const, estimate: 0, progress: 0, status: "todo" as const };
+    const solo = { ...base, id: "x2", parentId: null, level: 2 as const, estimate: 1, progress: 0, status: "todo" as const, order: 2 };
+    state = { ...state, tasks: [...others, parent, sub1, sub2, solo] };
+
+    const phases = must(await fetchProjectPhases({ projectId: P1 }));
+    // 리프: 2 MD 100% · 1 MD 0% · 1 MD 0% → 200 / 4 = 50% (상위 작업 공수 10은 쓰지 않는다)
+    expect(phases.find((p) => p.id === PHASE_ANALYSIS)?.progress).toBe(50);
+    const tree = must(await fetchWbsTree({ projectId: P1 }));
+    // 상위 작업: 2 MD 100% · 1 MD 0% → 67%
+    expect(find(tree, task("x1"))?.progress).toBe(67);
+
+    // 진척률을 바꾸면 단계 진척률도 같은 규칙으로 바뀐다: (200 + 100 + 0) / 4 = 75%
+    const leaf = find(tree, task("x12"))!;
+    must(await updateTaskProgress({ projectId: P1, taskId: leaf.id, progress: 100, version: leaf.version }));
+    expect(must(await fetchProjectPhases({ projectId: P1 })).find((p) => p.id === PHASE_ANALYSIS)?.progress).toBe(75);
+  });
 });
 
 describe("04 선후행 관계", () => {
