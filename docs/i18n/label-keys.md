@@ -1183,7 +1183,6 @@
 | `note.addRowBelow` | 아래에 행 추가 | note |
 | `note.addRowEnd` | 맨 아래에 행 추가 | note |
 | `note.addShare` | 공유 추가 | note |
-| `note.addTag` | 추가 | note |
 | `note.assistant.again` | 다시 요약 | note.assistant |
 | `note.assistant.aiDraftBadge` | AI 초안 | note.assistant |
 | `note.assistant.aiDraftNotice` | AI 초안 · 열람 가능한 노트와 승인된 지식 허브 문서만 근거로 씁니다 | note.assistant |
@@ -1350,7 +1349,6 @@
 | `note.quote` | 인용 | note |
 | `note.redo` | 다시 실행 | note |
 | `note.removeLink` | {name} 연결 해제 | note |
-| `note.removeTag` | {tag} 태그 삭제 | note |
 | `note.rename` | 이름 변경 | note |
 | `note.renameFolderAction` | 폴더 이름 변경 | note |
 | `note.retry` | 다시 시도 | note |
@@ -1415,14 +1413,10 @@
 | `note.strike` | 취소선 | note |
 | `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
-| `note.tagDuplicate` | 이미 있는 태그입니다. | note |
-| `note.tagFull` | 태그는 노트당 10개까지 넣을 수 있습니다. | note |
-| `note.tagInput` | 태그 입력 | note |
-| `note.tagInputHint` | 태그 입력 후 Enter | note |
-| `note.tagsEmpty` | 태그는 넣지 않아도 됩니다. 넣으면 왼쪽 검색에서 태그 이름(#태그)으로 찾을 수 있습니다. | note |
+| `note.tag.MEETING` | 회의록 | note.tag |
+| `note.tag.WEEKLY_REPORT` | 주간보고서 | note.tag |
+| `note.tag.WORKLOG` | 업무일지 | note.tag |
 | `note.tagsLabel` | 태그 | note |
-| `note.tagsServerPending` | 서버 지원 전이라 태그를 쓸 수 없습니다. | note |
-| `note.tagTooLong` | 태그는 30자 이하로 입력해 주세요. | note |
 | `note.task.open` | {name} 노트 열기 | note.task |
 | `note.task.title` | 연결 노트 | note.task |
 | `note.template.cancel` | 취소 | note.template |

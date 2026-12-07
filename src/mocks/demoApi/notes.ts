@@ -2,10 +2,11 @@ import type { DropPosition, Note, NoteFolder, NoteLink, NotesState, TreeItemRef 
 import {
   addFolder,
   addNote,
-  checkTag,
   folderWithDescendants,
+  isNoteTag,
   moveFolder,
   moveNote,
+  normalizeTags,
   NOTE_TITLE_MAX,
   parseNotesState,
   renameFolder,
@@ -172,18 +173,11 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     if (raw === undefined || raw === null) return undefined;
     return typeof raw === "string" && raw.length <= CONTENT_MAX ? raw : null;
   };
-  /** 데모 확장: 태그 목록(태그 규칙: 30자·10개·중복 없음) */
+  /** 태그 목록: 고정 태그(WORKLOG·MEETING·WEEKLY_REPORT)만 받는다. 다른 값이 있으면 400 */
   const tagsOf = (raw: unknown): string[] | null | undefined => {
     if (raw === undefined) return undefined;
-    if (!Array.isArray(raw)) return null;
-    const tags: string[] = [];
-    for (const item of raw) {
-      if (typeof item !== "string") return null;
-      const { check, tag } = checkTag(tags, item);
-      if (check !== "ok") return null;
-      tags.push(tag);
-    }
-    return tags;
+    if (!Array.isArray(raw) || !raw.every(isNoteTag)) return null;
+    return normalizeTags(raw);
   };
 
   const notes = (me: string, method: string, query: URLSearchParams, body: Record<string, unknown> | null): DemoResult => {
