@@ -6,8 +6,7 @@ import { formatLabel } from "@/shared/i18n/store";
 
 export type ReadOnlyDoc =
   | { kind: "entry"; registrationId: number; noteId: string; versionNo: number; title: string; content: string }
-  | { kind: "company"; id: number; title: string; content: string; updatedAt: string }
-  | { kind: "shared"; noteId: string; title: string; content: string; updatedAt: string };
+  | { kind: "company"; id: number; title: string; content: string; updatedAt: string };
 
 interface NoteReadOnlyDocProps {
   doc: ReadOnlyDoc;
@@ -43,7 +42,7 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
   }, [registrationId]);
 
   const meta =
-    doc.kind === "entry" ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}` : doc.kind === "company" ? `${S.companyDoc} · ${dateLabel(doc.updatedAt)}` : `${S.readOnly} · ${dateLabel(doc.updatedAt)}`;
+    doc.kind === "entry" ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}` : `${S.companyDoc} · ${dateLabel(doc.updatedAt)}`;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -64,12 +63,6 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose }: NoteRe
             </button>
           </div>
         </div>
-        {doc.kind === "shared" && (
-          <p role="note" className="mb-4 rounded-lg border border-line bg-surface-subtle px-3 py-2 text-[12px] text-fg-muted">
-            <i className="ri-lock-line mr-1" aria-hidden="true" />
-            {S.readOnlyShared}
-          </p>
-        )}
         <MarkdownPreview source={doc.content} />
         {doc.kind === "entry" && (
           <details className="mt-8 rounded-lg border border-line px-3 py-2">

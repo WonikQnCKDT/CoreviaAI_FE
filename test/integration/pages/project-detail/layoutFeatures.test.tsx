@@ -134,12 +134,12 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.deliverables })).toBeTruthy();
   });
 
-  it("회의록은 협업 문서 아래에 있고, 노트 메뉴는 노트 화면에서 이 프로젝트의 노트를 연다", async () => {
+  it("회의록은 협업 문서 아래에 있고, 노트 메뉴는 노트 화면으로 간다", async () => {
     stubFetch(handlers(() => ["BOARD", "MEETING", "DELIVERABLE", "NOTE"]));
     renderLayout("/projects/77/collab/board");
     await screen.findByText("게시판 화면");
     await waitFor(() => expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.meeting }).getAttribute("href")).toBe("/projects/77/collab/meetings"));
-    expect(menuLink(PROJECT_MENU_TEXT.projectNotes)?.getAttribute("href")).toBe("/notes?project=77");
+    expect(menuLink(PROJECT_MENU_TEXT.projectNotes)?.getAttribute("href")).toBe("/notes");
     // 회의록은 위 메뉴에 따로 보이지 않는다(협업 문서 하위 메뉴만)
     expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.meeting })).toBeNull();
   });
