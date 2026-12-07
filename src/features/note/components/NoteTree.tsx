@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 import ToolbarMenu, { MenuDivider, MenuItem } from "@/features/note/components/ToolbarMenu";
 import { NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { DropPosition, Note, NoteFolder, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
@@ -21,6 +21,8 @@ interface NoteTreeProps {
   onReorder: (dragged: TreeItemRef, target: TreeItemRef, position: DropPosition) => void;
   /** 옮기거나 지울 수 없는 폴더(기본 폴더 수신함) */
   lockedFolderId?: string | null;
+  /** 노트 제목 옆 표시(지식 허브 공개·대기 등) */
+  noteBadge?: (note: Note) => ReactNode;
 }
 
 const ROW = "flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md py-1.5 pr-8 text-[12.5px]";
@@ -34,7 +36,7 @@ const sameRef = (a: TreeItemRef | null, b: TreeItemRef) => a !== null && a.kind 
  * 폴더·노트 계층(Figma 노트 트리). 직접 정렬일 때 항목을 끌어서 앞·뒤나 폴더 안으로 옮긴다.
  * 놓을 자리는 선(앞·뒤)이나 테두리(폴더 안)로 보이고, 같은 일을 키보드로 할 수 있게 메뉴에 위로·아래로 이동을 둔다.
  */
-export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, activeNoteId, expandedIds, onToggleFolder, onSelectFolder, onOpenNote, onAction, onReorder, lockedFolderId = null }: NoteTreeProps) {
+export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, activeNoteId, expandedIds, onToggleFolder, onSelectFolder, onOpenNote, onAction, onReorder, lockedFolderId = null, noteBadge }: NoteTreeProps) {
   const draggable = sortMode === "manual";
   const [dragging, setDragging] = useState<TreeItemRef | null>(null);
   const [drop, setDrop] = useState<{ ref: TreeItemRef; position: DropPosition } | null>(null);
@@ -131,6 +133,7 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
           >
             <i className="ri-file-text-line shrink-0 text-[13px] text-fg-subtle" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-left">{title}</span>
+            {noteBadge?.(note)}
           </button>
           <span className="absolute right-1 opacity-0 focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
             <ToolbarMenu label={formatLabel(NOTE_TEXT.itemMenu, { name: title })} panelClassName="w-36" triggerClassName={MENU_BTN} trigger={<i className="ri-more-fill text-[14px]" aria-hidden="true" />}>

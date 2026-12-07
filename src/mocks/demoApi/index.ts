@@ -9,8 +9,10 @@ import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
+import { createKnowledgeHubHandler } from "@/mocks/demoApi/knowledgeHub";
 import { createNoteHandler } from "@/mocks/demoApi/notes";
 import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
+import { createProjectNoteHandler } from "@/mocks/demoApi/projectNotes";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
 import { createRiskHandler } from "@/mocks/demoApi/risk";
@@ -54,6 +56,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
     createNoteTemplateHandler(context, notes),
     notes,
+    createKnowledgeHubHandler(context),
+    createProjectNoteHandler(context),
     createProjectSettingsHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),

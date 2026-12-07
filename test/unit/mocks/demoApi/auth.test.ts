@@ -31,7 +31,9 @@ describe("01 로그인·내 계정·로그아웃", () => {
     const account = must(await login("seoyeon.kim"));
     expect(account).toEqual({ userId: 1, loginId: "seoyeon.kim", name: "김서연", systemRole: "user", mustChangePassword: false, additionalRoles: [] });
     expect(must(await fetchMyAccount()).userId).toBe(1);
-    expect(must(await login("junho.baek")).systemRole).toBe("admin");
+    // 지식 허브 관리자(추가 역할)는 로그인·내 계정 응답에 실린다(노트 화면의 지식허브 관리 버튼)
+    expect(must(await login("junho.baek"))).toMatchObject({ systemRole: "admin", additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] });
+    expect(must(await fetchMyAccount()).additionalRoles).toEqual(["KNOWLEDGE_HUB_ADMIN"]);
     expect(must(await login("minseok.jang")).systemRole).toBe("exec");
   });
 

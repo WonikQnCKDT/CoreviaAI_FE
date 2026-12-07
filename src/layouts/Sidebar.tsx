@@ -34,7 +34,7 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
     { label: NAV_TEXT.myWork, path: "/", icon: "ri-todo-line" },
     // 시스템 관리자는 프로젝트 데이터를 볼 수 없다(03, 요구사항 3.1)
     ...(isAdmin ? [] : [{ label: NAV_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" }]),
-    { label: NAV_TEXT.knowledge, path: "/knowledge", icon: "ri-book-read-line" },
+    // 지식 허브는 노트 화면에 합쳤다(SCRUM-195)
     { label: NAV_TEXT.notes, path: "/notes", icon: "ri-sticky-note-line" },
     ...(canPortfolio ? [{ label: NAV_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
   ];
