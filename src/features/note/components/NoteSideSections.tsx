@@ -12,9 +12,32 @@ import { formatLabel } from "@/shared/i18n/store";
 /** 노트 화면에서 지금 보고 있는 읽기 전용 문서(지식 허브 문서, 회사 문서, 남이 공유한 프로젝트 노트) */
 export type SideDocKey = `entry:${number}` | `company:${number}` | `shared:${string}`;
 
+/** 노트 패널 위쪽 구역(템플릿 목록·지식 허브·그 안의 전사 공용·프로젝트)이 펼쳐졌는지 */
+export interface SectionsOpen {
+  templates: boolean;
+  hub: boolean;
+  company: boolean;
+  projects: boolean;
+}
+
+/** 패널의 "전체 접기 또는 펼치기". 누를 때마다 새 값이 와서 구역 안의 묶음(템플릿 묶음·부서 폴더)도 같이 접고 편다 */
+export interface BulkToggle {
+  expand: boolean;
+}
+
+/** 묶음 하나의 펼침을 "전체 접기 또는 펼치기"에 맞춘다(새로 그려질 때도 마지막 명령을 따른다) */
+const useBulkToggle = function (bulk: BulkToggle | null, setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    if (bulk) setOpen(bulk.expand);
+  }, [bulk, setOpen]);
+};
+
 export type HubListState = { status: "loading" } | { status: "failed" } | { status: "ready"; entries: HubEntry[]; companies: HubCompanyNote[] };
 
 interface NoteSideSectionsProps {
+  sectionsOpen: SectionsOpen;
+  onToggleSection: (key: keyof SectionsOpen) => void;
+  bulk: BulkToggle | null;
   /** 지금 열린 읽기 전용 문서 */
   activeDocKey: SideDocKey | null;
   activeNoteId: string | null;
@@ -55,6 +78,7 @@ const ICON_BTN = "flex h-6 w-6 shrink-0 cursor-pointer items-center justify-cent
 
 interface TemplateHandlers {
   reloadKey: number;
+  bulk: BulkToggle | null;
   activeId: string | null;
   onOpen: (template: NoteTemplate) => void;
   onEdit: (template: NoteTemplate) => void;
@@ -65,6 +89,7 @@ interface TemplateHandlers {
 /** 템플릿 묶음 하나(기본·내·프로젝트 하나). 펼칠 때 받는다. 관리할 수 있으면 + 와 행마다 수정·삭제 버튼을 둔다 */
 function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, canManage, handlers }: { label: string; icon: string; scope: TemplateScope; projectId?: number; defaultOpen?: boolean; canManage: boolean; handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(defaultOpen);
+  useBulkToggle(handlers.bulk, setOpen);
   const [state, setState] = useState<TemplateListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const { reloadKey, activeId } = handlers;
@@ -138,6 +163,7 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
 /** 프로젝트 템플릿: 내 프로젝트를 펼치면 프로젝트별 템플릿 묶음을 보인다(PM인 프로젝트만 관리) */
 function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
   const [open, setOpen] = useState(false);
+  useBulkToggle(handlers.bulk, setOpen);
   const projects = useTemplateProjects(open);
   const label = NOTE_TEMPLATE_TEXT.tabProject;
   return (
@@ -280,8 +306,7 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
  * 전사 공용 안에서 제목이 "[부서명] "으로 시작하는 회사 문서는 부서 폴더로 묶고, 폴더 안에서는 부서명을 뺀 제목을 보인다.
  */
 export default function NoteSideSections(props: NoteSideSectionsProps) {
-  const [open, setOpen] = useState({ templates: false, hub: true, company: true, projects: props.focusProjectId !== null });
-  const toggle = (key: keyof typeof open) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  const { sectionsOpen: open, onToggleSection: toggle, bulk } = props;
   const projects = useTemplateProjects(open.projects && props.projectNotesSupported);
   const { hub } = props;
   const [openDepartments, setOpenDepartments] = useState<ReadonlySet<string>>(() => new Set());
@@ -294,6 +319,15 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
     });
   // AI 근거 등으로 부서 문서를 열면 그 부서 폴더를 펼쳐 지금 문서를 보인다
   const activeDepartment = companyGroups.folders.find((folder) => folder.notes.some(({ note }) => props.activeDocKey === `company:${note.id}`))?.department ?? null;
+  // 전체 접기·펼치기는 누를 때 한 번만 적용한다(지식 허브를 다시 받아도 사용자가 바꾼 부서 폴더를 되돌리지 않는다).
+  // 지식 허브를 받는 중이면 다 받은 뒤 적용한다
+  const appliedBulk = useRef<BulkToggle | null>(null);
+  const departmentFolders = companyGroups.folders;
+  useEffect(() => {
+    if (!bulk || appliedBulk.current === bulk || hub.status !== "ready") return;
+    appliedBulk.current = bulk;
+    setOpenDepartments(bulk.expand ? new Set(departmentFolders.map((folder) => folder.department)) : new Set());
+  }, [bulk, departmentFolders, hub.status]);
   useEffect(() => {
     if (activeDepartment) setOpenDepartments((prev) => (prev.has(activeDepartment) ? prev : new Set(prev).add(activeDepartment)));
   }, [activeDepartment]);
@@ -310,6 +344,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
   };
   const templateHandlers: TemplateHandlers = {
     reloadKey: props.templatesReloadKey,
+    bulk,
     activeId: props.activeTemplateId,
     onOpen: props.onOpenTemplate,
     onEdit: props.onEditTemplate,

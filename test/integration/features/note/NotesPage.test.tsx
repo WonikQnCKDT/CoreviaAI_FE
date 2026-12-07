@@ -112,6 +112,28 @@ describe("노트 화면 (데모)", () => {
     expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("전체 접기 또는 펼치기는 네 구역과 그 안의 템플릿 묶음·부서 폴더·내 폴더를 모두 접고 편다", async () => {
+    await renderNotes("/notes");
+    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    const section = (name: string) => within(nav).getByRole("button", { name });
+    const sections = [NOTE_SECTION_TEXT.templates, NOTE_SECTION_TEXT.hub, NOTE_SECTION_TEXT.projects, NOTE_SECTION_TEXT.personal];
+    const department = formatLabel(NOTE_SECTION_TEXT.toggle, { name: "경영지원팀" });
+    await within(nav).findByRole("button", { name: department });
+    expect(section(NOTE_SECTION_TEXT.hub).getAttribute("aria-expanded")).toBe("true");
+
+    // 지식 허브가 펼쳐져 있어 먼저 모두 접는다
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(sections.map((name) => section(name).getAttribute("aria-expanded"))).toEqual(["false", "false", "false", "false"]);
+    expect(within(nav).queryByRole("button", { name: department })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(sections.map((name) => section(name).getAttribute("aria-expanded"))).toEqual(["true", "true", "true", "true"]);
+    expect(within(nav).getByRole("button", { name: formatLabel(NOTE_SECTION_TEXT.toggle, { name: NOTE_TEMPLATE_TEXT.tabPersonal }) }).getAttribute("aria-expanded")).toBe("true");
+    expect(within(nav).getByRole("button", { name: department }).getAttribute("aria-expanded")).toBe("true");
+    // 내 폴더의 하위 폴더까지 펼쳐진다
+    expect(row(folderRow("nf-ai"))).toBeTruthy();
+  });
+
   it("주소로 노트를 열면(?note=) 개인 구역을 펼쳐 그 노트를 보인다", async () => {
     await renderNotes();
     expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
@@ -365,6 +387,22 @@ describe("왼쪽 목록 끌어서 순서 바꾸기 (데모)", () => {
     expect(row(folderRow("nf-mentor")).querySelector(".ring-2")).toBeTruthy();
     fireEvent.drop(row(folderRow("nf-mentor")), { dataTransfer: dataTransfer() });
     await waitFor(async () => expect((await savedNote("nt-project-2")).folderId).toBe(folderNo("nf-mentor")));
+  });
+
+  it("노트를 폴더의 위·아래 끝으로 끌어도 앞·뒤 선 없이 폴더 안에 넣는다(폴더는 늘 노트 위)", async () => {
+    await renderNotes();
+    dragTo(noteRow("nt-project-2"), folderRow("nf-mentor"), 2);
+    expect(row(folderRow("nf-mentor")).querySelector(".ring-2")).toBeTruthy();
+    expect(row(folderRow("nf-mentor")).querySelector(".bg-action")).toBeNull();
+  });
+
+  it("폴더를 노트 위로 끌면 놓을 자리가 없고 놓아도 바뀌지 않는다", async () => {
+    await renderNotes();
+    const before = treeOrder();
+    dragTo(folderRow("nf-mentor"), noteRow("nt-project-1"), 5);
+    expect(row(noteRow("nt-project-1")).querySelector(".ring-2, .bg-action")).toBeNull();
+    fireEvent.drop(row(noteRow("nt-project-1")), { dataTransfer: dataTransfer() });
+    expect(treeOrder()).toEqual(before);
   });
 
   it("폴더를 자기 하위 폴더 위로 끌면 놓을 자리 선이 보이지 않고 놓아도 바뀌지 않는다", async () => {
