@@ -271,27 +271,30 @@ describe("직접 정렬(끌어서 순서 바꾸기)", () => {
   const titleOf = (item: Note) => item.title;
   const ids = (state: NotesState, parentId: string | null) => treeChildren(ownedBy(state, "u1"), parentId, "manual", titleOf).map((entry) => (entry.kind === "folder" ? entry.folder.id : entry.note.id));
 
-  it("직접 정렬은 폴더·노트를 순서대로 섞고, 다른 정렬은 폴더를 위에 둔다", () => {
+  it("어느 정렬이든 폴더를 노트 위에 두고, 직접 정렬은 폴더끼리·노트끼리 정한 순서를 따른다", () => {
     const state = base();
     expect(ids(state, null)).toEqual(["a", "d", "n3"]);
-    const mixed = { ...state, notes: state.notes.map((item) => (item.id === "n3" ? { ...item, order: 0 } : item)) };
-    expect(ids(mixed, null)).toEqual(["n3", "a", "d"]);
-    expect(treeChildren(ownedBy(mixed, "u1"), null, "updated", titleOf).map((entry) => entry.kind)).toEqual(["folder", "folder", "note"]);
+    const noteFirst = { ...state, notes: state.notes.map((item) => (item.id === "n3" ? { ...item, order: 0 } : item)) };
+    expect(ids(noteFirst, null)).toEqual(["a", "d", "n3"]);
+    const dFirst = { ...state, folders: state.folders.map((item) => (item.id === "d" ? { ...item, order: 0 } : item)) };
+    expect(ids(dFirst, null)).toEqual(["d", "a", "n3"]);
+    expect(treeChildren(ownedBy(noteFirst, "u1"), null, "updated", titleOf).map((entry) => entry.kind)).toEqual(["folder", "folder", "note"]);
   });
 
-  it("앞·뒤에 놓으면 같은 부모 안에서 순서를 1, 2, 3…으로 다시 매긴다(수정 시각은 그대로)", () => {
-    const before = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "a" }, "before");
-    expect(ids(before, null)).toEqual(["n3", "a", "d"]);
+  it("앞·뒤에 놓으면 같은 종류끼리 같은 부모 안에서 순서를 1, 2, 3…으로 다시 매기고, 종류가 다르면 바꾸지 않는다", () => {
+    const state = base();
+    const before = reorderItem(state, "u1", { kind: "folder", id: "d" }, { kind: "folder", id: "a" }, "before");
+    expect(ids(before, null)).toEqual(["d", "a", "n3"]);
+    expect(before.folders.find((item) => item.id === "a")?.order).toBe(2);
     expect(before.notes.find((item) => item.id === "n3")?.updatedAt).toBe("2026-11-01T00:00:00.000Z");
-    const after = reorderItem(base(), "u1", { kind: "folder", id: "a" }, { kind: "note", id: "n3" }, "after");
-    expect(ids(after, null)).toEqual(["d", "n3", "a"]);
-    expect(after.folders.find((item) => item.id === "a")?.order).toBe(3);
+    expect(reorderItem(state, "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "a" }, "before")).toBe(state);
+    expect(reorderItem(state, "u1", { kind: "folder", id: "a" }, { kind: "note", id: "n3" }, "after")).toBe(state);
   });
 
-  it("다른 폴더의 항목 앞에 놓으면 그 폴더로 옮긴다", () => {
-    const next = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "b" }, "before");
+  it("다른 폴더의 노트 앞에 놓으면 그 폴더로 옮긴다", () => {
+    const next = reorderItem(base(), "u1", { kind: "note", id: "n3" }, { kind: "note", id: "n1" }, "before");
     expect(next.notes.find((item) => item.id === "n3")?.folderId).toBe("a");
-    expect(ids(next, "a")).toEqual(["n3", "b", "n1"]);
+    expect(ids(next, "a")).toEqual(["b", "n3", "n1"]);
   });
 
   it("폴더 안에 놓으면 그 폴더 맨 아래로 들어간다", () => {
@@ -310,12 +313,17 @@ describe("직접 정렬(끌어서 순서 바꾸기)", () => {
     expect(reorderItem(state, "u1", { kind: "note", id: "none" }, { kind: "note", id: "n3" }, "before")).toBe(state);
   });
 
-  it("키보드로 한 칸 위·아래로 옮기고, 맨 위·맨 아래에서는 그대로 둔다", () => {
+  it("키보드로 같은 종류끼리 한 칸 위·아래로 옮기고, 그 종류의 맨 위·맨 아래에서는 그대로 둔다", () => {
     const state = base();
-    expect(ids(shiftItem(state, "u1", { kind: "note", id: "n3" }, -1), null)).toEqual(["a", "n3", "d"]);
     expect(ids(shiftItem(state, "u1", { kind: "folder", id: "a" }, 1), null)).toEqual(["d", "a", "n3"]);
     expect(shiftItem(state, "u1", { kind: "folder", id: "a" }, -1)).toBe(state);
-    expect(shiftItem(state, "u1", { kind: "note", id: "n3" }, 1)).toBe(state);
+    // 마지막 폴더는 아래 노트와 바꾸지 않고, 첫 노트는 위 폴더와 바꾸지 않는다
+    expect(shiftItem(state, "u1", { kind: "folder", id: "d" }, 1)).toBe(state);
+    expect(shiftItem(state, "u1", { kind: "note", id: "n3" }, -1)).toBe(state);
+    const twoNotes = reorderItem(state, "u1", { kind: "note", id: "n3" }, { kind: "folder", id: "a" }, "inside");
+    expect(ids(twoNotes, "a")).toEqual(["b", "n1", "n3"]);
+    expect(ids(shiftItem(twoNotes, "u1", { kind: "note", id: "n3" }, -1), "a")).toEqual(["b", "n3", "n1"]);
+    expect(shiftItem(twoNotes, "u1", { kind: "note", id: "n1" }, -1)).toBe(twoNotes);
     expect(shiftItem(state, "u1", { kind: "note", id: "nx" }, -1)).toBe(state);
   });
 
