@@ -40,6 +40,11 @@ const renderNotes = async function (route = `/notes?note=${noteNo("nt-project-1"
 const title = () => screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement;
 const menuOf = (name: string) => fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.itemMenu, { name }) }));
 const dialog = () => screen.getByRole("dialog");
+/** 왼쪽 "개인" 구역(내 폴더·노트 트리)의 접기 버튼 */
+const personalToggle = () => screen.getByRole("button", { name: NOTE_SECTION_TEXT.personal });
+const openPersonal = () => {
+  if (personalToggle().getAttribute("aria-expanded") === "false") fireEvent.click(personalToggle());
+};
 
 /** 데모 API에 저장된 값(화면과 같은 요청으로 읽는다) */
 const read = async function <T>(path: string): Promise<T> {
@@ -77,10 +82,39 @@ describe("노트 화면 (데모)", () => {
   it("최근 수정한 내 노트를 열고, 다른 사람(u2) 노트는 보이지 않는다", async () => {
     await renderNotes("/notes");
     expect(title().value).toBe("12월 주간회의 준비");
+    openPersonal();
     expect(screen.getByRole("button", { name: /^프로젝트\s*\d/ })).toBeTruthy();
     expect(screen.queryByText("u2 개인 메모")).toBeNull();
     expect(screen.queryByText("내 메모")).toBeNull();
     expect(screen.getByText(NOTE_TEXT.privateOnly)).toBeTruthy();
+  });
+
+  it("개인 구역은 처음에 접혀 있고, 눌러서 펴고 접으며, 새 노트를 만들거나 모두 펼치기를 누르면 펼친다", async () => {
+    await renderNotes("/notes");
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /^수신함\s*\d/ })).toBeNull();
+
+    fireEvent.click(personalToggle());
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /^수신함\s*\d/ })).toBeTruthy();
+    fireEvent.click(personalToggle());
+    expect(screen.queryByRole("button", { name: /^수신함\s*\d/ })).toBeNull();
+
+    // 최근 노트의 폴더가 펼쳐져 있어 첫 번째는 모두 접기, 두 번째가 모두 펼치기
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.toggleAll }));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(personalToggle());
+
+    fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
+    await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("주소로 노트를 열면(?note=) 개인 구역을 펼쳐 그 노트를 보인다", async () => {
+    await renderNotes();
+    expect(personalToggle().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("폴더 없던 노트는 기본 폴더(수신함)에 들어가고, 수신함은 옮기거나 지울 수 없다", async () => {
@@ -694,6 +728,7 @@ describe("노트 화면 (api 모드)", () => {
   it("서버 API에서 고정 태그만 고를 수 있고, 노트 연결 종류와 직접 정렬은 제한된다", async () => {
     const { calls } = apiHandlers();
     await renderApi();
+    openPersonal();
     expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
@@ -710,6 +745,7 @@ describe("노트 화면 (api 모드)", () => {
   it("내용이 있는 폴더 삭제는 서버 안내(409)를 보이고 목록에서 지우지 않는다", async () => {
     apiHandlers({ "DELETE /api/me/note-folders/2": () => jsonFail(409, "하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다. 먼저 옮기거나 삭제해 주세요") });
     await renderApi();
+    openPersonal();
     menuOf("회의");
     fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.delete }));
     fireEvent.click(within(dialog()).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
