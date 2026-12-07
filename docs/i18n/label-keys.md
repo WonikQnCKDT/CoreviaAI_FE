@@ -1185,8 +1185,11 @@
 | `note.addShare` | 공유 추가 | note |
 | `note.addTag` | 추가 | note |
 | `note.assistant.again` | 다시 요약 | note.assistant |
+| `note.assistant.aiDraftBadge` | AI 초안 | note.assistant |
+| `note.assistant.aiDraftNotice` | AI 초안 · 열람 가능한 노트와 승인된 지식 허브 문서만 근거로 씁니다 | note.assistant |
 | `note.assistant.answerIntro` | 찾은 문서에서 관련 내용을 골랐습니다. | note.assistant |
 | `note.assistant.ask` | AI 질문 | note.assistant |
+| `note.assistant.askFailed` | AI 답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요. | note.assistant |
 | `note.assistant.assistant` | 도우미 | note.assistant |
 | `note.assistant.close` | AI 도우미 닫기 | note.assistant |
 | `note.assistant.copied` | 요약을 복사했습니다. | note.assistant |
@@ -1201,10 +1204,6 @@
 | `note.assistant.placeholder` | 궁금한 내용을 입력하세요 | note.assistant |
 | `note.assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | note.assistant |
 | `note.assistant.ruleBased` | 규칙 기반 · 실제 AI 모델 미연결 | note.assistant |
-| `note.assistant.scope` | 찾을 범위 | note.assistant |
-| `note.assistant.scopeAll` | 전체 | note.assistant |
-| `note.assistant.scopeHub` | 지식 허브 | note.assistant |
-| `note.assistant.scopeNote` | 현재 노트 | note.assistant |
 | `note.assistant.send` | 질문 보내기 | note.assistant |
 | `note.assistant.sources` | 근거 문서 | note.assistant |
 | `note.assistant.summarize` | AI 요약 | note.assistant |
@@ -1214,6 +1213,7 @@
 | `note.assistant.summaryTitle` | 핵심 내용 | note.assistant |
 | `note.assistant.tabAsk` | 질문하기 | note.assistant |
 | `note.assistant.tabSummary` | 현재 문서 요약 | note.assistant |
+| `note.assistant.thinking` | 답을 찾고 있습니다… | note.assistant |
 | `note.assistant.you` | 나 | note.assistant |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
