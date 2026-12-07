@@ -15,8 +15,8 @@ interface NoteFolderPanelProps {
   expandedIds: string[];
   onToggleFolder: (id: string) => void;
   onSelectFolder: (id: string) => void;
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  /** 모든 구역·폴더를 접는다(하나라도 펼쳐져 있으면) 또는 모두 펼친다 */
+  onToggleAll: () => void;
   onOpenNote: (id: string) => void;
   onCreateNote: (folderId: string | null) => void;
   /** 노트 템플릿 창을 연다 */
@@ -182,7 +182,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
           <button type="button" className={ACTION_BTN} title={sortLabel(sortMode)} aria-label={sortLabel(sortMode)} onClick={nextSort}>
             <i className={SORT_ICON[sortMode]} aria-hidden="true" />
           </button>
-          <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={() => (expandedIds.length > 0 ? props.onCollapseAll() : props.onExpandAll())}>
+          <button type="button" className={ACTION_BTN} title={NOTE_TEXT.toggleAll} aria-label={NOTE_TEXT.toggleAll} onClick={props.onToggleAll}>
             <i className="ri-contract-up-down-line" aria-hidden="true" />
           </button>
         </div>

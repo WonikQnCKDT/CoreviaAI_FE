@@ -39,15 +39,15 @@ const entryOrder = (entry: TreeEntry) => (entry.kind === "folder" ? entry.folder
 
 /**
  * 한 폴더(또는 최상위) 바로 아래의 폴더·노트.
- * manual: 끌어서 정한 순서대로 폴더·노트를 섞어 놓는다(같으면 폴더 먼저).
- * updated·name: 폴더를 위에(이름순), 노트를 아래에(최근 수정순·이름순) 둔다.
+ * 어느 정렬이든 폴더를 위에, 노트를 아래에 둔다.
+ * manual: 폴더끼리·노트끼리 끌어서 정한 순서. updated·name: 폴더는 이름순, 노트는 최근 수정순·이름순.
  */
 export const treeChildren = function (state: NotesState, parentId: string | null, mode: NotesSortMode, titleOf: (note: Note) => string): TreeEntry[] {
   const folders = state.folders.filter((folder) => folder.parentId === parentId);
   const notes = state.notes.filter((note) => note.folderId === parentId);
   if (mode === "manual") {
-    const entries: TreeEntry[] = [...folders.map((folder) => ({ kind: "folder" as const, folder })), ...notes.map((note) => ({ kind: "note" as const, note }))];
-    return entries.sort((a, b) => entryOrder(a) - entryOrder(b) || (a.kind === b.kind ? entryId(a).localeCompare(entryId(b)) : a.kind === "folder" ? -1 : 1));
+    const byOrder = (a: TreeEntry, b: TreeEntry) => entryOrder(a) - entryOrder(b) || entryId(a).localeCompare(entryId(b));
+    return [...folders.map((folder) => ({ kind: "folder" as const, folder })).sort(byOrder), ...notes.map((note) => ({ kind: "note" as const, note })).sort(byOrder)];
   }
   const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const sortedNotes = [...notes].sort((a, b) => (mode === "name" ? titleOf(a).localeCompare(titleOf(b), "ko") : b.updatedAt.localeCompare(a.updatedAt)));
@@ -239,11 +239,13 @@ const sameRef = (a: TreeItemRef, b: TreeItemRef) => a.kind === b.kind && a.id ==
 
 /**
  * 끌어 놓은 결과를 반영한다. before·after는 대상 항목의 앞·뒤(같은 부모)에, inside는 대상 폴더의 맨 아래에 넣는다.
+ * 폴더는 늘 노트 위에 보이므로 before·after는 같은 종류(폴더↔폴더, 노트↔노트) 사이에서만 받는다.
  * 다른 사람 항목, 자기 자신, 폴더를 자기 하위 폴더로 옮기는 경우는 바꾸지 않는다. 내용을 고친 것이 아니라 수정 시각은 그대로 둔다.
  */
 export const reorderItem = function (state: NotesState, ownerId: string, dragged: TreeItemRef, target: TreeItemRef, position: DropPosition): NotesState {
   if (sameRef(dragged, target) || !findItem(state, ownerId, dragged) || !findItem(state, ownerId, target)) return state;
   if (position === "inside" && target.kind !== "folder") return state;
+  if (position !== "inside" && dragged.kind !== target.kind) return state;
   const parentId = position === "inside" ? target.id : parentOf(state, ownerId, target);
   if (parentId === undefined) return state;
   if (dragged.kind === "folder" && parentId !== null && folderWithDescendants(state.folders, dragged.id).has(parentId)) return state;
@@ -255,16 +257,18 @@ export const reorderItem = function (state: NotesState, ownerId: string, dragged
   return placeInOrder(state, parentId, siblings);
 };
 
-/** 키보드로 한 칸 위(-1)·아래(+1)로 옮긴다. 맨 위·맨 아래면 그대로 둔다 */
+/** 키보드로 한 칸 위(-1)·아래(+1)로 옮긴다. 폴더는 폴더끼리, 노트는 노트끼리 바꾸고, 맨 위·맨 아래면 그대로 둔다 */
 export const shiftItem = function (state: NotesState, ownerId: string, item: TreeItemRef, direction: -1 | 1): NotesState {
   const parentId = parentOf(state, ownerId, item);
   if (parentId === undefined) return state;
   const siblings = siblingsOf(state, ownerId, parentId);
-  const index = siblings.findIndex((ref) => sameRef(ref, item));
+  const same = siblings.filter((ref) => ref.kind === item.kind);
+  const index = same.findIndex((ref) => sameRef(ref, item));
   const next = index + direction;
-  if (index < 0 || next < 0 || next >= siblings.length) return state;
-  [siblings[index], siblings[next]] = [siblings[next], siblings[index]];
-  return placeInOrder(state, parentId, siblings);
+  if (index < 0 || next < 0 || next >= same.length) return state;
+  [same[index], same[next]] = [same[next], same[index]];
+  const others = siblings.filter((ref) => ref.kind !== item.kind);
+  return placeInOrder(state, parentId, item.kind === "folder" ? [...same, ...others] : [...others, ...same]);
 };
 
 export type TagCheck = "ok" | "empty" | "tooLong" | "duplicate" | "full";
