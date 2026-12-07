@@ -14,10 +14,10 @@ import type { DemoState, Project } from "@/types";
 
 /**
  * 데모 프로젝트 노트 API.
- * - POST /projects/{projectId}/notes {folderId, title, content}: 지정한 프로젝트 기본 폴더에 노트를 저장하고 프로젝트에 공유한다.
+ * - POST /projects/{projectId}/project-notes {folderId, title, content}: 지정한 프로젝트 기본 폴더에 노트를 저장하고 프로젝트에 공유한다.
  *   응답은 새 노트 ID(숫자). 프로젝트 멤버이고 노트 기능이 켜져 있어야 한다(아니면 403, 볼 수 없는 프로젝트는 404).
  * - GET /projects/{projectId}/note-folders: 프로젝트 기본 폴더 트리를 돌려준다.
- * - GET /projects/{projectId}/notes: 공유된 프로젝트 노트 목록을 돌려준다.
+ * - GET /projects/{projectId}/project-notes: 공유된 프로젝트 노트 목록을 돌려준다.
  *   볼 수 있는 프로젝트의 공유 노트 요약(최근 수정순)을 준다.
  * 공유한 노트는 다른 멤버가 GET /me/notes/{id}로 읽을 수 있고(readOnly), 고치기·지우기는 작성자만 한다.
  */
@@ -123,7 +123,7 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
 
   return ({ method, url, body }) => {
     const folderMatch = /^\/projects\/([^/]+)\/note-folders$/.exec(url.pathname);
-    const noteMatch = /^\/projects\/([^/]+)\/notes$/.exec(url.pathname);
+    const noteMatch = /^\/projects\/([^/]+)\/project-notes$/.exec(url.pathname);
     const match = folderMatch ?? noteMatch;
     if (!match) return null;
     const bridge = demoStoreBridge();
