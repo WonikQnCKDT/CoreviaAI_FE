@@ -443,7 +443,8 @@ export default function ServerWbsView({ project }: { project: Project & { server
       );
     }
     return (
-      <div className="flex justify-end gap-0.5">
+      // 폭이 좁으면 버튼을 여러 줄로 감싸 작업명 칸을 밀어내지 않는다
+      <div className="flex flex-wrap justify-end gap-0.5">
         {buttons.map((b) => (
           <button
             key={b.key}
@@ -485,13 +486,13 @@ export default function ServerWbsView({ project }: { project: Project & { server
       data-drop-position={dropTarget?.taskId === item.id ? dropTarget.position : undefined}
       className={rowClassName(item)}
     >
-      <td className="td">
+      <td className="td min-w-[10rem]">
         <div className={`flex items-center gap-1.5 ${depth === 1 ? "pl-6" : ""}`}>
           {pm && <i className="ri-draggable shrink-0 text-foreground-400" aria-hidden="true" title={WBS_TEXT.dragHandle} />}
           {depth === 1 && <i className="ri-corner-down-right-line text-foreground-400" aria-hidden="true" />}
           <button
             type="button"
-            className={`text-left hover:underline ${depth === 0 ? "font-medium text-foreground-950" : "text-foreground-800"}`}
+            className={`min-w-0 break-keep break-words text-left hover:underline ${depth === 0 ? "font-medium text-foreground-950" : "text-foreground-800"}`}
             aria-label={`${WBS_TEXT.openDetail}: ${item.name}`}
             onClick={() => setDetailTaskId(item.id)}
           >
@@ -500,7 +501,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
           {item.source === "aiDraft" && <Badge className="border-violet-200 bg-violet-50 text-violet-700">{WBS_TEXT.aiSource}</Badge>}
         </div>
       </td>
-      <td className="td text-[12px]">
+      <td className="td wbs-col-assignee text-[12px]">
         {(() => {
           const names = assigneeNamesOf(item);
           if (names.length === 0) return WBS_TEXT.unassigned;
@@ -513,11 +514,11 @@ export default function ServerWbsView({ project }: { project: Project & { server
           );
         })()}
       </td>
-      <td className="td whitespace-nowrap text-[12px] tabular-nums" title={item.scheduleDerived ? WBS_TEXT.derivedSchedule : undefined}>
+      <td className="td wbs-col-period whitespace-nowrap text-[12px] tabular-nums" title={item.scheduleDerived ? WBS_TEXT.derivedSchedule : undefined}>
         {period(item)}
         {item.scheduleDerived && <span className="ml-1 text-[10.5px] text-foreground-500">({WBS_TEXT.derivedSchedule})</span>}
       </td>
-      <td className="td text-[12px]">{effortText(item)}</td>
+      <td className="td wbs-col-effort whitespace-nowrap text-[12px]">{effortText(item)}</td>
       <td className="td min-w-[110px]" title={item.subtasks.length > 0 ? WBS_TEXT.derivedProgress : undefined}>
         {canEditProgress(viewer, item) ? (
           <button
@@ -534,7 +535,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
           <ProgressBar value={item.progress} showLabel />
         )}
       </td>
-      <td className="td" title={item.subtasks.length > 0 ? WBS_TEXT.derivedStatus : undefined}>
+      <td className="td whitespace-nowrap" title={item.subtasks.length > 0 ? WBS_TEXT.derivedStatus : undefined}>
         {(() => {
           const displayStatus = deriveDisplayStatus(item);
           if (!canChangeStatus(viewer, item)) {
@@ -612,7 +613,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
         const phaseEffortText =
           summary.totalEffort !== null ? formatLabel(WBS_TEXT.personDays, { value: summary.totalEffort }) : WBS_TEXT.noEffort;
         return (
-          <section key={group.key} className="card overflow-x-auto" aria-label={group.name}>
+          <section key={group.key} className="card wbs-table-container overflow-x-auto" aria-label={group.name}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h3 className="text-[13px] font-semibold text-foreground-950">
@@ -663,9 +664,9 @@ export default function ServerWbsView({ project }: { project: Project & { server
                 <thead>
                   <tr>
                     <th className="th">{WBS_TEXT.columnName}</th>
-                    <th className="th">{WBS_TEXT.columnAssignee}</th>
-                    <th className="th">{WBS_TEXT.columnPeriod}</th>
-                    <th className="th">{WBS_TEXT.columnEffort}</th>
+                    <th className="th wbs-col-assignee">{WBS_TEXT.columnAssignee}</th>
+                    <th className="th wbs-col-period">{WBS_TEXT.columnPeriod}</th>
+                    <th className="th wbs-col-effort">{WBS_TEXT.columnEffort}</th>
                     <th className="th">{WBS_TEXT.progress}</th>
                     <th className="th">{WBS_TEXT.columnStatus}</th>
                     <th className="th text-right">{WBS_TEXT.columnActions}</th>
