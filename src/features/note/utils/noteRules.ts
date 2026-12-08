@@ -1,3 +1,4 @@
+import { NOTE_TAG_LABEL } from "@/features/note/i18n/ko";
 import type { DropPosition, Note, NoteFolder, NoteLink, NotesSortMode, NotesState, TreeItemRef } from "@/features/note/types";
 
 /**
@@ -8,8 +9,12 @@ import type { DropPosition, Note, NoteFolder, NoteLink, NotesSortMode, NotesStat
 export const NOTE_TITLE_MAX = 200;
 /** 서버 검증과 같다(NoteFolderRequest name ≤ 100) */
 export const FOLDER_NAME_MAX = 100;
-export const TAG_MAX = 30;
-export const TAGS_PER_NOTE_MAX = 10;
+/** 노트 태그는 이 세 가지로 고정한다(서버 노트 API와 같은 코드). 화면에는 NOTE_TAG_LABEL로 보인다 */
+export const NOTE_TAGS = ["WORKLOG", "MEETING", "WEEKLY_REPORT"] as const;
+export type NoteTagCode = (typeof NOTE_TAGS)[number];
+export const isNoteTag = (value: unknown): value is NoteTagCode => typeof value === "string" && (NOTE_TAGS as readonly string[]).includes(value);
+/** 태그 표시 이름. 고정 태그가 아닌 옛 값은 그대로 보인다 */
+export const noteTagLabel = (tag: string) => (isNoteTag(tag) ? NOTE_TAG_LABEL[tag] : tag);
 /** 불러올 수 있는 .md 파일 크기(1MB) */
 export const IMPORT_MAX_BYTES = 1_000_000;
 const IMPORT_EXTENSIONS = [".md", ".markdown", ".txt"];
@@ -96,7 +101,7 @@ export const noteDisplayTitle = function (note: Note, notes: readonly Note[], un
 
 /**
  * 검색어에 맞는 노트, 최근 수정순(대소문자·앞뒤 공백 무시).
- * 보통은 제목·본문·태그에서 찾고, '#API'처럼 '#'로 시작하면 그 이름의 태그가 붙은 노트만 찾는다.
+ * 보통은 제목·본문·태그에서 찾고, '#회의록'처럼 '#'로 시작하면 그 이름의 태그가 붙은 노트만 찾는다.
  */
 export const searchNotes = function (notes: readonly Note[], query: string): Note[] {
   const keyword = query.trim().toLowerCase();
@@ -105,7 +110,7 @@ export const searchNotes = function (notes: readonly Note[], query: string): Not
   if (!keyword || (tagOnly && !tag)) return [];
   return notes
     .filter((note) =>
-      tagOnly ? note.tags.some((item) => item.toLowerCase() === tag) : `${note.title}\n${note.markdown}\n${note.tags.join("\n")}`.toLowerCase().includes(keyword),
+      tagOnly ? note.tags.some((item) => noteTagLabel(item).toLowerCase() === tag) : `${note.title}\n${note.markdown}\n${note.tags.map(noteTagLabel).join("\n")}`.toLowerCase().includes(keyword),
     )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 };
@@ -115,7 +120,10 @@ export const matchedTags = function (note: Note, query: string): string[] {
   const keyword = query.trim().toLowerCase().replace(/^#+/, "").trim();
   if (!keyword) return [];
   const exact = query.trim().startsWith("#");
-  return note.tags.filter((tag) => (exact ? tag.toLowerCase() === keyword : tag.toLowerCase().includes(keyword)));
+  return note.tags.filter((tag) => {
+    const label = noteTagLabel(tag).toLowerCase();
+    return exact ? label === keyword : label.includes(keyword);
+  });
 };
 
 /** 이 업무·일정에 연결된 노트(본인 것만) */
@@ -271,17 +279,8 @@ export const shiftItem = function (state: NotesState, ownerId: string, item: Tre
   return placeInOrder(state, parentId, item.kind === "folder" ? [...same, ...others] : [...others, ...same]);
 };
 
-export type TagCheck = "ok" | "empty" | "tooLong" | "duplicate" | "full";
-
-/** 태그: 앞의 '#'와 공백을 빼고 30자 이하, 노트당 10개, 중복 불가 */
-export const checkTag = function (tags: readonly string[], raw: string): { check: TagCheck; tag: string } {
-  const tag = raw.replace(CONTROL_CHARS, "").trim().replace(/^#+/, "").trim();
-  if (!tag) return { check: "empty", tag };
-  if (tag.length > TAG_MAX) return { check: "tooLong", tag };
-  if (tags.includes(tag)) return { check: "duplicate", tag };
-  if (tags.length >= TAGS_PER_NOTE_MAX) return { check: "full", tag };
-  return { check: "ok", tag };
-};
+/** 고정 태그만 남기고 중복을 뺀다(정해진 순서로) */
+export const normalizeTags = (tags: readonly unknown[]): NoteTagCode[] => NOTE_TAGS.filter((code) => tags.includes(code));
 
 /* ===== .md 파일 ===== */
 
@@ -340,7 +339,7 @@ const parseNote = function (raw: unknown): Note | null {
   const createdAt = str(raw.createdAt);
   const updatedAt = str(raw.updatedAt);
   if (!id || !ownerId || !createdAt || !updatedAt) return null;
-  const tags = Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === "string").slice(0, TAGS_PER_NOTE_MAX) : [];
+  const tags = Array.isArray(raw.tags) ? normalizeTags(raw.tags) : [];
   const links = Array.isArray(raw.links) ? raw.links.map(parseLink).filter((link): link is NoteLink => link !== null) : [];
   return {
     id,

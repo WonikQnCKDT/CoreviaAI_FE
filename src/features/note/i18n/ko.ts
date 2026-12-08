@@ -120,15 +120,6 @@ export const NOTE_TEXT = defineLabels("note", {
   deleteTable: "표 삭제",
   // 태그
   tagsLabel: "태그",
-  addTag: "추가",
-  tagInput: "태그 입력",
-  tagInputHint: "태그 입력 후 Enter",
-  removeTag: "{tag} 태그 삭제",
-  tagsEmpty: "태그는 넣지 않아도 됩니다. 넣으면 왼쪽 검색에서 태그 이름(#태그)으로 찾을 수 있습니다.",
-  tagTooLong: "태그는 30자 이하로 입력해 주세요.",
-  tagDuplicate: "이미 있는 태그입니다.",
-  tagFull: "태그는 노트당 10개까지 넣을 수 있습니다.",
-  tagsServerPending: "서버 지원 전이라 태그를 쓸 수 없습니다.",
   // 업무·일정 연결
   linksTitle: "연결 항목",
   linksEmpty: "연결된 항목이 없습니다.",
@@ -368,3 +359,6 @@ export const NOTE_ASSISTANT_TEXT = defineLabels("note.assistant", {
   copyFailed: "복사하지 못했습니다. 직접 선택해 복사해 주세요.",
   again: "다시 요약",
 });
+
+/** 노트 고정 태그 표시 이름(코드는 noteRules의 NOTE_TAGS) */
+export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서" });

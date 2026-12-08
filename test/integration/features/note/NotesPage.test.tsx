@@ -234,8 +234,10 @@ describe("노트 화면 (데모)", () => {
 
   it("검색은 제목·태그와 열어 본 노트의 본문에서 찾고, 없으면 안내한다", async () => {
     await renderNotes();
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "화면기획" } });
-    expect(screen.getAllByRole("button", { name: /업무포털 요구사항 정리|화면 목록과 우선순위/ }).length).toBeGreaterThanOrEqual(2);
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "#회의록" } });
+    const tagged = within(screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle })).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(tagged).toHaveLength(3);
+    for (const name of ["권한 체계 회의 메모", "2차 멘토링 정리", "12월 주간회의 준비"]) expect(tagged.some((text) => text.includes(name) && text.includes("#회의록"))).toBe(true);
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "요구사항은 현업 인터뷰" } });
     const results = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
     expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("업무포털 요구사항 정리")]);
@@ -243,21 +245,20 @@ describe("노트 화면 (데모)", () => {
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
   });
 
-  it("태그를 추가·삭제하고, 중복은 막는다", async () => {
+  it("태그는 업무일지·회의록·주간보고서 세 버튼으로만 켜고 끄며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
     await renderNotes();
-    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.addTag }));
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "#검토" } });
-    fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
-    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toContain("검토"));
+    const group = screen.getByRole("group", { name: NOTE_TEXT.tagsLabel });
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서"]);
+    expect(within(group).queryByRole("textbox")).toBeNull();
+    const meeting = within(group).getByRole("button", { name: "회의록" });
+    expect(meeting.getAttribute("aria-pressed")).toBe("false");
 
-    fireEvent.click(await screen.findByRole("button", { name: NOTE_TEXT.addTag }));
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.tagInput), { target: { value: "화면기획" } });
-    fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Enter" });
-    expect(screen.getByRole("alert").textContent).toBe(NOTE_TEXT.tagDuplicate);
-    fireEvent.keyDown(screen.getByLabelText(NOTE_TEXT.tagInput), { key: "Escape" });
+    fireEvent.click(meeting);
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["MEETING"]));
+    expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: formatLabel(NOTE_TEXT.removeTag, { tag: "검토" }) }));
-    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).not.toContain("검토"));
+    fireEvent.click(within(group).getByRole("button", { name: "회의록" }));
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual([]));
   });
 
   it("연결된 업무는 칸반의 업무 상세로, 일정은 그 날짜의 캘린더 일정 상세로 간다", async () => {
@@ -770,7 +771,7 @@ describe("노트 화면 (api 모드)", () => {
     expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
-    expect(screen.queryByRole("button", { name: NOTE_TEXT.addTag })).toBeNull();
+    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(3);
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);
