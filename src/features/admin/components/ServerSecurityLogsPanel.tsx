@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchSecurityLogs, type SecurityLog } from "@/features/admin/api/adminSecurityLogApi";
 import { ADMIN_ADMINAUDIT_TEXT as T } from "@/features/admin/i18n/literal/adminAudit";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
@@ -9,13 +9,13 @@ export default function ServerSecurityLogsPanel() {
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [userId, setUserId] = useState(""); const [type, setType] = useState("");
   const [loading, setLoading] = useState(true); const [error, setError] = useState(false);
-  const load = (signal?: AbortSignal) => {
+  const load = useCallback((signal?: AbortSignal) => {
     setLoading(true); setError(false);
     void fetchSecurityLogs({ from, to, userId, type }, signal).then((result) => {
       if (result.ok) setLogs(result.data); else setError(true);
     }).catch(() => setError(true)).finally(() => setLoading(false));
-  };
-  useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, []);
+  }, [from, to, userId, type]);
+  useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
   return <section className="card overflow-hidden">
     <form className="flex flex-wrap items-end gap-2 border-b border-background-200 px-4 py-3" onSubmit={(e) => { e.preventDefault(); load(); }}>
       <label className="text-xs">{T.sijakil}<input type="date" className="field ml-2" value={from} onChange={(e) => setFrom(e.target.value)} /></label>

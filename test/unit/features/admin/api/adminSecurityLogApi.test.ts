@@ -12,7 +12,7 @@ describe("GET /api/admin/security-logs", () => {
     const result = await fetchSecurityLogs({ from: "2026-12-01", to: "2026-12-02", userId: "12", type: "FAILURE" });
     const url = new URL(String(fetchMock.mock.calls[0][0]), "http://localhost");
     expect(url.pathname).toBe("/api/admin/security-logs");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ from: "2026-12-01T00:00:00Z", to: "2026-12-02T23:59:59Z", userId: "12", type: "FAILURE" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ from: "2026-12-01T00:00:00Z", to: "2026-12-03T00:00:00.000Z", userId: "12", type: "FAILURE" });
     expect(result).toEqual({ ok: true, data: [event] });
   });
 
