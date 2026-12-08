@@ -4,6 +4,8 @@ import type { RiskSettings } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { ADMIN_ADMINRISKSETTINGS_TEXT } from "@/features/admin/i18n/literal/adminRiskSettings";
 import { formatLabel } from "@/shared/i18n/store";
+import { useAuth } from "@/features/auth/authContext";
+import ServerOperationalRiskSettings from "@/features/admin/components/ServerOperationalRiskSettings";
 
 
 function cloneSettings(settings: RiskSettings): RiskSettings {
@@ -16,6 +18,8 @@ function cloneSettings(settings: RiskSettings): RiskSettings {
 }
 
 export default function AdminRiskSettings() {
+  const { mode } = useAuth();
+  if (mode === "api") return <ServerOperationalRiskSettings />;
   const { riskSettings, riskSettingHistory, updateRiskSettings, users } = useDemoStore();
   const [draft, setDraft] = useState<RiskSettings>(() => cloneSettings(riskSettings));
   const [note, setNote] = useState("");
