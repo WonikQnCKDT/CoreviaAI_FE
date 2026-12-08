@@ -196,6 +196,14 @@ export const PROJECT_LOAD_TEXT = defineLabels("project.load", {
   staleDetailBanner: "최신 프로젝트 정보를 불러오지 못해 마지막으로 받은 내용을 보여주고 있습니다. {message}",
 });
 
+export const PROJECT_INACTIVITY_TEXT = defineLabels("screen.project.inactivity", {
+  archived: "보관된 프로젝트입니다. 복원 전까지 읽기 전용입니다.",
+  approachingArchive: "프로젝트가 비활동 상태입니다. 계속 사용할 경우 사용 유지 처리를 해 주세요.",
+  keepActive: "사용 유지",
+  restore: "프로젝트 복원",
+  updateFailed: "프로젝트 상태를 변경하지 못했습니다.",
+});
+
 /** 기능 구성(FR-PRJ-06)에서 끈 모듈에 들어왔을 때 */
 export const PROJECT_FEATURE_OFF_TEXT = defineLabels("project.featureOff", {
   title: "이 프로젝트에서 사용하지 않는 기능입니다",
