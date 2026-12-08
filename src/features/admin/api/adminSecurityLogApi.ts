@@ -16,7 +16,11 @@ export interface SecurityLogQuery { from?: string; to?: string; userId?: string;
 export function fetchSecurityLogs(query: SecurityLogQuery, signal?: AbortSignal): Promise<ApiResult<SecurityLog[]>> {
   const params = new URLSearchParams();
   if (query.from) params.set("from", `${query.from}T00:00:00Z`);
-  if (query.to) params.set("to", `${query.to}T23:59:59Z`);
+  if (query.to) {
+    const endExclusive = new Date(`${query.to}T00:00:00.000Z`);
+    endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+    params.set("to", endExclusive.toISOString());
+  }
   if (query.userId) params.set("userId", query.userId);
   if (query.type) params.set("type", query.type);
   return apiRequest<SecurityLog[]>({ path: `/admin/security-logs?${params}`, signal });
