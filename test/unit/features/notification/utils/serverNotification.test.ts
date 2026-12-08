@@ -37,6 +37,22 @@ describe("변환", () => {
     expect(parseStreamData(JSON.stringify({ id: "x" }))).toBeNull();
     expect(parseStreamData(undefined)).toBeNull();
   });
+
+  it("지원하는 모든 서버 알림 종류를 빠짐없이 화면 유형으로 변환한다", () => {
+    const expected = {
+      ASSIGNED: "assigned",
+      MENTIONED: "mentioned",
+      STATUS_CHANGED: "statusChanged",
+      DUE_SOON: "dueSoon",
+      APPROVAL_REQUESTED: "approvalRequested",
+      MISSING_TASK: "missingTask",
+      RISK_UP: "riskUp",
+      PROJECT_INACTIVE: "projectInactive",
+    } as const;
+    Object.entries(expected).forEach(([dtoType, type]) => {
+      expect(toNotification(dto({ notificationType: dtoType }))?.type).toBe(type);
+    });
+  });
 });
 
 describe("본문·이동 경로", () => {
@@ -64,6 +80,21 @@ describe("본문·이동 경로", () => {
     expect(notificationPath(notification())).toBe("/projects/77/kanban");
     expect(notificationPath(notification({ targetType: "project" }))).toBe("/projects/77");
     expect(notificationPath(notification({ projectId: null }))).toBeNull();
+  });
+
+  it("지원하지만 알 수 없는 메시지 키는 종류별 안전 기본 문구를 쓰고 프로젝트로 이동한다", () => {
+    const cases = [
+      ["mentioned", SERVER_NOTIFICATION_TEXT.fallbackMentioned],
+      ["approvalRequested", SERVER_NOTIFICATION_TEXT.fallbackApprovalRequested],
+      ["missingTask", SERVER_NOTIFICATION_TEXT.fallbackMissingTask],
+      ["riskUp", SERVER_NOTIFICATION_TEXT.fallbackRiskUp],
+      ["projectInactive", SERVER_NOTIFICATION_TEXT.fallbackProjectInactive],
+    ] as const;
+    cases.forEach(([type, fallback]) => {
+      const item = notification({ type, targetType: "project", messageKey: "notification.unrecognized" });
+      expect(notificationMessage(item)).toBe(fallback);
+      expect(notificationPath(item)).toBe("/projects/77");
+    });
   });
 
   it("최신순 합치기, 같은 id는 새 값으로", () => {
