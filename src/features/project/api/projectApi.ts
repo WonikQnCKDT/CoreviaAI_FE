@@ -59,6 +59,9 @@ interface ProjectDetailDto extends ProjectSummaryDto {
   features: FeatureDto[];
   progress: number;
   updatedAt: string;
+  lastActivityAt: string;
+  archivedAt: string | null;
+  inactiveProjectDays: number;
   version: number;
 }
 
@@ -184,6 +187,9 @@ export interface ServerProjectDetail extends ServerProjectSummary {
   features: ProjectFeature[];
   /** 예상 공수 가중 진척률(0~100) */
   progress: number;
+  lastActivityAt?: string;
+  archivedAt?: string | null;
+  inactiveProjectDays?: number;
   version: number;
 }
 
@@ -386,7 +392,7 @@ const toSummary = function (dto: ProjectSummaryDto): ServerProjectSummary {
 };
 
 const toDetail = function (dto: ProjectDetailDto): ServerProjectDetail {
-  const { departmentType, createdBy, actors, features, progress, version } = dto;
+  const { departmentType, createdBy, actors, features, progress, lastActivityAt, archivedAt, inactiveProjectDays, version } = dto;
   return {
     ...toSummary(dto),
     departmentType: has(DEPT_TYPE_FROM_DTO, departmentType) ? DEPT_TYPE_FROM_DTO[departmentType] : "sw",
@@ -395,8 +401,19 @@ const toDetail = function (dto: ProjectDetailDto): ServerProjectDetail {
     features: toFeatures(features),
     // 서버 계약은 int 0~100(ProjectDetailResponse.progress, ProgressCalculator)이라 그대로 쓴다
     progress,
+    lastActivityAt,
+    archivedAt,
+    inactiveProjectDays,
     version,
   };
+};
+
+export const keepProjectActive = function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
+  return apiRequest<null>({ method: "POST", path: `${projectPath(projectId)}/inactivity/keep`, signal });
+};
+
+export const restoreInactiveProject = function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
+  return apiRequest<null>({ method: "POST", path: `${projectPath(projectId)}/inactivity/restore`, signal });
 };
 
 const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {

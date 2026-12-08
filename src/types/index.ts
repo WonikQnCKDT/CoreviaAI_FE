@@ -85,6 +85,10 @@ export interface Project {
   kanbanWip: KanbanWip;
   colorKey: string;
   description: string;
+  /** API lifecycle metadata; null means this project is active. */
+  archivedAt?: string | null;
+  lastActivityAt?: string;
+  inactiveProjectDays?: number;
   /** 게이트 승인 역할. 모든 단계에 같이 적용하고, 이 역할을 맡은 멤버가 산출물을 승인한다. 없으면 지정 전 */
   gateApproverRole?: RoleKey | null;
   /** 생성 화면에서 기본값과 다르게 고른 역할별 권한("DEVELOPER:TASK_EDIT" → "ALL"). 데모 프로젝트에만 있고 데모 권한 API가 읽는다 */

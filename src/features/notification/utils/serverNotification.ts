@@ -1,6 +1,6 @@
 import type { ApiFailure } from "@/shared/api/client";
 import type { ServerNotification, ServerNotificationType } from "@/features/notification/api/notificationApi";
-import { SERVER_NOTIFICATION_MESSAGE, SERVER_NOTIFICATION_TEXT } from "@/features/notification/i18n/ko";
+import { SERVER_NOTIFICATION_MESSAGE, SERVER_NOTIFICATION_TEXT, SERVER_PROJECT_INACTIVE_MESSAGE } from "@/features/notification/i18n/ko";
 import { TASK_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import type { NotificationType, TaskStatus } from "@/types";
@@ -33,6 +33,8 @@ const KNOWN_MESSAGES: Record<string, { template: () => string; params: string[] 
   "notification.assigned": { template: () => SERVER_NOTIFICATION_MESSAGE.assigned, params: ["taskName"] },
   "notification.statusChanged": { template: () => SERVER_NOTIFICATION_MESSAGE.statusChanged, params: ["taskName", "status"] },
   "notification.dueSoon": { template: () => SERVER_NOTIFICATION_MESSAGE.dueSoon, params: ["taskName", "endDate"] },
+  "notification.project.inactive.warning": { template: () => SERVER_PROJECT_INACTIVE_MESSAGE.warning, params: [] },
+  "notification.project.inactive.preDelete": { template: () => SERVER_PROJECT_INACTIVE_MESSAGE.preDelete, params: ["daysRemaining"] },
 };
 
 const STATUS_FROM_CODE: Record<string, TaskStatus> = { TODO: "todo", IN_PROGRESS: "progress", REVIEW: "review", DONE: "done" };

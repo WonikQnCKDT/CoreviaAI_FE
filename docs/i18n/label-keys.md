@@ -1508,6 +1508,8 @@
 | `notification.loading` | 알림을 불러오는 중입니다. | notification |
 | `notification.meetingSavedToKb` | 회의록을 지식 허브에 저장했습니다. 원본 링크가 유지됩니다. | notification |
 | `notification.offline` | 네트워크 연결이 끊겼습니다. 일시적인 통신 오류는 로그아웃 사유가 아니며, 연결이 복구되면 자동으로 다시 확인합니다. | notification |
+| `notification.project.inactive.preDelete` | 보관된 프로젝트가 {daysRemaining}일 후 삭제 예정입니다. | notification.project.inactive |
+| `notification.project.inactive.warning` | 프로젝트가 비활동 상태입니다. 유예 기간 내 사용 유지를 처리해 주세요. | notification.project.inactive |
 | `notification.server.fallbackApprovalRequested` | 승인 요청이 있습니다. | notification.server |
 | `notification.server.fallbackAssigned` | 업무가 배정되었습니다. | notification.server |
 | `notification.server.fallbackDueSoon` | 내일 마감인 업무가 있습니다. | notification.server |
@@ -2282,6 +2284,7 @@
 | `screen.admin.adminRiskSettings.choegeunByeongyeong` | 최근 변경 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.chogwa` | % 초과 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.chogwaSiRiseukeuGeungeowaDaeeungJeaneBan` | 초과 시 리스크 근거와 대응 제안에 반영됩니다. | screen.admin.adminRiskSettings |
+| `screen.admin.adminRiskSettings.currentOperationalValues` | 다음 리스크 계산부터 적용되는 운영 기준입니다. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.demoSeoljeongModelSeontaekSayongryangGwa` | 데모 설정 · 모델 선택·사용량 관리 제외 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.deunggeupGijun` | 등급 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.deunggeupGijuneun0100SairoIpryeokhaeJuse` | 등급 기준은 0~100 사이로 입력해 주세요. | screen.admin.adminRiskSettings |
@@ -2293,6 +2296,8 @@
 | `screen.admin.adminRiskSettings.huhaengJakeopMailseutonYeonghyangBeomwi` | 후행 작업·마일스톤 영향 범위 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.hyeonjaeJeokyongSeoljeong` | 현재 적용 설정 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.iljeongJiyeon` | 일정 지연 | screen.admin.adminRiskSettings |
+| `screen.admin.adminRiskSettings.inactiveGraceDays` | 보관 전 유예 기간(일) | screen.admin.adminRiskSettings |
+| `screen.admin.adminRiskSettings.inactiveProjectDays` | 프로젝트 비활동 기준(일) | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.inryeokPyeonjung` | 인력 편중 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.jeojangSiDaeumGyesanbuteoJeokyongdoemyeo` | 저장 시 다음 계산부터 적용되며, 현재 프로젝트 점수는 즉시 바뀌지 않습니다. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.jeom` | 점 | screen.admin.adminRiskSettings |
@@ -2306,6 +2311,8 @@
 | `screen.admin.adminRiskSettings.m100jeomWiheom` | ~ 100점 · 위험 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.magamGyeonggwaYesangJongryoilChogwa` | 마감 경과·예상 종료일 초과 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.neYeongyeokuiHapi100GaDoeeoyaJeojanghalS` | 네 영역의 합이 100%가 되어야 저장할 수 있습니다. | screen.admin.adminRiskSettings |
+| `screen.admin.adminRiskSettings.operationalSettingsLoadFailed` | 설정을 불러오지 못했습니다. | screen.admin.adminRiskSettings |
+| `screen.admin.adminRiskSettings.operationalSettingsSaveFailed` | 설정을 저장하지 못했습니다. | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.pageupHyogwa` | 파급 효과 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.pyeonjungGijun` | 편중 기준 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.riseukeuGajungchi` | 리스크 가중치 | screen.admin.adminRiskSettings |
@@ -2519,6 +2526,11 @@
 | `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
+| `screen.project.inactivity.approachingArchive` | 프로젝트가 비활동 상태입니다. 계속 사용할 경우 사용 유지 처리를 해 주세요. | screen.project.inactivity |
+| `screen.project.inactivity.archived` | 보관된 프로젝트입니다. 복원 전까지 읽기 전용입니다. | screen.project.inactivity |
+| `screen.project.inactivity.keepActive` | 사용 유지 | screen.project.inactivity |
+| `screen.project.inactivity.restore` | 프로젝트 복원 | screen.project.inactivity |
+| `screen.project.inactivity.updateFailed` | 프로젝트 상태를 변경하지 못했습니다. | screen.project.inactivity |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |

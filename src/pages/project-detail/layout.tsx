@@ -1,18 +1,20 @@
 import { Link, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDemoStore } from "@/stores/DemoStore";
 import { useAuth } from "@/features/auth/authContext";
 import { fromDemoNumber } from "@/shared/demo/demoIds";
 import EmptyState from "@/components/ui/EmptyState";
-import { canEditProject, canViewProject, isProjectMember } from "@/utils/permission";
+import { canEditProject, canViewProject, isProjectMember, isProjectPm } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectDetail } from "@/features/project/hooks/useServerProjects";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 import { formatLabel } from "@/shared/i18n/store";
 import type { ProjectOutletContext } from "@/features/project/hooks/useProjectOutlet";
-import { PROJECT_FEATURE_LABEL, PROJECT_FEATURE_OFF_TEXT } from "@/features/project/i18n/ko";
+import { PROJECT_FEATURE_LABEL, PROJECT_FEATURE_OFF_TEXT, PROJECT_INACTIVITY_TEXT } from "@/features/project/i18n/ko";
 import { featureOfPath, firstEnabledPath, isPathEnabled } from "@/features/project/utils/projectMenu";
 import { PROJECT_NOTES_PATH } from "@/features/project/utils/projectRef";
+import { keepProjectActive, restoreInactiveProject } from "@/features/project/api/projectApi";
+import { isPastInactivityThreshold } from "@/features/project/utils/serverProject";
 
 interface TabItem {
   readonly label: string;
@@ -65,6 +67,8 @@ export default function ProjectDetailLayout() {
   const { mode } = useAuth();
   const navRef = useRef<HTMLElement | null>(null);
   const activeRef = useRef<HTMLAnchorElement | null>(null);
+  const [inactivityError, setInactivityError] = useState(false);
+  const [inactivityBusy, setInactivityBusy] = useState(false);
 
   // api 모드: 들어올 때마다 서버 상세·폭포수 단계를 받아 화면 프로젝트에 반영한다.
   const { state: serverState, reload: reloadServer } = useServerProjectDetail(projectId);
@@ -133,6 +137,23 @@ export default function ProjectDetailLayout() {
   const canSeeSettings =
     canEditProject(project, currentUser) ||
     isProjectMember(project, currentUser.id);
+  const projectPm = mode === "api" && isProjectPm(project, currentUser.id) && project.serverId !== undefined;
+  const archived = project.archivedAt != null;
+  const inactiveWarning = isPastInactivityThreshold(project.lastActivityAt, project.inactiveProjectDays ?? 90);
+  const updateInactivity = async (restore: boolean) => {
+    if (!project.serverId) return;
+    setInactivityBusy(true);
+    setInactivityError(false);
+    const result = restore
+      ? await restoreInactiveProject({ projectId: project.serverId })
+      : await keepProjectActive({ projectId: project.serverId });
+    setInactivityBusy(false);
+    if (result.ok !== true) {
+      setInactivityError(true);
+      return;
+    }
+    reloadServer();
+  };
   // 기능 구성(FR-PRJ-06)에서 끈 모듈은 메뉴에 보이지 않는다. 묶음 메뉴는 켜진 첫 화면으로 연다.
   const { features } = project;
   const visibleTabs = TABS.filter((tab) => tab.basePath !== "settings" || canSeeSettings)
@@ -153,6 +174,17 @@ export default function ProjectDetailLayout() {
 
   return (
     <div className="space-y-3">
+      {mode === "api" && (archived || inactiveWarning) && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" aria-live="polite">
+          <p>{formatLabel(archived ? PROJECT_INACTIVITY_TEXT.archived : PROJECT_INACTIVITY_TEXT.approachingArchive, {})}</p>
+          {projectPm && (
+            <button type="button" className="btn-outline" disabled={inactivityBusy} onClick={() => void updateInactivity(archived)}>
+              {formatLabel(archived ? PROJECT_INACTIVITY_TEXT.restore : PROJECT_INACTIVITY_TEXT.keepActive, {})}
+            </button>
+          )}
+          {inactivityError && <p role="alert" className="basis-full text-rose-700">{formatLabel(PROJECT_INACTIVITY_TEXT.updateFailed, {})}</p>}
+        </section>
+      )}
       <div className="border-b border-background-300">
         <nav
           ref={navRef}

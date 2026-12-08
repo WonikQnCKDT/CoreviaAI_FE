@@ -50,6 +50,13 @@ describe("본문·이동 경로", () => {
     );
   });
 
+  it("inactive project warning and pre-delete notices render localized parameterized copy", () => {
+    expect(notificationMessage(notification({ type: "projectInactive", messageKey: "notification.project.inactive.warning", params: {} })))
+      .toBe("프로젝트가 비활동 상태입니다. 유예 기간 내 사용 유지를 처리해 주세요.");
+    expect(notificationMessage(notification({ type: "projectInactive", messageKey: "notification.project.inactive.preDelete", params: { daysRemaining: "30" } })))
+      .toBe("보관된 프로젝트가 30일 후 삭제 예정입니다.");
+  });
+
   it("모르는 키·빠진 값은 종류별 기본 문구(자리 표시가 보이지 않게)", () => {
     expect(notificationMessage(notification({ messageKey: "notification.unknown" }))).toBe(SERVER_NOTIFICATION_TEXT.fallbackAssigned);
     expect(notificationMessage(notification({ params: {} }))).toBe(SERVER_NOTIFICATION_TEXT.fallbackAssigned);

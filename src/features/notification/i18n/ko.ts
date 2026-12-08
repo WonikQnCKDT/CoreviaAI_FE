@@ -10,6 +10,11 @@ export const SERVER_NOTIFICATION_MESSAGE = defineLabels("notification", {
   dueSoon: "'{taskName}' 업무가 내일({endDate}) 마감입니다.",
 });
 
+export const SERVER_PROJECT_INACTIVE_MESSAGE = defineLabels("notification.project.inactive", {
+  warning: "프로젝트가 비활동 상태입니다. 유예 기간 내 사용 유지를 처리해 주세요.",
+  preDelete: "보관된 프로젝트가 {daysRemaining}일 후 삭제 예정입니다.",
+});
+
 /** api 모드 알림 영역 문구 */
 export const SERVER_NOTIFICATION_TEXT = defineLabels("notification.server", {
   unavailable: "알림 서버가 아직 준비되지 않았습니다. 서버에 알림 기능이 반영된 뒤 화면을 새로 고치면 표시됩니다.",

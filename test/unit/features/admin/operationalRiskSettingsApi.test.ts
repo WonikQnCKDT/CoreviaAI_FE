@@ -5,7 +5,7 @@ describe("operational risk settings API (FR-ADM-03)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("sends all thresholds and reason to the admin update endpoint", async () => {
-    const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, response: { inactiveProjectDays: 90 } }), { status: 200 })));
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify({ success: true, response: { inactiveProjectDays: 90 } }), { status: 200 })));
     vi.stubGlobal("fetch", fetchMock);
     const result = await updateOperationalRiskSettings({ bottleneckWipThreshold: 5, workloadSharePercent: 45, inactiveProjectDays: 90, inactiveGraceDays: 30, reason: "acceptance test" });
     expect(result.ok).toBe(true);
