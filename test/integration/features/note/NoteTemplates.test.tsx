@@ -159,6 +159,15 @@ describe("노트 템플릿 (데모)", () => {
     expect(within(side()).getByRole("button", { name: formatLabel(T.newTemplateIn, { name: T.tabPersonal }) })).toBeTruthy();
   });
 
+  it("기본 템플릿을 고르면 본문은 미리보기로만 보이고 고칠 입력칸이 없다", async () => {
+    await renderDemo();
+    openSide();
+    await pick("회의록");
+    expect(writerPreview("회의록")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "회의록 본문" })).toBeNull();
+    for (const box of within(writerPreview("회의록")).queryAllByRole("textbox")) expect(box.getAttribute("contenteditable")).toBe("false");
+  });
+
   it("내 템플릿을 노트 자리에서 노트 편집기로 만들고, 고치고, 확인 후 삭제한다", async () => {
     await renderDemo();
     openSide();
@@ -348,10 +357,10 @@ describe("노트 템플릿 (api 모드)", () => {
     expect((screen.getByLabelText(T.progress) as HTMLInputElement).value).toBe("40");
     fireEvent.change(screen.getByLabelText(T.durationMinutes), { target: { value: "0" } });
     expect(writerPreview("업무일지").textContent).toContain("인사 개편 · 로그인 API");
-    fireEvent.change(screen.getByRole("textbox", { name: "업무일지 본문" }), { target: { value: "오늘 완료한 일" } });
     fireEvent.click(createButton());
     await waitFor(() => expect(title().value).toBe("업무일지"));
-    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ folderId: null, content: "오늘 완료한 일", worklogFields: { linkedTask: "인사 개편 · 로그인 API", progress: 40, durationMinutes: 0, completed: false } });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: null, worklogFields: { linkedTask: "인사 개편 · 로그인 API", progress: 40, durationMinutes: 0, completed: false } });
+    expect(screen.queryByRole("textbox", { name: "업무일지 본문" })).toBeNull();
     expect(calls.some((call) => call.path.includes("/preview"))).toBe(false);
     expect(unexpected).toEqual([]);
   });
@@ -369,7 +378,7 @@ describe("노트 템플릿 (api 모드)", () => {
     fireEvent.change(screen.getByLabelText(T.progress), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText(T.durationMinutes), { target: { value: "1440" } });
     fireEvent.click(createButton());
-    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ folderId: null, content: expect.any(String), worklogFields: { linkedTask: null, progress: 0, durationMinutes: 1440, completed: false } }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: null, worklogFields: { linkedTask: null, progress: 0, durationMinutes: 1440, completed: false } }));
   });
 
   it("목록을 받지 못하면 왼쪽 구역과 고르기 화면 모두 다시 시도할 수 있다", async () => {
