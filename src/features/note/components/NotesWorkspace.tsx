@@ -908,8 +908,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 />
                 <NoteTagBar
                   tags={activeNote.tags}
-                  disabled={false}
-                  fixedTags={!demoExtras}
                   onAdd={(tag) => saveTags(activeNote.id, (tags) => (tags.includes(tag) ? tags : [...tags, tag]))}
                   onRemove={(tag) => saveTags(activeNote.id, (tags) => tags.filter((item) => item !== tag))}
                 />

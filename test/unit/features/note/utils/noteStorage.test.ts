@@ -43,8 +43,8 @@ describe("시드 연결·태그", () => {
     );
   });
 
-  it("u1의 서로 다른 폴더 노트에 'API' 태그가 있고, 태그 없는 노트도 있다", () => {
-    const apiNotes = noteSeed.notes.filter((note) => note.ownerId === "u1" && note.tags.includes("API"));
+  it("u1의 서로 다른 폴더 노트에 '회의록' 태그가 있고, 태그 없는 노트도 있다", () => {
+    const apiNotes = noteSeed.notes.filter((note) => note.ownerId === "u1" && note.tags.includes("MEETING"));
     expect(apiNotes.length).toBeGreaterThanOrEqual(3);
     expect(new Set(apiNotes.map((note) => note.folderId)).size).toBeGreaterThanOrEqual(3);
     expect(noteSeed.notes.some((note) => note.ownerId === "u1" && note.tags.length === 0)).toBe(true);

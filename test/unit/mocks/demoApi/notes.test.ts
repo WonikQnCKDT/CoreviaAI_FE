@@ -139,12 +139,13 @@ describe("노트", () => {
     expect(must(await noteApi.updateNote({ noteId: id, patch: { folderId: folderNo("nf-mentor") } })).folderId).toBe(folderNo("nf-mentor"));
   });
 
-  it("태그(데모 확장): 30자·10개·중복 규칙을 어기면 400", async () => {
+  it("태그는 고정 태그(WORKLOG·MEETING·WEEKLY_REPORT)만 받고 정해진 순서로 한 번씩 저장하며, 다른 값은 400", async () => {
     const id = noteNo("nt-project-1");
-    expect(must(await noteApi.updateNote({ noteId: id, patch: { tags: ["#검토", "회의"] } })).tags).toEqual(["검토", "회의"]);
-    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: ["a", "a"] } }))?.status).toBe(400);
-    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: ["가".repeat(31)] } }))?.status).toBe(400);
-    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: Array.from({ length: 11 }, (_, index) => `t${index}`) } }))?.status).toBe(400);
+    expect(must(await noteApi.updateNote({ noteId: id, patch: { tags: ["WEEKLY_REPORT", "WORKLOG", "WORKLOG"] } })).tags).toEqual(["WORKLOG", "WEEKLY_REPORT"]);
+    expect(must(await noteApi.updateNote({ noteId: id, patch: { tags: [] } })).tags).toEqual([]);
+    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: ["검토"] } }))?.status).toBe(400);
+    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: ["worklog"] } }))?.status).toBe(400);
+    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { tags: ["MEETING", 1] as unknown as string[] } }))?.status).toBe(400);
   });
 
   it("다른 사람 노트는 읽기·고치기·지우기 모두 404", async () => {
