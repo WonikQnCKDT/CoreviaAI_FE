@@ -69,7 +69,7 @@ export default function DemoProjectCreateWizard() {
     };
   });
 
-  // 카드는 api 모드처럼 기본 템플릿 2장(자유형·IT 프로젝트) 뒤에 관리자가 등록한 템플릿을 붙인다. 받지 못해도 기본 카드로 만들 수 있다
+  // 카드는 api 모드처럼 기본 템플릿 2장(빈 템플릿·IT 프로젝트 템플릿) 뒤에 관리자가 등록한 템플릿을 붙인다. 받지 못해도 기본 카드로 만들 수 있다
   const [creationOptions, setCreationOptions] = useState<CreationOptions | null>(null);
   const [templatesError, setTemplatesError] = useState<string | null>(null);
   const templates = useMemo(() => templateCards(creationOptions), [creationOptions]);

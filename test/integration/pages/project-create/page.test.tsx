@@ -572,7 +572,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "EDU-1" } });
     next();
     fireEvent.click(await screen.findByRole("radio", { name: /교육 과정/ }));
-    // api 모드와 같이 기본 카드는 자유형·IT 프로젝트 둘이고, 그 뒤에 등록 템플릿이 붙는다
+    // api 모드와 같이 기본 카드는 빈 템플릿·IT 프로젝트 템플릿 둘이고, 그 뒤에 등록 템플릿이 붙는다
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.empty) })).toBeTruthy();
     expect(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.itProject) })).toBeTruthy();
@@ -591,12 +591,12 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     expect(screen.getByText(DEMO_CREATE_TEXT.phasesNone)).toBeTruthy();
   });
 
-  it("시스템 관리자가 자유형(EMPTY) 기본값을 고치면 데모 마법사도 그 값으로 시작한다(api 모드와 같다)", async () => {
+  it("시스템 관리자가 빈 템플릿(EMPTY) 기본값을 고치면 데모 마법사도 그 값으로 시작한다(api 모드와 같다)", async () => {
     stubFetch({});
     renderDemo("/projects");
     const listed = await fetchAdminTemplates();
     const empty = listed.ok === true ? listed.data.find(({ templateKey }) => templateKey === "empty") : undefined;
-    if (!empty) throw new Error("자유형 템플릿이 없다");
+    if (!empty) throw new Error("빈 템플릿이 없다");
     const saved = await updateAdminTemplate({ templateKey: empty.templateKey, version: empty.version, input: { ...empty, departmentType: "sw", actors: ["pm", "qa"], features: ["board", "issue"] } });
     expect(saved.ok).toBe(true);
     fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
@@ -622,10 +622,10 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-2026" } });
     next();
 
-    // 2단계: 템플릿 카드(자유형이 기본값)
+    // 2단계: 템플릿 카드(빈 템플릿이 기본값)
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepTemplate })).toBeTruthy();
     next();
-    // 3단계: 사용 기능 — WBS가 없는 자유형은 칸반을 제외한 5개가 선택돼 있다
+    // 3단계: 사용 기능 — WBS가 없는 빈 템플릿은 칸반을 제외한 5개가 선택돼 있다
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepFeatures })).toBeTruthy();
     expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 5 }))).toBeTruthy();
     next();
@@ -717,7 +717,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
     fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
-    // 주관 부서와 현재 단계(자유형은 단계가 없다)
+    // 주관 부서와 현재 단계(빈 템플릿은 단계가 없다)
     expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(2);
   });
 
@@ -747,7 +747,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     next();
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(PROJECT_FEATURE_LABEL.deliverable) }));
     next();
-    // 자유형은 서버 시드처럼 참여 역할이 PM뿐이라 승인할 QA를 직접 넣는다
+    // 빈 템플릿은 서버 시드처럼 참여 역할이 PM뿐이라 승인할 QA를 직접 넣는다
     fireEvent.click(screen.getByRole("checkbox", { name: /QA/ }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "qa" } });
     next();
@@ -789,7 +789,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "복수 역할" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-ROLE" } });
     for (let step = 1; step < 4; step += 1) next();
-    // 자유형은 참여 역할이 PM뿐이라 멤버에게 줄 역할을 먼저 넣는다
+    // 빈 템플릿은 참여 역할이 PM뿐이라 멤버에게 줄 역할을 먼저 넣는다
     fireEvent.click(screen.getByRole("checkbox", { name: /개발자/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /QA/ }));
     next();

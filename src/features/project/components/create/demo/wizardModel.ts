@@ -83,7 +83,7 @@ const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
 
 const WATERFALL_STAGES: BuiltInStageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
-/** 서버 기본 템플릿 카드(api 모드와 같은 2장: 자유형=EMPTY, IT 프로젝트=IT_PROJECT). 이름·설명은 화면 문구, 기본값은 템플릿 목록에서 읽는다 */
+/** 서버 기본 템플릿 카드(api 모드와 같은 2장: 빈 템플릿=EMPTY, IT 프로젝트 템플릿=IT_PROJECT). 이름·설명은 화면 문구, 기본값은 템플릿 목록에서 읽는다 */
 const BUILT_IN_CARDS: { key: BuiltInTemplate; icon: string }[] = [
   { key: "empty", icon: "ri-magic-line" },
   { key: "itProject", icon: "ri-flow-chart" },
@@ -116,7 +116,7 @@ const defaultsOf = ({ defaultMethodology, defaultPhases, defaultActors, defaultF
 };
 
 /**
- * 2단계 카드. 기본 카드 2장(자유형·IT 프로젝트) 뒤에 관리자가 등록한 템플릿을 붙인다.
+ * 2단계 카드. 기본 카드 2장(빈 템플릿·IT 프로젝트 템플릿) 뒤에 관리자가 등록한 템플릿을 붙인다.
  * 템플릿 목록(options)이 있으면 관리자가 고친 기본값을 그대로 쓰고, 없으면 시드와 같은 값으로 보인다.
  */
 export const templateCards = (options: CreationOptions | null): TemplateMeta[] => {
@@ -136,7 +136,7 @@ export const templateCards = (options: CreationOptions | null): TemplateMeta[] =
   return [...builtIns, ...registered];
 };
 
-/** 처음 고른 카드(api 모드처럼 첫 템플릿, 자유형) */
+/** 처음 고른 카드(api 모드처럼 첫 템플릿, 빈 템플릿) */
 export const FIRST_TEMPLATE: TemplateKey = "empty";
 
 export function findTemplate(key: TemplateKey, templates: TemplateMeta[]): TemplateMeta {
