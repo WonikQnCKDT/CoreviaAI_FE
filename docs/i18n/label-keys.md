@@ -2557,6 +2557,7 @@
 | `screen.project.projectDetailBoard.cheombuP1Gae` | 첨부 {p1}개 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombuPail` | 첨부 파일 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombuPaileunBeuraujeoMemoriemanPyosido` | 첨부 파일은 브라우저 메모리에만 표시되는 로컬 데모입니다. 서버 업로드나 파일 저장은 이루어지지 않습니다. | screen.project.projectDetailBoard |
+| `screen.project.projectDetailBoard.cheombuPaileunP1GaekkajiSeontaekhalSuIsseupnida` | 첨부 파일은 {p1}개까지 선택할 수 있습니다. | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.gae` | 개 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.gesigeul` | 게시글 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.gesigeuleulSakjehalkkayo` | 게시글을 삭제할까요? | screen.project.projectDetailBoard |
