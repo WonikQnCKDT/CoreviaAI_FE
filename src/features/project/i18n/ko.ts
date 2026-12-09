@@ -223,6 +223,7 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   focusAppliedSuffix: "지표가 적용되었습니다.",
   searchPlaceholder: "프로젝트명, 코드, 부서로 검색",
   allStatuses: "상태 전체",
+  archiveOnly: "보관 프로젝트",
   allDepartments: "부서 전체",
   allPms: "PM 전체",
   allRisks: "리스크 전체",

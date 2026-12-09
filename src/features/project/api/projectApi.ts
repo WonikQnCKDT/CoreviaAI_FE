@@ -581,6 +581,8 @@ export interface ProjectListQuery {
   departmentId?: number | null;
   /** PM 중 한 명과 일치 */
   pmUserId?: number | null;
+  /** true면 보관된 프로젝트만. 없으면 보관 프로젝트는 목록에서 빠진다(FR-PRJ-13). */
+  archived?: boolean;
 }
 
 /** GET /api/projects — id 내림차순 커서 목록. 볼 수 없는 프로젝트는 서버가 빼고 준다. */
@@ -590,9 +592,17 @@ export const fetchProjects = async function ({
   status,
   departmentId,
   pmUserId,
+  archived = false,
   signal,
 }: ProjectListQuery & { signal?: AbortSignal }) {
-  const query = toQuery({ cursor, size, status: status ? STATUS_TO_DTO[status] : null, departmentId, pmUserId });
+  const query = toQuery({
+    cursor,
+    size,
+    status: status ? STATUS_TO_DTO[status] : null,
+    departmentId,
+    pmUserId,
+    archived: archived ? "true" : null,
+  });
   const result = await apiRequest<CursorPageDto<ProjectSummaryDto>>({ path: `/projects${query}`, signal });
   return mapResult(result, (page) => toPage(page, toSummary));
 };
@@ -601,8 +611,8 @@ export const fetchProjects = async function ({
  * 목록 화면은 정렬·필터·통계를 화면에서 계산하므로 모든 페이지를 이어 받는다
  * (서버는 종료일·이름순 정렬과 리스크 등급 필터를 제공하지 않는다).
  */
-export const fetchAllProjects = function ({ signal }: { signal?: AbortSignal } = {}) {
-  return collectAll((cursor) => fetchProjects({ cursor, signal }));
+export const fetchAllProjects = function ({ archived = false, signal }: { archived?: boolean; signal?: AbortSignal } = {}) {
+  return collectAll((cursor) => fetchProjects({ cursor, archived, signal }));
 };
 
 /** GET /api/projects/{projectId} — 운영 방식과 무관한 공통 정보. 멤버·단계는 별도 API */

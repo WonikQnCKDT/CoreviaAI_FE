@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ProjectsPage from "@/pages/projects/page";
 import TopBar from "@/layouts/TopBar";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -9,6 +9,7 @@ import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { PROGRESS_FETCH_CONCURRENCY, PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
+import { PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다 */
 const summaryDto = (id: number, name: string) => ({
@@ -134,6 +135,22 @@ describe("프로젝트 목록에는 운영 방식을 보이지 않는다", () =>
     await screen.findByText("구매 발주");
     expect(screen.queryByRole("columnheader", { name: "운영 방식" })).toBeNull();
     methodologyTexts.forEach((text) => expect(within(rowOf("구매 발주")).queryByText(text)).toBeNull());
+  });
+
+  it("api 모드: 보관 프로젝트만 다시 조회한다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/projects": ({ url }) => jsonOk(listPage(
+        url.searchParams.get("archived") === "true" ? [summaryDto(90, "보관 프로젝트")] : [summaryDto(77, "구매 발주")],
+      )),
+      "GET /api/projects/77": () => jsonOk(detailDto(77, "구매 발주", 70)),
+      "GET /api/projects/90": () => jsonOk(detailDto(90, "보관 프로젝트", 10)),
+    });
+    renderList();
+    await screen.findByText("구매 발주");
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_LIST_TEXT.archiveOnly, pressed: false }));
+    expect(await screen.findByText("보관 프로젝트")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("구매 발주")).toBeNull());
+    expect(calls.some((call) => call.path.includes("archived=true"))).toBe(true);
   });
 
   it("데모 모드: 운영 방식 열 제목과 값이 없다", async () => {
