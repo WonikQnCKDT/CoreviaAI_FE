@@ -1,8 +1,9 @@
 import type { ProjectFeatureKey, RoleKey, BuiltInStageKey, Visibility } from "@/types";
-import { isBuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
+import { isBuiltInTemplate, type BuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
+import { normalizeFeatures } from "@/features/project/utils/featureDependencies";
 import type { ActionPermissionChange } from "@/features/project/api/actionPermissionApi";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
-import { PROJECT_ACTOR_DESC, PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_ACTOR_DESC, PROJECT_FEATURE_DESC, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 
 /**
@@ -10,7 +11,7 @@ import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog
  * 문구는 읽을 때마다 현재 언어로 바꾸도록 getter로 둔다(모듈을 불러올 때 고정하지 않는다).
  */
 
-/** 기본 카드 셋(free·default·waterfall) 또는 관리자가 등록한 템플릿 키(영문 대문자) */
+/** 기본 카드(empty·itProject, api 모드 템플릿 값과 같다) 또는 관리자가 등록한 템플릿 키 */
 export type TemplateKey = string;
 
 export type MethodOption = "none" | "waterfall";
@@ -82,72 +83,68 @@ const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
 
 const WATERFALL_STAGES: BuiltInStageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
-export const TEMPLATES: TemplateMeta[] = [
-  {
-    key: "free",
-    get title() { return DEMO_CREATE_TEXT.templateFree; },
-    icon: "ri-magic-line",
-    get tip() { return DEMO_CREATE_TEXT.templateFreeTip; },
-    get stages() { return []; },
-    features: [],
-    actors: ALL_ACTORS,
-    method: "none",
-  },
-  {
-    key: "default",
-    get title() { return DEMO_CREATE_TEXT.templateDefault; },
-    icon: "ri-file-copy-2-line",
-    get tip() { return DEMO_CREATE_TEXT.templateDefaultTip; },
-    get stages() { return []; },
-    features: ["board", "meeting", "issue", "file"],
-    actors: ALL_ACTORS,
-    method: "none",
-  },
-  {
-    key: "waterfall",
-    get title() { return DEMO_CREATE_TEXT.templateWaterfall; },
-    icon: "ri-flow-chart",
-    get tip() { return DEMO_CREATE_TEXT.templateWaterfallTip; },
+/** 서버 기본 템플릿 카드(api 모드와 같은 2장: 자유형=EMPTY, IT 프로젝트=IT_PROJECT). 이름·설명은 화면 문구, 기본값은 템플릿 목록에서 읽는다 */
+const BUILT_IN_CARDS: { key: BuiltInTemplate; icon: string }[] = [
+  { key: "empty", icon: "ri-magic-line" },
+  { key: "itProject", icon: "ri-flow-chart" },
+];
+
+/** 템플릿 목록을 받기 전(또는 받지 못했을 때) 쓰는 기본 카드 값. 서버·데모 API의 기본 템플릿 시드와 같다 */
+const FALLBACK_DEFAULTS: Record<BuiltInTemplate, Pick<TemplateMeta, "stages" | "features" | "actors" | "method">> = {
+  empty: { stages: [], features: ["board", "meeting", "issue", "file", "note"], actors: [], method: "none" },
+  itProject: {
     get stages() { return WATERFALL_STAGES.map((stage) => STAGE_LABEL[stage]); },
-    features: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file"],
+    features: ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"],
     actors: ALL_ACTORS,
     method: "waterfall",
   },
-];
+};
 
-export function findTemplate(key: TemplateKey, templates: TemplateMeta[] = TEMPLATES): TemplateMeta {
-  return templates.find((template) => template.key === key) || TEMPLATES[0];
+type TemplateOption = CreationOptions["templates"][number];
+
+/** 템플릿 기본값을 카드 값으로 바꾼다. 단계는 운영 방식이 "단계 없음"이면 쓰지 않고, 고를 수 없는 기능과 WBS 없는 칸반은 뺀다(api 모드와 같은 규칙) */
+const defaultsOf = ({ defaultMethodology, defaultPhases, defaultActors, defaultFeatures, defaultPermissions }: TemplateOption) => {
+  const stages = defaultMethodology === "none" ? [] : defaultPhases;
+  const hasStages = stages.length > 0;
+  return {
+    stages,
+    features: normalizeFeatures(defaultFeatures.filter((key) => FEATURES.some((item) => item.key === key && !item.locked && (hasStages || !item.waterfallOnly)))),
+    actors: ALL_ACTORS.filter((role) => defaultActors.includes(role)),
+    method: (hasStages ? "waterfall" : "none") as MethodOption,
+    permissions: defaultPermissions,
+  };
+};
+
+/**
+ * 2단계 카드. 기본 카드 2장(자유형·IT 프로젝트) 뒤에 관리자가 등록한 템플릿을 붙인다.
+ * 템플릿 목록(options)이 있으면 관리자가 고친 기본값을 그대로 쓰고, 없으면 시드와 같은 값으로 보인다.
+ */
+export const templateCards = (options: CreationOptions | null): TemplateMeta[] => {
+  const builtIns = BUILT_IN_CARDS.map(({ key, icon }): TemplateMeta => {
+    const found = options?.templates.find(({ value }) => value === key);
+    return {
+      key,
+      get title() { return PROJECT_TEMPLATE_LABEL[key]; },
+      icon,
+      get tip() { return PROJECT_TEMPLATE_DESC[key]; },
+      ...(found ? defaultsOf(found) : FALLBACK_DEFAULTS[key]),
+    };
+  });
+  const registered = (options?.templates ?? [])
+    .filter(({ value }) => !isBuiltInTemplate(value))
+    .map((option): TemplateMeta => ({ key: option.value, title: option.name, icon: "ri-file-copy-2-line", tip: null, ...defaultsOf(option) }));
+  return [...builtIns, ...registered];
+};
+
+/** 처음 고른 카드(api 모드처럼 첫 템플릿, 자유형) */
+export const FIRST_TEMPLATE: TemplateKey = "empty";
+
+export function findTemplate(key: TemplateKey, templates: TemplateMeta[]): TemplateMeta {
+  return templates.find((template) => template.key === key) || templates[0];
 }
 
-/** 관리자가 등록한 템플릿(기본 템플릿 둘 제외)을 카드로 바꾼다. 단계는 api 모드처럼 운영 방식이 "단계 없음"이면 쓰지 않는다 */
-export const registeredTemplates = (options: CreationOptions): TemplateMeta[] =>
-  options.templates
-    .filter(({ value }) => !isBuiltInTemplate(value))
-    .map(({ value, name, defaultMethodology, defaultPhases, defaultActors, defaultFeatures, defaultPermissions }) => {
-      const stages = defaultMethodology === "none" ? [] : defaultPhases;
-      const hasStages = stages.length > 0;
-      return {
-        key: value,
-        title: name,
-        icon: "ri-file-copy-2-line",
-        tip: null,
-        stages,
-        features: defaultFeatures.filter((key) => FEATURES.some((item) => item.key === key && !item.locked && (hasStages || !item.waterfallOnly))),
-        actors: ALL_ACTORS.filter((role) => defaultActors.includes(role)),
-        method: hasStages ? "waterfall" : "none",
-        permissions: defaultPermissions,
-      };
-    });
-
-/** 기본 카드가 따르는 서버 기본 템플릿. 단계 있는 카드는 IT 프로젝트, 나머지는 빈 프로젝트 */
-const BUILT_IN_SOURCE: Record<string, "empty" | "itProject"> = { free: "empty", default: "empty", waterfall: "itProject" };
-
-/** 카드의 역할별 기본 권한. 관리자가 등록한 템플릿은 카드에, 기본 카드는 대응하는 서버 기본 템플릿에 있다 */
-export const templatePermissionsOf = (template: TemplateMeta, options: CreationOptions | null): ActionPermissionChange[] => {
-  if (template.permissions) return template.permissions;
-  const source = Object.hasOwn(BUILT_IN_SOURCE, template.key) ? BUILT_IN_SOURCE[template.key] : null;
-  return options?.templates.find(({ value }) => value === source)?.defaultPermissions ?? [];
-};
+/** 카드의 역할별 기본 권한. 템플릿 목록에서 읽은 카드에 들어 있다 */
+export const templatePermissionsOf = (template: TemplateMeta): ActionPermissionChange[] => template.permissions ?? [];
 
 export interface FeatureMeta {
   key: FeatureKey;
