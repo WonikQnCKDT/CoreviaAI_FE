@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/authContext";
+import ServerDeliverablesView from "@/features/deliverable/components/ServerDeliverablesView";
 import ProjectPhaseGatePanel from "@/features/project/components/ProjectPhaseGatePanel";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
 import { useParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge } from "@/components/ui/Badge";
@@ -69,7 +71,24 @@ export default function DeliverablesPage() {
   const blockers = project ? blockingDeliverables(project.id, project.stage, deliverables) : [];
   const records = gateRecords.filter((g) => g.projectId === projectId);
 
-  if (mode === "api") return <ProjectPhaseGatePanel projectId={Number(projectId)} />;
+  if (mode === "api") {
+    const fromProject = project ? projectNumberOf(project, mode) : undefined;
+    const paramId = Number(projectId);
+    const apiProjectId = fromProject ?? (Number.isInteger(paramId) && paramId > 0 ? paramId : undefined);
+    return (
+      <div className="space-y-3">
+        <ProjectPhaseGatePanel projectId={apiProjectId ?? paramId} />
+        {apiProjectId !== undefined && (
+          <ServerDeliverablesView
+            key={`${apiProjectId}-${currentUser.id}`}
+            projectId={apiProjectId}
+            canSubmit={canDo(access.scopes, "deliverableSubmit")}
+            canReview={canDo(access.scopes, "deliverableReview")}
+          />
+        )}
+      </div>
+    );
+  }
   if (!project) return null;
 
   const stageGate = gateStageInfo(project, project.stage, deliverables, gateRecords);
