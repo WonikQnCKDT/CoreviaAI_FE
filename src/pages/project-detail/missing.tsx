@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "@/features/auth/authContext";
+import ServerMissingTasksView from "@/features/task/components/ServerMissingTasksView";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge } from "@/components/ui/Badge";
 import Avatar from "@/components/ui/Avatar";
@@ -20,7 +23,7 @@ const TABS: { key: "all" | MissingType; label: string; icon: string }[] = [
   { key: "stale", icon: "ri-time-line", get label() { return MISSING_TAB_TEXT.stale; } },
 ];
 
-export default function MissingPage() {
+function DemoMissingPage() {
   const { projectId } = useParams();
   const { projects, tasks, meetings, journals, users, currentUser, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
@@ -143,4 +146,16 @@ export default function MissingPage() {
         {PROJECT_PROJECTDETAILMISSING_TEXT.jincheokGirokEopseumEunJinhaengJungEopmu}</p>
     </div>
   );
+}
+
+/** api 모드는 서버 누락 의심 목록을 그린다. 데모 모드는 기존 화면을 그대로 둔다. */
+export default function MissingPage() {
+  const { mode } = useAuth();
+  const { projectId } = useParams();
+  const { projects, currentUser } = useDemoStore();
+  if (mode !== "api") return <DemoMissingPage />;
+  const project = projects.find((p) => p.id === projectId);
+  const serverId = project ? projectNumberOf(project, mode) : undefined;
+  if (!project || serverId === undefined) return null;
+  return <ServerMissingTasksView key={`${serverId}-${currentUser.id}`} projectId={serverId} routeProjectId={project.id} />;
 }
