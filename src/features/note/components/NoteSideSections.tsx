@@ -67,7 +67,10 @@ interface NoteSideSectionsProps {
 }
 
 const ROW = "flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12px]";
-const rowTone = (active: boolean) => (active ? "bg-surface-strong font-medium text-fg-strong" : "text-fg hover:bg-surface-hover");
+/** 펼침 화살표가 없는 항목(노트·템플릿·문서). 화살표 자리만큼 들여 같은 단계 폴더의 아이콘에 맞추고, 상위 제목보다 안쪽에서 시작한다 */
+const LEAF_ROW = "flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md py-1 pl-[26px] pr-2 text-left text-[12px]";
+/** 지금 열어 둔 항목 표시. 개인 노트 트리와 같은 파란 선택 표시를 쓴다 */
+const rowTone = (active: boolean) => (active ? "bg-surface-selected font-semibold text-fg-selected" : "text-fg hover:bg-surface-hover");
 
 type TemplateListState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: NoteTemplate[] };
 
@@ -135,7 +138,7 @@ function TemplateGroup({ label, icon, scope, projectId, defaultOpen = false, can
           {state.status === "ready" &&
             state.items.map((template) => (
               <li key={template.id} className="group flex items-center gap-0.5">
-                <button type="button" data-testid={`note-template-${template.id}`} onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${ROW} ${rowTone(template.id === activeId)}`}>
+                <button type="button" data-testid={`note-template-${template.id}`} onClick={() => handlers.onOpen(template)} aria-current={template.id === activeId ? "page" : undefined} className={`${LEAF_ROW} ${rowTone(template.id === activeId)}`}>
                   <i className="ri-file-list-3-line text-[13px] text-fg-subtle" aria-hidden="true" />
                   <span className="truncate">{template.name}</span>
                 </button>
@@ -258,7 +261,7 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
               </div>
               <ul className="pl-4">
                 {state.items.filter((note) => note.folderId === folder.id).map((note) => (
-                  <li key={note.id}><button type="button" onClick={() => onOpen(note.id)} aria-current={note.id === activeNoteId ? "page" : undefined} className={`${ROW} ${rowTone(note.id === activeNoteId)}`}><i className="ri-file-text-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{note.title || S.newProjectNoteTitle}</span></button></li>
+                  <li key={note.id}><button type="button" onClick={() => onOpen(note.id)} aria-current={note.id === activeNoteId ? "page" : undefined} className={`${LEAF_ROW} ${rowTone(note.id === activeNoteId)}`}><i className="ri-file-text-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{note.title || S.newProjectNoteTitle}</span></button></li>
                 ))}
               </ul>
             </li>
@@ -304,7 +307,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
     const active = props.activeDocKey === `company:${note.id}`;
     return (
       <li key={`company-${note.id}`}>
-        <button type="button" onClick={() => props.onOpenCompany(note)} aria-current={active ? "page" : undefined} title={note.title} className={`${ROW} ${rowTone(active)}`}>
+        <button type="button" onClick={() => props.onOpenCompany(note)} aria-current={active ? "page" : undefined} title={note.title} className={`${LEAF_ROW} ${rowTone(active)}`}>
           <i className="ri-file-shield-2-line text-[13px] text-fg-subtle" aria-hidden="true" />
           <span className="truncate">{title}</span>
         </button>
@@ -394,7 +397,7 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
                 const active = props.activeDocKey === `entry:${entry.registrationId}`;
                 return (
                   <li key={`entry-${entry.registrationId}`}>
-                    <button type="button" onClick={() => props.onOpenEntry(entry)} aria-current={active ? "page" : undefined} className={`${ROW} ${rowTone(active)}`}>
+                    <button type="button" onClick={() => props.onOpenEntry(entry)} aria-current={active ? "page" : undefined} className={`${LEAF_ROW} ${rowTone(active)}`}>
                       <i className="ri-file-text-line text-[13px] text-fg-subtle" aria-hidden="true" />
                       <span className="truncate">{entry.title}</span>
                     </button>
