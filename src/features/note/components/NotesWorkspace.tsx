@@ -183,11 +183,14 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     [],
   );
 
-  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 접어 편집기를 남긴다
+  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 패널과 AI 도우미를 접어 편집기를 남긴다(노트가 우선)
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const query = window.matchMedia(SIDE_BY_SIDE_QUERY);
-    const onChange = (event: MediaQueryListEvent) => setPanelOpen(event.matches);
+    const onChange = (event: MediaQueryListEvent) => {
+      setPanelOpen(event.matches);
+      if (!event.matches) setAssistant(null);
+    };
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, []);
@@ -663,9 +666,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (doc) setTemplateTabActive(false);
   }, [doc]);
 
-  // 아주 좁은 화면(768px 미만): 패널에서 노트·문서·템플릿을 열면(만들기 포함) 패널을 닫아 편집기 자리를 돌려준다
+  // 아주 좁은 화면(768px 미만): 노트·문서·템플릿을 열면(만들기 포함) 패널과 AI 도우미를 닫아 편집기 자리를 돌려준다
   useEffect(() => {
-    if (!fitsSideBySide()) setPanelOpen(false);
+    if (fitsSideBySide()) return;
+    setPanelOpen(false);
+    setAssistant(null);
   }, [activeId, doc, templateTabActive]);
 
   // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
