@@ -16,11 +16,15 @@ import {
   type BoardPost,
   type BoardPostInput,
 } from "@/features/board/api/boardPostApi";
-import { fetchActionPermissions, type ActionPermission } from "@/features/project/api/actionPermissionApi";
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import type { ActionAccess } from "@/features/project/hooks/useActionScopes";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_PROJECTDETAILBOARD_TEXT as TEXT } from "@/features/project/i18n/literal/projectDetailBoard";
-import { actionScopesOf, canDo, canDoOn } from "@/features/project/utils/actionScopes";
+import { canDo, canDoOn } from "@/features/project/utils/actionScopes";
+import { useDemoStore } from "@/stores/DemoStore";
+import type { Project } from "@/types";
+import { canContributeToProject } from "@/utils/permission";
 import type { ApiFailure } from "@/shared/api/client";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -35,7 +39,6 @@ type ListState =
       items: BoardPost[];
       nextCursor: string | null;
       members: ServerProjectMember[];
-      permissions: ActionPermission[];
     };
 
 interface PostForm {
@@ -72,8 +75,11 @@ function RowAction({ label, icon, disabled, pressed, danger, onClick }: { label:
 }
 
 /** 서버 게시판(FR-DOC-04). 작성자 이름은 멤버에서 찾고, 첨부 파일 id를 보여 준다. */
-export default function ServerBoardPostsView({ projectId }: { projectId: number }) {
+export default function ServerBoardPostsView({ projectId, project, access }: { projectId: number; project: Project; access: ActionAccess }) {
+  const { currentUser } = useDemoStore();
+  const participant = canContributeToProject(project, currentUser);
   const { userId, readOnly } = useViewerAccess(projectId);
+  const [filter, setFilter] = useState<"all" | "notice" | "share">("all");
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -97,8 +103,7 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
     Promise.all([
       fetchBoardPosts({ projectId, signal }),
       fetchAllProjectMembers({ projectId, signal }),
-      fetchActionPermissions({ projectId, signal }),
-    ]).then(([page, members, permissions]) => {
+    ]).then(([page, members]) => {
       if (signal.aborted) return;
       if (page.ok === false) {
         if (page.failure.kind === "aborted") return;
@@ -112,31 +117,30 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
         setList({ phase: "error", message: messageOf(members.failure) });
         return;
       }
-      if (permissions.ok === false) {
-        if (permissions.failure.kind === "aborted") return;
-        setNotice(null);
-        setList({ phase: "error", message: messageOf(permissions.failure) });
-        return;
-      }
-      setList({ phase: "ready", items: page.data.items, nextCursor: page.data.nextCursor, members: members.data, permissions: permissions.data });
+      setList({ phase: "ready", items: page.data.items, nextCursor: page.data.nextCursor, members: members.data });
     });
   }, [projectId]);
 
   useEffect(() => {
     alive.current = true;
+    if (!participant || access.failed) {
+      setList({ phase: "ready", items: [], nextCursor: null, members: [] });
+      return () => {
+        alive.current = false;
+        listController.current?.abort();
+      };
+    }
     load();
     return () => {
       alive.current = false;
       listController.current?.abort();
     };
-  }, [load]);
+  }, [load, participant, access.failed]);
 
   const posts = useMemo(() => (list.phase === "ready" ? orderBoardPosts(list.items) : []), [list]);
   const ready = list.phase === "ready" ? list : null;
-  const actors = !ready || readOnly ? [] : (ready.members.find((member) => member.userId === userId)?.actors ?? []);
-  const scopes = actionScopesOf({ permissions: ready?.permissions ?? [], actors });
-  const canWrite = canDo(scopes, "boardPost");
-  const canManage = (post: BoardPost) => canDoOn(scopes, "boardPost", userId !== null && post.authorUserId === userId);
+  const canWrite = canDo(access.scopes, "boardPost");
+  const canManage = (post: BoardPost) => !readOnly && canDoOn(access.scopes, "boardPost", userId !== null && post.authorUserId === userId);
 
   const closeDialogs = () => {
     setFormOpen(false);
@@ -252,46 +256,40 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
     });
   };
 
-  if (list.phase === "loading") {
-    return (
-      <p role="status" aria-busy="true" className="py-10 text-center text-[13px] text-foreground-500">
-        {TEXT.gesipan}
-      </p>
-    );
-  }
-  if (list.phase === "forbidden") return <EmptyState icon="ri-lock-line" title={TEXT.gesipan} description={list.message} />;
-  if (list.phase === "unavailable" || list.phase === "error") {
-    return (
-      <EmptyState
-        tone={list.phase === "error" ? "danger" : "default"}
-        icon={list.phase === "error" ? "ri-error-warning-line" : "ri-article-line"}
-        title={TEXT.gesipan}
-        description={list.message}
-        action={
-          <button type="button" className="btn-outline" onClick={load}>
-            {BUTTON_TEXT.retry}
-          </button>
-        }
-      />
-    );
-  }
-
   const detailPost = posts.find((post) => post.id === detailId) ?? null;
   const deleteTarget = posts.find((post) => post.id === deleteId) ?? null;
+  const listMessage = list.phase === "ready" || list.phase === "loading" ? null : list.message;
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-[14px] font-semibold text-foreground-950">{TEXT.gesipan}</h3>
-        {canWrite && (
-          <button type="button" className="btn-primary ml-auto py-1.5" onClick={openNew} disabled={pending}>
-            <i className="ri-edit-line" aria-hidden="true" /> {BUTTON_TEXT.writePost}
-          </button>
-        )}
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-0.5 rounded-full border border-background-300 bg-background-50 p-1">
+            {(["all", "notice", "share"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`rounded-full px-2.5 py-1 text-[11.5px] ${filter === key ? "bg-primary-500 text-background-50" : "text-foreground-600"}`}
+              >
+                {key === "all" ? BUTTON_TEXT.filterAll : key === "notice" ? BUTTON_TEXT.categoryNotice : BUTTON_TEXT.categoryShare}
+              </button>
+            ))}
+          </div>
+          {canWrite && (
+            <button type="button" className="btn-primary py-1.5" onClick={openNew} disabled={pending}>
+              <i className="ri-edit-line" aria-hidden="true" /> {BUTTON_TEXT.writePost}
+            </button>
+          )}
+        </div>
       </div>
 
+      {listMessage && <p role="status" className="text-xs text-rose-700">{listMessage}</p>}
+
       {notice && (
-        <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-background-300 bg-background-50 px-3.5 py-2.5 text-xs leading-5 text-rose-700">
+        <div role="status" className="flex items-start justify-between gap-2 rounded-lg border border-background-300 bg-background-50 px-3.5 py-2.5 text-xs leading-5 text-rose-700">
           <span className="min-w-0 break-all">{notice}</span>
           <button type="button" className="shrink-0 underline underline-offset-2" onClick={() => setNotice(null)}>
             {BUTTON_TEXT.close}
@@ -317,7 +315,7 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
           <ul className="divide-y divide-background-200">
             {posts.map((post) => {
               const manageable = canManage(post);
-              const author = authorName(list.members, post.authorUserId);
+              const author = authorName(ready?.members ?? [], post.authorUserId);
               return (
                 <li key={post.id} className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
                   <button type="button" onClick={() => setDetailId(post.id)} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left sm:flex-row sm:items-center sm:gap-2">
@@ -353,7 +351,7 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
               );
             })}
           </ul>
-          {list.nextCursor && (
+          {ready?.nextCursor && (
             <div className="border-t border-background-200 px-4 py-3 text-center">
               <button type="button" className="btn-outline" onClick={() => void loadMore()} disabled={loadingMore || pending} aria-busy={loadingMore}>
                 {BUTTON_TEXT.expand}
@@ -442,8 +440,8 @@ export default function ServerBoardPostsView({ projectId }: { projectId: number 
                 </span>
               )}
               <span className="flex items-center gap-1.5">
-                <Avatar name={authorName(list.members, detailPost.authorUserId)} size="xs" />
-                {authorName(list.members, detailPost.authorUserId)}
+                <Avatar name={authorName(ready?.members ?? [], detailPost.authorUserId)} size="xs" />
+                {authorName(ready?.members ?? [], detailPost.authorUserId)}
               </span>
             </div>
             <div className="whitespace-pre-wrap rounded-lg border border-background-200 bg-background-100/60 px-3.5 py-3 text-[12.5px] leading-6 text-foreground-800">
