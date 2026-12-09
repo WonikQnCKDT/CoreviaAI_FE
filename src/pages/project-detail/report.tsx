@@ -3,7 +3,10 @@ import { useParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import { useAuth } from "@/features/auth/authContext";
 import { buildWeeklyReport, defaultReportRange, type WeeklyReportDraft } from "@/features/knowledge/utils/aiDraft";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
+import ServerWeeklyReport from "@/features/report/components/ServerWeeklyReport";
 import { formatDate } from "@/utils/date";
 import { stageLabelIn } from "@/utils/stages";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -12,6 +15,7 @@ import { PROJECT_PROJECTDETAILREPORT_TEXT } from "@/features/project/i18n/litera
 
 export default function ReportPage() {
   const { projectId } = useParams();
+  const { mode } = useAuth();
   const { projects, tasks, issues, journals, currentUser } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
   const range = defaultReportRange();
@@ -19,6 +23,11 @@ export default function ReportPage() {
   const [end, setEnd] = useState(range.end);
   const [draft, setDraft] = useState<WeeklyReportDraft | null>(null);
   const [error, setError] = useState("");
+  if (mode === "api") {
+    const serverId = project ? projectNumberOf(project, mode) : undefined;
+    if (!project || serverId === undefined) return null;
+    return <ServerWeeklyReport project={project} projectId={serverId} />;
+  }
 
   if (!project) return null;
   const isPm = project.pmId === currentUser.id;

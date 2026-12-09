@@ -2786,11 +2786,16 @@
 | `screen.project.projectDetailOverview.wbseseoJasehiBogi` | WBS에서 자세히 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.wipHandoChogwaKeolreom` | WIP 한도 초과 컬럼 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.woninbyeolBogi` | 원인별 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuGyehoek` | 차주 계획 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuYejeongEopmugaEopsseupnida` | 차주 예정 업무가 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.dangyeMailseuton` | 단계 · 마일스톤 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.delayCount` | 일정 지연 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.generating` | 초안을 만드는 중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.geumjuSiljeok` | 금주 실적 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeGeumjuSiljeokChajuGye` | 기간을 선택해 금주 실적·차주 계획·이슈·리스크를 초안으로 정리합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeJuseyo` | 기간을 선택해 주세요. | screen.project.projectDetailReport |
@@ -2808,12 +2813,20 @@
 | `screen.project.projectDetailReport.jongryoiliSijakilbodaPpareulSuEopsseupni` | 종료일이 시작일보다 빠를 수 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.juganRipoteu` | 주간 리포트 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.mihaegyeolIsyugaEopsseupnida` | 미해결 이슈가 없습니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.overloadCount` | 인력 편중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmiJuganRipoteuChoaneulSaengseonghalSuIs` | PM이 주간 리포트 초안을 생성할 수 있습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmmanSaengseongGaneung` | PM만 생성 가능 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseong` | · 생성 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseongdoenJuganRipoteugaEopsseupnida` | 생성된 주간 리포트가 없습니다 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.serverFactsNote` | 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.serverRequestFailed` | 주간 리포트를 만들지 못했습니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.severityCritical` | 치명 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.severityMajor` | 높음 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.severityMinor` | 보통 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.severityTrivial` | 사소 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.sijakil` | 시작일 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.worklogCount` | 업무일지 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yocheongsahang` | 요청사항 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.yoyak` | 요약 | screen.project.projectDetailReport |
 | `screen.project.projectDetailWbs.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbs |
