@@ -37,10 +37,10 @@ type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "faile
 
 export type TemplateFormMode = { kind: "create" } | { kind: "edit"; template: AdminProjectTemplate };
 
-/** 운영 방식은 화면에서 고르지 않고 보낼 때 기본 단계 유무로 정한다(templateMethodologyFor) */
 /** 자동으로 만든 키가 겹칠 때 다시 보내는 최대 횟수(첫 시도 포함) */
 const CREATE_KEY_ATTEMPTS = 3;
 
+/** 운영 방식은 화면에서 고르지 않고 보낼 때 기본 단계 유무로 정한다(templateMethodologyFor) */
 const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
   name: template?.name ?? "",
   methodology: template?.methodology ?? "waterfall",
@@ -210,7 +210,6 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
       }
     >
       <form id="admin-template-form" className="space-y-4" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
-
         <div>
           <label htmlFor="template-name" className={sectionTitle}>
             {ADMIN_TEMPLATE_TEXT.name}
