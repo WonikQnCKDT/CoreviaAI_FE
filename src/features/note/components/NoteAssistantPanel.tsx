@@ -100,7 +100,7 @@ export default function NoteAssistantPanel({ tab, onTabChange, onClose, hubDocum
   };
 
   return (
-    <aside aria-label={A.panelTitle} className="flex w-[320px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:h-[min(60vh,520px)] max-lg:w-auto max-lg:rounded-b-none max-lg:shadow-panel">
+    <aside aria-label={A.panelTitle} className="flex w-[320px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:w-[260px] max-md:w-auto max-md:min-w-0 max-md:flex-1">
       <div className="flex items-center justify-between gap-2 border-b border-line-subtle px-3 py-2">
         <h2 className="flex items-center gap-1.5 text-[12.5px] font-semibold text-fg">
           <i className="ri-sparkling-2-line text-[14px] text-fg-subtle" aria-hidden="true" /> {A.panelTitle}
