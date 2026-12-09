@@ -72,12 +72,20 @@ export default function DeliverablesPage() {
   const records = gateRecords.filter((g) => g.projectId === projectId);
 
   if (mode === "api") {
-    const serverId = project ? projectNumberOf(project, mode) : undefined;
-    if (serverId === undefined) return null;
+    const fromProject = project ? projectNumberOf(project, mode) : undefined;
+    const paramId = Number(projectId);
+    const apiProjectId = fromProject ?? (Number.isInteger(paramId) && paramId > 0 ? paramId : undefined);
     return (
-      <div className="space-y-4">
-        <ProjectPhaseGatePanel projectId={serverId} />
-        <ServerDeliverablesView projectId={serverId} />
+      <div className="space-y-3">
+        <ProjectPhaseGatePanel projectId={apiProjectId ?? paramId} />
+        {apiProjectId !== undefined && (
+          <ServerDeliverablesView
+            key={`${apiProjectId}-${currentUser.id}`}
+            projectId={apiProjectId}
+            canSubmit={canDo(access.scopes, "deliverableSubmit")}
+            canReview={canDo(access.scopes, "deliverableReview")}
+          />
+        )}
       </div>
     );
   }
