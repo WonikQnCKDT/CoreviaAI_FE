@@ -2542,6 +2542,12 @@
 | `screen.project.inactivity.keepActive` | 사용 유지 | screen.project.inactivity |
 | `screen.project.inactivity.restore` | 프로젝트 복원 | screen.project.inactivity |
 | `screen.project.inactivity.updateFailed` | 프로젝트 상태를 변경하지 못했습니다. | screen.project.inactivity |
+| `screen.project.missingReason.ACTION_ITEM_UNREGISTERED` | 업무로 만들지 않은 액션아이템 | 누락 의심 사유 |
+| `screen.project.missingReason.MISSING_ASSIGNEE_OR_DUE` | 담당 또는 기한 없음 | 누락 의심 사유 |
+| `screen.project.missingReason.OVERDUE` | 마감 경과 | 누락 의심 사유 |
+| `screen.project.missingReason.STALE_IN_PROGRESS` | 3영업일 무기록 | 누락 의심 사유 |
+| `screen.project.missingTarget.ACTION_ITEM` | 액션아이템 | 누락 의심 대상 |
+| `screen.project.missingTarget.TASK` | 업무 | 누락 의심 대상 |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |
@@ -2712,10 +2718,14 @@
 | `screen.project.projectDetailKanban.wipHandoneun1IsangieoyaHapnida` | WIP 한도는 1 이상이어야 합니다. | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeong` | WIP 한도 설정 | screen.project.projectDetailKanban |
 | `screen.project.projectDetailKanban.wipHandoSeoljeongeunPeurojekteuPm` | WIP 한도 설정은 프로젝트 PM( | screen.project.projectDetailKanban |
+| `screen.project.projectDetailMissing.aiDraft` | AI 초안 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.boninHangmokman` | 본인 항목만 | screen.project.projectDetailMissing |
+| `screen.project.projectDetailMissing.completionConditions` | 완료 조건 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailMissing |
+| `screen.project.projectDetailMissing.deliverable` | 결과물 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.gihan` | 기한 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.gijunil` | 기준일 | screen.project.projectDetailMissing |
+| `screen.project.projectDetailMissing.goal` | 목표 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.hoeuirokWonbon` | 회의록 원본 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.hyeonjaeGijuneuroHwakindoenNurakUisimEop` | 현재 기준으로 확인된 누락 의심 업무가 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.jincheokGirokEopseumEunJinhaengJungEopmu` | ‘진척 기록 없음’은 진행 중 업무 중 기본 3영업일 동안 진척률 변경이나 업무일지 기록이 없는 경우를 의미합니다. 공휴일은 반영하지 않는 데모 규칙입니다. | screen.project.projectDetailMissing |
@@ -2724,6 +2734,7 @@
 | `screen.project.projectDetailMissing.nurakUisimHangmokiEopsseupnida` | 누락 의심 항목이 없습니다 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.pmeunPeurojekteuJeoncheHangmokeulJohoeha` | PM은 프로젝트 전체 항목을 조회합니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.pmJeoncheJohoe` | PM 전체 조회 | screen.project.projectDetailMissing |
+| `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailOverview.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ` | AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |

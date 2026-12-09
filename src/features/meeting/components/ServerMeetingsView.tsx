@@ -72,7 +72,9 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   const [appliedKeyword, setAppliedKeyword] = useState("");
   // 캘린더 등 다른 화면에서 ?meeting=ID로 오면 그 회의를 바로 연다
   const [searchParams] = useSearchParams();
-  const [selectedId, setSelectedId] = useState<number | null>(() => parseRouteId(searchParams.get("meeting")));
+  const linkedMeetingId = parseRouteId(searchParams.get("meeting"));
+  const actionItemId = parseRouteId(searchParams.get("actionItem"));
+  const [selectedId, setSelectedId] = useState<number | null>(linkedMeetingId);
   const [detail, setDetail] = useState<DetailState>({ phase: "idle" });
   const [dialog, setDialog] = useState<"create" | "edit" | null>(null);
   const [dialogError, setDialogError] = useState("");
@@ -146,10 +148,19 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   }, [loadList]);
 
   useEffect(() => {
+    if (linkedMeetingId !== null) setSelectedId(linkedMeetingId);
+  }, [linkedMeetingId]);
+
+  useEffect(() => {
     if (selectedId === null) setDetail({ phase: "idle" });
     else loadDetail(selectedId);
     return () => detailController.current?.abort();
   }, [selectedId, loadDetail]);
+
+  useEffect(() => {
+    if (detail.phase !== "ready" || actionItemId === null) return;
+    document.getElementById(`action-item-${actionItemId}`)?.scrollIntoView({ block: "center" });
+  }, [detail, actionItemId]);
 
   const loadMore = async () => {
     if (list.phase !== "ready" || !list.nextCursor) return;
@@ -375,7 +386,11 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
           {meeting.actionItems.length === 0 ? <p className="text-[12.5px] text-foreground-500">{MEETING_TEXT.none}</p> : (
             <ul className="space-y-1 text-[12.5px] text-foreground-700">
               {meeting.actionItems.map((a, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-1.5">
+                <li
+                  key={a.id > 0 ? a.id : i}
+                  id={a.id > 0 ? `action-item-${a.id}` : undefined}
+                  className={`flex flex-wrap items-center gap-1.5 rounded-md px-1 ${a.id === actionItemId ? "bg-primary-50" : ""}`}
+                >
                   <span className="break-words">{a.content}</span>
                   <span className="text-[11.5px] text-foreground-500">· {a.assigneeName || (a.assigneeUserId ? `#${a.assigneeUserId}` : MEETING_TEXT.unassigned)}</span>
                   {a.dueDate && <span className="text-[11.5px] text-foreground-500">· {formatLabel(MEETING_TEXT.due, { date: a.dueDate })}</span>}

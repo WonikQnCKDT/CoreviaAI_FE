@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { commonFailureMessage } from "@/features/auth/utils/authFailure";
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
-import { PROJECT_PROJECTDETAILMISSING_TEXT } from "@/features/project/i18n/literal/projectDetailMissing";
+import { MISSING_REASON_LABEL, MISSING_TARGET_LABEL, PROJECT_PROJECTDETAILMISSING_TEXT } from "@/features/project/i18n/literal/projectDetailMissing";
 import { PROJECT_SETTINGS_HISTORY_TEXT } from "@/features/project/i18n/settings";
 import {
   acceptTaskElaboration,
@@ -221,8 +221,8 @@ export default function ServerMissingTasksView({ projectId, routeProjectId }: { 
                   <div className="flex flex-wrap items-start gap-2.5">
                     <Link to={missingTargetPath(routeProjectId, finding)} className="min-w-0 flex-1 rounded-md hover:bg-background-100">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge className="border-background-300 bg-background-100 text-foreground-600">{finding.reason}</Badge>
-                        <Badge className="border-background-300 bg-background-100 text-foreground-600">{finding.targetType}</Badge>
+                        <Badge className="border-background-300 bg-background-100 text-foreground-600">{MISSING_REASON_LABEL[finding.reason]}</Badge>
+                        <Badge className="border-background-300 bg-background-100 text-foreground-600">{MISSING_TARGET_LABEL[finding.targetType]}</Badge>
                       </div>
                       <p className="mt-1 text-[11px] text-foreground-600">
                         {formatLabel(PROJECT_PROJECTDETAILMISSING_TEXT.gijunil, {})}
@@ -243,12 +243,12 @@ export default function ServerMissingTasksView({ projectId, routeProjectId }: { 
                   </div>
                   {draftOpen && openDraft && (
                     <div className="mt-3 space-y-2 rounded-lg border border-background-200 bg-background-50 p-3">
-                      <p className="text-[11px] font-medium text-foreground-700">{openDraft.draft.status}</p>
-                      <DraftField label="goal" value={openDraft.draft.goal} />
-                      <DraftField label="deliverable" value={openDraft.draft.deliverable} />
-                      <DraftField label="completionConditions" value={openDraft.draft.completionConditions} />
+                      <p className="text-[11px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILMISSING_TEXT.aiDraft}</p>
+                      <DraftField label={PROJECT_PROJECTDETAILMISSING_TEXT.goal} value={openDraft.draft.goal} />
+                      <DraftField label={PROJECT_PROJECTDETAILMISSING_TEXT.deliverable} value={openDraft.draft.deliverable} />
+                      <DraftField label={PROJECT_PROJECTDETAILMISSING_TEXT.completionConditions} value={openDraft.draft.completionConditions} />
                       <div>
-                        <p className="text-[10.5px] font-medium text-foreground-500">questions</p>
+                        <p className="text-[10.5px] font-medium text-foreground-500">{PROJECT_PROJECTDETAILMISSING_TEXT.questions}</p>
                         {openDraft.draft.questions.length === 0 ? (
                           <p className="text-[12px] text-foreground-600">{TASK_TASKDETAILPANEL_TEXT.eopseum}</p>
                         ) : (
