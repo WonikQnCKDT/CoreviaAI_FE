@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import EmptyState from "@/components/ui/EmptyState";
 import { TODAY } from "@/utils/date";
@@ -6,6 +7,7 @@ import type { AuditType } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { AUDIT_TYPE_LABEL } from "@/shared/i18n/catalog/status";
 import { ADMIN_ADMINAUDIT_TEXT } from "@/features/admin/i18n/literal/adminAudit";
+import ServerSecurityLogsPanel from "@/features/admin/components/ServerSecurityLogsPanel";
 
 
 const TYPE_LABEL: Record<AuditType, string> = AUDIT_TYPE_LABEL;
@@ -20,6 +22,11 @@ const TYPE_CLASS: Record<AuditType, string> = {
 };
 
 export default function AdminAudit() {
+  const { mode } = useAuth();
+  return mode === "api" ? <ServerSecurityLogsPanel /> : <DemoAdminAudit />;
+}
+
+function DemoAdminAudit() {
   const { auditLogs, users } = useDemoStore();
   const [from, setFrom] = useState("2026-11-01");
   const [to, setTo] = useState(TODAY);
