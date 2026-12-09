@@ -731,7 +731,6 @@
 | `button.submit` | 제출 | button |
 | `button.submitNewVersion` | 새 버전 제출 | button |
 | `button.switch` | 전환 | button |
-| `button.switchDemoAccount` | 데모 계정 전환 | button |
 | `button.taskDetail` | 업무 상세 | button |
 | `button.today` | 오늘 | button |
 | `button.undoDone` | 완료 취소 | button |
