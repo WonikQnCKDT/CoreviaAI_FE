@@ -2263,14 +2263,18 @@
 | `screen.admin.adminAudit.gwonhanSeoljeongByeongyeong` | 권한·설정 변경 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.ilkgiJeonyong` | 읽기 전용 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.ilsi` | 일시 | screen.admin.adminAudit |
+| `screen.admin.adminAudit.ipAddress` | IP 주소 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jeonche` | 전체 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jogeoneMatneunRogeugaEopsseupnida` | 조건에 맞는 로그가 없습니다 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.jongryoil` | 종료일 | screen.admin.adminAudit |
+| `screen.admin.adminAudit.noSummary` | 세부 정보 없음 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.rogeuinSilpae` | 로그인 실패 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sangse` | 상세 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sayongja` | 사용자 | screen.admin.adminAudit |
+| `screen.admin.adminAudit.search` | 조회 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.seunginGirok` | 승인 기록 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.sijakil` | 시작일 | screen.admin.adminAudit |
+| `screen.admin.adminAudit.unknownUser` | 알 수 없는 사용자 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.yuhyeong` | 유형 | screen.admin.adminAudit |
 | `screen.admin.adminRiskSettings.aiRiseukeuSeoljeong` | AI · 리스크 설정 | screen.admin.adminRiskSettings |
 | `screen.admin.adminRiskSettings.ajikByeongyeongIryeokiEopsseupnidaWieseo` | 아직 변경 이력이 없습니다. 위에서 설정을 저장해 보세요. | screen.admin.adminRiskSettings |

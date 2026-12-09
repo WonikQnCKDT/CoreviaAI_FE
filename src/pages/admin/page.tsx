@@ -11,6 +11,7 @@ import ServerMenusPanel from "@/features/admin/components/ServerMenusPanel";
 import ServerTemplatesPanel from "@/features/admin/components/ServerTemplatesPanel";
 import ServerLabelsPanel from "@/features/admin/components/ServerLabelsPanel";
 import ServerErrorLogsPanel from "@/features/admin/components/ServerErrorLogsPanel";
+import ServerSecurityLogsPanel from "@/features/admin/components/ServerSecurityLogsPanel";
 import ServerPmReassignPanel from "@/features/admin/components/ServerPmReassignPanel";
 import ServerAccountRequestsPanel from "@/features/account/components/ServerAccountRequestsPanel";
 import { resolveAdminRoute, type AdminTabKey } from "@/features/admin/adminSections";
@@ -100,7 +101,7 @@ export default function AdminPage() {
       </div>
 
       <div role="tabpanel" aria-label={tab.label}>
-        {PANELS[tab.key]()}
+        {tab.key === "audit" && isApi ? <ServerSecurityLogsPanel /> : PANELS[tab.key]()}
       </div>
     </div>
   );
