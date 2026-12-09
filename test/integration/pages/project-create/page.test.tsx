@@ -9,7 +9,6 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import { createAdminTemplate, fetchAdminTemplates, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
-import { findTemplate } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -573,7 +572,10 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "EDU-1" } });
     next();
     fireEvent.click(await screen.findByRole("radio", { name: /교육 과정/ }));
-    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    // api 모드와 같이 기본 카드는 자유형·IT 프로젝트 둘이고, 그 뒤에 등록 템플릿이 붙는다
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.empty) })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.itProject) })).toBeTruthy();
     expect(screen.getByText("운영")).toBeTruthy();
     next();
     expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 2 }))).toBeTruthy();
@@ -584,9 +586,29 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
 
     goStep(DEMO_CREATE_TEXT.previous);
     goStep(DEMO_CREATE_TEXT.previous);
-    fireEvent.click(screen.getByRole("radio", { name: new RegExp(DEMO_CREATE_TEXT.templateFree) }));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.empty) }));
     expect(screen.queryByText("운영")).toBeNull();
     expect(screen.getByText(DEMO_CREATE_TEXT.phasesNone)).toBeTruthy();
+  });
+
+  it("시스템 관리자가 자유형(EMPTY) 기본값을 고치면 데모 마법사도 그 값으로 시작한다(api 모드와 같다)", async () => {
+    stubFetch({});
+    renderDemo("/projects");
+    const listed = await fetchAdminTemplates();
+    const empty = listed.ok === true ? listed.data.find(({ templateKey }) => templateKey === "empty") : undefined;
+    if (!empty) throw new Error("자유형 템플릿이 없다");
+    const saved = await updateAdminTemplate({ templateKey: empty.templateKey, version: empty.version, input: { ...empty, departmentType: "sw", actors: ["pm", "qa"], features: ["board", "issue"] } });
+    expect(saved.ok).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
+    fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "관리자 기본값" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-ADMIN" } });
+    next();
+    expect((await screen.findByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.empty) })).getAttribute("aria-checked")).toBe("true");
+    next();
+    expect(await screen.findByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 2 }))).toBeTruthy();
+    next();
+    expect(screen.getByRole("checkbox", { name: /QA/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("checkbox", { name: /개발자/ }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("기본 정보 → 템플릿 → 사용 기능 → 참여 역할 → 멤버 초대 순서로 만들고(역할별 권한 단계 없음), 고른 기능을 저장하며 서버를 부르지 않는다", async () => {
@@ -600,12 +622,12 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-2026" } });
     next();
 
-    // 2단계: 템플릿 카드(기본 초안이 기본값)
+    // 2단계: 템플릿 카드(자유형이 기본값)
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepTemplate })).toBeTruthy();
     next();
-    // 3단계: 사용 기능 — WBS가 없는 기본 초안은 칸반을 제외한 4개가 선택돼 있다
+    // 3단계: 사용 기능 — WBS가 없는 자유형은 칸반을 제외한 5개가 선택돼 있다
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepFeatures })).toBeTruthy();
-    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 4 }))).toBeTruthy();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 5 }))).toBeTruthy();
     next();
     // 4단계: 참여 역할(PM 자동). 산출물 기능이 없으면 승인 역할을 묻지 않는다
     expect(screen.getByRole("heading", { name: DEMO_CREATE_TEXT.stepActors })).toBeTruthy();
@@ -642,7 +664,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-GATE" } });
     next();
     expect(await screen.findByRole("radio", { name: /교육 과정/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: new RegExp(findTemplate("waterfall").title) }));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.itProject) }));
     next();
     next();
     next();
@@ -695,7 +717,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
     fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
-    // 주관 부서와 현재 단계(기본 초안은 단계가 없다)
+    // 주관 부서와 현재 단계(자유형은 단계가 없다)
     expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(2);
   });
 
@@ -725,6 +747,8 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     next();
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(PROJECT_FEATURE_LABEL.deliverable) }));
     next();
+    // 자유형은 서버 시드처럼 참여 역할이 PM뿐이라 승인할 QA를 직접 넣는다
+    fireEvent.click(screen.getByRole("checkbox", { name: /QA/ }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "qa" } });
     next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
@@ -746,13 +770,13 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "단계 없음" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-NOSTAGE" } });
     next();
-    fireEvent.click(screen.getByRole("radio", { name: new RegExp(DEMO_CREATE_TEXT.templateWaterfall) }));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(PROJECT_TEMPLATE_LABEL.itProject) }));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.phasesSetting) }));
     const dialog = within(screen.getByRole("dialog", { name: DEMO_CREATE_TEXT.phasesSetting }));
     for (let n = 0; n < 5; n += 1) fireEvent.click(dialog.getAllByRole("button", { name: DEMO_CREATE_TEXT.phaseDelete })[0]);
     fireEvent.click(dialog.getByRole("button", { name: DEMO_CREATE_TEXT.apply }));
     next();
-    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 6 }))).toBeTruthy();
+    expect(screen.getByText(formatLabel(DEMO_CREATE_TEXT.featuresSelected, { count: 7 }))).toBeTruthy();
     for (let step = 3; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`단계: ${JSON.stringify({ method: "none", stage: "analysis" })}`)).toBeTruthy();
@@ -764,7 +788,11 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     renderDemo();
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "복수 역할" } });
     fireEvent.change(screen.getByLabelText(new RegExp(`^${DEMO_CREATE_TEXT.code}`)), { target: { value: "DEMO-ROLE" } });
-    for (let step = 1; step < 5; step += 1) next();
+    for (let step = 1; step < 4; step += 1) next();
+    // 자유형은 참여 역할이 PM뿐이라 멤버에게 줄 역할을 먼저 넣는다
+    fireEvent.click(screen.getByRole("checkbox", { name: /개발자/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /QA/ }));
+    next();
 
     fireEvent.click(screen.getByRole("button", { name: formatLabel(DEMO_CREATE_TEXT.memberInvite, { name: "박지훈" }) }));
     const roles = within(screen.getByRole("group", { name: formatLabel(DEMO_CREATE_TEXT.memberRole, { name: "박지훈" }) }));

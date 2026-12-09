@@ -96,13 +96,13 @@ export const PROJECT_CREATE_TEXT = defineLabels("project.create", {
 
 /** 템플릿 이름 */
 export const PROJECT_TEMPLATE_LABEL = defineLabels("project.template", {
-  empty: "빈 템플릿",
-  itProject: "IT 프로젝트 템플릿",
+  empty: "자유형",
+  itProject: "IT 프로젝트",
 });
 
 /** 템플릿 카드 설명 */
 export const PROJECT_TEMPLATE_DESC = defineLabels("project.templateDesc", {
-  empty: "단계와 기능을 비워두고, 필요한 것만 직접 추가해요.",
+  empty: "단계 없이 시작하고, 필요한 기능만 골라 써요.",
   itProject: "분석·설계·개발·테스트·이행의 5단계로 시작해요.",
 });
 
