@@ -148,10 +148,20 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
     });
   const goThisMonth = () => setCursor({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
 
+  /** 안내는 마지막 작업 하나만 보인다(일정 안내가 남아 뒤의 할 일 안내를 가리지 않게) */
+  const showEventNotice = (next: { tone: "success" | "error"; text: string }) => {
+    todoActions.setNotice(null);
+    setEventNotice(next);
+  };
+  const todoAction = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
+    setEventNotice(null);
+    action(...args);
+  };
+
   const finishEvent = (ok: boolean, message: string, reload: boolean) => {
     if (ok || reload) {
       setEventDialog(null);
-      setEventNotice({ tone: ok ? "success" : "error", text: message });
+      showEventNotice({ tone: ok ? "success" : "error", text: message });
       load();
     } else setEventError(message);
   };
@@ -181,7 +191,7 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
     setEventBusy(false);
     if (result.ok === true) return finishEvent(true, formatLabel(SCHEDULE_TEXT.deleted, { name: event.title }), true);
     const failure = interpretScheduleFailure("saveEvent", result.failure);
-    setEventNotice({ tone: "error", text: failure.message });
+    showEventNotice({ tone: "error", text: failure.message });
     if (failure.reload) load();
   };
 
@@ -198,7 +208,9 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
 
   const weekFrom = startOfWeek(today);
   const weekNext = addDays(weekFrom, 7);
-  const inFocusWeek = (date: string) => focusWeek && date >= weekFrom && date < weekNext;
+  // 이번 주가 지금 격자 안에 있을 때만 강조·건수를 보인다(다른 달로 가면 받은 범위가 달라 건수가 맞지 않는다)
+  const showWeek = focusWeek && weekFrom >= gridFrom && weekNext <= gridNext;
+  const inFocusWeek = (date: string) => showWeek && date >= weekFrom && date < weekNext;
   // 이번 주 마감: 할 일 마감일과 담당 업무 종료일이 이번 주인 것
   const weekDeadlines =
     state.phase === "ready"
@@ -231,7 +243,7 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           <button type="button" className="btn-outline" onClick={() => { setEventError(""); setEventDialog({ mode: "create", date: today }); }}>
             <i className="ri-calendar-event-line" aria-hidden="true" /> {SCHEDULE_TEXT.add}
           </button>
-          <button type="button" className="btn-primary" onClick={() => todoActions.openCreate(today)}>
+          <button type="button" className="btn-primary" onClick={() => todoAction(todoActions.openCreate)(today)}>
             <i className="ri-add-line" aria-hidden="true" /> {SCHEDULE_TEXT.addTodo}
           </button>
         </div>
@@ -249,7 +261,7 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           {notice.text}
         </p>
       )}
-      {focusWeek && state.phase === "ready" && (
+      {showWeek && state.phase === "ready" && (
         <p role="status" className="rounded-md border border-primary-200 bg-primary-50 px-3 py-2 text-[12px] text-primary-800">
           {formatLabel(SCHEDULE_TEXT.weekFocus, { from: dayLabel(weekFrom), to: dayLabel(addDays(weekNext, -1)), count: weekDeadlines })}
         </p>
@@ -310,11 +322,11 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           projectName={projectName}
           onClose={() => setOpenDay(null)}
           onAddEvent={() => { setEventError(""); setEventDialog({ mode: "create", date: openDay }); }}
-          onAddTodo={() => todoActions.openCreate(openDay)}
+          onAddTodo={() => todoAction(todoActions.openCreate)(openDay)}
           onEditEvent={(event) => { setEventError(""); setEventDialog({ mode: "edit", event }); }}
           onDeleteEvent={(event) => void removeEvent(event)}
-          onEditTodo={todoActions.openEdit}
-          onDeleteTodo={todoActions.remove}
+          onEditTodo={todoAction(todoActions.openEdit)}
+          onDeleteTodo={todoAction(todoActions.remove)}
           onOpenWorklog={onOpenWorklog}
         />
       )}
