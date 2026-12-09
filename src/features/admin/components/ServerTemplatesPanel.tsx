@@ -4,7 +4,6 @@ import { fetchAdminTemplates, type AdminProjectTemplate } from "@/features/admin
 import TemplateFormDialog, { type TemplateFormMode } from "@/features/admin/components/TemplateFormDialog";
 import { ADMIN_TEMPLATE_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage } from "@/features/admin/utils/adminFormat";
-import { templateToDto } from "@/features/project/api/projectApi";
 import { PROJECT_FEATURE_LABEL } from "@/features/project/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { METHODOLOGY_LABEL, ROLE_LABEL } from "@/shared/i18n/catalog/status";
@@ -76,7 +75,6 @@ export default function ServerTemplatesPanel() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h4 className="break-words text-sm font-semibold text-foreground-950">{template.name}</h4>
-                <p className="font-mono text-[11px] text-foreground-500">{templateToDto(template.templateKey)}</p>
               </div>
               <button
                 type="button"

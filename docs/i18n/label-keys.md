@@ -418,9 +418,7 @@
 | `admin.template.featureNeedsPhases` | 단계가 있어야 쓸 수 있습니다 | admin.template |
 | `admin.template.featureNotAvailable` | 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
 | `admin.template.features` | 기능 모듈 | admin.template |
-| `admin.template.key` | 템플릿 키 | admin.template |
-| `admin.template.keyDuplicate` | 이미 사용 중인 템플릿 키입니다. | admin.template |
-| `admin.template.keyHint` | 영문 대문자로 시작하는 2~20자(영문 대문자·숫자·밑줄). 등록한 뒤에는 바꿀 수 없습니다. | admin.template |
+| `admin.template.keyDuplicate` | 템플릿 코드가 겹쳐 등록하지 못했습니다. 다시 시도해 주세요. | admin.template |
 | `admin.template.keyInvalid` | 템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요. | admin.template |
 | `admin.template.keyRequired` | 템플릿 키를 입력해 주세요. | admin.template |
 | `admin.template.loadFailed` | 템플릿을 불러오지 못했습니다. | admin.template |

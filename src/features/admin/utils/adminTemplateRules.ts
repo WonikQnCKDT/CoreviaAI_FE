@@ -55,6 +55,19 @@ export type TemplateErrors = Partial<{
   deliverableItems: Record<number, string>;
 }>;
 
+const GENERATED_KEY_PREFIX = "TPL_";
+const GENERATED_KEY_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const GENERATED_KEY_LENGTH = 12;
+
+/**
+ * 관리자가 입력하지 않는 템플릿 키를 만든다. 서버는 키를 PUT 경로와 projects.template(20자)에 쓰므로
+ * 같은 형식(TPL_ + 영문 대문자·숫자 12자, 16자)으로 만든다. 겹치면 서버가 409로 알려 다시 만든다.
+ */
+export const generateTemplateKey = function (randomValues: (array: Uint8Array) => Uint8Array = (array) => crypto.getRandomValues(array)): string {
+  const bytes = randomValues(new Uint8Array(GENERATED_KEY_LENGTH));
+  return GENERATED_KEY_PREFIX + Array.from(bytes, (byte) => GENERATED_KEY_CHARS[byte % GENERATED_KEY_CHARS.length]).join("");
+};
+
 /** 새 템플릿 키 오류. 맞으면 null */
 export const templateKeyError = function (raw: string): string | null {
   const key = raw.trim();
