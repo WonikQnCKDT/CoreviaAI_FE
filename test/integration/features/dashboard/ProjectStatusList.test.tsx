@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import PortfolioPage from "@/pages/portfolio/page";
+import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { PORTFOLIO_TEXT } from "@/features/project/i18n/ko";
@@ -35,9 +35,10 @@ const SignedIn = ({ systemRole, loginId = "hong.gd", children }: { systemRole: S
   return ready ? <>{children}</> : null;
 };
 
-const ROUTES = [{ path: "/portfolio", element: <PortfolioPage /> }];
+/** 전체 현황 메뉴를 없애고 프로젝트 목록의 '현황' 보기로 옮겼다(2026-12-09) */
+const ROUTES = [{ path: "/projects", element: <ProjectStatusPanel /> }];
 const renderApi = (systemRole: SystemRole = "user") =>
-  renderApp({ mode: "api", route: "/portfolio", routes: ROUTES, wrap: (tree) => <SignedIn systemRole={systemRole}>{tree}</SignedIn> });
+  renderApp({ mode: "api", route: "/projects", routes: ROUTES, wrap: (tree) => <SignedIn systemRole={systemRole}>{tree}</SignedIn> });
 
 beforeEach(() => {
   localStorage.clear();
@@ -159,7 +160,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
 
   it("데모 모드는 서버를 부르지 않는다", async () => {
     const { calls } = stubFetch({});
-    renderApp({ mode: "demo", route: "/portfolio", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/projects", routes: ROUTES });
     await screen.findByRole("heading", { name: PROJECT_DASHBOARD_TEXT.deptTitle });
     expect(calls).toHaveLength(0);
   });
@@ -167,7 +168,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
   it("데모 모드: 멤버이거나 주관 부서가 본인 부서인 프로젝트만 보이고, 남의 부서 전사 공개·멤버 전용은 빠진다", async () => {
     // 서지혜(DX기획팀): p1은 멤버가 아니지만 주관 부서가 DX기획팀, p3는 남의 멤버 전용
     renderApp({
-      mode: "demo", route: "/portfolio", routes: ROUTES,
+      mode: "demo", route: "/projects", routes: ROUTES,
       wrap: (tree) => <SignedIn systemRole="user" loginId="jihye.seo">{tree}</SignedIn>,
     });
     expect((await screen.findAllByText("사내 업무포털 고도화")).length).toBeGreaterThan(0);
@@ -179,7 +180,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
   it("데모 모드: 볼 수는 있어도 멤버가 아닌 다른 부서의 전사 공개 프로젝트는 빠진다", async () => {
     // 한지원(DX품질팀): p2 멤버. p1(DX기획팀)·p4(재무팀)는 전사 공개지만 멤버가 아니다
     renderApp({
-      mode: "demo", route: "/portfolio", routes: ROUTES,
+      mode: "demo", route: "/projects", routes: ROUTES,
       wrap: (tree) => <SignedIn systemRole="user" loginId="jiwon.han">{tree}</SignedIn>,
     });
     const name = (id: string) => demoProjects.find((project) => project.id === id)?.name ?? "";
@@ -191,7 +192,7 @@ describe("api 모드 포트폴리오 — 서버 목록·진척률을 직접 불�
   it("데모 모드 경영진: 본인 부서·하위 부서 주관 프로젝트만 보이고 범위 밖 전사 공개는 빠진다", async () => {
     // 장민석(DX본부, 하위 DX기획팀·DX개발팀·DX품질팀): p1(DX기획팀)은 보이고 p4(재무팀 전사 공개)는 빠진다
     renderApp({
-      mode: "demo", route: "/portfolio", routes: ROUTES,
+      mode: "demo", route: "/projects", routes: ROUTES,
       wrap: (tree) => <SignedIn systemRole="exec" loginId="minseok.jang">{tree}</SignedIn>,
     });
     const name = (id: string) => demoProjects.find((project) => project.id === id)?.name ?? "";

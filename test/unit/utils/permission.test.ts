@@ -143,12 +143,8 @@ describe("전체 현황 접근 (DSH-02)", () => {
     expect(canViewPortfolio(user({ active: false }))).toBe(false);
     expect(canViewPortfolio(null)).toBe(false);
   });
-  it("첫 화면(로그인 후·로고)은 전체 현황을 볼 수 있으면 /portfolio, 아니면 내 업무(/)", () => {
-    expect(landingPathFor(user({ id: "u3" }))).toBe("/portfolio");
-    expect(landingPathFor(exec)).toBe("/portfolio");
-    expect(landingPathFor(admin)).toBe("/");
-    expect(landingPathFor(user({ active: false }))).toBe("/");
-    expect(landingPathFor(null)).toBe("/");
+  it("첫 화면(로그인 후·로고)은 역할과 관계없이 내 업무(/)다(전체 현황 메뉴 제거, 2026-12-09)", () => {
+    expect(landingPathFor()).toBe("/");
   });
 });
 

@@ -24,7 +24,8 @@ const todos = (active: unknown[], done: unknown[] = []) => ({
 });
 
 const ROUTES = [{ path: "/", element: <MyWorkPage /> }];
-const renderServer = () => renderApp({ mode: "api", route: "/", routes: ROUTES });
+/** 처음 탭은 현황이라, 할 일 목록 테스트는 할 일 탭 주소로 연다 */
+const renderServer = () => renderApp({ mode: "api", route: "/?tab=todo", routes: ROUTES });
 
 const openAdd = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(TODO_TEXT.add) }));
 const fillAndSave = (title: string) => {
@@ -265,7 +266,7 @@ describe("api 모드 내 TODO", () => {
 describe("데모 모드 내 업무 (api 화면 + 데모 API, 2026-11-30 결정)", () => {
   it("api 모드와 같은 화면으로 데모 할 일을 보이고, 승인 요청은 데모 화면, 서버로는 보내지 않는다", async () => {
     const { fetchMock } = stubFetch({});
-    renderApp({ mode: "demo", route: "/", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/?tab=todo", routes: ROUTES });
     // 데모 저장소의 개인 할 일(김서연)이 데모 API(06 TODO 형식)로 온다
     expect(await screen.findByText("PM 정기 회의 안건 준비")).toBeTruthy();
     expect(screen.getByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
@@ -276,7 +277,7 @@ describe("데모 모드 내 업무 (api 화면 + 데모 API, 2026-11-30 결정)"
 
   it("데모 할 일 완료 처리는 데모 저장소에 반영되어 완료 목록으로 옮겨진다", async () => {
     stubFetch({});
-    renderApp({ mode: "demo", route: "/", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/?tab=todo", routes: ROUTES });
     fireEvent.click(await screen.findByRole("button", { name: `${TODO_TEXT.markDone}: PM 정기 회의 안건 준비` }));
     expect(await screen.findByText(formatLabel(TODO_TEXT.completed, { name: "PM 정기 회의 안건 준비" }))).toBeTruthy();
     // 진행 중 목록에서 빠지고, 완료 필터에서 완료 상태로 보인다
