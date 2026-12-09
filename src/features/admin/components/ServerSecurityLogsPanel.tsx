@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSecurityLogs, type SecurityLog } from "@/features/admin/api/adminSecurityLogApi";
 import { ADMIN_ADMINAUDIT_TEXT as T } from "@/features/admin/i18n/literal/adminAudit";
 import { ADMIN_TEXT } from "@/features/admin/i18n/ko";
@@ -10,7 +10,9 @@ export default function ServerSecurityLogsPanel() {
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [userId, setUserId] = useState(""); const [type, setType] = useState("");
   const [loading, setLoading] = useState(true); const [error, setError] = useState(false);
+  const requestGeneration = useRef(0);
   const load = useCallback((signal?: AbortSignal) => {
+    requestGeneration.current += 1;
     setLoading(true); setError(false);
     void fetchSecurityLogs({ from, to, userId, type }, signal).then((result) => {
       if (result.ok) { setLogs(result.data.items); setCursor(result.data.nextCursor); setHasNext(result.data.hasNext); } else setError(true);
@@ -18,10 +20,13 @@ export default function ServerSecurityLogsPanel() {
   }, [from, to, userId, type]);
   const loadNext = () => {
     if (!cursor) return;
+    const generation = requestGeneration.current;
     setLoading(true); setError(false);
     void fetchSecurityLogs({ from, to, userId, type, cursor }, undefined).then((result) => {
+      if (generation !== requestGeneration.current) return;
       if (result.ok) { setLogs((current) => [...current, ...result.data.items]); setCursor(result.data.nextCursor); setHasNext(result.data.hasNext); } else setError(true);
-    }).catch(() => setError(true)).finally(() => setLoading(false));
+    }).catch(() => { if (generation === requestGeneration.current) setError(true); })
+      .finally(() => { if (generation === requestGeneration.current) setLoading(false); });
   };
   useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
   return <section className="card overflow-hidden">
