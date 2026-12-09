@@ -2173,9 +2173,9 @@
 | `project.settingsHistory.retry` | 다시 시도 | project.settingsHistory |
 | `project.settingsHistory.title` | 설정 변경 이력 | project.settingsHistory |
 | `project.settingsHistory.unknownName` | 알 수 없음 | project.settingsHistory |
-| `project.template.empty` | 자유형 | project.template |
-| `project.template.itProject` | IT 프로젝트 | project.template |
-| `project.templateDesc.empty` | 단계 없이 시작하고, 필요한 기능만 골라 써요. | project.templateDesc |
+| `project.template.empty` | 빈 템플릿 | project.template |
+| `project.template.itProject` | IT 프로젝트 템플릿 | project.template |
+| `project.templateDesc.empty` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.templateDesc |
 | `project.templateDesc.itProject` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.templateDesc |
 | `project.userSearch.empty` | '{keyword}'(으)로 초대할 수 있는 사용자를 찾지 못했습니다. | project.userSearch |
 | `project.userSearch.failed` | 사용자를 찾지 못했습니다. | project.userSearch |
