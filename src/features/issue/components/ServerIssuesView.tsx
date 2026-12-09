@@ -19,8 +19,8 @@ import {
 import { ISSUE_KIND_CLASS, ISSUE_SEVERITY_CLASS, ISSUE_STATUS_CLASS } from "@/features/issue/utils/issue";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
 import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
-import { useActionScopes } from "@/features/project/hooks/useActionScopes";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
+import type { ActionAccess } from "@/features/project/hooks/useActionScopes";
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 import { PROJECT_PROJECTDETAILISSUES_TEXT } from "@/features/project/i18n/literal/projectDetailIssues";
 import { TASK_TASKFORMMODAL_TEXT } from "@/features/task/i18n/literal/taskFormModal";
@@ -30,7 +30,6 @@ import type { ApiFailure } from "@/shared/api/client";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
-import type { Project } from "@/types";
 import { formatDate, today } from "@/utils/date";
 
 interface IssueDraft {
@@ -108,8 +107,7 @@ const optionalId = (value: string) => {
  * api 모드 이슈(FR-ISS-01·02): 목록, 등록, 다음 상태 전이, 종결에서 재오픈, 종결 시 지식 허브 저장.
  * 데모 저장소는 쓰지 않는다. 오류는 ApiFailure message를 보여 준다.
  */
-export default function ServerIssuesView({ projectId, project }: { projectId: number; project: Project }) {
-  const access = useActionScopes(project);
+export default function ServerIssuesView({ projectId, access }: { projectId: number; access: ActionAccess }) {
   const { userId } = useViewerAccess(projectId);
   const [items, setItems] = useState<ServerIssue[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -268,7 +266,7 @@ export default function ServerIssuesView({ projectId, project }: { projectId: nu
           <button type="button" onClick={() => setNotice("")} className="cursor-pointer text-primary-500">{BUTTON_TEXT.close}</button>
         </div>
       )}
-      {error && <p role="alert" className="text-[12px] text-rose-700">{error}</p>}
+      {error && <p role="status" className="text-[12px] text-rose-700">{error}</p>}
 
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-3 py-2.5">
@@ -287,12 +285,12 @@ export default function ServerIssuesView({ projectId, project }: { projectId: nu
             icon="ri-bug-line"
             title={statusFilter ? PROJECT_PROJECTDETAILISSUES_TEXT.jogeoneMatneunIsyugaEopsseupnida : PROJECT_PROJECTDETAILISSUES_TEXT.deungrokdoenIsyugaEopsseupnida}
             description={canCreate ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined}
-            action={error ? (
-              <button type="button" className="btn-outline" onClick={() => load()}>{BUTTON_TEXT.retry}</button>
-            ) : canCreate ? (
+            action={canCreate ? (
               <button type="button" className="btn-primary" onClick={() => { setDraft(EMPTY_DRAFT); setFieldErrors({}); setFormOpen(true); }}>
                 {BUTTON_TEXT.createIssue}
               </button>
+            ) : error ? (
+              <button type="button" className="btn-outline" onClick={() => load()}>{BUTTON_TEXT.retry}</button>
             ) : undefined}
           />
         ) : (
