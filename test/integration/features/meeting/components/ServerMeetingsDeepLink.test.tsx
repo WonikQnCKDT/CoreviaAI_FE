@@ -25,8 +25,8 @@ describe("캘린더에서 회의로 들어온 링크 (FR-PSN-02)", () => {
     });
     renderApp({
       mode: "api",
-      route: "/projects/77/collab/meeting?meeting=5",
-      routes: [{ path: "/projects/:projectId/collab/meeting", element: <ServerMeetingsView project={project} /> }],
+      route: "/projects/77/meetings?meeting=5",
+      routes: [{ path: "/projects/:projectId/meetings", element: <ServerMeetingsView project={project} /> }],
     });
     const selected = await screen.findByRole("button", { name: /둘째 회의/ });
     await waitFor(() => expect(selected.getAttribute("aria-pressed")).toBe("true"));

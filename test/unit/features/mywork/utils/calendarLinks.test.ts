@@ -10,7 +10,7 @@ const item = (source: "TASK" | "MILESTONE" | "MEETING", id = 9) => ({
 describe("캘린더 항목 링크 (FR-PSN-02)", () => {
   it("업무는 칸반에서 그 업무를, 회의는 협업 문서의 회의록에서 연다", () => {
     expect(projectItemLink(item("TASK", 7))).toBe("/projects/77/kanban?task=7");
-    expect(projectItemLink(item("MEETING", 3))).toBe("/projects/77/collab/meetings?meeting=3");
+    expect(projectItemLink(item("MEETING", 3))).toBe("/projects/77/meetings?meeting=3");
   });
 
   it("마일스톤은 WBS로 연다", () => {

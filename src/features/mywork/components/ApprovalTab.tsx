@@ -115,7 +115,7 @@ export default function ApprovalTab() {
                       </td>
                       <td className="td">
                         <Link
-                          to={`/projects/${item.project.id}/collab/deliverables`}
+                          to={`/projects/${item.project.id}/deliverables`}
                           className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-background-300 bg-background-50 px-2.5 py-1 text-[11.5px] font-medium text-foreground-700 hover:border-primary-300 hover:text-primary-700"
                         >
                           <i className="ri-edit-line" aria-hidden="true" /> {MYWORK_APPROVALTAB_TEXT.geomsuhagi}</Link>

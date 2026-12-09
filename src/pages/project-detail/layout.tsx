@@ -39,7 +39,6 @@ const group = (name: keyof typeof PROJECT_MENU_TEXT, basePath: string, children?
 });
 
 const OVERVIEW_BASE = "";
-const COLLAB_BASE = "collab";
 const NOTES_BASE = "notes";
 
 const TABS: TabItem[] = [
@@ -49,12 +48,10 @@ const TABS: TabItem[] = [
   group("files", "files"),
   // 노트는 노트 화면에서 그 프로젝트의 문서를 연다(아래 NOTES_BASE). 업무일지는 프로젝트에 두지 않는다
   group("projectNotes", NOTES_BASE),
-  // 회의록은 협업 문서에서 쓰고 관리한다
-  group("collab", COLLAB_BASE, [
-    item("board", "collab/board"),
-    item("meeting", "collab/meetings"),
-    item("deliverables", "collab/deliverables"),
-  ]),
+  // 게시판·회의록·산출물 검수는 묶음 없이 각자 상위 메뉴다(기능 설정·권한은 그대로)
+  group("board", "board"),
+  group("meeting", "meetings"),
+  group("deliverables", "deliverables"),
   group("risk", "risk"),
   group("report", "report"),
   group("settings", "settings"),
@@ -162,13 +159,9 @@ export default function ProjectDetailLayout() {
   // 업무 계획의 세부 보기는 각 화면 안의 보기 전환으로 옮겼습니다.
   // 나머지 그룹은 큰 박스 없이 얇은 선만 있는 짧은 링크 줄로 구분합니다.
   // 표시 문구는 언어마다 달라지므로 그룹은 경로로 구분한다.
-  const subItems = (
-    activeGroup?.basePath === OVERVIEW_BASE
-      ? activeGroup.children?.filter((child) => child.path !== "")
-      : activeGroup?.basePath === COLLAB_BASE
-        ? activeGroup.children
-        : undefined
-  )?.filter((child) => isPathEnabled(features, child.path));
+  const subItems = (activeGroup?.basePath === OVERVIEW_BASE ? activeGroup.children?.filter((child) => child.path !== "") : undefined)?.filter((child) =>
+    isPathEnabled(features, child.path),
+  );
   // 주소로 꺼진 모듈에 들어오면 화면 대신 안내를 보인다(데이터는 서버에 그대로 있다)
   const disabledFeature = isPathEnabled(features, suffix) ? null : featureOfPath(suffix);
 
