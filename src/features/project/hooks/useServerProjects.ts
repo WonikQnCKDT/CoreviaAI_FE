@@ -55,7 +55,7 @@ const fillServerProgress = async function ({
  * api 모드: GET /api/projects 전체를 받아 화면 프로젝트로 연결하고, 진척률은 상세에서 채운다.
  * demo 모드: 아무것도 하지 않는다 (항상 ready).
  */
-export const useServerProjectList = function () {
+export const useServerProjectList = function (archived = false) {
   const { mode } = useAuth();
   const { syncServerProjects, syncServerProjectProgress } = useDemoStore();
   const isApi = mode === "api";
@@ -68,7 +68,7 @@ export const useServerProjectList = function () {
     const controller = new AbortController();
     controllerRef.current = controller;
     setState({ phase: "loading" });
-    fetchAllProjects({ signal: controller.signal }).then((result) => {
+    fetchAllProjects({ archived, signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
       if (result.ok === false) {
         const { failure } = result;
@@ -85,7 +85,7 @@ export const useServerProjectList = function () {
       setState({ phase: "ready" });
       void fillServerProgress({ serverIds: result.data.map((p) => p.id), signal: controller.signal, apply: syncServerProjectProgress });
     });
-  }, [isApi, syncServerProjects, syncServerProjectProgress]);
+  }, [archived, isApi, syncServerProjects, syncServerProjectProgress]);
 
   useEffect(() => {
     reload();
