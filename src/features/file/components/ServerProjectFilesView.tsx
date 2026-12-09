@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import { deleteProjectFile, downloadProjectFile, fetchProjectFiles, type ProjectFile } from "@/features/file/api/projectFileApi";
+import {
+  createFileFolder,
+  deleteProjectFile,
+  downloadProjectFile,
+  fetchFileFolders,
+  fetchProjectFiles,
+  moveProjectFile,
+  type FileFolder,
+  type ProjectFile,
+} from "@/features/file/api/projectFileApi";
 import UploadList from "@/features/file/components/UploadList";
 import { useFileUploads } from "@/features/file/hooks/useFileUploads";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
@@ -24,11 +33,14 @@ type Notice = { tone: "success" | "error"; text: string } | null;
 /**
  * 프로젝트 파일 화면(FR-DOC-09): 목록(최근순, 커서 더 보기)·올리기·내려받기·삭제.
  * 목록은 서버가 성공을 응답한 뒤에만 바뀐다. 파일 이름은 다른 멤버가 정한 값이라 텍스트로만 그린다.
- * 서버에 폴더 API가 없어 폴더 UI는 두지 않는다(2026-12-03 결정).
+ * 폴더 만들기와 같은 프로젝트 안 이동은 서버 폴더 API를 쓴다.
  */
 export default function ServerProjectFilesView({ projectId }: { projectId: number }) {
   const { userId, readOnly } = useViewerAccess(projectId);
   const [list, setList] = useState<ListState>({ phase: "loading" });
+  const [folders, setFolders] = useState<FileFolder[]>([]);
+  const [folderName, setFolderName] = useState("");
+  const [creatingFolder, setCreatingFolder] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [downloading, setDownloading] = useState<ReadonlySet<number>>(() => new Set());
@@ -51,8 +63,10 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       fetchProjectFiles({ projectId, signal }),
       fetchAllProjectMembers({ projectId, signal }),
       fetchActionPermissions({ projectId, signal }),
-    ]).then(([page, members, permissions]) => {
+      fetchFileFolders({ projectId, signal }),
+    ]).then(([page, members, permissions, folderPage]) => {
       if (signal.aborted) return;
+      if (folderPage.ok === true) setFolders(folderPage.data);
       if (page.ok === false) setList(interpretListFailure(page.failure));
       else if (members.ok === false) setList({ phase: "error", message: fileFailureMessage(members.failure) });
       else if (permissions.ok === false) setList({ phase: "error", message: fileFailureMessage(permissions.failure) });
@@ -73,6 +87,39 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
   const addFile = (file: ProjectFile) =>
     setList((prev) => (prev.phase === "ready" ? { ...prev, items: [file, ...prev.items.filter((item) => item.id !== file.id)] } : prev));
   const uploads = useFileUploads({ projectId, onUploaded: addFile, onStale: load });
+
+  const replaceFile = (file: ProjectFile) =>
+    setList((prev) =>
+      prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? file : item)) } : prev,
+    );
+
+  const createFolder = async () => {
+    const name = folderName.trim();
+    if (name === "" || creatingFolder) return;
+    setCreatingFolder(true);
+    setNotice(null);
+    const result = await createFileFolder({ projectId, name });
+    setCreatingFolder(false);
+    if (result.ok === false) {
+      setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
+      return;
+    }
+    setFolderName("");
+    setFolders((prev) => [...prev, result.data].sort((left, right) => left.name.localeCompare(right.name, "ko")));
+    setNotice({ tone: "success", text: PROJECT_FILE_TEXT.folderCreated });
+  };
+
+  const moveFile = async (file: ProjectFile, folderId: number | null) => {
+    if (file.folderId === folderId) return;
+    setNotice(null);
+    const result = await moveProjectFile({ projectId, fileId: file.id, folderId });
+    if (result.ok === false) {
+      setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
+      return;
+    }
+    replaceFile(result.data);
+    setNotice({ tone: "success", text: PROJECT_FILE_TEXT.folderMoved });
+  };
 
   const pickFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
@@ -180,6 +227,16 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
             <button type="button" className="btn-primary" disabled={uploads.running} onClick={() => inputRef.current?.click()}>
               <i className="ri-upload-2-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.upload}
             </button>
+            <input
+              className="input w-40"
+              aria-label={PROJECT_FILE_TEXT.folderName}
+              value={folderName}
+              maxLength={100}
+              onChange={(event) => setFolderName(event.target.value)}
+            />
+            <button type="button" className="btn-outline" disabled={creatingFolder || folderName.trim() === ""} onClick={() => void createFolder()}>
+              {PROJECT_FILE_TEXT.createFolder}
+            </button>
           </>
         )}
       </div>
@@ -212,6 +269,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                   <th className="th hidden w-24 sm:table-cell">{PROJECT_FILE_TEXT.colSize}</th>
                   <th className="th hidden w-36 sm:table-cell">{PROJECT_FILE_TEXT.colUploader}</th>
                   <th className="th hidden w-36 sm:table-cell">{PROJECT_FILE_TEXT.colCreatedAt}</th>
+                  <th className="th w-36">{PROJECT_FILE_TEXT.colFolder}</th>
                   <th className="th w-40">{PROJECT_FILE_TEXT.colManage}</th>
                 </tr>
               </thead>
@@ -233,6 +291,22 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                         <time dateTime={file.createdAt}>
                           {kstDateOf(file.createdAt)} {kstTimeOf(file.createdAt)}
                         </time>
+                      </td>
+                      <td className="td">
+                        <select
+                          className="input w-full text-xs"
+                          aria-label={PROJECT_FILE_TEXT.colFolder}
+                          value={file.folderId ?? ""}
+                          disabled={!uploadable}
+                          onChange={(event) => void moveFile(file, event.target.value === "" ? null : Number(event.target.value))}
+                        >
+                          <option value="">{PROJECT_FILE_TEXT.folderNone}</option>
+                          {folders.map((folder) => (
+                            <option key={folder.id} value={folder.id}>
+                              {folder.name}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td className="td">
                         <div className="flex flex-wrap items-center gap-1">

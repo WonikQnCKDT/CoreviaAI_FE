@@ -1938,10 +1938,12 @@
 | `project.file.cancelUpload` | 올리기 취소 | project.file |
 | `project.file.close` | 닫기 | project.file |
 | `project.file.colCreatedAt` | 올린 일시 | project.file |
+| `project.file.colFolder` | 폴더 | project.file |
 | `project.file.colManage` | 관리 | project.file |
 | `project.file.colName` | 파일 이름 | project.file |
 | `project.file.colSize` | 크기 | project.file |
 | `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.createFolder` | 폴더 만들기 | project.file |
 | `project.file.delete` | 삭제 | project.file |
 | `project.file.deleteAria` | {name} 삭제 | project.file |
 | `project.file.deleteBody` | 모든 멤버의 목록에서 사라지고 되돌릴 수 없습니다. | project.file |
@@ -1955,6 +1957,10 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
+| `project.file.folderCreated` | 폴더를 만들었습니다. | project.file |
+| `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
+| `project.file.folderName` | 폴더 이름 | project.file |
+| `project.file.folderNone` | 폴더 없음 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
 | `project.file.loading` | 파일 목록을 불러오는 중입니다 | project.file |
@@ -1962,6 +1968,7 @@
 | `project.file.memberOnly` | 프로젝트 멤버만 파일을 볼 수 있습니다 | project.file |
 | `project.file.memberOnlyHint` | 파일이 필요하면 PM에게 멤버 초대를 요청해 주세요. | project.file |
 | `project.file.more` | 더 보기 | project.file |
+| `project.file.move` | 옮기기 | project.file |
 | `project.file.notFound` | '{name}' 파일이 이미 삭제되었습니다. | project.file |
 | `project.file.resultUnknown` | 올라갔는지 확인하지 못했습니다. 목록에 없으면 다시 올려 주세요. | project.file |
 | `project.file.retry` | 다시 시도 | project.file |
