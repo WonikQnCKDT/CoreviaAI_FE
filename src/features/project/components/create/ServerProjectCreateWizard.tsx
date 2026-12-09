@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
@@ -725,7 +726,7 @@ const ServerProjectCreateWizard = function () {
 
   const currentStep = WIZARD_STEPS[step];
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-foreground-950/70 backdrop-blur-[2px] sm:items-center sm:p-4 md:p-6">
       <form
         role="dialog"
@@ -820,7 +821,8 @@ const ServerProjectCreateWizard = function () {
           )}
         </footer>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
