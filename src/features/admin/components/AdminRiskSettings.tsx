@@ -19,13 +19,16 @@ function cloneSettings(settings: RiskSettings): RiskSettings {
 
 export default function AdminRiskSettings() {
   const { mode } = useAuth();
+  if (mode === "api") return <ServerOperationalRiskSettings />;
+  return <DemoAdminRiskSettings />;
+}
+
+function DemoAdminRiskSettings() {
   const { riskSettings, riskSettingHistory, updateRiskSettings, users } = useDemoStore();
   const [draft, setDraft] = useState<RiskSettings>(() => cloneSettings(riskSettings));
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
-
-  if (mode === "api") return <ServerOperationalRiskSettings />;
 
   const weightTotal = draft.weights.schedule + draft.weights.bottleneck + draft.weights.workload + draft.weights.impact;
 

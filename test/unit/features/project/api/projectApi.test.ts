@@ -14,7 +14,9 @@ import {
   fetchProjects,
   fetchRiskOverloads,
   inviteProjectMembers,
+  keepProjectActive,
   removeProjectMember,
+  restoreInactiveProject,
   renameProjectPhase,
   reorderProjectPhases,
   type NewProjectInput,
@@ -57,6 +59,9 @@ const detailDto = (overrides: Record<string, unknown> = {}) => ({
   features: ["WBS", "KANBAN", "DELIVERABLE"],
   progress: 37,
   updatedAt: "2026-11-22T01:30:00Z",
+  lastActivityAt: "2026-11-22T01:30:00Z",
+  archivedAt: null,
+  inactiveProjectDays: 90,
   version: 3,
   ...overrides,
 });
@@ -145,6 +150,9 @@ describe("목록·상세", () => {
       actors: ["pm"],
       features: ["wbs"],
       progress: 37,
+      lastActivityAt: "2026-11-22T01:30:00Z",
+      archivedAt: null,
+      inactiveProjectDays: 90,
       version: 3,
     });
   });
@@ -491,5 +499,15 @@ describe("인력 편중 (FR-AIR-03)", () => {
   it("허용되지 않은 프로젝트 역할은 403", async () => {
     fetchMock.mockResolvedValue(fail(403, "인력 편중 정보를 볼 수 없습니다"));
     expect(await fetchRiskOverloads({ projectId: 1 })).toMatchObject({ ok: false, failure: { status: 403 } });
+  });
+
+  it("PM inactive-project actions call the dedicated keep and restore endpoints", async () => {
+    fetchMock.mockResolvedValue(ok(null));
+    expect((await keepProjectActive({ projectId: 42 })).ok).toBe(true);
+    expect(lastRequest().url.pathname).toBe("/api/projects/42/inactivity/keep");
+    expect(lastRequest().method).toBe("POST");
+    expect((await restoreInactiveProject({ projectId: 42 })).ok).toBe(true);
+    expect(lastRequest().url.pathname).toBe("/api/projects/42/inactivity/restore");
+    expect(lastRequest().method).toBe("POST");
   });
 });

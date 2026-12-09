@@ -10,6 +10,12 @@ import type {
 } from "@/features/project/api/projectApi";
 import { PROJECT_SERVERPROJECT_TEXT } from "@/features/project/i18n/literal/serverProject";
 
+export const isPastInactivityThreshold = function (lastActivityAt: string | null | undefined, inactiveDays: number, now = Date.now()): boolean {
+  if (!lastActivityAt || !Number.isFinite(inactiveDays) || inactiveDays < 1) return false;
+  const activityTime = Date.parse(lastActivityAt);
+  return Number.isFinite(activityTime) && now >= activityTime + inactiveDays * 86400000;
+};
+
 /**
  * 서버 프로젝트 → 화면(프론트) 프로젝트 연결 (03. 프로젝트 API v9).
  * 서버에 없는 값(리스크 점수·공지·마일스톤·칸반 WIP·색상 등)은 프론트 값을 쓰고,
@@ -191,6 +197,9 @@ export const mergeServerDetail = function ({
       serverStageKnown: Boolean(phases?.length),
       // 진척률은 상세에만 있다. 목록 갱신(mergeServerSummary)은 기존 값을 그대로 이어받는다
       serverProgress: detail.progress,
+      archivedAt: detail.archivedAt,
+      lastActivityAt: detail.lastActivityAt,
+      inactiveProjectDays: detail.inactiveProjectDays,
       // 기능 구성도 상세에만 있다. 프로젝트 메뉴가 이 값으로 꺼진 모듈을 숨긴다(FR-PRJ-06)
       features: [...detail.features],
       gateApproverRole: phases ? (approver !== null && isRoleKey(approver) ? approver : null) : merged.project.gateApproverRole,
