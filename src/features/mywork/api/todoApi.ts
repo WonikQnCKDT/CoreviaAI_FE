@@ -17,6 +17,7 @@ interface TodoItemDto {
   taskStatus: string | null;
   urgency: number;
   overdue: boolean;
+  deliverableId?: number | null;
 }
 
 interface PersonalTodoDto {
@@ -35,7 +36,7 @@ interface CursorPageDto<T> {
   hasNext: boolean;
 }
 
-export type TodoSource = "personal" | "task";
+export type TodoSource = "personal" | "task" | "deliverableApproval";
 export type TodoTaskStatus = "todo" | "progress" | "review" | "done";
 /** 정렬 그룹: 0 오늘, 1 임박, 2 지연, 3 이후, 4 마감 없음 */
 export type TodoUrgency = 0 | 1 | 2 | 3 | 4;
@@ -52,6 +53,7 @@ export interface TodoItem {
   taskStatus: TodoTaskStatus | null;
   urgency: TodoUrgency;
   overdue: boolean;
+  deliverableId?: number | null;
 }
 
 export interface PersonalTodo {
@@ -74,8 +76,11 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 export const toTodoItem = function (dto: TodoItemDto): TodoItem | null {
   if (!dto || !Number.isInteger(dto.id) || dto.id < 1) return null;
-  const source: TodoSource | null = dto.source === "PERSONAL" ? "personal" : dto.source === "TASK" ? "task" : null;
+  const source: TodoSource | null = dto.source === "PERSONAL" ? "personal" : dto.source === "TASK" ? "task" : dto.source === "DELIVERABLE_APPROVAL" ? "deliverableApproval" : null;
   if (source === null) return null;
+  const projectId = Number.isInteger(dto.projectId) && (dto.projectId ?? 0) > 0 ? dto.projectId : null;
+  const deliverableId = Number.isInteger(dto.deliverableId) && (dto.deliverableId ?? 0) > 0 ? dto.deliverableId : null;
+  if (source === "deliverableApproval" && (projectId === null || deliverableId === null)) return null;
   const urgency = Number.isInteger(dto.urgency) && dto.urgency >= 0 && dto.urgency <= 4 ? (dto.urgency as TodoUrgency) : 4;
   return {
     id: dto.id,
@@ -84,10 +89,11 @@ export const toTodoItem = function (dto: TodoItemDto): TodoItem | null {
     title: text(dto.title),
     dueDate: isoDate(dto.dueDate),
     done: source === "personal" && dto.done === true,
-    projectId: source === "task" && Number.isInteger(dto.projectId) && (dto.projectId ?? 0) > 0 ? dto.projectId : null,
+    projectId: source === "personal" ? null : projectId,
     taskStatus: source === "task" && typeof dto.taskStatus === "string" && Object.hasOwn(STATUS_FROM_DTO, dto.taskStatus) ? STATUS_FROM_DTO[dto.taskStatus] : null,
     urgency,
     overdue: dto.overdue === true,
+    deliverableId: source === "deliverableApproval" ? deliverableId : null,
   };
 };
 

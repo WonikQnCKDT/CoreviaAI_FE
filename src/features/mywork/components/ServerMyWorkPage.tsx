@@ -16,6 +16,7 @@ import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
 import { createTodo, deleteTodo, updateTodo, type TodoInput, type TodoItem } from "@/features/mywork/api/todoApi";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
+import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
 import { interpretTodoFailure, matchesFilter, requestIdFor, todoStats, type PendingCreate, type TodoAction } from "@/features/mywork/utils/todoRules";
 import type { ApiResult } from "@/shared/api/client";
@@ -74,7 +75,7 @@ const dueBadge = function (item: TodoItem) {
 /**
  * 내 업무(FR-PSN-01). 데모·api 모드가 같은 화면을 쓴다(데모 모드는 데모 API가 명세 형식으로 답한다).
  * 할 일 탭은 개인 TODO + 배정 업무 통합 목록을 그린다. 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다.
- * 캘린더·업무일지 탭은 06-2 API로 그린다. 승인 요청은 서버 API가 없어 데모 모드는 데모 화면, api 모드는 준비 중 안내를 보인다.
+ * 캘린더·업무일지 탭은 06-2 API로 그린다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
  * 오늘은 api 모드는 실제 한국 날짜, 데모 모드는 데모 기준일이다.
  */
 export default function ServerMyWorkPage() {
@@ -307,8 +308,8 @@ export default function ServerMyWorkPage() {
                 <div className="min-w-0 flex-1">
                   <p className={`break-words text-[13px] ${item.done ? "text-foreground-500 line-through" : "text-foreground-950"}`}>{item.title}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-foreground-500">
-                    <Badge className={item.source === "task" ? "border-primary-200 bg-primary-50 text-primary-700" : "border-background-300 text-foreground-600"}>
-                      {item.source === "task" ? TODO_TEXT.sourceTask : TODO_TEXT.sourcePersonal}
+                    <Badge className={item.source === "personal" ? "border-background-300 text-foreground-600" : "border-primary-200 bg-primary-50 text-primary-700"}>
+                      {item.source === "task" ? TODO_TEXT.sourceTask : item.source === "deliverableApproval" ? TODO_TEXT.sourceApproval : TODO_TEXT.sourcePersonal}
                     </Badge>
                     {item.projectId !== null && <span>{projectName(item.projectId)}</span>}
                     {item.taskStatus && <StatusBadge status={item.taskStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.taskStatus])} />}
@@ -325,6 +326,10 @@ export default function ServerMyWorkPage() {
                         {TODO_TEXT.delete}
                       </button>
                     </>
+                  ) : item.source === "deliverableApproval" && item.projectId !== null ? (
+                    <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/collab/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
+                      {MYWORK_APPROVALTAB_TEXT.geomsuhagi}
+                    </Link>
                   ) : (
                     item.projectId !== null && (
                       <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/kanban`} aria-label={`${TODO_TEXT.openProject}: ${item.title}`}>
@@ -377,10 +382,10 @@ export default function ServerMyWorkPage() {
       {tab === "todo" && todoBody()}
       {tab === "approval" && mode !== "api" && <ApprovalTab />}
       {tab === "approval" && mode === "api" && (
-        <EmptyState
-          icon="ri-shield-check-line"
-          title={TODO_TEXT.approvalPendingTitle}
-          description={TODO_TEXT.approvalPendingDesc}
+        <ServerApprovalList
+          items={ready ? ready.active.filter((item) => item.source === "deliverableApproval") : []}
+          loading={state.phase === "loading"}
+          projectName={projectName}
         />
       )}
       {tab === "calendar" && <ServerCalendarTab
@@ -406,5 +411,44 @@ export default function ServerMyWorkPage() {
         />
       )}
     </div>
+  );
+}
+
+function ServerApprovalList({
+  items,
+  loading,
+  projectName,
+}: {
+  items: TodoItem[];
+  loading: boolean;
+  projectName: (projectId: number) => string;
+}) {
+  if (loading) return <p role="status" className="py-10 text-center text-[13px] text-foreground-500">{TODO_TEXT.loading}</p>;
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon="ri-shield-check-line"
+        title={MYWORK_APPROVALTAB_TEXT.naegeJijeongdoenSeunginYocheongiEopsseup}
+        description={MYWORK_APPROVALTAB_TEXT.peurojekteuPmiGeiteuSeunginjaroJijeongha}
+      />
+    );
+  }
+  return (
+    <ul className="card divide-y divide-background-200">
+      {items.map((item) => (
+        <li key={item.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+          <i className="ri-shield-check-line w-4 text-primary-500" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-[13px] text-foreground-950">{item.title}</p>
+            {item.projectId !== null && <p className="mt-0.5 text-[11px] text-foreground-500">{projectName(item.projectId)}</p>}
+          </div>
+          {item.projectId !== null && (
+            <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/collab/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
+              {MYWORK_APPROVALTAB_TEXT.geomsuhagi}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -18,6 +18,7 @@ export const TODO_TEXT = defineLabels("mywork.todo", {
   truncated: "항목이 많아 앞의 일부만 표시합니다.",
   sourcePersonal: "개인",
   sourceTask: "배정 업무",
+  sourceApproval: "산출물 승인",
   noDue: "마감 없음",
   dueToday: "오늘 마감",
   overdue: "지연",
