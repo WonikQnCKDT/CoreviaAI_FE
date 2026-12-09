@@ -50,7 +50,8 @@ export default function ProjectsPage() {
   const created = (location.state as Partial<ProjectCreatedState> | null)?.projectCreated ?? null;
   const dismissCreated = () => navigate(location.pathname + location.search, { replace: true, state: null });
   // api 모드: 서버 목록(GET /api/projects)을 받아 화면 프로젝트로 연결하고, 서버 프로젝트만 보여준다.
-  const { isApi, state: listState, reload: reloadList } = useServerProjectList();
+  const [archivedOnly, setArchivedOnly] = useState(false);
+  const { isApi, state: listState, reload: reloadList } = useServerProjectList(archivedOnly);
   const { codes: riskCodes } = useCommonCodes("RISK_LEVEL");
   const riskOptions = useMemo(
     () =>
@@ -145,6 +146,7 @@ export default function ProjectsPage() {
     setRisk("all");
     setSort("risk");
     setFocus("all");
+    setArchivedOnly(false);
   };
 
   return (
@@ -178,6 +180,17 @@ export default function ProjectsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {isApi && (
+            <button
+              type="button"
+              className={archivedOnly ? "btn-primary" : "btn-outline"}
+              aria-pressed={archivedOnly}
+              onClick={() => setArchivedOnly((current) => !current)}
+            >
+              <i className="ri-archive-line" />
+              {PROJECT_LIST_TEXT.archiveOnly}
+            </button>
+          )}
           <button type="button" className="btn-outline" onClick={resetFilters}>
             <i className="ri-refresh-line" />
             {BUTTON_TEXT.resetFilters}
