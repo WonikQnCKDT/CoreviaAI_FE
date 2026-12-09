@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "@/features/auth/authContext";
+import ServerIssuesView from "@/features/issue/components/ServerIssuesView";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
 import { useDemoStore } from "@/stores/DemoStore";
 import Modal from "@/components/ui/Modal";
 import Avatar from "@/components/ui/Avatar";
@@ -43,6 +46,7 @@ const EMPTY_FORM = {
 };
 
 export default function IssuesPage() {
+  const { mode } = useAuth();
   const { projectId } = useParams();
   const { projects, issues, tasks, users, currentUser, addIssue, moveIssueStatus, reopenIssue, saveIssueToKnowledge, openTask } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
@@ -149,6 +153,11 @@ export default function IssuesPage() {
     setNotice(PROJECT_PROJECTDETAILISSUES_TEXT.jonggyeoldoenIsyureulJisikHeobeueJeojang);
   };
 
+  if (mode === "api") {
+    const serverId = project ? projectNumberOf(project, mode) : undefined;
+    if (!project || serverId === undefined) return null;
+    return <ServerIssuesView key={serverId} projectId={serverId} access={access} />;
+  }
   if (!project) return null;
   const stages = projectStages(project);
 
