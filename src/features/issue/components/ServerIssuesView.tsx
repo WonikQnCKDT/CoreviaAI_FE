@@ -17,19 +17,20 @@ import {
   type ServerIssue,
 } from "@/features/issue/api/issueApi";
 import { ISSUE_KIND_CLASS, ISSUE_SEVERITY_CLASS, ISSUE_STATUS_CLASS } from "@/features/issue/utils/issue";
-import { fetchActionPermissions, type ActionPermission } from "@/features/project/api/actionPermissionApi";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
+import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_MEMBER_TEXT } from "@/features/project/i18n/member";
 import { PROJECT_PROJECTDETAILISSUES_TEXT } from "@/features/project/i18n/literal/projectDetailIssues";
 import { TASK_TASKFORMMODAL_TEXT } from "@/features/task/i18n/literal/taskFormModal";
 import { canDo, canDoOn } from "@/features/project/utils/actionScopes";
 import { fetchWbsTree, type WbsItem } from "@/features/wbs/api/wbsApi";
-import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { ISSUE_STATUS_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
+import type { Project } from "@/types";
 import { formatDate, today } from "@/utils/date";
 
 interface IssueDraft {
@@ -107,12 +108,12 @@ const optionalId = (value: string) => {
  * api 모드 이슈(FR-ISS-01·02): 목록, 등록, 다음 상태 전이, 종결에서 재오픈, 종결 시 지식 허브 저장.
  * 데모 저장소는 쓰지 않는다. 오류는 ApiFailure message를 보여 준다.
  */
-export default function ServerIssuesView({ projectId }: { projectId: number }) {
-  const { userId, readOnly } = useViewerAccess(projectId);
+export default function ServerIssuesView({ projectId, project }: { projectId: number; project: Project }) {
+  const access = useActionScopes(project);
+  const { userId } = useViewerAccess(projectId);
   const [items, setItems] = useState<ServerIssue[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [members, setMembers] = useState<ServerProjectMember[]>([]);
-  const [permissions, setPermissions] = useState<ActionPermission[]>([]);
   const [phases, setPhases] = useState<ServerProjectPhase[]>([]);
   const [tasks, setTasks] = useState<{ id: number; name: string }[] | null>(null);
   const [statusFilter, setStatusFilter] = useState<"" | IssueStatusCode>("");
@@ -138,8 +139,7 @@ export default function ServerIssuesView({ projectId }: { projectId: number }) {
     Promise.all([
       fetchIssues({ projectId, status: statusFilter || null, cursor, signal }),
       cursor ? Promise.resolve(null) : fetchAllProjectMembers({ projectId, signal }),
-      cursor ? Promise.resolve(null) : fetchActionPermissions({ projectId, signal }),
-    ]).then(([page, memberPage, permissionPage]) => {
+    ]).then(([page, memberPage]) => {
       if (signal.aborted) return;
       setLoading(false);
       if (page.ok === false) {
@@ -151,15 +151,10 @@ export default function ServerIssuesView({ projectId }: { projectId: number }) {
         setError(failureText(memberPage.failure));
         return;
       }
-      if (permissionPage && permissionPage.ok === false) {
-        setError(failureText(permissionPage.failure));
-        return;
-      }
       setError("");
       setItems((prev) => (cursor ? [...prev, ...page.data.items.filter((item) => !prev.some((known) => known.id === item.id))] : page.data.items));
       setNextCursor(page.data.hasNext ? page.data.nextCursor : null);
       if (memberPage && memberPage.ok === true) setMembers(memberPage.data);
-      if (permissionPage && permissionPage.ok === true) setPermissions(permissionPage.data);
     });
   }, [projectId, statusFilter]);
 
@@ -180,11 +175,10 @@ export default function ServerIssuesView({ projectId }: { projectId: number }) {
     return () => controller.abort();
   }, [projectId]);
 
-  const viewer = wbsViewerOf({ members, userId, readOnly, permissions });
-  const canCreate = canDo(viewer.scopes, "issueEdit");
+  const canCreate = canDo(access.scopes, "issueEdit");
   const selected = items.find((issue) => issue.id === selectedId) ?? null;
   const next = selected ? nextIssueStatusCode(selected.status) : null;
-  const canTransition = (issue: ServerIssue) => canDoOn(viewer.scopes, "issueWorkflow", issue.assigneeUserId !== null && issue.assigneeUserId === userId);
+  const canTransition = (issue: ServerIssue) => canDoOn(access.scopes, "issueWorkflow", issue.assigneeUserId !== null && issue.assigneeUserId === userId);
   const nameOf = (id: number | null) => (id === null ? PROJECT_PROJECTDETAILISSUES_TEXT.mijijeong : members.find((member) => member.userId === id)?.name ?? String(id));
 
   const replaceIssue = (issue: ServerIssue) => {
@@ -267,6 +261,7 @@ export default function ServerIssuesView({ projectId }: { projectId: number }) {
 
   return (
     <div className="space-y-3">
+      <ActionAccessAlert access={access} />
       {notice && (
         <div className="flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-[12px] text-primary-800">
           <span className="flex-1">{notice}</span>
@@ -292,7 +287,13 @@ export default function ServerIssuesView({ projectId }: { projectId: number }) {
             icon="ri-bug-line"
             title={statusFilter ? PROJECT_PROJECTDETAILISSUES_TEXT.jogeoneMatneunIsyugaEopsseupnida : PROJECT_PROJECTDETAILISSUES_TEXT.deungrokdoenIsyugaEopsseupnida}
             description={canCreate ? PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhamIlbanIsyuYocheongeulDeungrokhamy : undefined}
-            action={error ? <button type="button" className="btn-outline" onClick={() => load()}>{BUTTON_TEXT.retry}</button> : undefined}
+            action={error ? (
+              <button type="button" className="btn-outline" onClick={() => load()}>{BUTTON_TEXT.retry}</button>
+            ) : canCreate ? (
+              <button type="button" className="btn-primary" onClick={() => { setDraft(EMPTY_DRAFT); setFieldErrors({}); setFormOpen(true); }}>
+                {BUTTON_TEXT.createIssue}
+              </button>
+            ) : undefined}
           />
         ) : (
           <div className="overflow-x-auto">

@@ -156,7 +156,7 @@ export default function IssuesPage() {
   if (mode === "api") {
     const serverId = project ? projectNumberOf(project, mode) : undefined;
     if (!project || serverId === undefined) return null;
-    return <ServerIssuesView key={serverId} projectId={serverId} />;
+    return <ServerIssuesView key={serverId} projectId={serverId} project={project} />;
   }
   if (!project) return null;
   const stages = projectStages(project);
