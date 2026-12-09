@@ -145,6 +145,18 @@ describe("사이드바 캘린더 월 보기", () => {
     expect((await cell("2026-12-06")).getAttribute("data-week")).toBe("focus");
     expect((await cell("2026-12-07")).getAttribute("data-week")).toBeNull();
   });
+
+  it("이번 주 강조는 이번 주가 보이는 달에서만 보이고, 다른 달로 가면 건수 안내와 칸 강조를 숨긴다", async () => {
+    const { calls } = stubFetch(handlers());
+    renderCalendar({ focusWeek: true });
+    await cell(TODAY);
+    expect(screen.getByText(/^이번 주\(/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.nextMonth }));
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("from")).toBe(kstDayStart("2026-12-28")));
+    await cell("2027-01-15");
+    expect(screen.queryByText(/^이번 주\(/)).toBeNull();
+    expect(document.querySelector("[data-week='focus']")).toBeNull();
+  });
 });
 
 describe("날짜 창", () => {
@@ -278,6 +290,29 @@ describe("날짜 창", () => {
     expect(within(empty).getByText(SCHEDULE_TEXT.worklogEmpty)).toBeTruthy();
     fireEvent.click(within(empty).getByRole("button", { name: SCHEDULE_TEXT.worklogWrite }));
     expect(onOpenWorklog).toHaveBeenLastCalledWith("2026-12-02");
+  });
+});
+
+describe("안내 문구", () => {
+  it("개인 일정 안내 뒤에 할 일을 추가하면 할 일 안내로 바뀐다(마지막 작업 안내만 보인다)", async () => {
+    stubFetch(handlers({
+      "POST /api/me/events": () => jsonOk(event({ id: 2, title: "새 일정" })),
+      "POST /api/me/todos": ({ body }) => jsonOk({ id: 9, ...(body as object), done: false, doneAt: null, createdAt: "", updatedAt: "" }),
+    }));
+    renderCalendar();
+    await cell(TODAY);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${SCHEDULE_TEXT.add}`) }));
+    let form = screen.getByRole("dialog", { name: SCHEDULE_TEXT.addTitle });
+    fireEvent.change(within(form).getByRole("textbox", { name: SCHEDULE_TEXT.titleLabel }), { target: { value: "새 일정" } });
+    fireEvent.click(within(form).getByRole("button", { name: SCHEDULE_TEXT.save }));
+    expect(await screen.findByText("'새 일정' 일정을 추가했습니다.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(SCHEDULE_TEXT.addTodo) }));
+    form = screen.getByRole("dialog", { name: TODO_TEXT.addTitle });
+    fireEvent.change(within(form).getByLabelText(TODO_TEXT.titleLabel), { target: { value: "회의 준비" } });
+    fireEvent.click(within(form).getByRole("button", { name: TODO_TEXT.save }));
+    expect(await screen.findByText(formatLabel(TODO_TEXT.created, { name: "회의 준비" }))).toBeTruthy();
+    expect(screen.queryByText("'새 일정' 일정을 추가했습니다.")).toBeNull();
   });
 });
 
