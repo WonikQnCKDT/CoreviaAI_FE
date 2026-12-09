@@ -2,7 +2,8 @@ import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 /**
  * 프로젝트 파일 API (Confluence 08 '프로젝트 파일', FR-DOC-09, SCRUM-181).
- * 올리기·목록·받기는 프로젝트 멤버, 삭제는 올린 사람 또는 PM. 폴더 API는 아직 없다.
+ * 올리기·목록·받기는 프로젝트 멤버, 삭제는 올린 사람 또는 PM.
+ * 폴더 만들기·목록·같은 프로젝트 안 이동은 SCRUM-181.
  */
 
 interface ProjectFileDto {
@@ -12,6 +13,7 @@ interface ProjectFileDto {
   sizeBytes: number;
   uploaderId: number;
   createdAt: string;
+  folderId?: number | null;
 }
 
 export interface ProjectFile {
@@ -20,6 +22,13 @@ export interface ProjectFile {
   sizeBytes: number;
   uploaderId: number;
   createdAt: string;
+  folderId: number | null;
+}
+
+export interface FileFolder {
+  id: number;
+  name: string;
+  parentId: number | null;
 }
 
 export interface ProjectFilePage {
@@ -34,12 +43,13 @@ export const FILE_TRANSFER_TIMEOUT_MS = 300_000;
 const filesPath = (projectId: number) => `/projects/${encodeURIComponent(String(projectId))}/files`;
 const filePath = (projectId: number, fileId: number) => `${filesPath(projectId)}/${encodeURIComponent(String(fileId))}`;
 
-const toFile = ({ id, originalName, sizeBytes, uploaderId, createdAt }: ProjectFileDto): ProjectFile => ({
+const toFile = ({ id, originalName, sizeBytes, uploaderId, createdAt, folderId }: ProjectFileDto): ProjectFile => ({
   id,
   name: originalName,
   sizeBytes,
   uploaderId,
   createdAt,
+  folderId: folderId ?? null,
 });
 
 /** GET — id 내림차순(최근에 올린 순) 커서 목록 */
@@ -85,3 +95,26 @@ export const downloadProjectFile = ({ projectId, fileId, signal }: { projectId: 
 /** DELETE — 되돌릴 수 없다 */
 export const deleteProjectFile = ({ projectId, fileId }: { projectId: number; fileId: number }) =>
   apiRequest<null>({ method: "DELETE", path: filePath(projectId, fileId) });
+
+/** GET /folders — 같은 프로젝트의 폴더 */
+export const fetchFileFolders = async function ({
+  projectId,
+  signal,
+}: {
+  projectId: number;
+  signal?: AbortSignal;
+}): Promise<ApiResult<FileFolder[]>> {
+  const result = await apiRequest<FileFolder[] | null>({ path: `${filesPath(projectId)}/folders`, signal });
+  if (result.ok === false) return result;
+  return { ok: true, data: result.data ?? [] };
+};
+
+/** POST /folders — 이름에 슬래시가 있으면 서버가 거절한다 */
+export const createFileFolder = ({ projectId, name }: { projectId: number; name: string }) =>
+  apiRequest<FileFolder>({ method: "POST", path: `${filesPath(projectId)}/folders`, body: { name } });
+
+/** PATCH /{fileId}/folder — folderId가 null이면 폴더 밖으로 옮긴다 */
+export const moveProjectFile = ({ projectId, fileId, folderId }: { projectId: number; fileId: number; folderId: number | null }) =>
+  apiRequest<ProjectFileDto>({ method: "PATCH", path: `${filePath(projectId, fileId)}/folder`, body: { folderId } }).then((result) =>
+    result.ok === true ? { ok: true as const, data: toFile(result.data) } : result,
+  );
