@@ -15,12 +15,16 @@ describe("toTodoItem", () => {
   it("개인·배정 업무를 source-id 키로 구분하고, 배정 업무만 프로젝트·상태를 쓴다", () => {
     expect(toTodoItem(item())).toMatchObject({ key: "personal-1", source: "personal", projectId: null, taskStatus: null });
     expect(toTodoItem(item({ source: "TASK", projectId: 77, taskStatus: "IN_PROGRESS", done: true }))).toMatchObject({
-      key: "task-1", projectId: 77, taskStatus: "progress", done: false,
+      key: "task-1", projectId: 77, taskStatus: "progress", done: false, deliverableId: null,
+    });
+    expect(toTodoItem(item({ source: "DELIVERABLE_APPROVAL", projectId: 9, deliverableId: 4 }))).toMatchObject({
+      key: "deliverableApproval-1", source: "deliverableApproval", projectId: 9, deliverableId: 4, done: false,
     });
   });
 
   it("모르는 source·잘못된 ID는 버리고, 범위 밖 urgency는 4(마감 없음), 날짜 형식이 틀리면 null", () => {
     expect(toTodoItem(item({ source: "OTHER" }))).toBeNull();
+    expect(toTodoItem(item({ source: "DELIVERABLE_APPROVAL", projectId: 9 }))).toBeNull();
     expect(toTodoItem(item({ id: 0 }))).toBeNull();
     expect(toTodoItem(item({ urgency: 9, dueDate: "27/11" }))).toMatchObject({ urgency: 4, dueDate: null });
   });

@@ -240,13 +240,17 @@ describe("api 모드 내 TODO", () => {
     }
   });
 
-  it("승인 요청 탭은 서버 모드에서 데모 데이터를 보여 주지 않고 준비 중 안내를 표시한다", async () => {
-    stubFetch(todos([item()]));
+  it("승인 요청 탭은 대기 중인 산출물 승인만 검수 화면으로 연결한다", async () => {
+    stubFetch(todos([
+      item(),
+      item({ id: 8, source: "DELIVERABLE_APPROVAL", title: "설계서 승인", projectId: 77, deliverableId: 4, urgency: 4, dueDate: null }),
+    ]));
     renderServer();
-    await screen.findByText("주간 보고서");
+    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/collab/deliverables");
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.approval) }));
-    expect(await screen.findByText(TODO_TEXT.approvalPendingTitle)).toBeTruthy();
-    expect(screen.getByText(TODO_TEXT.approvalPendingDesc)).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/collab/deliverables");
+    expect(screen.queryByText("주간 보고서")).toBeNull();
+    expect(screen.queryByText(TODO_TEXT.approvalPendingTitle)).toBeNull();
     expect(screen.queryByText("승인 대기")).toBeNull();
   });
 
