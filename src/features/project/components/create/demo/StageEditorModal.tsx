@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { STAGE_LIMIT } from "@/features/project/components/create/demo/wizardModel";
 import { DEMO_CREATE_TEXT as T } from "@/features/project/i18n/demoCreate";
@@ -44,7 +45,7 @@ export default function StageEditorModal({ stages, onClose, onApply }: StageEdit
   const names = list.map((stage, index) => stage.trim() || formatLabel(T.phaseDefault, { n: index + 1 }));
   const duplicated = toStageKeys(names).length < names.length;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground-950/50 px-0 py-0 sm:items-center sm:px-4 sm:py-6">
       <div
         role="dialog"
@@ -146,6 +147,7 @@ export default function StageEditorModal({ stages, onClose, onApply }: StageEdit
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

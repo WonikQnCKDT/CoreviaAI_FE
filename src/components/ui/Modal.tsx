@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useId, type ReactNode } from "react";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 
@@ -26,7 +27,7 @@ export default function Modal({
   const titleId = useId();
   const descriptionId = useId();
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-foreground-950/35 px-4 py-10">
       <div
         role="dialog"
@@ -60,6 +61,7 @@ export default function Modal({
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-background-200 px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
