@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import Avatar from "@/components/ui/Avatar";
 import Modal from "@/components/ui/Modal";
@@ -195,13 +195,6 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
                   </div>
                   <LanguageMenu />
                   <div className="p-1.5">
-                    <Link
-                      to="/demo-settings"
-                      onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-[12.5px] text-foreground-700 hover:bg-background-100"
-                    >
-                      <i className="ri-flask-line" /> {BUTTON_TEXT.switchDemoAccount}
-                    </Link>
                     <button
                       type="button"
                       onClick={() => {
