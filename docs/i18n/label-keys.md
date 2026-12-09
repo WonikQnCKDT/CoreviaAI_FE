@@ -1124,6 +1124,7 @@
 | `mywork.todo.save` | 저장 | mywork.todo |
 | `mywork.todo.saving` | 저장 중 | mywork.todo |
 | `mywork.todo.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.todo |
+| `mywork.todo.sourceApproval` | 산출물 승인 | mywork.todo |
 | `mywork.todo.sourcePersonal` | 개인 | mywork.todo |
 | `mywork.todo.sourceTask` | 배정 업무 | mywork.todo |
 | `mywork.todo.taskNote` | 배정 업무의 상태는 프로젝트의 칸반에서 바꿉니다. | mywork.todo |
