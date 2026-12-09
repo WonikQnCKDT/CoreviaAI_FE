@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useAuth } from "@/features/auth/authContext";
+import ServerBoardPostsView from "@/features/board/components/ServerBoardPostsView";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
 import { useDemoStore } from "@/stores/DemoStore";
 import Avatar from "@/components/ui/Avatar";
 import Modal from "@/components/ui/Modal";
@@ -25,6 +28,7 @@ interface PostForm {
 const EMPTY_FORM: PostForm = { id: null, type: "share", title: "", body: "", attachments: [] };
 
 export default function BoardPage() {
+  const { mode } = useAuth();
   const { projectId } = useParams();
   const { projects, boardPosts, users, currentUser, addBoardPost, updateBoardPost, deleteBoardPost, togglePinPost } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
@@ -50,6 +54,11 @@ export default function BoardPage() {
       });
   }, [boardPosts, projectId, filter]);
 
+  if (mode === "api") {
+    const serverId = project ? projectNumberOf(project, mode) : undefined;
+    if (!project || serverId === undefined) return null;
+    return <ServerBoardPostsView key={`${serverId}-${currentUser.id}`} projectId={serverId} project={project} access={access} />;
+  }
   if (!project) return null;
 
   const openNew = () => {
