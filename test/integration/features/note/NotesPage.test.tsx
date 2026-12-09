@@ -990,4 +990,19 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
     expect(folderPanel()).toBeTruthy();
     expect(assistantPanel()).toBeNull();
   });
+
+  it("768px 미만에서는 AI 도우미가 접힌 채로 시작하고, 넓은 화면에서 열어 둔 도우미도 좁아지면 접어 노트를 보인다", async () => {
+    const resize = stubWidth(false);
+    await renderNotes();
+    expect(assistantPanel()).toBeNull();
+    expect(editorArea().className).not.toContain("max-md:hidden");
+
+    resize(true);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_ASSISTANT_TEXT.ask) }));
+    expect(assistantPanel()).toBeTruthy();
+    resize(false);
+    expect(assistantPanel()).toBeNull();
+    expect(folderPanel()).toBeNull();
+    expect(editorArea().className).not.toContain("max-md:hidden");
+  });
 });
