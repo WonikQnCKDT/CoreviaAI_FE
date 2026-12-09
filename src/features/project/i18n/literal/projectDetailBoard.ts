@@ -12,6 +12,7 @@ export const PROJECT_PROJECTDETAILBOARD_TEXT = defineLabels("screen.project.proj
   cheombu: "첨부",
   gae: "개",
   cheombuPaileunBeuraujeoMemoriemanPyosido: "첨부 파일은 브라우저 메모리에만 표시되는 로컬 데모입니다. 서버 업로드나 파일 저장은 이루어지지 않습니다.",
+  cheombuPaileunP1GaekkajiSeontaekhalSuIsseupnida: "첨부 파일은 {p1}개까지 선택할 수 있습니다.",
   gesigeulSujeong: "게시글 수정",
   gesigeulJakseong: "게시글 작성",
   jemok: "제목",

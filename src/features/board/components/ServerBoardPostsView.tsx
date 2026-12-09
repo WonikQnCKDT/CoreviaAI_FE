@@ -5,17 +5,18 @@ import Modal from "@/components/ui/Modal";
 import { commonFailureMessage } from "@/features/auth/utils/authFailure";
 import {
   BOARD_POST_BODY_MAX,
-  BOARD_POST_FILE_MAX,
   BOARD_POST_TITLE_MAX,
   createBoardPost,
   deleteBoardPost,
   fetchBoardPosts,
   orderBoardPosts,
-  parseFileIds,
   updateBoardPost,
   type BoardPost,
   type BoardPostInput,
 } from "@/features/board/api/boardPostApi";
+import BoardAttachmentField from "@/features/board/components/BoardAttachmentField";
+import BoardPostFiles from "@/features/board/components/BoardPostFiles";
+import { acceptFiles, draftFromServer, uploadPending, type BoardDraftFile } from "@/features/board/utils/boardAttachments";
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
 import ActionAccessAlert from "@/features/project/components/ActionAccessAlert";
 import type { ActionAccess } from "@/features/project/hooks/useActionScopes";
@@ -46,11 +47,11 @@ interface PostForm {
   title: string;
   body: string;
   pinned: boolean;
-  fileIdsText: string;
+  files: BoardDraftFile[];
   version: number;
 }
 
-const EMPTY_FORM: PostForm = { id: null, title: "", body: "", pinned: false, fileIdsText: "", version: 0 };
+const EMPTY_FORM: PostForm = { id: null, title: "", body: "", pinned: false, files: [], version: 0 };
 
 const messageOf = (failure: ApiFailure) => (failure.kind === "http" && failure.message) || commonFailureMessage(failure);
 
@@ -74,7 +75,7 @@ function RowAction({ label, icon, disabled, pressed, danger, onClick }: { label:
   );
 }
 
-/** 서버 게시판(FR-DOC-04). 작성자 이름은 멤버에서 찾고, 첨부 파일 id를 보여 준다. */
+/** 서버 게시판(FR-DOC-04). 첨부는 파일을 고르면 프로젝트 파일로 올린 뒤 그 id를 붙인다. */
 export default function ServerBoardPostsView({ projectId, project, access }: { projectId: number; project: Project; access: ActionAccess }) {
   const { currentUser } = useDemoStore();
   const participant = canContributeToProject(project, currentUser);
@@ -92,6 +93,7 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
   const listController = useRef<AbortController | null>(null);
   const writing = useRef(false);
   const alive = useRef(true);
+  const uploadController = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
     listController.current?.abort();
@@ -143,6 +145,7 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
   const canManage = (post: BoardPost) => !readOnly && canDoOn(access.scopes, "boardPost", userId !== null && post.authorUserId === userId);
 
   const closeDialogs = () => {
+    uploadController.current?.abort();
     setFormOpen(false);
     setDetailId(null);
     setDeleteId(null);
@@ -162,6 +165,11 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
     setList((prev) => (prev.phase === "ready" ? { ...prev, items: [post, ...prev.items.filter((item) => item.id !== post.id)] } : prev));
   };
 
+  const closeForm = () => {
+    uploadController.current?.abort();
+    setFormOpen(false);
+  };
+
   const openNew = () => {
     setForm(EMPTY_FORM);
     setErrors({});
@@ -174,12 +182,24 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
       title: post.title,
       body: post.body ?? "",
       pinned: post.pinned,
-      fileIdsText: post.fileIds.join(", "),
+      files: post.fileIds.map((id) => draftFromServer(id, null)),
       version: post.version,
     });
     setErrors({});
     setDetailId(null);
     setFormOpen(true);
+  };
+
+  const addFiles = (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const accepted = acceptFiles(form.files, Array.from(list));
+    setForm({ ...form, files: accepted.files });
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (accepted.error) next.fileIds = accepted.error;
+      else delete next.fileIds;
+      return next;
+    });
   };
 
   const persist = async (postId: number | null, version: number, input: BoardPostInput) => {
@@ -203,14 +223,37 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
 
   const submit = () => {
     const editing = form.id === null ? null : posts.find((post) => post.id === form.id) ?? null;
-    if (form.id === null ? !canWrite : !editing || !canManage(editing)) return;
-    const fileIds = parseFileIds(form.fileIdsText);
+    if (form.id === null ? !canWrite : !editing || !canManage(editing) || writing.current) return;
     const nextErrors: Record<string, string> = {};
     if (!form.title.trim() || form.title.trim().length > BOARD_POST_TITLE_MAX) nextErrors.title = TEXT.jemokeulIpryeokhaeJuseyo;
-    if (fileIds === null) nextErrors.fileIds = formatLabel(TEXT.cheombuP1Gae, { p1: BOARD_POST_FILE_MAX });
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || fileIds === null) return;
-    void persist(form.id, form.version, { title: form.title, body: form.body === "" ? null : form.body, pinned: form.pinned, fileIds });
+    if (Object.keys(nextErrors).length > 0) return;
+    const snapshot = form;
+    const save = async () => {
+      if (writing.current) return;
+      writing.current = true;
+      setPending(true);
+      const controller = new AbortController();
+      uploadController.current = controller;
+      const uploaded = await uploadPending({ projectId, files: snapshot.files, signal: controller.signal });
+      if (uploadController.current === controller) uploadController.current = null;
+      if (!alive.current || controller.signal.aborted) {
+        writing.current = false;
+        setPending(false);
+        return;
+      }
+      setForm((prev) => (prev.id === snapshot.id ? { ...prev, files: uploaded.files } : prev));
+      if ("message" in uploaded) {
+        writing.current = false;
+        setPending(false);
+        setErrors((prev) => ({ ...prev, fileIds: uploaded.message }));
+        return;
+      }
+      const fileIds = uploaded.files.flatMap((file) => (file.id === null ? [] : [file.id]));
+      writing.current = false;
+      void persist(snapshot.id, snapshot.version, { title: snapshot.title, body: snapshot.body === "" ? null : snapshot.body, pinned: snapshot.pinned, fileIds });
+    };
+    void save();
   };
 
   const togglePin = (post: BoardPost) => {
@@ -333,10 +376,10 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
                       <span className="max-w-[8rem] truncate">{author}</span>
                     </span>
                     {post.fileIds.length > 0 && (
-                      <span className="shrink-0 text-[10.5px] tabular-nums text-foreground-500" title={formatLabel(TEXT.cheombuP1Gae, { p1: post.fileIds.length })}>
+                      <span className="flex shrink-0 items-center gap-0.5 text-[10.5px] text-foreground-500" title={formatLabel(TEXT.cheombuP1Gae, { p1: post.fileIds.length })}>
                         <i className="ri-attachment-2" aria-hidden="true" />
+                        <span className="tabular-nums">{post.fileIds.length}</span>
                         <span className="sr-only">{TEXT.cheombu}{post.fileIds.length}{TEXT.gae}</span>
-                        {post.fileIds.join(", ")}
                       </span>
                     )}
                   </button>
@@ -364,11 +407,11 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
       <Modal
         open={formOpen}
         title={form.id === null ? TEXT.gesigeulJakseong : TEXT.gesigeulSujeong}
-        onClose={() => setFormOpen(false)}
+        onClose={closeForm}
         width="max-w-xl"
         footer={
           <>
-            <button type="button" className="btn-outline" onClick={() => setFormOpen(false)}>{BUTTON_TEXT.cancel}</button>
+            <button type="button" className="btn-outline" onClick={closeForm}>{BUTTON_TEXT.cancel}</button>
             <button type="button" className="btn-primary" onClick={submit} disabled={pending} aria-busy={pending}>
               <i className="ri-save-line" aria-hidden="true" /> {BUTTON_TEXT.save}
             </button>
@@ -378,30 +421,29 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
         <div className="space-y-3">
           <label className="block">
             <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TEXT.jemok}<span className="text-rose-500">*</span></span>
-            <input className="field text-[12.5px]" value={form.title} maxLength={BOARD_POST_TITLE_MAX} aria-invalid={Boolean(errors.title)} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+            <input className="field text-[12.5px]" value={form.title} maxLength={BOARD_POST_TITLE_MAX} aria-invalid={Boolean(errors.title)} disabled={pending} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             {errors.title && <span className="mt-1 block text-[11px] text-rose-600">{errors.title}</span>}
           </label>
           <label className="block">
             <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TEXT.naeyong}</span>
-            <textarea className="field min-h-[140px] text-[12.5px]" value={form.body} maxLength={BOARD_POST_BODY_MAX} onChange={(event) => setForm({ ...form, body: event.target.value })} />
+            <textarea className="field min-h-[140px] text-[12.5px]" value={form.body} maxLength={BOARD_POST_BODY_MAX} disabled={pending} onChange={(event) => setForm({ ...form, body: event.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-[12px] text-foreground-800">
-            <input type="checkbox" className="h-3.5 w-3.5 accent-primary-600" checked={form.pinned} onChange={(event) => setForm({ ...form, pinned: event.target.checked })} />
+            <input type="checkbox" className="h-3.5 w-3.5 accent-primary-600" checked={form.pinned} disabled={pending} onChange={(event) => setForm({ ...form, pinned: event.target.checked })} />
             {BUTTON_TEXT.pinTop}
           </label>
-          <label className="block">
-            <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{TEXT.cheombuPail}</span>
-            <input
-              className="field text-[12.5px]"
-              value={form.fileIdsText}
-              inputMode="numeric"
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={Boolean(errors.fileIds)}
-              onChange={(event) => setForm({ ...form, fileIdsText: event.target.value })}
-            />
-            {errors.fileIds && <span className="mt-1 block text-[11px] text-rose-600">{errors.fileIds}</span>}
-          </label>
+          <BoardAttachmentField
+            projectId={projectId}
+            files={form.files}
+            error={errors.fileIds}
+            disabled={pending}
+            onAdd={addFiles}
+            onRemove={(key) => setForm({ ...form, files: form.files.filter((file) => file.key !== key) })}
+            onIdentify={(id, name, sizeBytes) => setForm((prev) => ({
+              ...prev,
+              files: prev.files.map((file) => (file.id === id && file.name === "" ? { ...file, name, sizeBytes } : file)),
+            }))}
+          />
         </div>
       </Modal>
 
@@ -447,21 +489,7 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
             <div className="whitespace-pre-wrap rounded-lg border border-background-200 bg-background-100/60 px-3.5 py-3 text-[12.5px] leading-6 text-foreground-800">
               {detailPost.body}
             </div>
-            <div>
-              <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground-800">
-                <i className="ri-attachment-2" aria-hidden="true" />
-                {TEXT.cheombuPail}{detailPost.fileIds.length}{TEXT.gae}
-              </p>
-              {detailPost.fileIds.length > 0 ? (
-                <ul className="mt-1.5 space-y-1">
-                  {detailPost.fileIds.map((fileId) => (
-                    <li key={fileId} className="rounded-md border border-background-200 px-2.5 py-1.5 text-[11.5px] tabular-nums text-foreground-800">{fileId}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1.5 text-[11px] text-foreground-500">{TEXT.cheombudoenPailiEopsseupnida}</p>
-              )}
-            </div>
+            <BoardPostFiles projectId={projectId} fileIds={detailPost.fileIds} />
           </div>
         )}
       </Modal>
