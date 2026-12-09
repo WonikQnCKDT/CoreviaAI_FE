@@ -53,10 +53,10 @@ const handlers = (myActor: string | null, items: unknown[] = [summary()], meetin
   "GET /api/projects/77/members": () => jsonOk(members(myActor)),
 });
 
-const ROUTES = [{ path: "/projects/:projectId/collab/meeting", element: <MeetingsPage /> }];
+const ROUTES = [{ path: "/projects/:projectId/meetings", element: <MeetingsPage /> }];
 const renderServerWith = (h: Parameters<typeof stubFetch>[0]) => {
   const stub = stubFetch(h);
-  const view = renderApp({ mode: "api", route: "/projects/77/collab/meeting", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
+  const view = renderApp({ mode: "api", route: "/projects/77/meetings", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
   return { ...stub, ...view };
 };
 
@@ -269,7 +269,7 @@ describe("데모 모드 회의록 (api 화면 + 데모 API, 2026-11-30 결정)",
 
   it("데모 프로젝트도 api 회의록 화면으로 데모 회의록을 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
-    renderApp({ mode: "demo", route: "/projects/p1/collab/meeting", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/projects/p1/meetings", routes: ROUTES });
     const article = await screen.findByRole("article", { name: SEED });
     expect(within(article).getByText("관리자 콘솔 와이어프레임 재검토")).toBeTruthy();
     expect(within(article).getAllByText(MEETING_TEXT.converted).length).toBe(1);
@@ -278,7 +278,7 @@ describe("데모 모드 회의록 (api 화면 + 데모 API, 2026-11-30 결정)",
 
   it("데모 PM은 액션아이템을 업무로 만들고(업무 전환 표시), 회의록을 KB에 저장해 문서로 이동할 수 있다", async () => {
     const { fetchMock } = stubFetch({});
-    renderApp({ mode: "demo", route: "/projects/p1/collab/meeting", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/projects/p1/meetings", routes: ROUTES });
     const article = await screen.findByRole("article", { name: SEED });
     expect(within(article).queryByText(MEETING_TEXT.serverPending)).toBeNull();
     fireEvent.click(within(article).getByRole("button", { name: `${MEETING_TEXT.convertTask}: 관리자 콘솔 와이어프레임 재검토` }));

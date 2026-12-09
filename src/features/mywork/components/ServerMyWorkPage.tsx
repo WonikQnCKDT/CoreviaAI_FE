@@ -327,7 +327,7 @@ export default function ServerMyWorkPage() {
                       </button>
                     </>
                   ) : item.source === "deliverableApproval" && item.projectId !== null ? (
-                    <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/collab/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
+                    <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
                       {MYWORK_APPROVALTAB_TEXT.geomsuhagi}
                     </Link>
                   ) : (
@@ -443,7 +443,7 @@ function ServerApprovalList({
             {item.projectId !== null && <p className="mt-0.5 text-[11px] text-foreground-500">{projectName(item.projectId)}</p>}
           </div>
           {item.projectId !== null && (
-            <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/collab/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
+            <Link className="btn-ghost px-2 py-1 text-[12px]" to={`/projects/${item.projectId}/deliverables`} aria-label={`${MYWORK_APPROVALTAB_TEXT.geomsuhagi}: ${item.title}`}>
               {MYWORK_APPROVALTAB_TEXT.geomsuhagi}
             </Link>
           )}

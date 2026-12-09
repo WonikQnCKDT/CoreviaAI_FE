@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import ProjectDetailLayout from "@/pages/project-detail/layout";
+import LegacyCollabRedirect from "@/pages/project-detail/collab-redirect";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { AuthContext } from "@/features/auth/authContext";
 import { DemoStoreProvider } from "@/stores/DemoStore";
@@ -43,6 +44,7 @@ const handlers = (getFeatures: () => string[]) => ({
 });
 
 const screenOf = (name: string) => <p>{name} 화면</p>;
+const SearchProbe = () => <p>회의록 {useLocation().search}</p>;
 
 const renderLayout = (route: string) =>
   render(
@@ -57,9 +59,9 @@ const renderLayout = (route: string) =>
               <Route path="kanban" element={<><WorkPlanTabs projectId="77" active="kanban" />{screenOf("칸반")}</>} />
               <Route path="issues" element={screenOf("이슈")} />
       <Route path="notes" element={screenOf("노트")} />
-              <Route path="collab/board" element={screenOf("게시판")} />
-              <Route path="collab/meetings" element={screenOf("회의록")} />
-              <Route path="collab/deliverables" element={screenOf("산출물")} />
+              <Route path="board" element={screenOf("게시판")} />
+              <Route path="meetings" element={screenOf("회의록")} />
+              <Route path="deliverables" element={screenOf("산출물")} />
               <Route path="risk" element={screenOf("리스크")} />
             </Route>
           </Routes>
@@ -91,7 +93,10 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     await screen.findByText("개요 화면");
     await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.issues)).toBeTruthy());
     expect(menuLink(PROJECT_MENU_TEXT.workPlan)?.getAttribute("href")).toBe("/projects/77/wbs");
-    expect(menuLink(PROJECT_MENU_TEXT.collab)?.getAttribute("href")).toBe("/projects/77/collab/board");
+    // 협업 문서 묶음 없이 게시판·회의록·산출물 검수가 각자 상위 메뉴다
+    expect(menuLink(PROJECT_MENU_TEXT.board)?.getAttribute("href")).toBe("/projects/77/board");
+    expect(menuLink(PROJECT_MENU_TEXT.meeting)?.getAttribute("href")).toBe("/projects/77/meetings");
+    expect(menuLink(PROJECT_MENU_TEXT.deliverables)?.getAttribute("href")).toBe("/projects/77/deliverables");
   });
 
   it("끈 모듈의 메뉴는 숨기고, 공통 메뉴(개요·리스크·리포트)는 남긴다", async () => {
@@ -99,7 +104,9 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     renderLayout("/projects/77");
     await screen.findByText("개요 화면");
     await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.issues)).toBeNull());
-    expect(menuLink(PROJECT_MENU_TEXT.collab)).toBeNull();
+    expect(menuLink(PROJECT_MENU_TEXT.board)).toBeNull();
+    expect(menuLink(PROJECT_MENU_TEXT.meeting)).toBeNull();
+    expect(menuLink(PROJECT_MENU_TEXT.deliverables)).toBeNull();
     expect(menuLink(PROJECT_MENU_TEXT.workPlan)).toBeTruthy();
     expect(menuLink(PROJECT_MENU_TEXT.overview)).toBeTruthy();
     expect(menuLink(PROJECT_MENU_TEXT.risk)).toBeTruthy();
@@ -125,36 +132,37 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     expect(menuLink(PROJECT_MENU_TEXT.issues)).toBeTruthy();
   });
 
-  it("회의록을 끄면 협업 문서 메뉴가 켜진 첫 화면(게시판)으로 열리고, 하위 메뉴에 회의록이 없다", async () => {
+  it("회의록을 끄면 회의록 메뉴만 없고 게시판·산출물 검수는 남는다. 하위 메뉴 줄은 없다", async () => {
     stubFetch(handlers(() => ["BOARD", "DELIVERABLE"]));
-    renderLayout("/projects/77/collab/board");
+    renderLayout("/projects/77/board");
     await screen.findByText("게시판 화면");
-    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.collab)?.getAttribute("href")).toBe("/projects/77/collab/board"));
+    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.board)?.getAttribute("href")).toBe("/projects/77/board"));
     expect(screen.queryByRole("link", { name: PROJECT_MENU_TEXT.meeting })).toBeNull();
-    expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.deliverables })).toBeTruthy();
+    expect(menuLink(PROJECT_MENU_TEXT.deliverables)).toBeTruthy();
+    // 같은 이름 링크가 하위 메뉴 줄에 또 생기지 않는다
+    expect(screen.getAllByRole("link", { name: PROJECT_MENU_TEXT.deliverables })).toHaveLength(1);
   });
 
-  it("회의록은 협업 문서 아래에 있고, 노트 메뉴는 노트 화면으로 간다", async () => {
+  it("회의록은 상위 메뉴이고, 노트 메뉴는 노트 화면으로 간다", async () => {
     stubFetch(handlers(() => ["BOARD", "MEETING", "DELIVERABLE", "NOTE"]));
-    renderLayout("/projects/77/collab/board");
-    await screen.findByText("게시판 화면");
-    await waitFor(() => expect(screen.getByRole("link", { name: PROJECT_MENU_TEXT.meeting }).getAttribute("href")).toBe("/projects/77/collab/meetings"));
+    renderLayout("/projects/77/meetings");
+    await screen.findByText("회의록 화면");
+    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.meeting)?.getAttribute("href")).toBe("/projects/77/meetings"));
+    expect(menuLink(PROJECT_MENU_TEXT.meeting)?.getAttribute("aria-current")).toBe("page");
     expect(menuLink(PROJECT_MENU_TEXT.projectNotes)?.getAttribute("href")).toBe("/notes");
-    // 회의록은 위 메뉴에 따로 보이지 않는다(협업 문서 하위 메뉴만)
-    expect(within(nav()).queryByRole("link", { name: PROJECT_MENU_TEXT.meeting })).toBeNull();
   });
 
   it("노트 기능을 끄면 노트 메뉴가 없다", async () => {
     stubFetch(handlers(() => ["BOARD", "MEETING"]));
-    renderLayout("/projects/77/collab/board");
+    renderLayout("/projects/77/board");
     await screen.findByText("게시판 화면");
-    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.collab)).toBeTruthy());
+    await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.board)).toBeTruthy());
     expect(menuLink(PROJECT_MENU_TEXT.projectNotes)).toBeNull();
   });
 
   it("회의록 주소도 회의록 기능을 따른다(끄면 막는다)", async () => {
     stubFetch(handlers(() => ["BOARD"]));
-    renderLayout("/projects/77/collab/meetings");
+    renderLayout("/projects/77/meetings");
     expect(await screen.findByText(PROJECT_FEATURE_OFF_TEXT.title)).toBeTruthy();
   });
 
@@ -164,7 +172,7 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     await screen.findByText("개요 화면");
     await waitFor(() => expect(menuLink(PROJECT_MENU_TEXT.workPlan)).toBeNull());
     expect(menuLink(PROJECT_MENU_TEXT.issues)).toBeNull();
-    expect(menuLink(PROJECT_MENU_TEXT.collab)).toBeNull();
+    expect(menuLink(PROJECT_MENU_TEXT.board)).toBeNull();
     expect(menuLink(PROJECT_MENU_TEXT.overview)).toBeTruthy();
   });
 
@@ -216,6 +224,27 @@ describe("프로젝트 메뉴 기능 구성 (FR-PRJ-06)", () => {
     );
     expect(await screen.findByText("이슈 화면")).toBeTruthy();
     expect(menuLink(PROJECT_MENU_TEXT.workPlan)).toBeTruthy();
-    expect(menuLink(PROJECT_MENU_TEXT.collab)).toBeTruthy();
+    expect(menuLink(PROJECT_MENU_TEXT.board)).toBeTruthy();
+    expect(menuLink(PROJECT_MENU_TEXT.meeting)).toBeTruthy();
+    expect(menuLink(PROJECT_MENU_TEXT.deliverables)).toBeTruthy();
+  });
+
+  it("예전 협업 문서 주소는 같은 화면의 새 주소로 보낸다(쿼리 유지)", async () => {
+    stubFetch(handlers(() => ["BOARD", "MEETING", "DELIVERABLE"]));
+    render(
+      <DemoStoreProvider>
+        <AuthContext.Provider value={fakeAuth("api")}>
+          <MemoryRouter initialEntries={["/projects/77/collab/meetings?meeting=5"]}>
+            <Routes>
+              <Route path="/projects/:projectId" element={<ProjectDetailLayout />}>
+                <Route path="meetings" element={<SearchProbe />} />
+                <Route path="collab/:page?" element={<LegacyCollabRedirect />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </DemoStoreProvider>,
+    );
+    expect(await screen.findByText("회의록 ?meeting=5")).toBeTruthy();
   });
 });

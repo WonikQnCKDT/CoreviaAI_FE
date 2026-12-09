@@ -961,7 +961,6 @@
 | `menu.nav.projectAdmin` | 프로젝트 관리 | menu.nav |
 | `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
-| `menu.project.collab` | 협업 문서 | menu.project |
 | `menu.project.deliverables` | 산출물·검수 | menu.project |
 | `menu.project.files` | 파일 | menu.project |
 | `menu.project.gantt` | 간트 | menu.project |

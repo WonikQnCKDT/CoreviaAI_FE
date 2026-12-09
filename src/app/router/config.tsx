@@ -15,6 +15,7 @@ import BoardPage from "@/pages/project-detail/board";
 import DeliverablesPage from "@/pages/project-detail/deliverables";
 import ProjectFilesPage from "@/pages/project-detail/files";
 import ProjectNotesRedirect from "@/pages/project-detail/notes";
+import LegacyCollabRedirect from "@/pages/project-detail/collab-redirect";
 import MeetingsPage from "@/pages/project-detail/meetings";
 import MissingPage from "@/pages/project-detail/missing";
 import RiskPage from "@/pages/project-detail/risk";
@@ -48,9 +49,10 @@ const routes: RouteObject[] = [
           { path: "gantt", element: <GanttPage /> },
           { path: "kanban", element: <KanbanPage /> },
           { path: "issues", element: <IssuesPage /> },
-          { path: "collab/board", element: <BoardPage /> },
-          { path: "collab/meetings", element: <MeetingsPage /> },
-          { path: "collab/deliverables", element: <DeliverablesPage /> },
+          { path: "board", element: <BoardPage /> },
+          { path: "meetings", element: <MeetingsPage /> },
+          { path: "deliverables", element: <DeliverablesPage /> },
+          { path: "collab/:page?", element: <LegacyCollabRedirect /> },
           { path: "files", element: <ProjectFilesPage /> },
           { path: "notes", element: <ProjectNotesRedirect /> },
           { path: "risk", element: <RiskPage /> },

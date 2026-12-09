@@ -34,8 +34,8 @@ describe("누락 업무 탐지 매핑", () => {
       meetingId: 15,
     });
     expect(missingTargetPath("3", { targetType: "TASK", targetId: 41, meetingId: null })).toBe("/projects/3/kanban?task=41");
-    expect(missingTargetPath("3", { targetType: "ACTION_ITEM", targetId: 8, meetingId: 15 })).toBe("/projects/3/collab/meetings?meeting=15&actionItem=8");
-    expect(missingTargetPath("3", { targetType: "ACTION_ITEM", targetId: 8, meetingId: null })).toBe("/projects/3/collab/meetings");
+    expect(missingTargetPath("3", { targetType: "ACTION_ITEM", targetId: 8, meetingId: 15 })).toBe("/projects/3/meetings?meeting=15&actionItem=8");
+    expect(missingTargetPath("3", { targetType: "ACTION_ITEM", targetId: 8, meetingId: null })).toBe("/projects/3/meetings");
 
     stubFetch({
       "GET /api/projects/3/missing-tasks": () => jsonOk({ items: [findingDto, { ...findingDto, id: 0 }], nextCursor: "c2", hasNext: true }),
