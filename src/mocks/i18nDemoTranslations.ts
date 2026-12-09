@@ -47,8 +47,8 @@ export const demoTranslations: DemoTranslation[] = [
   }),
   ...group("menu.mywork", {
     todo: ["TODO", "待辦"],
+    overview: ["Overview", "總覽"],
     approval: ["Approval requests", "核准請求"],
-    calendar: ["Calendar", "行事曆"],
     journal: ["Work journal", "工作日誌"],
   }),
   ...group("menu.missing", {

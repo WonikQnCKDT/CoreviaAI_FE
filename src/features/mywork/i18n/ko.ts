@@ -124,6 +124,22 @@ export const SCHEDULE_TEXT = defineLabels("mywork.schedule", {
   timeout: "응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요.",
   serverError: "서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   unknown: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  addTodo: "할 일 추가",
+  remove: "삭제",
+  legendLabel: "일정 구분",
+  legendProject: "프로젝트 업무(프로젝트별 색)",
+  dayDialogTitle: "{date} ({weekday})",
+  openDay: "{date} 일정 보기",
+  goProject: "프로젝트로 이동",
+  editTodo: "할 일 수정",
+  deleteTodo: "할 일 삭제",
+  worklog: "업무일지",
+  worklogLoading: "업무일지를 확인하는 중입니다",
+  worklogEmpty: "아직 작성하지 않았습니다.",
+  worklogFailed: "업무일지를 불러오지 못했습니다.",
+  worklogOpen: "열기",
+  worklogWrite: "작성하기",
+  weekFocus: "이번 주({from} ~ {to}) 마감 {count}건",
 });
 
 /** api 모드 업무일지 문구 (FR-PSN-03) */

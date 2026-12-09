@@ -98,31 +98,33 @@ describe("Sidebar 관리 메뉴 (SCRUM-192)", () => {
 });
 
 describe("Sidebar 왼쪽 위 로고", () => {
-  it("전체 현황을 볼 수 있으면 로고를 눌러 전체 현황(/portfolio)으로 간다", async () => {
-    renderSidebarAt("/projects", false);
-    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
-    expect(screen.getByRole("link", { name: MENU_TEXT.home }).getAttribute("href")).toBe("/portfolio");
-  });
-
-  it("전체 현황을 볼 수 없으면 로고는 내 업무(/)로 간다(로그인 후 첫 화면과 같은 규칙)", async () => {
-    renderSidebarAt("/projects", true);
+  it.each([false, true])("로고는 역할과 관계없이 내 업무(/)로 간다(로그인 후 첫 화면과 같은 규칙, 관리자=%s)", async (admin) => {
+    renderSidebarAt("/projects", admin);
     await screen.findByRole("link", { name: NAV_TEXT.myWork });
     expect(screen.getByRole("link", { name: MENU_TEXT.home }).getAttribute("href")).toBe("/");
   });
 });
 
 describe("Sidebar 메뉴 순서", () => {
-  const mainNames: string[] = [NAV_TEXT.portfolio, NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes];
+  const mainNames: string[] = [NAV_TEXT.portfolio, NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes, NAV_TEXT.calendar];
   /** 로고·관리 메뉴를 뺀 주 메뉴 이름(화면 순서) */
   const mainLinks = () => screen.getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? "").filter((label) => mainNames.includes(label));
 
-  it("전체 현황을 볼 수 있으면 맨 위에 둔다", async () => {
+  it("내 업무 → 프로젝트 → 노트 → 캘린더 순서이고, 전체 현황 메뉴는 없다", async () => {
     renderSidebarAt("/", false);
-    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
-    expect(mainLinks().slice(0, 4)).toEqual([NAV_TEXT.portfolio, NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes]);
+    await screen.findByRole("link", { name: NAV_TEXT.myWork });
+    expect(mainLinks()).toEqual([NAV_TEXT.myWork, NAV_TEXT.projects, NAV_TEXT.notes, NAV_TEXT.calendar]);
+    expect(screen.getByRole("link", { name: NAV_TEXT.calendar }).getAttribute("href")).toBe("/calendar");
   });
 
-  it("전체 현황을 볼 수 없는 시스템 관리자는 내 업무가 맨 위다", async () => {
+  it("캘린더 화면에서는 캘린더 메뉴가 활성이다", async () => {
+    renderSidebarAt("/calendar", false);
+    await screen.findByRole("link", { name: NAV_TEXT.calendar });
+    expect(isActive(NAV_TEXT.calendar)).toBe(true);
+    expect(isActive(NAV_TEXT.myWork)).toBe(false);
+  });
+
+  it("시스템 관리자도 전체 현황 메뉴 없이 내 업무가 맨 위다", async () => {
     renderSidebarAt("/", true);
     await screen.findByRole("link", { name: NAV_TEXT.myWork });
     expect(screen.queryByRole("link", { name: NAV_TEXT.portfolio })).toBeNull();
@@ -142,15 +144,15 @@ describe("Sidebar 접힌 상태의 메뉴 아이콘", () => {
 
   it("접히면 아이콘 칸과 글리프를 22px token으로 키우고 가운데 정렬한다", async () => {
     renderSidebar(true);
-    const link = await screen.findByRole("link", { name: NAV_TEXT.portfolio });
+    const link = await screen.findByRole("link", { name: NAV_TEXT.myWork });
     expect(link.className).toContain("lg:justify-center");
-    expect(iconBox(NAV_TEXT.portfolio)?.className).toContain("lg:size-[var(--size-nav-icon-collapsed)]");
-    expect(iconBox(NAV_TEXT.portfolio)?.querySelector("i")?.className).toContain("lg:text-[length:var(--size-nav-icon-collapsed)]");
+    expect(iconBox(NAV_TEXT.myWork)?.className).toContain("lg:size-[var(--size-nav-icon-collapsed)]");
+    expect(iconBox(NAV_TEXT.myWork)?.querySelector("i")?.className).toContain("lg:text-[length:var(--size-nav-icon-collapsed)]");
   });
 
   it("펼친 상태는 지금 크기(16px 칸)를 유지한다", async () => {
     renderSidebar(false);
-    await screen.findByRole("link", { name: NAV_TEXT.portfolio });
-    expect(iconBox(NAV_TEXT.portfolio)?.className).not.toContain("size-nav-icon-collapsed");
+    await screen.findByRole("link", { name: NAV_TEXT.myWork });
+    expect(iconBox(NAV_TEXT.myWork)?.className).not.toContain("size-nav-icon-collapsed");
   });
 });

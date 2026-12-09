@@ -1,10 +1,10 @@
 import { defineLabels } from "@/shared/i18n/defineLabels";
 
-/** 전체 현황 탭. {name} 등은 FE가 값을 넣는 자리 */
+/** 프로젝트 화면 보기 전환(목록·현황). 현황은 없앤 전체 현황의 프로젝트 현황이다(2026-12-09) */
 export const DASHBOARD_TAB_TEXT = defineLabels("portfolio.tab", {
-  tabsLabel: "전체 현황 보기 전환",
-  myWork: "내 업무 현황",
-  projects: "프로젝트 현황",
+  tabsLabel: "프로젝트 보기 전환",
+  list: "목록",
+  projects: "현황",
 });
 
 /** 전체 현황 › 프로젝트 현황(FR-DSH-02) */
@@ -101,7 +101,7 @@ export const MYWORK_DASHBOARD_TEXT = defineLabels("portfolio.mywork", {
   unitItems: "건",
   linkLate: "지연 업무 보기",
   linkToday: "오늘 업무 보기",
-  linkWeek: "이번 주 업무 보기",
+  linkWeek: "캘린더에서 이번 주 보기",
   writeWorklog: "일지 작성하기",
   firstTitle: "오늘 먼저 할 일",
   firstOrder: "오래 지연된 순",
@@ -131,6 +131,7 @@ export const MYWORK_DASHBOARD_TEXT = defineLabels("portfolio.mywork", {
   dLeft: "D-{days}",
   weekTitle: "이번 주 마감",
   weekRange: "{from} ~ {to} · 마감 건수",
+  weekCalendar: "캘린더에서 보기",
   weekDayCount: "{count}건",
   weekDayLabel: "{date} 마감 {count}건",
   agendaTitle: "오늘 일정 {count}건",

@@ -116,13 +116,14 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
  * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
  * 보이는 프로젝트는 볼 수 있는 프로젝트 중 본인 관련 프로젝트(isRelatedProject)다.
  */
+/** 프로젝트 현황(프로젝트 목록 › 현황 탭)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
 export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
 }
 
-/** 첫 화면(로그인 후·왼쪽 위 로고): 전체 현황을 볼 수 있으면 전체 현황, 아니면 내 업무 */
-export function landingPathFor(user: User | undefined | null): "/portfolio" | "/" {
-  return canViewPortfolio(user) ? "/portfolio" : "/";
+/** 첫 화면(로그인 후·왼쪽 위 로고). 전체 현황 메뉴를 없애 모두 내 업무로 간다(2026-12-09) */
+export function landingPathFor(): "/" {
+  return "/";
 }
 
 /**
