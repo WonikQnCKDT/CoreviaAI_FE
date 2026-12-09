@@ -24,6 +24,8 @@ export interface MissingFinding {
   targetId: number;
   assigneeUserId: number | null;
   detectedOn: string;
+  /** 액션아이템이 속한 회의. 업무이거나 회의를 못 찾으면 null. */
+  meetingId: number | null;
 }
 
 export interface MissingFindingPage {
@@ -62,6 +64,7 @@ interface MissingFindingDto {
   targetId?: unknown;
   assigneeUserId?: unknown;
   detectedOn?: unknown;
+  meetingId?: unknown;
 }
 
 interface CursorPageDto<T> {
@@ -109,7 +112,10 @@ export const toMissingFinding = function (dto: MissingFindingDto | null | undefi
   if (!isReason(dto.reason) || !isTarget(dto.targetType)) return null;
   const assigneeUserId = dto.assigneeUserId == null ? null : positiveId(dto.assigneeUserId);
   if (dto.assigneeUserId != null && assigneeUserId === null) return null;
-  return { id, projectId, reason: dto.reason, targetType: dto.targetType, targetId, assigneeUserId, detectedOn };
+  const rawMeetingId = dto.targetType === "ACTION_ITEM" ? dto.meetingId : null;
+  const meetingId = rawMeetingId == null ? null : positiveId(rawMeetingId);
+  if (rawMeetingId != null && meetingId === null) return null;
+  return { id, projectId, reason: dto.reason, targetType: dto.targetType, targetId, assigneeUserId, detectedOn, meetingId };
 };
 
 const acceptedText = (value: string | null): string | null => {
@@ -242,9 +248,15 @@ export const rejectTaskElaboration = async function ({
   return mapResult(result, toElaboration);
 };
 
-/** 기존 라우트. TASK는 칸반 업무 상세, ACTION_ITEM은 프로젝트 회의록. 새 화면은 만들지 않는다. */
-export const missingTargetPath = function (routeProjectId: string, finding: Pick<MissingFinding, "targetType" | "targetId">): string {
+/** 기존 라우트. TASK는 칸반 업무 상세, ACTION_ITEM은 그 회의의 액션아이템. 새 화면은 만들지 않는다. */
+export const missingTargetPath = function (
+  routeProjectId: string,
+  finding: Pick<MissingFinding, "targetType" | "targetId" | "meetingId">,
+): string {
   const project = encodeURIComponent(routeProjectId);
   if (finding.targetType === "TASK") return `/projects/${project}/kanban?task=${finding.targetId}`;
+  if (finding.meetingId !== null) {
+    return `/projects/${project}/collab/meetings?meeting=${finding.meetingId}&actionItem=${finding.targetId}`;
+  }
   return `/projects/${project}/collab/meetings`;
 };
