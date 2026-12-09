@@ -729,7 +729,8 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   }
 
   return (
-    <div className="note-shell flex h-[calc(100vh-120px)] min-h-[420px] items-stretch gap-3">
+    // 높이 = 화면 - 상단바(65px) - main 위아래 여백(md 이상 32px, 미만 24px). 남는 띠가 아래에 생기지 않게 맞춘다
+    <div className="note-shell flex h-[calc(100dvh-97px)] min-h-[420px] items-stretch gap-3 max-md:h-[calc(100dvh-89px)]">
       {panelOpen && (
         <aside data-testid="note-folder-panel" className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:w-[220px] max-md:w-auto max-md:min-w-0 max-md:flex-1">
           <NoteFolderPanel
