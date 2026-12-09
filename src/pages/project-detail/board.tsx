@@ -57,7 +57,7 @@ export default function BoardPage() {
   if (mode === "api") {
     const serverId = project ? projectNumberOf(project, mode) : undefined;
     if (!project || serverId === undefined) return null;
-    return <ServerBoardPostsView projectId={serverId} />;
+    return <ServerBoardPostsView key={`${serverId}-${currentUser.id}`} projectId={serverId} />;
   }
   if (!project) return null;
 
