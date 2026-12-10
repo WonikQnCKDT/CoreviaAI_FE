@@ -2139,6 +2139,14 @@
 | `project.settings.badgeNoPermission` | 권한 없음 | project.settings |
 | `project.settings.delegateModalDescription` | 위임이 완료되면 프로젝트의 PM 표시와 PM 권한이 함께 바뀝니다. | project.settings |
 | `project.settings.delegateModalTitle` | PM을 위임하시겠습니까? | project.settings |
+| `project.settings.deleteBlocked` | 완료되지 않은 업무가 있어 삭제할 수 없습니다. 업무를 완료하거나 취소한 뒤 다시 시도해 주세요. | project.settings |
+| `project.settings.deleteButton` | 프로젝트 삭제 | project.settings |
+| `project.settings.deleteConfirm` | 삭제 | project.settings |
+| `project.settings.deleteFailed` | 프로젝트를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요. | project.settings |
+| `project.settings.deleteGuide` | PM만 삭제할 수 있습니다. 삭제하면 목록과 상세에서 사라지고 다시 열 수 없으며, 완료되지 않은 업무가 있으면 삭제할 수 없습니다. | project.settings |
+| `project.settings.deleteModalDescription` | 삭제한 프로젝트는 복원할 수 없습니다. 삭제 기록은 감사 로그에 남습니다. | project.settings |
+| `project.settings.deleteModalTitle` | 프로젝트를 삭제하시겠습니까? | project.settings |
+| `project.settings.deleteSectionTitle` | 프로젝트 삭제 | project.settings |
 | `project.settings.description` | 멤버와 역할, 게이트 승인 역할, 역할별 권한을 관리합니다. | project.settings |
 | `project.settings.gateSectionTitle` | 게이트 승인 역할 · 승인 상태 | project.settings |
 | `project.settings.inviteTitle` | 멤버 초대 | project.settings |
