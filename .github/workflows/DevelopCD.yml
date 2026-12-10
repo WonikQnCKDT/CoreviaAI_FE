@@ -43,5 +43,5 @@ jobs:
             docker network create corevia-net >/dev/null 2>&1 || true
             docker build --tag corevia-fe:latest .
             docker rm -f corevia-fe >/dev/null 2>&1 || true
-            docker run -d --name corevia-fe --restart unless-stopped --network corevia-net -p 80:80 corevia-fe:latest
+            docker run -d --name corevia-fe --restart unless-stopped --network corevia-net -p 80:80 -e BACKEND_UPSTREAM=http://backend:8001 corevia-fe:latest
             docker ps --filter "name=^corevia-fe$"
