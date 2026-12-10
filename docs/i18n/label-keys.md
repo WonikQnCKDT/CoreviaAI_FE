@@ -1771,7 +1771,7 @@
 | `project.calendar.disabled` | 이 프로젝트에서 캘린더 기능이 꺼져 있습니다. PM이 설정에서 켜면 기존 일정이 그대로 보입니다. | project.calendar |
 | `project.calendar.legendEvent` | 프로젝트 일정 | project.calendar |
 | `project.calendar.legendLabel` | 캘린더 범례 | project.calendar |
-| `project.calendar.legendTask` | 업무 기간 | project.calendar |
+| `project.calendar.legendTask` | 업무 기간(업무마다 다른 색) | project.calendar |
 | `project.calendar.loadFailed` | 캘린더를 불러오지 못했습니다. | project.calendar |
 | `project.calendar.noEdit` | 등록한 일정의 수정·삭제는 아직 지원하지 않습니다. | project.calendar |
 | `project.calendar.notFound` | 프로젝트를 찾을 수 없거나 볼 권한이 없습니다. | project.calendar |

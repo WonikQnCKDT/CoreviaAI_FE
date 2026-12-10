@@ -285,7 +285,7 @@ export const PROJECT_CALENDAR_TEXT = defineLabels("project.calendar", {
   addTitle: "프로젝트 일정 추가",
   legendLabel: "캘린더 범례",
   legendEvent: "프로젝트 일정",
-  legendTask: "업무 기간",
+  legendTask: "업무 기간(업무마다 다른 색)",
   dayTitle: "{date} 일정",
   dayEmpty: "이 날짜에 일정이 없습니다.",
   openTask: "업무 상세 열기: {title}",

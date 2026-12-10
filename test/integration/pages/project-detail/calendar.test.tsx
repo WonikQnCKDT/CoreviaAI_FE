@@ -80,7 +80,23 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     expect(within(day("2026-12-06")).queryByText("API 설계")).toBeNull();
     expect(within(day("2026-11-30")).queryByText("API 설계")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
+    // 같은 업무는 걸친 날마다 같은 색, 프로젝트 일정(테두리)과는 다른 모양
+    const chipClass = (date: string, text: string) => within(day(date)).getByText(text).className;
+    expect(chipClass("2026-12-01", "API 설계")).toBe(chipClass("2026-12-05", "API 설계"));
+    expect(chipClass("2026-12-10", ITEMS[1].title)).toContain("border-emerald-500");
     expect(screen.getByRole("tab", { name: PROJECT_MENU_TEXT.calendar }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("같은 날의 다른 업무는 서로 다른 색으로 보인다", async () => {
+    render({
+      [`GET ${CALENDAR}`]: () =>
+        jsonOk([
+          item("TASK", 103, "API 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
+          item("TASK", 104, "화면 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
+        ]),
+    });
+    await waitFor(() => expect(within(day("2026-12-02")).getByText("화면 설계")).toBeTruthy());
+    expect(within(day("2026-12-02")).getByText("API 설계").className).not.toBe(within(day("2026-12-02")).getByText("화면 설계").className);
   });
 
   it("다음 달로 가면 그 달 범위로 다시 받는다", async () => {
