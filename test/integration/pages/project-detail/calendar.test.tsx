@@ -87,12 +87,12 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     expect(screen.getByRole("tab", { name: PROJECT_MENU_TEXT.calendar }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("같은 날의 다른 업무는 서로 다른 색으로 보인다", async () => {
+  it("같은 날의 다른 업무는 번호가 8 차이 나도 서로 다른 색으로 보인다", async () => {
     render({
       [`GET ${CALENDAR}`]: () =>
         jsonOk([
           item("TASK", 103, "API 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
-          item("TASK", 104, "화면 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
+          item("TASK", 111, "화면 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
         ]),
     });
     await waitFor(() => expect(within(day("2026-12-02")).getByText("화면 설계")).toBeTruthy());

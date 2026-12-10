@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toProjectCalendarItem, type ProjectCalendarItem } from "@/features/project/api/projectCalendarApi";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
 import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
-import { calendarGrid, interpretProjectCalendarFailure, itemsByDate } from "@/features/project/utils/projectCalendarRules";
+import { calendarGrid, interpretProjectCalendarFailure, itemsByDate, taskColorIndexes } from "@/features/project/utils/projectCalendarRules";
 
 const task = (id: number, startAt: string, endAt: string): ProjectCalendarItem => ({ source: "task", id, title: `업무${id}`, startAt, endAt, allDay: true });
 const http = (status: number, code: string | null = null, message: string | null = null) => ({ kind: "http" as const, status, code, message });
@@ -39,6 +39,32 @@ describe("itemsByDate", () => {
     const map = itemsByDate([task(1, "2026-12-09T15:00:00.000Z", "2026-12-10T15:00:00.000Z"), task(2, "2026-12-09T15:00:00.000Z", "2026-12-10T15:00:00.000Z")], "2026-11-30", "2027-01-11");
     expect(map.get("2026-12-10")?.map((i) => i.id)).toEqual([1, 2]);
     expect(itemsByDate([], "2026-11-30", "2027-01-11").size).toBe(0);
+  });
+});
+
+describe("taskColorIndexes", () => {
+  const D = (day: number) => `2026-12-${String(day).padStart(2, "0")}T15:00:00.000Z`;
+
+  it("기간이 겹치는 업무끼리는 번호와 상관없이 다른 색(번호가 색 수만큼 차이 나도)", () => {
+    const colors = taskColorIndexes([task(5, D(1), D(10)), task(13, D(3), D(8)), task(21, D(4), D(6))], 8);
+    expect(new Set([colors.get(5), colors.get(13), colors.get(21)]).size).toBe(3);
+  });
+
+  it("겹치지 않는 업무는 색을 다시 쓸 수 있고, 일정(EVENT)은 색을 받지 않는다", () => {
+    const event: ProjectCalendarItem = { source: "event", id: 9, title: "보고", startAt: D(1), endAt: D(2), allDay: true };
+    const colors = taskColorIndexes([task(1, D(1), D(3)), task(2, D(5), D(7)), event], 8);
+    expect(colors.get(1)).toBe(0);
+    expect(colors.get(2)).toBe(0);
+    expect(colors.has(9)).toBe(false);
+  });
+
+  it("색보다 많이 겹치면 겹치는 업무 중 가장 적게 쓴 색을 고르고, 순서가 바뀌어도 결과가 같다", () => {
+    const items = [1, 2, 3].map((id) => task(id, D(1), D(10)));
+    const colors = taskColorIndexes(items, 2);
+    expect([colors.get(1), colors.get(2)].sort()).toEqual([0, 1]);
+    expect([0, 1]).toContain(colors.get(3));
+    expect(taskColorIndexes([...items].reverse(), 2)).toEqual(colors);
+    expect(taskColorIndexes([], 8).size).toBe(0);
   });
 });
 

@@ -26,6 +26,32 @@ export const itemsByDate = function (items: readonly ProjectCalendarItem[], firs
   return map;
 };
 
+/**
+ * 업무별 색 번호(0 ~ colorCount-1). 시작 순서로 보면서 기간이 겹치는 업무가 쓰지 않은 색을 고른다.
+ * 그래서 같은 날 보이는 업무끼리는 색 수만큼까지 서로 다르다. 다 쓰였으면 겹치는 업무 중 가장 적게 쓴 색.
+ * 같은 응답이면 결과가 같다(정렬 기준: 시작, 종료, 번호).
+ */
+export const taskColorIndexes = function (items: readonly ProjectCalendarItem[], colorCount: number): Map<number, number> {
+  const tasks = items
+    .filter((item) => item.source === "task")
+    .map((item) => ({ id: item.id, start: Date.parse(item.startAt), end: Date.parse(item.endAt) }))
+    .sort((a, b) => a.start - b.start || a.end - b.end || a.id - b.id);
+  const colors = new Map<number, number>();
+  const placed: { start: number; end: number; color: number }[] = [];
+  tasks.forEach((task) => {
+    if (colors.has(task.id)) return;
+    const used = placed.filter((p) => p.start < task.end && p.end > task.start).map((p) => p.color);
+    let color = Array.from({ length: colorCount }, (_, i) => i).find((i) => !used.includes(i));
+    if (color === undefined) {
+      const count = (i: number) => used.filter((c) => c === i).length;
+      color = Array.from({ length: colorCount }, (_, i) => i).reduce((best, i) => (count(i) < count(best) ? i : best), 0);
+    }
+    colors.set(task.id, color);
+    placed.push({ start: task.start, end: task.end, color });
+  });
+  return colors;
+};
+
 export type ProjectCalendarFailureView = {
   message: string;
   /** 화면 전체를 이 상태로 바꿔야 하는지(기능 꺼짐·프로젝트 없음) */
