@@ -6,7 +6,7 @@ import type { Editor } from "@tiptap/core";
 import { useLocation } from "react-router-dom";
 import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
-import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_ASSISTANT_TEXT, NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest } from "@/shared/api/client";
@@ -947,5 +947,62 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
     expect(folderPanel()).toBeNull();
     resize(true);
     expect(folderPanel()).toBeTruthy();
+  });
+
+  const assistantPanel = () => screen.queryByRole("complementary", { name: NOTE_ASSISTANT_TEXT.panelTitle });
+
+  it("AI 도우미는 목록처럼 오른쪽에 나란히 붙고(편집기 위에 뜨지 않음), 768px 이상이면 목록·편집기와 함께 보인다", async () => {
+    stubWidth(true);
+    await renderNotes();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_ASSISTANT_TEXT.ask) }));
+    const classes = assistantPanel()?.className.split(" ") ?? [];
+    expect(classes).toEqual(expect.arrayContaining(["w-[320px]", "max-lg:w-[260px]", "max-md:flex-1"]));
+    expect(classes.some((name) => name.includes("fixed"))).toBe(false);
+    // 편집기 오른쪽(문서 순서상 뒤)에 붙는다
+    expect(editorArea().compareDocumentPosition(assistantPanel() as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 넓은 화면에서는 목록·편집기·도우미가 함께 보인다(max-md:hidden은 768px 미만에서만 효과가 있다)
+    expect(folderPanel()).toBeTruthy();
+    expect(editorArea().className.split(" ")).not.toContain("hidden");
+  });
+
+  it("768px 미만은 목록처럼 도우미가 편집기 자리를 쓰고, 목록과 도우미는 한 번에 하나만 열린다", async () => {
+    stubWidth(false);
+    await renderNotes();
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.openPanel }));
+    expect(folderPanel()).toBeTruthy();
+    // 목록을 닫고 노트를 열어 도우미 버튼이 있는 편집기로 간다
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "12월 주간회의" } });
+    fireEvent.click(within(screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle })).getAllByRole("button", { name: /^12월 주간회의 준비/ })[0]);
+    await waitFor(() => expect(folderPanel()).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_ASSISTANT_TEXT.ask) }));
+    expect(assistantPanel()).toBeTruthy();
+    expect(editorArea().className).toContain("max-md:hidden");
+
+    // 도우미의 닫기로 편집기로 돌아온다
+    fireEvent.click(within(assistantPanel() as HTMLElement).getByRole("button", { name: NOTE_ASSISTANT_TEXT.close }));
+    expect(assistantPanel()).toBeNull();
+    expect(editorArea().className).not.toContain("max-md:hidden");
+
+    // 도우미가 열린 채 목록을 열면 도우미는 닫힌다
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_ASSISTANT_TEXT.ask) }));
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.openPanel }));
+    expect(folderPanel()).toBeTruthy();
+    expect(assistantPanel()).toBeNull();
+  });
+
+  it("768px 미만에서는 AI 도우미가 접힌 채로 시작하고, 넓은 화면에서 열어 둔 도우미도 좁아지면 접어 노트를 보인다", async () => {
+    const resize = stubWidth(false);
+    await renderNotes();
+    expect(assistantPanel()).toBeNull();
+    expect(editorArea().className).not.toContain("max-md:hidden");
+
+    resize(true);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(NOTE_ASSISTANT_TEXT.ask) }));
+    expect(assistantPanel()).toBeTruthy();
+    resize(false);
+    expect(assistantPanel()).toBeNull();
+    expect(folderPanel()).toBeNull();
+    expect(editorArea().className).not.toContain("max-md:hidden");
   });
 });

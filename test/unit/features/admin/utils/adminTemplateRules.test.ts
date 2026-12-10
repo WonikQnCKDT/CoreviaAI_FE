@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
-import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, templateKeyError, templateMethodologyFor, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, generateTemplateKey, templateKeyError, templateMethodologyFor, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
@@ -107,6 +107,14 @@ describe("템플릿 키 (서버 CreateProjectTemplateRequest와 같은 형식, S
   it("비었거나 공백뿐이면 입력하라고 안내한다", () => {
     expect(templateKeyError("")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
     expect(templateKeyError("  ")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
+  });
+
+  it("자동 키는 서버 형식에 맞는 TPL_ + 영문 대문자·숫자 12자다(바이트 끝값 0·255 포함)", () => {
+    const fixed = (value: number) => (array: Uint8Array) => array.fill(value);
+    expect(generateTemplateKey(fixed(0))).toBe("TPL_AAAAAAAAAAAA");
+    expect(generateTemplateKey(fixed(35))).toBe("TPL_999999999999");
+    expect(generateTemplateKey(fixed(255))).toMatch(/^TPL_[A-Z0-9]{12}$/);
+    for (let i = 0; i < 50; i += 1) expect(templateKeyError(generateTemplateKey())).toBeNull();
   });
 
   it("등록 실패: 409만 키 중복이고 나머지는 서버 메시지를 보인다", () => {

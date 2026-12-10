@@ -221,7 +221,7 @@ export default function KnowledgeDocs() {
             <>
               {focused.sourceType && focused.projectId && (
                 <Link
-                  to={focused.sourceType === "meeting" ? `/projects/${focused.projectId}/collab/meetings?meeting=${focused.sourceId}` : `/projects/${focused.projectId}/issues`}
+                  to={focused.sourceType === "meeting" ? `/projects/${focused.projectId}/meetings?meeting=${focused.sourceId}` : `/projects/${focused.projectId}/issues`}
                   className="btn-outline"
                 >
                   <i className="ri-link" /> {KNOWLEDGE_KNOWLEDGEDOCS_TEXT.wonbonYeolgi}</Link>

@@ -8,16 +8,16 @@ describe("featureOfPath", () => {
     expect(featureOfPath("wbs/draft")).toBe("wbs");
     expect(featureOfPath("kanban")).toBe("kanban");
     expect(featureOfPath("issues")).toBe("issue");
-    expect(featureOfPath("collab/meeting")).toBeNull();
-    expect(featureOfPath("collab/board")).toBe("board");
-    expect(featureOfPath("collab/deliverables")).toBe("deliverable");
+    expect(featureOfPath("meetings")).toBe("meeting");
+    expect(featureOfPath("board")).toBe("board");
+    expect(featureOfPath("deliverables")).toBe("deliverable");
     expect(featureOfPath("files")).toBe("file");
     expect(featureOfPath("notes")).toBe("note");
   });
 
   it("앞뒤 '/'가 붙어도 같은 모듈로 본다", () => {
     expect(featureOfPath("issues/")).toBe("issue");
-    expect(featureOfPath("/collab/board/")).toBe("board");
+    expect(featureOfPath("/board/")).toBe("board");
     expect(isPathEnabled(["kanban"], "issues/")).toBe(false);
   });
 
@@ -29,7 +29,7 @@ describe("featureOfPath", () => {
 describe("isPathEnabled", () => {
   it("기능 구성을 모르면(undefined) 모두 보인다", () => {
     expect(isPathEnabled(undefined, "wbs")).toBe(true);
-    expect(isPathEnabled(undefined, "collab/board")).toBe(true);
+    expect(isPathEnabled(undefined, "board")).toBe(true);
   });
 
   it("켠 모듈만 보이고 끈 모듈은 숨긴다", () => {
@@ -47,7 +47,7 @@ describe("isPathEnabled", () => {
 
 describe("firstEnabledPath", () => {
   const workPlan = ["wbs", "gantt", "kanban", "wbs/draft"];
-  const collab = ["collab/board", "collab/deliverables"];
+  const collab = ["board", "deliverables"];
 
   it("켜진 첫 화면을 고른다(첫 항목)", () => {
     expect(firstEnabledPath(["wbs", "kanban"], workPlan)).toBe("wbs");
@@ -55,7 +55,7 @@ describe("firstEnabledPath", () => {
 
   it("앞 화면이 꺼져 있으면 다음 켜진 화면을 고른다(마지막 항목)", () => {
     expect(firstEnabledPath(["kanban"], workPlan)).toBe("kanban");
-    expect(firstEnabledPath(["deliverable"], collab)).toBe("collab/deliverables");
+    expect(firstEnabledPath(["deliverable"], collab)).toBe("deliverables");
   });
 
   it("켜진 하위 화면이 없으면 null(묶음 메뉴 숨김)", () => {
@@ -65,6 +65,6 @@ describe("firstEnabledPath", () => {
 
   it("빈 경로 목록은 null, 모름(undefined)이면 첫 항목", () => {
     expect(firstEnabledPath(["wbs"], [])).toBeNull();
-    expect(firstEnabledPath(undefined, collab)).toBe("collab/board");
+    expect(firstEnabledPath(undefined, collab)).toBe("board");
   });
 });

@@ -183,11 +183,14 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     [],
   );
 
-  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 접어 편집기를 남긴다
+  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 패널과 AI 도우미를 접어 편집기를 남긴다(노트가 우선)
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const query = window.matchMedia(SIDE_BY_SIDE_QUERY);
-    const onChange = (event: MediaQueryListEvent) => setPanelOpen(event.matches);
+    const onChange = (event: MediaQueryListEvent) => {
+      setPanelOpen(event.matches);
+      if (!event.matches) setAssistant(null);
+    };
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, []);
@@ -634,7 +637,22 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       ? { id: `note:${activeNote.id}`, title: titleOf(activeNote), content: activeNote.markdown }
       : null;
 
+  /**
+   * AI 도우미는 목록처럼 오른쪽에 나란히 붙는다. 아주 좁은 화면(768px 미만)은 한 번에 하나만 보이게
+   * 도우미를 열면 목록을, 목록을 열면 도우미를 닫는다(둘 다 편집기 자리를 대신 쓴다).
+   */
+  const toggleAssistant = (tab: AssistantTab) => {
+    setAssistant((prev) => (prev === tab ? null : tab));
+    if (!fitsSideBySide()) setPanelOpen(false);
+  };
+  const openPanel = () => {
+    setPanelOpen(true);
+    if (!fitsSideBySide()) setAssistant(null);
+  };
+
   const openAssistantSource = (source: AssistantDocument) => {
+    // 좁은 화면에서는 도우미가 편집기 자리를 쓰므로 닫아야 연 문서가 보인다
+    if (!fitsSideBySide()) setAssistant(null);
     if (source.id.startsWith("note:")) return openNote(source.id.slice("note:".length));
     if (hub.status !== "ready") return;
     const entry = hub.entries.find((item) => `entry:${item.registrationId}` === source.id);
@@ -648,9 +666,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     if (doc) setTemplateTabActive(false);
   }, [doc]);
 
-  // 아주 좁은 화면(768px 미만): 패널에서 노트·문서·템플릿을 열면(만들기 포함) 패널을 닫아 편집기 자리를 돌려준다
+  // 아주 좁은 화면(768px 미만): 노트·문서·템플릿을 열면(만들기 포함) 패널과 AI 도우미를 닫아 편집기 자리를 돌려준다
   useEffect(() => {
-    if (!fitsSideBySide()) setPanelOpen(false);
+    if (fitsSideBySide()) return;
+    setPanelOpen(false);
+    setAssistant(null);
   }, [activeId, doc, templateTabActive]);
 
   // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
@@ -729,7 +749,8 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   }
 
   return (
-    <div className="note-shell flex h-[calc(100vh-120px)] min-h-[420px] items-stretch gap-3">
+    // 높이 = 화면 - 상단바(65px) - main 위아래 여백(md 이상 32px, 미만 24px). 남는 띠가 아래에 생기지 않게 맞춘다
+    <div className="note-shell flex h-[calc(100dvh-97px)] min-h-[420px] items-stretch gap-3 max-md:h-[calc(100dvh-89px)]">
       {panelOpen && (
         <aside data-testid="note-folder-panel" className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface max-lg:w-[220px] max-md:w-auto max-md:min-w-0 max-md:flex-1">
           <NoteFolderPanel
@@ -805,7 +826,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       <section
         aria-label={NOTE_TEXT.panelTitle}
         aria-busy={busy || undefined}
-        className={`flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface ${panelOpen ? "max-md:hidden" : ""}`}
+        className={`flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface ${panelOpen || assistant ? "max-md:hidden" : ""}`}
       >
         <NoteTabBar
           tabs={tabs}
@@ -819,13 +840,13 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           }}
           onClose={(id) => (id === TEMPLATE_TAB_ID ? guardTemplateEdit(closeTemplateTab) : closeTabs([id]))}
           onNew={() => createNote(selectedFolderId)}
-          onOpenPanel={() => setPanelOpen(true)}
+          onOpenPanel={openPanel}
           actions={
             <>
-              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "ask" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "ask"} onClick={() => setAssistant((prev) => (prev === "ask" ? null : "ask"))}>
+              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "ask" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "ask"} onClick={() => toggleAssistant("ask")}>
                 <i className="ri-question-answer-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.ask}
               </button>
-              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "summary" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "summary"} onClick={() => setAssistant((prev) => (prev === "summary" ? null : "summary"))}>
+              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "summary" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "summary"} onClick={() => toggleAssistant("summary")}>
                 <i className="ri-sparkling-2-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.summarize}
               </button>
             </>

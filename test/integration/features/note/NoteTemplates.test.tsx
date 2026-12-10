@@ -104,6 +104,9 @@ describe("노트 템플릿 (데모)", () => {
     await pick("업무일지");
     expect(writerPreview("업무일지")).toBeTruthy();
     expect(within(side()).getByRole("button", { name: "업무일지" }).getAttribute("aria-current")).toBe("page");
+    // 개인 노트와 같은 파란 선택 표시, 상위 제목보다 안쪽 들여쓰기
+    expect(within(side()).getByRole("button", { name: "업무일지" }).className).toContain("bg-surface-selected");
+    expect(within(side()).getByRole("button", { name: "업무일지" }).className).toContain("pl-[26px]");
     fireEvent.change(screen.getByLabelText(T.durationMinutes), { target: { value: "45" } });
 
     fireEvent.click(within(tabList()).getAllByRole("tab")[0]);

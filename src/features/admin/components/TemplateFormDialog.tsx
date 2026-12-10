@@ -12,12 +12,11 @@ import {
   interpretTemplateFailure,
   MAX_DELIVERABLES,
   MAX_PHASE_NAME,
-  MAX_TEMPLATE_KEY,
   MAX_TEMPLATE_NAME,
   MAX_TEMPLATE_PHASES,
   TEMPLATE_DEPARTMENT_TYPES,
   TEMPLATE_FEATURES,
-  templateKeyError,
+  generateTemplateKey,
   templateMethodologyFor,
   validateTemplate,
   type TemplateErrors,
@@ -37,6 +36,9 @@ import type { RoleKey } from "@/types";
 type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "failed"; message: string };
 
 export type TemplateFormMode = { kind: "create" } | { kind: "edit"; template: AdminProjectTemplate };
+
+/** 자동으로 만든 키가 겹칠 때 다시 보내는 최대 횟수(첫 시도 포함) */
+const CREATE_KEY_ATTEMPTS = 3;
 
 /** 운영 방식은 화면에서 고르지 않고 보낼 때 기본 단계 유무로 정한다(templateMethodologyFor) */
 const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
@@ -63,34 +65,26 @@ interface Props {
 }
 
 /**
- * 템플릿 등록·기본값 수정. 키는 등록할 때만 입력한다. 서버와 같은 규칙으로 먼저 확인하고(PM 필수, 고를 수 있는 액터·기능, 단계·산출물 중복 금지),
+ * 템플릿 등록·기본값 수정. 템플릿 키는 관리자가 입력하지 않고 등록할 때 자동으로 만든다. 서버와 같은 규칙으로 먼저 확인하고(PM 필수, 고를 수 있는 액터·기능, 단계·산출물 중복 금지),
  * 최종 판정은 서버가 한다. 입력은 글자 그대로 다루며 HTML로 해석하지 않는다.
  */
 export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: Props) {
   const template = mode?.kind === "edit" ? mode.template : null;
   const creating = mode?.kind === "create";
-  const [templateKey, setTemplateKey] = useState("");
   const [input, setInput] = useState<TemplateInput>(inputOf(template));
   const [errors, setErrors] = useState<TemplateErrors>({});
   const [submit, setSubmit] = useState<SubmitState>({ phase: "idle" });
   const controllerRef = useRef<AbortController | null>(null);
-  const keyRef = useRef<HTMLInputElement>(null);
   const failureRef = useRef<HTMLParagraphElement>(null);
   const submitting = submit.phase === "submitting";
   const permissions = templatePermissions({ actors: input.actors, features: input.features, permissions: input.defaultPermissions ?? [] });
 
   useEffect(() => {
     controllerRef.current?.abort();
-    setTemplateKey("");
     setInput(inputOf(mode?.kind === "edit" ? mode.template : null));
     setErrors({});
     setSubmit({ phase: "idle" });
   }, [mode]);
-
-  // 창이 길어 저장을 누른 자리에서는 맨 위 키 칸의 오류가 안 보일 수 있다
-  useEffect(() => {
-    if (errors.templateKey) keyRef.current?.focus();
-  }, [errors.templateKey]);
 
   // 저장 실패 안내는 긴 창의 맨 아래에 있어 보이는 곳까지 내린다(jsdom에는 scrollIntoView가 없다)
   useEffect(() => {
@@ -145,8 +139,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!mode || submitting) return;
-    const keyError = creating ? templateKeyError(templateKey) : null;
-    const found: TemplateErrors = { ...validateTemplate(input, template?.templateKey), ...(keyError ? { templateKey: keyError } : {}) };
+    const found: TemplateErrors = validateTemplate(input, template?.templateKey);
     setErrors(found);
     if (hasTemplateErrors(found)) return;
     // 뺀 역할·끈 기능의 칸은 서버가 거부하므로 보이는 칸만 보낸다
@@ -156,20 +149,28 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
     const controller = new AbortController();
     controllerRef.current = controller;
     setSubmit({ phase: "submitting" });
-    const result =
-      mode.kind === "create"
-        ? await createAdminTemplate({ templateKey, input: body, signal: controller.signal })
-        : await updateAdminTemplate({ templateKey: mode.template.templateKey, input: body, version: mode.template.version, signal: controller.signal });
+    if (mode.kind === "create") {
+      // 키는 자동으로 만든다. 드물게 겹치면(409) 새 키로 몇 번 더 보낸다
+      for (let attempt = 1; ; attempt += 1) {
+        const created = await createAdminTemplate({ templateKey: generateTemplateKey(), input: body, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (created.ok === true) {
+          setSubmit({ phase: "idle" });
+          onSaved(created.data);
+          return;
+        }
+        const { message, keyTaken } = interpretTemplateCreateFailure(created.failure);
+        if (!keyTaken || attempt >= CREATE_KEY_ATTEMPTS) {
+          setSubmit({ phase: "failed", message });
+          return;
+        }
+      }
+    }
+    const result = await updateAdminTemplate({ templateKey: mode.template.templateKey, input: body, version: mode.template.version, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (result.ok === true) {
       setSubmit({ phase: "idle" });
       onSaved(result.data);
-      return;
-    }
-    if (mode.kind === "create") {
-      const { message, keyTaken } = interpretTemplateCreateFailure(result.failure);
-      if (keyTaken) setErrors({ templateKey: message });
-      setSubmit(keyTaken ? { phase: "idle" } : { phase: "failed", message });
       return;
     }
     const { message, stale } = interpretTemplateFailure(result.failure);
@@ -209,34 +210,6 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
       }
     >
       <form id="admin-template-form" className="space-y-4" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
-        {creating && (
-          <div>
-            <label htmlFor="template-key" className={sectionTitle}>
-              {ADMIN_TEMPLATE_TEXT.key}
-            </label>
-            <input
-              ref={keyRef}
-              id="template-key"
-              className={`field font-mono text-sm ${errors.templateKey ? "border-rose-300" : ""}`}
-              value={templateKey}
-              maxLength={MAX_TEMPLATE_KEY}
-              autoComplete="off"
-              spellCheck={false}
-              disabled={submitting}
-              onChange={(e) => {
-                setTemplateKey(e.target.value.toUpperCase());
-                update({});
-              }}
-              aria-invalid={Boolean(errors.templateKey)}
-              aria-describedby={errors.templateKey ? "template-key-hint template-key-error" : "template-key-hint"}
-            />
-            <p id="template-key-hint" className="mt-1 text-[11px] text-foreground-500">
-              {ADMIN_TEMPLATE_TEXT.keyHint}
-            </p>
-            {alertText(errors.templateKey, "template-key-error")}
-          </div>
-        )}
-
         <div>
           <label htmlFor="template-name" className={sectionTitle}>
             {ADMIN_TEMPLATE_TEXT.name}

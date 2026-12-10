@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -292,7 +293,7 @@ export default function DemoProjectCreateWizard() {
     navigate(`/projects/${id}`);
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 md:p-6">
       <div className="pointer-events-none absolute inset-0 bg-foreground-950/35" aria-hidden="true" />
       <section
@@ -385,6 +386,7 @@ export default function DemoProjectCreateWizard() {
           </div>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

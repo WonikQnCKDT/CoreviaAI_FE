@@ -33,12 +33,12 @@ afterEach(cleanup);
 describe("예전 프로젝트 노트 주소", () => {
   it("회의록 탭 주소는 협업 문서 › 회의록의 그 회의로 간다", async () => {
     renderAt("/projects/77/notes?tab=meeting&meeting=5");
-    expect(await screen.findByText("/projects/77/collab/meetings?meeting=5")).toBeTruthy();
+    expect(await screen.findByText("/projects/77/meetings?meeting=5")).toBeTruthy();
   });
 
   it("회의 번호가 없으면 회의록 목록으로 간다", async () => {
     renderAt("/projects/77/notes?tab=meeting");
-    expect(await screen.findByText("/projects/77/collab/meetings")).toBeTruthy();
+    expect(await screen.findByText("/projects/77/meetings")).toBeTruthy();
   });
 
   it("업무일지 탭·노트 주소는 프로젝트와 상관없이 노트 화면으로만 간다(프로젝트로 좁혀 열지 않는다)", async () => {

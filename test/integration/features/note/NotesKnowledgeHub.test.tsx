@@ -64,6 +64,7 @@ describe("지식 허브 (데모)", () => {
     fireEvent.click(within(nav).getByRole("button", { name: "코드 리뷰 가이드" }));
     expect(await screen.findByRole("heading", { level: 2, name: "[DX개발팀] 코드 리뷰 가이드" })).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "코드 리뷰 가이드" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("button", { name: "코드 리뷰 가이드" }).className).toContain("bg-surface-selected");
 
     fireEvent.click(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "DX개발팀" }) }));
     expect(within(nav).queryByRole("button", { name: "코드 리뷰 가이드" })).toBeNull();
