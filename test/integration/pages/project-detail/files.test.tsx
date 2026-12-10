@@ -8,6 +8,7 @@ import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import ProjectFilesPage from "@/pages/project-detail/files";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
+import { permissionsDto } from "@test/support/actionPermissions";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 /** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
@@ -242,6 +243,104 @@ describe("api 모드 프로젝트 파일 (FR-DOC-09, SCRUM-181)", () => {
   });
 });
 
+describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
+  const FOLDERS = `${FILES}/folders`;
+  const filterBar = () => within(screen.getByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria }));
+  const openFolderForm = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.createFolder }));
+    return screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName }) as HTMLInputElement;
+  };
+
+  it("폴더 만들기를 누르면 이름 칸이 열리고, Enter로 만든 폴더가 바로 선택돼 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([]),
+      [`POST ${FOLDERS}`]: ({ body }) => jsonOk({ id: 3, name: (body as { name: string }).name, parentId: null }),
+    });
+    await screen.findByText("설계서.pdf");
+    // 폴더가 없으면 폴더 줄을 그리지 않는다
+    expect(screen.queryByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria })).toBeNull();
+    const input = await openFolderForm();
+    expect(input.placeholder).toBe(PROJECT_FILE_TEXT.folderNamePlaceholder);
+    const submit = screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderCreateSubmit }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "  회의록 " } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderCreated, "회의록"))).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ name: "회의록" });
+    expect(filterBar().getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(PROJECT_FILE_TEXT.folderEmpty)).toBeTruthy();
+    expect(screen.queryByText("설계서.pdf")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
+  });
+
+  it("Esc와 취소는 보내지 않고 닫으며, 만들기 실패는 이름을 남긴 채 이유를 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([]),
+      [`POST ${FOLDERS}`]: () => jsonFail(400, "폴더 이름에 / 를 쓸 수 없습니다"),
+    });
+    fireEvent.keyDown(await openFolderForm(), { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
+    await openFolderForm();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderCreateCancel }));
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+
+    const input = await openFolderForm();
+    expect(input.value).toBe("");
+    fireEvent.change(input, { target: { value: "a/b" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect((await screen.findByRole("alert")).textContent).toContain("/ 를 쓸 수 없습니다");
+    expect((screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName }) as HTMLInputElement).value).toBe("a/b");
+  });
+
+  it("폴더를 누르면 그 폴더 파일만, 폴더 없음은 폴더 밖 파일만 보인다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto({ folderId: 1 }), fileDto({ id: 9, originalName: "밖 파일" })]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+    });
+    await screen.findByText("밖 파일");
+    expect(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(filterBar().getByRole("button", { name: "설계" }));
+    expect(screen.getByText("설계서.pdf")).toBeTruthy();
+    expect(screen.queryByText("밖 파일")).toBeNull();
+    fireEvent.click(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderNone }));
+    expect(screen.getByText("밖 파일")).toBeTruthy();
+    expect(screen.queryByText("설계서.pdf")).toBeNull();
+  });
+
+  it("남은 쪽이 있으면 빈 폴더에 더 보기를 안내하고, 폴더를 보다가 올리면 전체로 돌아가 새 파일이 보인다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()], "10"),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      [`POST ${FILES}`]: () => jsonOk(fileDto({ id: 11, originalName: "새 파일.txt" })),
+    });
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(filterBar().getByRole("button", { name: "설계" }));
+    expect(screen.getByText(PROJECT_FILE_TEXT.folderEmptyMore)).toBeTruthy();
+    expect(screen.getByRole("button", { name: PROJECT_FILE_TEXT.more })).toBeTruthy();
+
+    pick(textFile("새 파일.txt"));
+    expect(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }).getAttribute("aria-pressed")).toBe("true");
+    expect(await within(screen.getByRole("region", { name: PROJECT_FILE_TEXT.listAria })).findByText("새 파일.txt")).toBeTruthy();
+  });
+
+  it("파일 업로드 권한이 없으면 폴더 만들기·올리기 버튼이 없고 폴더 칸을 바꿀 수 없다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      "GET /api/projects/77/action-permissions": () => jsonOk(permissionsDto({ "DEVELOPER:FILE_UPLOAD": "NONE" })),
+    });
+    await screen.findByText("설계서.pdf");
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.createFolder })).toBeNull();
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.upload })).toBeNull();
+    expect((within(rowOf("설계서.pdf")).getByRole("combobox") as HTMLSelectElement).disabled).toBe(true);
+    // 보기만 하는 사람도 폴더로 좁혀 볼 수는 있다
+    expect(filterBar().getByRole("button", { name: "설계" })).toBeTruthy();
+  });
+});
+
 describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () => {
   it("올린 파일을 그대로 내려받고 지울 수 있으며, 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
@@ -254,6 +353,27 @@ describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () =>
     fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "데모.txt") }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
     expect(await screen.findByText(named(PROJECT_FILE_TEXT.deleted, "데모.txt"))).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("폴더를 만들고 파일을 옮기면 그 폴더에서 보이며, 서버를 부르지 않는다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/files", routes: ROUTES });
+    expect(await screen.findByText("업무_분담표.csv")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.createFolder }));
+    const input = screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName });
+    fireEvent.change(input, { target: { value: "데모 폴더" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText(PROJECT_FILE_TEXT.folderEmpty)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }));
+    const folderSelect = within(rowOf("업무_분담표.csv")).getByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder });
+    const option = within(folderSelect).getByRole("option", { name: "데모 폴더" }) as HTMLOptionElement;
+    fireEvent.change(folderSelect, { target: { value: option.value } });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.folderMoved)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "데모 폴더" }));
+    expect(screen.getByText("업무_분담표.csv")).toBeTruthy();
+    expect(screen.queryByText("통합검색_요구사항_초안.txt")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

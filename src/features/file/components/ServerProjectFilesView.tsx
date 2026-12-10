@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   createFileFolder,
@@ -29,6 +29,11 @@ type ListState =
   | ListFailure
   | { phase: "ready"; items: ProjectFile[]; nextCursor: string | null; members: ServerProjectMember[]; permissions: ActionPermission[] };
 type Notice = { tone: "success" | "error"; text: string } | null;
+/** 목록을 어느 폴더로 좁혀 볼지. none은 폴더에 넣지 않은 파일 */
+type FolderFilter = "all" | "none" | number;
+
+const matchesFolder = (file: ProjectFile, filter: FolderFilter) =>
+  filter === "all" || (filter === "none" ? file.folderId === null : file.folderId === filter);
 
 /**
  * 프로젝트 파일 화면(FR-DOC-09): 목록(최근순, 커서 더 보기)·올리기·내려받기·삭제.
@@ -40,6 +45,8 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [folders, setFolders] = useState<FileFolder[]>([]);
   const [folderName, setFolderName] = useState("");
+  const [folderFormOpen, setFolderFormOpen] = useState(false);
+  const [filter, setFilter] = useState<FolderFilter>("all");
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -66,7 +73,11 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       fetchFileFolders({ projectId, signal }),
     ]).then(([page, members, permissions, folderPage]) => {
       if (signal.aborted) return;
-      if (folderPage.ok === true) setFolders(folderPage.data);
+      if (folderPage.ok === true) {
+        setFolders(folderPage.data);
+        // 보던 폴더가 사라졌으면 전체로 돌아간다
+        setFilter((prev) => (typeof prev === "number" && !folderPage.data.some((folder) => folder.id === prev) ? "all" : prev));
+      }
       if (page.ok === false) setList(interpretListFailure(page.failure));
       else if (members.ok === false) setList({ phase: "error", message: fileFailureMessage(members.failure) });
       else if (permissions.ok === false) setList({ phase: "error", message: fileFailureMessage(permissions.failure) });
@@ -93,7 +104,13 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? file : item)) } : prev,
     );
 
-  const createFolder = async () => {
+  const closeFolderForm = () => {
+    setFolderFormOpen(false);
+    setFolderName("");
+  };
+
+  const createFolder = async (event: FormEvent) => {
+    event.preventDefault();
     const name = folderName.trim();
     if (name === "" || creatingFolder) return;
     setCreatingFolder(true);
@@ -104,9 +121,11 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
       return;
     }
-    setFolderName("");
+    closeFolderForm();
     setFolders((prev) => [...prev, result.data].sort((left, right) => left.name.localeCompare(right.name, "ko")));
-    setNotice({ tone: "success", text: PROJECT_FILE_TEXT.folderCreated });
+    // 만든 폴더를 바로 열어 보여 준다
+    setFilter(result.data.id);
+    setNotice({ tone: "success", text: formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: result.data.name }) });
   };
 
   const moveFile = async (file: ProjectFile, folderId: number | null) => {
@@ -127,6 +146,8 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     event.target.value = "";
     if (files.length === 0) return;
     setNotice(null);
+    // 올린 파일은 폴더 밖에 들어가므로, 폴더를 보고 있었으면 전체로 돌려 새 파일이 보이게 한다
+    setFilter((prev) => (typeof prev === "number" ? "all" : prev));
     void uploads.start(files);
   };
 
@@ -213,6 +234,15 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
   const viewer = wbsViewerOf({ members, userId, permissions, readOnly });
   const uploadable = canUploadFile(viewer);
   const nameOf = (userId: number) => members.find((member) => member.userId === userId)?.name;
+  const visible = items.filter((file) => matchesFolder(file, filter));
+  const filters: { key: string; value: FolderFilter; label: string }[] = [
+    { key: "all", value: "all", label: PROJECT_FILE_TEXT.folderAll },
+    { key: "none", value: "none", label: PROJECT_FILE_TEXT.folderNone },
+    ...folders.map((folder) => ({ key: `folder-${folder.id}`, value: folder.id, label: folder.name })),
+  ];
+  const cancelOnEscape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") closeFolderForm();
+  };
 
   return (
     <div className="space-y-4">
@@ -222,24 +252,60 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
           <p className="mt-0.5 text-xs text-foreground-500">{formatLabel(PROJECT_FILE_TEXT.description, { size: formatFileSize(MAX_FILE_BYTES) })}</p>
         </div>
         {uploadable && (
-          <>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-outline" aria-expanded={folderFormOpen} onClick={() => (folderFormOpen ? closeFolderForm() : setFolderFormOpen(true))}>
+              <i className="ri-folder-add-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.createFolder}
+            </button>
             <input ref={inputRef} type="file" multiple className="hidden" aria-label={PROJECT_FILE_TEXT.uploadInput} onChange={pickFiles} />
             <button type="button" className="btn-primary" disabled={uploads.running} onClick={() => inputRef.current?.click()}>
               <i className="ri-upload-2-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.upload}
             </button>
-            <input
-              className="input w-40"
-              aria-label={PROJECT_FILE_TEXT.folderName}
-              value={folderName}
-              maxLength={100}
-              onChange={(event) => setFolderName(event.target.value)}
-            />
-            <button type="button" className="btn-outline" disabled={creatingFolder || folderName.trim() === ""} onClick={() => void createFolder()}>
-              {PROJECT_FILE_TEXT.createFolder}
-            </button>
-          </>
+          </div>
         )}
       </div>
+
+      {uploadable && folderFormOpen && (
+        <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(event) => void createFolder(event)}>
+          <input
+            className="field w-full sm:w-60"
+            aria-label={PROJECT_FILE_TEXT.folderName}
+            placeholder={PROJECT_FILE_TEXT.folderNamePlaceholder}
+            value={folderName}
+            maxLength={100}
+            autoFocus
+            onChange={(event) => setFolderName(event.target.value)}
+            onKeyDown={cancelOnEscape}
+          />
+          <button type="submit" className="btn-primary" disabled={creatingFolder || folderName.trim() === ""}>
+            {PROJECT_FILE_TEXT.folderCreateSubmit}
+          </button>
+          <button type="button" className="btn-ghost" onClick={closeFolderForm}>
+            {PROJECT_FILE_TEXT.folderCreateCancel}
+          </button>
+        </form>
+      )}
+
+      {folders.length > 0 && (
+        <div role="group" aria-label={PROJECT_FILE_TEXT.folderFilterAria} className="flex flex-wrap gap-1.5">
+          {filters.map(({ key, value, label }) => {
+            const selected = filter === value;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter(value)}
+                className={`inline-flex min-h-[28px] max-w-[12rem] items-center gap-1 rounded-full border px-3 text-xs ${
+                  selected ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 bg-surface text-foreground-700 hover:bg-background-100"
+                }`}
+              >
+                {typeof value === "number" && <i className="ri-folder-3-line" aria-hidden="true" />}
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {notice && (
         <div
@@ -257,7 +323,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
 
       <UploadList items={uploads.items} running={uploads.running} onCancel={uploads.cancel} onClose={uploads.clear} />
 
-      {items.length === 0 && !nextCursor ? (
+      {items.length === 0 && !nextCursor && filter === "all" ? (
         <EmptyState icon="ri-folder-3-line" title={PROJECT_FILE_TEXT.empty} description={uploadable ? PROJECT_FILE_TEXT.emptyHint : undefined} />
       ) : (
         <section className="card overflow-hidden" aria-label={PROJECT_FILE_TEXT.listAria}>
@@ -274,7 +340,20 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                 </tr>
               </thead>
               <tbody>
-                {items.map((file) => {
+                {visible.length === 0 && (
+                  <tr>
+                    <td className="td py-8 text-center" colSpan={6}>
+                      <p className="text-sm font-medium text-foreground-800">{PROJECT_FILE_TEXT.folderEmpty}</p>
+                      {/* 목록은 커서로 나눠 받으므로 남은 쪽에 이 폴더 파일이 있을 수 있다 */}
+                      {nextCursor ? (
+                        <p className="mt-1 text-xs text-foreground-500">{PROJECT_FILE_TEXT.folderEmptyMore}</p>
+                      ) : (
+                        uploadable && <p className="mt-1 text-xs text-foreground-500">{PROJECT_FILE_TEXT.folderEmptyHint}</p>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                {visible.map((file) => {
                   const busy = downloading.has(file.id);
                   const size = formatFileSize(file.sizeBytes);
                   const uploader = nameOf(file.uploaderId) ?? PROJECT_FILE_TEXT.unknownUploader;
@@ -294,7 +373,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                       </td>
                       <td className="td">
                         <select
-                          className="input w-full text-xs"
+                          className="field py-1 text-xs"
                           aria-label={PROJECT_FILE_TEXT.colFolder}
                           value={file.folderId ?? ""}
                           disabled={!uploadable}
