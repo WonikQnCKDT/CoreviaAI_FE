@@ -82,7 +82,9 @@ export default function CommentComposer({ label, value, picked, onChange, member
   const over = length > MAX_COMMENT_LENGTH;
 
   return (
-    <div className="relative space-y-1.5">
+    <div className="space-y-1.5">
+      {/* 목록은 입력창 바로 위에 띄운다(입력창이 창 아래쪽에 있어 아래로 열면 가려지고 레이아웃이 밀린다) */}
+      <div className="relative">
       <textarea
         ref={ref}
         className="field w-full text-[13px]"
@@ -108,7 +110,7 @@ export default function CommentComposer({ label, value, picked, onChange, member
         onFocus={() => setDismissed(false)}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label={TASK_COMMENT_TEXT.mentionList} className="absolute left-0 top-full z-10 mt-1 max-h-48 w-64 overflow-auto rounded-md border border-background-300 bg-surface py-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label={TASK_COMMENT_TEXT.mentionList} className="absolute bottom-full left-0 z-10 mb-1 max-h-48 w-64 overflow-auto rounded-md border border-background-300 bg-surface py-1 shadow-lg">
           {options.length === 0 && <li className="px-3 py-1.5 text-[12px] text-foreground-500">{TASK_COMMENT_TEXT.mentionNone}</li>}
           {options.map((member, index) => (
             <li
@@ -128,6 +130,7 @@ export default function CommentComposer({ label, value, picked, onChange, member
           ))}
         </ul>
       )}
+      </div>
       <div className="flex items-center justify-between gap-2">
         <span className={`text-[11px] tabular-nums ${over ? "text-rose-700" : "text-foreground-500"}`}>
           {formatLabel(TASK_COMMENT_TEXT.count, { count: length.toLocaleString(), max: MAX_COMMENT_LENGTH.toLocaleString() })}
