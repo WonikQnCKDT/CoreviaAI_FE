@@ -80,5 +80,11 @@ jobs:
           chmod 600 "$ssh_dir/deploy_key" "$ssh_dir/known_hosts"
 
           git remote add gitlab "$GITLAB_SSH_URL"
-          GIT_SSH_COMMAND="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
-            git push gitlab HEAD:refs/heads/main
+          ssh_command="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          expected_gitlab_main=$(GIT_SSH_COMMAND="$ssh_command" git ls-remote gitlab refs/heads/main | awk 'NR == 1 { print $1 }')
+          if [[ -n "$expected_gitlab_main" && ! "$expected_gitlab_main" =~ ^[a-f0-9]{40}([a-f0-9]{24})?$ ]]; then
+            printf '%s\n' 'Could not validate the current GitLab main revision.' >&2
+            exit 1
+          fi
+          GIT_SSH_COMMAND="$ssh_command" \
+            git push --force-with-lease="refs/heads/main:$expected_gitlab_main" gitlab HEAD:refs/heads/main
