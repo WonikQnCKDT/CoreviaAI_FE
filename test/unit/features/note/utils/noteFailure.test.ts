@@ -21,6 +21,7 @@ describe("노트 API 실패 문구", () => {
 describe("노트 API 변환", () => {
   it("연결: 모르는 종류·0 이하 ID는 버린다", () => {
     expect(toLink({ id: 1, targetType: "PERSONAL_EVENT", targetId: 9, createdAt: "" })).toEqual({ kind: "schedule", id: "9", linkId: "1" });
+    expect(toLink({ id: 2, targetType: "KNOWLEDGE", targetId: 8, createdAt: "2026-12-10T00:00:00Z", sourceTitle: "원본 문서", sourceVersionId: 33, sourceVersionNo: 3 })).toEqual({ kind: "knowledge", id: "8", linkId: "2", createdAt: "2026-12-10T00:00:00Z", sourceTitle: "원본 문서", sourceVersionId: "33", sourceVersionNo: 3 });
     expect(toLink({ id: 1, targetType: "MEETING" as never, targetId: 9, createdAt: "" })).toBeNull();
     expect(toLink({ id: 0, targetType: "TASK", targetId: 9, createdAt: "" })).toBeNull();
     expect(toLink({ id: 1, targetType: "TASK", targetId: -1, createdAt: "" })).toBeNull();
