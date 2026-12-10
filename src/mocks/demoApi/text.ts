@@ -110,6 +110,14 @@ export const DEMO_TEXT = {
   pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
   /** 400 DUPLICATE_ACTION_PERMISSION */
   duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
+  /** 400 INVALID_TASK_COMMENT */
+  invalidTaskComment: "코멘트는 1자 이상 4,000자 이하로 입력해 주세요",
+  /** 400 INVALID_TASK_MENTION */
+  invalidTaskMention: "멘션할 수 없는 사용자입니다. 활성 프로젝트 멤버만 20명까지 멘션할 수 있습니다",
+  /** 403 TASK_COMMENT_FORBIDDEN */
+  taskCommentForbidden: "코멘트는 작성자만 수정하거나 삭제할 수 있습니다",
+  /** 404 TASK_COMMENT_NOT_FOUND */
+  taskCommentNotFound: "코멘트를 찾을 수 없습니다",
   /** 403 PROJECT_ACTION_FORBIDDEN */
   actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */

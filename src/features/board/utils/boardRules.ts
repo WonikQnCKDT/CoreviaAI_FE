@@ -58,6 +58,7 @@ const ACTIVITY_LABEL: Record<HistoryActivity, () => string> = {
   statusChanged: () => TASK_DETAIL_TEXT.activityStatusChanged,
   boardColumnChanged: () => TASK_DETAIL_TEXT.activityBoardColumnChanged,
   progressChanged: () => TASK_DETAIL_TEXT.activityProgressChanged,
+  worklogRecorded: () => TASK_DETAIL_TEXT.activityWorklogRecorded,
   other: () => TASK_DETAIL_TEXT.activityOther,
 };
 
@@ -80,6 +81,8 @@ const HISTORY_FIELD_LABEL: Record<string, () => string> = {
   status: () => TASK_DETAIL_TEXT.status,
   boardColumnId: () => TASK_DETAIL_TEXT.fieldBoardColumnId,
   progress: () => TASK_DETAIL_TEXT.progress,
+  worklogTaskId: () => TASK_DETAIL_TEXT.fieldWorklogTaskId,
+  logDate: () => TASK_DETAIL_TEXT.fieldLogDate,
 };
 
 /** 변경 이력의 서버 필드 키를 사람이 읽는 라벨로 바꾼다. 모르는 키는 원문 폴백 */
