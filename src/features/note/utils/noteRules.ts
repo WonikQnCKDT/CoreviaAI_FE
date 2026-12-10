@@ -327,9 +327,18 @@ const parseFolder = function (raw: unknown): NoteFolder | null {
 };
 
 const parseLink = function (raw: unknown): NoteLink | null {
-  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule" && raw.kind !== "milestone" && raw.kind !== "note")) return null;
+  if (!isRecord(raw) || (raw.kind !== "task" && raw.kind !== "schedule" && raw.kind !== "milestone" && raw.kind !== "note" && raw.kind !== "knowledge")) return null;
   const id = str(raw.id);
-  return id ? { kind: raw.kind, id } : null;
+  if (!id) return null;
+  if (raw.kind !== "knowledge") return { kind: raw.kind, id };
+  return {
+    kind: "knowledge",
+    id,
+    sourceTitle: str(raw.sourceTitle),
+    sourceVersionId: str(raw.sourceVersionId),
+    sourceVersionNo: typeof raw.sourceVersionNo === "number" && Number.isInteger(raw.sourceVersionNo) ? raw.sourceVersionNo : undefined,
+    createdAt: str(raw.createdAt),
+  };
 };
 
 const parseNote = function (raw: unknown): Note | null {

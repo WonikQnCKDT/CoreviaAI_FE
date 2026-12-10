@@ -1,4 +1,4 @@
-import type { DropPosition, Note, NoteFolder, NoteLink, NotesState, TreeItemRef } from "@/features/note/types";
+import type { DropPosition, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState, TreeItemRef } from "@/features/note/types";
 import {
   addFolder,
   addNote,
@@ -39,9 +39,9 @@ import type { DemoState } from "@/types";
 
 const FOLDER_NAME_MAX = 100;
 const CONTENT_MAX = 50_000;
-const LINK_KINDS: Record<string, NoteLink["kind"]> = { TASK: "task", PERSONAL_EVENT: "schedule", MILESTONE: "milestone", NOTE: "note" };
-const LINK_TARGETS: Record<NoteLink["kind"], string> = { task: "TASK", schedule: "PERSONAL_EVENT", milestone: "MILESTONE", note: "NOTE" };
-const ID_KIND: Record<NoteLink["kind"], DemoIdKind> = { task: "task", schedule: "schedule", milestone: "milestone", note: "note" };
+const LINK_KINDS: Record<string, NoteRelationLink["kind"]> = { TASK: "task", PERSONAL_EVENT: "schedule", MILESTONE: "milestone", NOTE: "note" };
+const LINK_TARGETS: Record<NoteRelationLink["kind"], string> = { task: "TASK", schedule: "PERSONAL_EVENT", milestone: "MILESTONE", note: "NOTE" };
+const ID_KIND: Record<NoteRelationLink["kind"], DemoIdKind> = { task: "task", schedule: "schedule", milestone: "milestone", note: "note" };
 const POSITIONS: readonly DropPosition[] = ["before", "after", "inside"];
 
 /** 사람마다 하나인 기본 폴더(수신함)의 저장 ID */
@@ -83,7 +83,15 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     sortOrder: note.order,
   });
   const noteDto = (note: Note) => ({ ...summaryDto(note), content: note.markdown, createdAt: note.createdAt, readOnly: false });
-  const linkDto = (note: Note, link: NoteLink) => ({ id: linkNumber(note.id, link), targetType: LINK_TARGETS[link.kind], targetId: toDemoNumber(ID_KIND[link.kind], link.id), createdAt: note.updatedAt });
+  const linkDto = (note: Note, link: NoteLink) => ({
+    id: linkNumber(note.id, link),
+    targetType: link.kind === "knowledge" ? "KNOWLEDGE" : LINK_TARGETS[link.kind],
+    targetId: link.kind === "knowledge" ? Number(link.id) : toDemoNumber(ID_KIND[link.kind], link.id),
+    createdAt: link.createdAt ?? note.updatedAt,
+    sourceTitle: link.sourceTitle ?? null,
+    sourceVersionId: link.sourceVersionId ? Number(link.sourceVersionId) : null,
+    sourceVersionNo: link.sourceVersionNo ?? null,
+  });
 
   const myFolder = (state: NotesState, me: string, raw: string | number | null | undefined) => {
     const number = typeof raw === "number" ? raw : parsePositiveInt(raw ?? null);

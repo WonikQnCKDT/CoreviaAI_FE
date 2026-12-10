@@ -34,7 +34,7 @@ import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
 import { NOTE_ASSISTANT_TEXT, NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import type { AssistantDocument } from "@/features/note/utils/noteAssistant";
-import type { LinkCandidate, Note, NoteFolder, NoteLink, NotesState } from "@/features/note/types";
+import type { LinkCandidate, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
 import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
 import type { ApiFailure } from "@/shared/api/client";
@@ -65,7 +65,7 @@ const SIDE_BY_SIDE_QUERY = "(min-width: 768px)";
 const fitsSideBySide = () => typeof window.matchMedia !== "function" || window.matchMedia(SIDE_BY_SIDE_QUERY).matches;
 /** 제목 입력을 멈춘 뒤 저장까지 기다리는 시간 */
 const TITLE_SAVE_DELAY_MS = 600;
-const SERVER_LINK_KINDS: NoteLink["kind"][] = ["task", "milestone", "schedule"];
+const SERVER_LINK_KINDS: NoteRelationLink["kind"][] = ["task", "milestone", "schedule"];
 
 const downloadMarkdown = function (fileName: string, markdown: string) {
   const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
@@ -87,7 +87,7 @@ const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...l
 
 const docKeyOf = (doc: ReadOnlyDoc | null): SideDocKey | null =>
   !doc ? null : doc.kind === "entry" ? `entry:${doc.registrationId}` : doc.kind === "company" ? `company:${doc.id}` : `shared:${doc.noteId}`;
-const entryDoc = (entry: HubEntry): ReadOnlyDoc => ({ kind: "entry", registrationId: entry.registrationId, noteId: String(entry.noteId), versionNo: entry.versionNo, title: entry.title, content: entry.content });
+const entryDoc = (entry: HubEntry): ReadOnlyDoc => ({ kind: "entry", registrationId: entry.registrationId, noteId: String(entry.noteId), versionId: entry.versionId, versionNo: entry.versionNo, title: entry.title, content: entry.content });
 const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt });
 
 /**
@@ -420,6 +420,43 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       showCreated(result.data);
     });
 
+  const saveHubContentToNote = async (selectedText: string | null) => {
+    if (!doc || doc.kind === "shared") return;
+    const sourceId = Number(doc.kind === "entry" ? doc.noteId : doc.id);
+    if (!Number.isSafeInteger(sourceId) || sourceId <= 0) return notify(NOTE_TEXT.errorUnknown);
+    await runOnce(async () => {
+      const saved = await noteApi.saveKnowledgeToNote({
+        sourceId,
+        sourceVersionId: doc.kind === "entry" ? doc.versionId : undefined,
+        selectedText: selectedText ?? undefined,
+        wholeDocument: selectedText === null,
+        folderId: selectedFolderId ?? defaultFolderId,
+      });
+      if (saved.ok === false) return notifyFailure(saved.failure);
+      const [note, links] = await Promise.all([
+        noteApi.fetchNote({ noteId: String(saved.data.noteId) }),
+        noteApi.fetchLinks({ noteId: String(saved.data.noteId) }),
+      ]);
+      const content = selectedText ?? doc.content;
+      const fallbackTitle = content.split(/\r?\n/, 1)[0]?.trim().slice(0, 200) || doc.title;
+      const now = new Date().toISOString();
+      const fallbackNote: Note = {
+        id: String(saved.data.noteId),
+        ownerId: "me",
+        title: fallbackTitle,
+        markdown: content,
+        folderId: String(saved.data.folderId),
+        order: 0,
+        tags: [],
+        links: [{ kind: "knowledge", id: String(sourceId), sourceTitle: doc.title, sourceVersionId: doc.kind === "entry" ? String(doc.versionId) : undefined, sourceVersionNo: doc.kind === "entry" ? doc.versionNo : undefined, createdAt: now }],
+        createdAt: now,
+        updatedAt: now,
+      };
+      showCreated(note.ok === true ? { ...note.data, links: links.ok === true ? links.data : fallbackNote.links } : fallbackNote);
+      notify(NOTE_TEXT.copySaved);
+    });
+  };
+
   /** 지금 노트 본문을 내 템플릿으로 저장한다(편집 중인 본문 그대로. 노트는 바뀌지 않는다) */
   const submitSaveTemplate = () => {
     if (!saveTemplate || !activeNote) return;
@@ -586,7 +623,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   /* ----- 연결 ----- */
 
   const targets = useLinkTargets(today);
-  const linkKinds: NoteLink["kind"][] = demoExtras ? [...SERVER_LINK_KINDS, "note"] : SERVER_LINK_KINDS;
+  const linkKinds: NoteRelationLink["kind"][] = demoExtras ? [...SERVER_LINK_KINDS, "note"] : SERVER_LINK_KINDS;
   const folderLabel = useCallback((folderId: string | null) => folderPath(state.folders, folderId).map((folder) => folder.name).join(" / ") || NOTE_TEXT.rootFolder, [state.folders]);
 
   const candidates = useMemo<LinkCandidate[]>(() => {
@@ -596,9 +633,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     return [...projectTargets, ...notes];
   }, [targets, demoExtras, state.notes, activeId, titleOf, folderLabel]);
 
-  const resolveLink = (link: NoteLink) => candidates.find((candidate) => candidate.kind === link.kind && candidate.id === link.id);
+  const resolveLink = (link: NoteRelationLink) => candidates.find((candidate) => candidate.kind === link.kind && candidate.id === link.id);
 
-  const toggleLink = async (note: Note, link: NoteLink) => {
+  const toggleLink = async (note: Note, link: NoteRelationLink) => {
     if (linkBusy) return;
     setLinkBusy(true);
     const existing = note.links.find((item) => item.kind === link.kind && item.id === link.id);
@@ -891,6 +928,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             key={docKeyOf(doc) ?? undefined}
             doc={doc}
             onClose={() => setDoc(null)}
+            onSaveToNote={doc.kind === "entry" || doc.kind === "company" ? saveHubContentToNote : undefined}
             onOpenOriginal={doc.kind === "entry" && state.notes.some((note) => note.id === doc.noteId) ? () => openNote(doc.noteId) : undefined}
           />
         ) : activeNote && activeStatus === "ready" ? (
@@ -917,7 +955,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                   onEditorReady={setEditor}
                 />
                 <NoteLinkBar
-                  links={activeNote.links}
+                  links={activeNote.links.filter((link): link is NoteRelationLink => link.kind !== "knowledge")}
                   resolve={resolveLink}
                   candidates={candidates}
                   kinds={linkKinds}
@@ -927,6 +965,25 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                   onToggle={(link) => void toggleLink(activeNote, link)}
                   onOpen={openLink}
                 />
+                {activeNote.links.filter((link) => link.kind === "knowledge").map((link) => {
+                  const sourceEntry = hub.status === "ready" ? hub.entries.find((entry) => String(entry.noteId) === link.id) : undefined;
+                  const sourceCompany = hub.status === "ready" ? hub.companies.find((company) => String(company.id) === link.id) : undefined;
+                  const importedAt = link.createdAt ? updatedLabel(link.createdAt) : "";
+                  return (
+                    <section key={`knowledge-source-${link.id}`} aria-label={NOTE_TEXT.sourceTitle} className="mt-4 rounded-lg border border-line bg-surface px-3 py-2.5">
+                      <p className="text-[11px] font-semibold text-fg-subtle">{NOTE_TEXT.sourceTitle}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg">
+                        {sourceEntry || sourceCompany ? (
+                          <button type="button" className="cursor-pointer text-fg-link underline-offset-2 hover:underline" onClick={() => sourceEntry ? setDoc(entryDoc(sourceEntry)) : sourceCompany && setDoc(companyDoc(sourceCompany))}>
+                            {link.sourceTitle ?? sourceEntry?.title ?? sourceCompany?.title}
+                          </button>
+                        ) : <span>{link.sourceTitle ?? NOTE_TEXT.linkMissing}</span>}
+                        {link.sourceVersionNo && <span className="text-fg-subtle">{formatLabel(NOTE_TEXT.sourceVersion, { number: link.sourceVersionNo })}</span>}
+                        {importedAt && <span className="text-fg-subtle">{formatLabel(NOTE_TEXT.sourceImported, { date: importedAt })}</span>}
+                      </div>
+                    </section>
+                  );
+                })}
                 <NoteTagBar
                   tags={activeNote.tags}
                   onAdd={(tag) => saveTags(activeNote.id, (tags) => (tags.includes(tag) ? tags : [...tags, tag]))}

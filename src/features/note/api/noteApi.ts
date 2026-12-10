@@ -1,5 +1,5 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
-import type { Note, NoteFolder, NoteLink, TreeItemRef, DropPosition } from "@/features/note/types";
+import type { Note, NoteFolder, NoteLink, NoteRelationLink, TreeItemRef, DropPosition } from "@/features/note/types";
 
 /**
  * 개인 노트 API(FR-PSN-05, SCRUM-178). BE: /api/me/note-folders, /api/me/notes, /api/me/notes/{id}/links.
@@ -34,13 +34,16 @@ interface NoteDto extends NoteSummaryDto {
   readOnly: boolean;
 }
 
-export type NoteLinkTarget = "TASK" | "PERSONAL_EVENT" | "MILESTONE" | "NOTE";
+export type NoteLinkTarget = "TASK" | "PERSONAL_EVENT" | "MILESTONE" | "NOTE" | "KNOWLEDGE";
 
 interface NoteLinkDto {
   id: number;
   targetType: NoteLinkTarget;
   targetId: number;
   createdAt: string;
+	sourceTitle?: string | null;
+	sourceVersionId?: number | null;
+	sourceVersionNo?: number | null;
 }
 
 interface CursorPageDto<T> {
@@ -65,8 +68,9 @@ const idOrNull = (value: unknown) => (isPositive(value) ? String(value) : null);
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const tagsOf = (value: unknown) => (Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === "string") : []);
 
-const LINK_KIND: Record<NoteLinkTarget, NoteLink["kind"]> = { TASK: "task", PERSONAL_EVENT: "schedule", MILESTONE: "milestone", NOTE: "note" };
-const LINK_TARGET: Record<NoteLink["kind"], NoteLinkTarget> = { task: "TASK", schedule: "PERSONAL_EVENT", milestone: "MILESTONE", note: "NOTE" };
+const LINK_KIND: Record<NoteLinkTarget, NoteLink["kind"]> = { TASK: "task", PERSONAL_EVENT: "schedule", MILESTONE: "milestone", NOTE: "note", KNOWLEDGE: "knowledge" };
+const LINK_TARGET: Record<NoteRelationLink["kind"], NoteLinkTarget> = { task: "TASK", schedule: "PERSONAL_EVENT", milestone: "MILESTONE", note: "NOTE" };
+const isRelationLink = (link: NoteLink): link is NoteRelationLink => link.kind !== "knowledge";
 
 const map = <T, R>(result: ApiResult<T>, convert: (data: T) => R): ApiResult<R> => (result.ok === false ? { ok: false, failure: result.failure } : { ok: true, data: convert(result.data) });
 
@@ -91,8 +95,30 @@ export const toNoteSummary = (dto: NoteSummaryDto): Note => ({
 
 export const toNote = (dto: NoteDto): Note => ({ ...toNoteSummary(dto), markdown: text(dto.content), createdAt: text(dto.createdAt) || text(dto.updatedAt), readOnly: dto.readOnly });
 
-export const toLink = (dto: NoteLinkDto): NoteLink | null =>
-  isPositive(dto.id) && isPositive(dto.targetId) && Object.hasOwn(LINK_KIND, dto.targetType) ? { kind: LINK_KIND[dto.targetType], id: String(dto.targetId), linkId: String(dto.id) } : null;
+export const toLink = (dto: NoteLinkDto): NoteLink | null => {
+  if (!isPositive(dto.id) || !isPositive(dto.targetId) || !Object.hasOwn(LINK_KIND, dto.targetType)) return null;
+  const base = { kind: LINK_KIND[dto.targetType], id: String(dto.targetId), linkId: String(dto.id) };
+  return base.kind === "knowledge"
+    ? { ...base, createdAt: text(dto.createdAt), sourceTitle: text(dto.sourceTitle) || undefined, sourceVersionId: idOrNull(dto.sourceVersionId) ?? undefined, sourceVersionNo: isPositive(dto.sourceVersionNo) ? dto.sourceVersionNo : undefined }
+    : base;
+};
+
+export interface SavedSelection { noteId: number; folderId: number }
+
+/** 지식 허브 문서/선택 내용을 서버에서 권한 검증 후 내 노트로 복사한다. */
+export const saveKnowledgeToNote = (input: { sourceId: number; sourceVersionId?: number; selectedText?: string; wholeDocument: boolean; folderId: string | null }) =>
+  apiRequest<SavedSelection>({
+    method: "POST",
+    path: "/me/notes/selections",
+    body: {
+      sourceType: "KNOWLEDGE",
+      sourceId: input.sourceId,
+      sourceVersionId: input.sourceVersionId,
+      selectedText: input.selectedText,
+      wholeDocument: input.wholeDocument,
+      folderId: input.folderId ? Number(input.folderId) : null,
+    },
+  });
 
 /* ===== 폴더 ===== */
 
@@ -170,11 +196,12 @@ export const deleteNote = async ({ noteId }: { noteId: string }) => map(await ap
 export const fetchLinks = async ({ noteId, signal }: { noteId: string; signal?: AbortSignal }) =>
   map(await apiRequest<NoteLinkDto[]>({ path: `${notePath(noteId)}/links`, signal }), (items) => (items ?? []).map(toLink).filter((link): link is NoteLink => link !== null));
 
-export const addLink = async function ({ noteId, link }: { noteId: string; link: NoteLink }): Promise<ApiResult<NoteLink>> {
+export const addLink = async function ({ noteId, link }: { noteId: string; link: NoteRelationLink }): Promise<ApiResult<NoteRelationLink>> {
   const result = await apiRequest<NoteLinkDto>({ method: "POST", path: `${notePath(noteId)}/links`, body: { targetType: LINK_TARGET[link.kind], targetId: Number(link.id) } });
   if (result.ok === false) return { ok: false, failure: result.failure };
   const saved = toLink(result.data);
-  return saved ? { ok: true, data: saved } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
+  if (!saved || !isRelationLink(saved)) return { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
+  return { ok: true, data: saved };
 };
 
 export const removeLink = async ({ noteId, linkId }: { noteId: string; linkId: string }) =>
