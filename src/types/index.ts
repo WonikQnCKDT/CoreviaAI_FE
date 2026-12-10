@@ -81,7 +81,6 @@ export interface Project {
   members: ProjectMember[];
   milestones: Milestone[];
   notice: string;
-  riskScore: number;
   kanbanWip: KanbanWip;
   colorKey: string;
   description: string;

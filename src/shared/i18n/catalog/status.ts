@@ -166,7 +166,7 @@ export const PROJECT_FOCUS_LABEL = defineLabels("status.projectFocus", {
 });
 
 export const PROJECT_SORT_LABEL = defineLabels("status.projectSort", {
-  risk: "리스크 높은 순",
+  risk: "위험 상태 순",
   endDate: "종료일 임박 순",
   progressDesc: "진척률 높은 순",
   progressAsc: "진척률 낮은 순",
