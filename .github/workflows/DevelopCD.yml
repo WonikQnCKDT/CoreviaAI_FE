@@ -1,18 +1,19 @@
-name: CoreviaAI_FE_Develop_CD
+name: CoreviaAI_FE_CD
 
 on:
   push:
-    branches: ["develop"]
+    branches: ["develop", "main"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: corevia-fe-develop
+  group: corevia-fe-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -45,3 +46,35 @@ jobs:
             docker rm -f corevia-fe >/dev/null 2>&1 || true
             docker run -d --name corevia-fe --restart unless-stopped --network corevia-net -p 80:80 corevia-fe:latest
             docker ps --filter "name=^corevia-fe$"
+
+  sync-gitlab-main:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push GitHub main to GitLab main
+        env:
+          GITLAB_SSH_URL: ${{ vars.GITLAB_SSH_URL }}
+          GITLAB_SSH_KNOWN_HOSTS: ${{ vars.GITLAB_SSH_KNOWN_HOSTS }}
+          GITLAB_DEPLOY_KEY: ${{ secrets.GITLAB_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          : "${GITLAB_SSH_URL:?Set the GITLAB_SSH_URL repository variable to GitLab's SSH clone URL}"
+          : "${GITLAB_SSH_KNOWN_HOSTS:?Set the GITLAB_SSH_KNOWN_HOSTS repository variable to the verified GitLab host key}"
+          : "${GITLAB_DEPLOY_KEY:?Set the GITLAB_DEPLOY_KEY repository secret}"
+
+          ssh_dir="$RUNNER_TEMP/gitlab-ssh"
+          install -d -m 700 "$ssh_dir"
+          printf '%s\n' "$GITLAB_DEPLOY_KEY" > "$ssh_dir/deploy_key"
+          printf '%s\n' "$GITLAB_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/deploy_key" "$ssh_dir/known_hosts"
+
+          git remote add gitlab "$GITLAB_SSH_URL"
+          GIT_SSH_COMMAND="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+            git push gitlab HEAD:refs/heads/main
+
