@@ -86,5 +86,6 @@ jobs:
             printf '%s\n' 'Could not validate the current GitLab main revision.' >&2
             exit 1
           fi
+          printf 'GitLab main prior revision: %s\n' "${expected_gitlab_main:-absent}"
           GIT_SSH_COMMAND="$ssh_command" \
             git push --force-with-lease="refs/heads/main:$expected_gitlab_main" gitlab HEAD:refs/heads/main
