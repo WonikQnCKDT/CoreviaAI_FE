@@ -106,8 +106,8 @@ describe("데모 모드 시스템 관리", () => {
       ADMIN_TAB_TEXT.pmReassign,
       ADMIN_TAB_TEXT.risk,
     ]);
-    expect((await screen.findAllByText("빈 프로젝트")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("IT 프로젝트").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("빈 템플릿")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("IT 프로젝트 템플릿").length).toBeGreaterThan(0);
     expect(calls).toEqual([]);
   });
 

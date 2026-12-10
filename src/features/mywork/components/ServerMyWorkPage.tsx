@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import InfoTip from "@/components/ui/InfoTip";
@@ -9,17 +9,17 @@ import KpiCard from "@/features/mywork/components/KpiCard";
 import { useAuth } from "@/features/auth/authContext";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { useScrollMemory } from "@/hooks/useScrollMemory";
-import { toDemoNumber } from "@/shared/demo/demoIds";
-import ServerCalendarTab from "@/features/mywork/components/ServerCalendarTab";
+import MyWorkDashboard from "@/features/dashboard/components/MyWorkDashboard";
+import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
-import { createTodo, deleteTodo, updateTodo, type TodoInput, type TodoItem } from "@/features/mywork/api/todoApi";
+import type { TodoItem } from "@/features/mywork/api/todoApi";
+import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
-import { interpretTodoFailure, matchesFilter, requestIdFor, todoStats, type PendingCreate, type TodoAction } from "@/features/mywork/utils/todoRules";
-import type { ApiResult } from "@/shared/api/client";
+import { matchesFilter, todoStats } from "@/features/mywork/utils/todoRules";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -28,18 +28,18 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 import { TODAY } from "@/utils/date";
 
-type TabKey = "todo" | "approval" | "calendar" | "journal";
+type TabKey = "overview" | "todo" | "approval" | "journal";
 
 const TAB_STORAGE_KEY = "corevia-mywork-tab";
-const isTabKey = (value: string | null): value is TabKey => value === "todo" || value === "approval" || value === "calendar" || value === "journal";
+const isTabKey = (value: string | null): value is TabKey => value === "overview" || value === "todo" || value === "approval" || value === "journal";
 
-/** 마지막으로 본 탭(다른 화면에서 돌아왔을 때 그대로 연다) */
+/** 마지막으로 본 탭(다른 화면에서 돌아왔을 때 그대로 연다). 처음에는 현황(로그인 후 첫 화면) */
 const loadTab = (): TabKey => {
   try {
     const saved = sessionStorage.getItem(TAB_STORAGE_KEY);
-    return isTabKey(saved) ? saved : "todo";
+    return isTabKey(saved) ? saved : "overview";
   } catch {
-    return "todo";
+    return "overview";
   }
 };
 
@@ -49,13 +49,11 @@ const validDate = (value: string | null): string | undefined => {
   const parsed = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : undefined;
 };
-type Notice = { tone: "success" | "error"; text: string } | null;
-type DialogTarget = { kind: "create" } | { kind: "edit"; item: TodoItem } | null;
-
+// 캘린더는 사이드바 메뉴(/calendar)로 옮겼다. 현황은 없앤 전체 현황의 '내 업무 현황'이다(2026-12-09)
 const TABS: { key: TabKey; icon: string; label: () => string }[] = [
+  { key: "overview", icon: "ri-dashboard-line", label: () => MYWORK_TAB_TEXT.overview },
   { key: "todo", icon: "ri-checkbox-multiple-line", label: () => MYWORK_TAB_TEXT.todo },
   { key: "approval", icon: "ri-shield-check-line", label: () => MYWORK_TAB_TEXT.approval },
-  { key: "calendar", icon: "ri-calendar-line", label: () => MYWORK_TAB_TEXT.calendar },
   { key: "journal", icon: "ri-file-text-line", label: () => MYWORK_TAB_TEXT.journal },
 ];
 
@@ -75,7 +73,7 @@ const dueBadge = function (item: TodoItem) {
 /**
  * 내 업무(FR-PSN-01). 데모·api 모드가 같은 화면을 쓴다(데모 모드는 데모 API가 명세 형식으로 답한다).
  * 할 일 탭은 개인 TODO + 배정 업무 통합 목록을 그린다. 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다.
- * 캘린더·업무일지 탭은 06-2 API로 그린다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
+ * 현황 탭은 없앤 전체 현황의 내 업무 현황(MyWorkDashboard), 업무일지 탭은 06-2 API로 그린다. 캘린더는 /calendar로 옮겼다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
  * 오늘은 api 모드는 실제 한국 날짜, 데모 모드는 데모 기준일이다.
  */
 export default function ServerMyWorkPage() {
@@ -83,18 +81,10 @@ export default function ServerMyWorkPage() {
   const { mode } = useAuth();
   /** 데모 모드는 데모 데이터의 기준일, api 모드는 각 탭이 실제 한국 날짜를 쓴다 */
   const today = mode === "api" ? undefined : TODAY;
-  // 주소로 탭·날짜·일정을 지정할 수 있다(노트의 일정 연결: /?tab=calendar&date=YYYY-MM-DD&schedule=ID)
+  // 주소로 탭·날짜를 지정할 수 있다(?tab=journal&date=YYYY-MM-DD). 예전 캘린더 탭 주소는 /calendar로 보낸다
   const [searchParams] = useSearchParams();
   const linkedDate = validDate(searchParams.get("date"));
-  const linkedSchedule = searchParams.get("schedule");
-  // 데모 일정 ID(s9)는 데모 API 번호로, api 모드는 숫자 ID만
-  const linkedEventId = !linkedSchedule
-    ? undefined
-    : /^\d+$/.test(linkedSchedule)
-      ? Number(linkedSchedule)
-      : mode !== "api" && /^s\d+$/.test(linkedSchedule)
-        ? toDemoNumber("schedule", linkedSchedule)
-        : undefined;
+  const legacyCalendar = searchParams.get("tab") === "calendar";
   useScrollMemory("/");
   const { state, reload } = useServerTodos();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
@@ -109,119 +99,29 @@ export default function ServerMyWorkPage() {
       // 저장하지 못해도 화면 동작에는 영향이 없다
     }
   }, [tab]);
-  /** 캘린더에서 노트를 골랐을 때 업무일지를 열 날짜 */
-  const [journalDate, setJournalDate] = useState<string | undefined>(undefined);
-  const openNote = (date: string) => {
-    setJournalDate(date);
-    setTab("journal");
-  };
-  /** 업무일지에서 캘린더로 돌아갈 때 열 날짜 */
-  const [calendarDate, setCalendarDate] = useState<string | undefined>(linkedDate);
-  const openCalendar = (date: string) => {
-    setCalendarDate(date);
-    setTab("calendar");
-  };
-  // 전체 현황의 "지연 업무 보기" 등은 ?filter=로 목록 필터를 정해 연다
+  /** 업무일지를 열 날짜(캘린더의 '업무일지 열기'가 ?tab=journal&date=로 보낸다) */
+  const journalDate = searchParams.get("tab") === "journal" ? linkedDate : undefined;
+  const navigate = useNavigate();
+  const openCalendar = (date: string) => navigate(`/calendar?date=${date}`);
+  // 현황의 "지연 업무 보기" 등은 ?filter=로 목록 필터를 정해 연다
   const [filter, setFilterState] = useState<TaskFilter>(() => {
     const requested = searchParams.get("filter");
     return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
   });
-  const [dialog, setDialog] = useState<DialogTarget>(null);
-  const [dialogError, setDialogError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
-  const busyRef = useRef(false);
-  const pendingRef = useRef<PendingCreate | null>(null);
+  const { dialog, dialogError, busy, notice, submitDialog, toggleDone, remove, closeDialog, openCreate, openEdit } = useTodoMutations(reload);
 
   const setFilter = (next: TaskFilter) => {
     setFilterState(next);
     saveTaskFilter(next);
   };
 
-  const run = async function <T>(action: TodoAction, request: () => Promise<ApiResult<T>>, success: string, inDialog: boolean): Promise<boolean> {
-    if (busyRef.current) return false;
-    busyRef.current = true;
-    setBusy(true);
-    setDialogError("");
-    const result = await request();
-    busyRef.current = false;
-    setBusy(false);
-    if (result.ok === true) {
-      setNotice({ tone: "success", text: success });
-      reload();
-      return true;
-    }
-    const view = interpretTodoFailure(action, result.failure);
-    if (action === "create" && view.resetRequest) pendingRef.current = null;
-    if (view.reload) reload();
-    if (inDialog && !view.reload) setDialogError(view.message);
-    else {
-      setNotice({ tone: "error", text: view.message });
-      if (inDialog) setDialog(null);
-    }
-    return false;
-  };
-
-  const submitDialog = async (input: TodoInput) => {
-    if (!dialog) return;
-    if (dialog.kind === "create") {
-      const requestId = requestIdFor(pendingRef.current, input);
-      pendingRef.current = { requestId, input };
-      const ok = await run("create", () => createTodo({ requestId, input }), formatLabel(TODO_TEXT.created, { name: input.title }), true);
-      if (ok) {
-        pendingRef.current = null;
-        setDialog(null);
-      }
-      return;
-    }
-    const { item } = dialog;
-    const ok = await run("update", () => updateTodo({ todoId: item.id, input, done: item.done }), formatLabel(TODO_TEXT.updated, { name: input.title }), true);
-    if (ok) setDialog(null);
-  };
-
-  const toggleDone = (item: TodoItem) => {
-    const done = !item.done;
-    void run(
-      "update",
-      () => updateTodo({ todoId: item.id, input: { title: item.title, dueDate: item.dueDate }, done }),
-      formatLabel(done ? TODO_TEXT.completed : TODO_TEXT.reopened, { name: item.title }),
-      false,
-    );
-  };
-
-  const remove = (item: TodoItem) => {
-    if (!window.confirm(formatLabel(TODO_TEXT.confirmDelete, { name: item.title }))) return;
-    void run("delete", () => deleteTodo({ todoId: item.id }), formatLabel(TODO_TEXT.deleted, { name: item.title }), false);
-  };
-
-  /**
-   * 폼을 닫으면 등록 키를 버린다. 같은 내용을 나중에 새로 추가할 때 이전 요청으로 묶이지 않게 하기 위해서다.
-   * 결과를 모르는 등록(네트워크·시간 초과)이 있었으면 목록을 다시 받아 실제로 만들어졌는지 보이게 한다.
-   */
-  const closeDialog = () => {
-    if (pendingRef.current) reload();
-    pendingRef.current = null;
-    setDialog(null);
-  };
-
-  const openCreate = () => {
-    setDialogError("");
-    setDialog({ kind: "create" });
-  };
-
   const ready = state.phase === "ready" ? state : null;
-  /** 캘린더에서 고른 할 일. 할 일 탭에서 그 줄로 스크롤하고 강조한다 */
-  const [focusTodoKey, setFocusTodoKey] = useState<string | null>(null);
+  /** 주소로 고른 할 일(?tab=todo&todo=KEY). 할 일 탭에서 그 줄로 스크롤하고 강조한다 */
+  const focusTodoKey = searchParams.get("todo");
   const focusRowRef = useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (tab === "todo" && focusTodoKey) focusRowRef.current?.scrollIntoView?.({ block: "center" });
-  }, [tab, focusTodoKey]);
-  const openTodo = (item: TodoItem) => {
-    // 완료한 항목은 완료 필터, 그 밖은 '진행 중'에서 보인다
-    setFilter(item.done ? "done" : "open");
-    setFocusTodoKey(item.key);
-    setTab("todo");
-  };
+  }, [tab, focusTodoKey, state.phase]);
   const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
   const visible = all.filter((item) => matchesFilter(item, filter));
@@ -319,7 +219,7 @@ export default function ServerMyWorkPage() {
                 <div className="flex gap-1">
                   {item.source === "personal" ? (
                     <>
-                      <button type="button" className="btn-ghost px-2 py-1 text-[12px]" disabled={busy} aria-label={`${TODO_TEXT.edit}: ${item.title}`} onClick={() => { setDialogError(""); setDialog({ kind: "edit", item }); }}>
+                      <button type="button" className="btn-ghost px-2 py-1 text-[12px]" disabled={busy} aria-label={`${TODO_TEXT.edit}: ${item.title}`} onClick={() => openEdit(item)}>
                         {TODO_TEXT.edit}
                       </button>
                       <button type="button" className="btn-ghost px-2 py-1 text-[12px] text-rose-600" disabled={busy} aria-label={`${TODO_TEXT.delete}: ${item.title}`} onClick={() => remove(item)}>
@@ -346,27 +246,35 @@ export default function ServerMyWorkPage() {
     );
   };
 
-  return (
-    <div className="space-y-4">
+  if (legacyCalendar) {
+    const params = new URLSearchParams();
+    if (linkedDate) params.set("date", linkedDate);
+    const schedule = searchParams.get("schedule");
+    if (schedule) params.set("schedule", schedule);
+    return <Navigate replace to={`/calendar${params.size > 0 ? `?${params.toString()}` : ""}`} />;
+  }
+
+  // 요약 카드는 할 일 탭에만 둔다(현황 탭의 카드와 겹치지 않게)
+  const kpiCards = (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard icon="ri-calendar-check-line" label={TODO_TEXT.kpiToday} value={stats.today} hint={TODO_TEXT.kpiTodayHint} tone="warning" active={filter === "today"} onClick={() => applyKpi("today")} />
         <KpiCard icon="ri-time-line" label={TODO_TEXT.kpiSoon} value={stats.soon} hint={TODO_TEXT.kpiSoonHint} tone="primary" active={filter === "soon"} onClick={() => applyKpi("soon")} />
         <KpiCard icon="ri-alarm-warning-line" label={TODO_TEXT.kpiLate} value={stats.late} hint={TODO_TEXT.kpiLateHint} tone="danger" active={filter === "late"} onClick={() => applyKpi("late")} />
         <KpiCard icon="ri-checkbox-circle-line" label={TODO_TEXT.kpiDone} value={stats.done} hint={TODO_TEXT.kpiDoneHint} tone="success" active={filter === "done"} onClick={() => applyKpi("done")} />
       </div>
+  );
 
+  return (
+    <div className="space-y-4">
       <TabBar
         items={TABS.map((t) => ({ key: t.key, label: t.label(), icon: t.icon, count: t.key === "todo" ? stats.open : undefined }))}
         activeKey={tab}
-        onChange={(key) => {
-          setCalendarDate(undefined);
-          setTab(key as TabKey);
-        }}
+        onChange={(key) => setTab(key as TabKey)}
         ariaLabel={MYWORK_TAB_TEXT.views}
         meta={
           // 데모 화면과 같은 상단 버튼 두 개
           <>
-            <button type="button" className="btn-primary whitespace-nowrap" onClick={openCreate}>
+            <button type="button" className="btn-primary whitespace-nowrap" onClick={() => openCreate()}>
               <i className="ri-add-line" aria-hidden="true" /> {TODO_TEXT.add}
             </button>
           </>
@@ -379,6 +287,8 @@ export default function ServerMyWorkPage() {
         </p>
       )}
 
+      {tab === "overview" && <MyWorkDashboard today={today ?? kstToday()} />}
+      {tab === "todo" && kpiCards}
       {tab === "todo" && todoBody()}
       {tab === "approval" && mode !== "api" && <ApprovalTab />}
       {tab === "approval" && mode === "api" && (
@@ -388,22 +298,12 @@ export default function ServerMyWorkPage() {
           projectName={projectName}
         />
       )}
-      {tab === "calendar" && <ServerCalendarTab
-          today={today}
-          initialDate={calendarDate}
-          initialEventId={linkedEventId}
-          onOpenNote={openNote}
-          todos={ready ? ready.active.filter((item) => item.source === "personal") : null}
-          todosFailed={state.phase === "error"}
-          onOpenTodo={openTodo}
-          projectName={projectName}
-        />}
       {tab === "journal" && <ServerJournalTab today={today} initialDate={journalDate} onOpenCalendar={openCalendar} />}
 
       {dialog && (
         <ServerTodoDialog
           mode={dialog.kind}
-          initial={dialog.kind === "edit" ? { title: dialog.item.title, dueDate: dialog.item.dueDate } : undefined}
+          initial={dialog.kind === "edit" ? { title: dialog.item.title, dueDate: dialog.item.dueDate } : { title: "", dueDate: dialog.dueDate ?? null }}
           submitting={busy}
           error={dialogError}
           onClose={closeDialog}

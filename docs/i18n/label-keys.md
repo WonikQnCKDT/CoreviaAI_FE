@@ -729,7 +729,6 @@
 | `button.submit` | 제출 | button |
 | `button.submitNewVersion` | 새 버전 제출 | button |
 | `button.switch` | 전환 | button |
-| `button.switchDemoAccount` | 데모 계정 전환 | button |
 | `button.taskDetail` | 업무 상세 | button |
 | `button.today` | 오늘 | button |
 | `button.undoDone` | 완료 취소 | button |
@@ -949,11 +948,12 @@
 | `menu.missing.stale` | 진척 기록 없음 | menu.missing |
 | `menu.missing.unassigned` | 담당자·기한 미지정 | menu.missing |
 | `menu.mywork.approval` | 승인 요청 | menu.mywork |
-| `menu.mywork.calendar` | 캘린더 | menu.mywork |
 | `menu.mywork.journal` | 업무일지 | menu.mywork |
+| `menu.mywork.overview` | 현황 | menu.mywork |
 | `menu.mywork.todo` | TODO | menu.mywork |
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
+| `menu.nav.calendar` | 캘린더 | menu.nav |
 | `menu.nav.knowledge` | 지식 허브 | menu.nav |
 | `menu.nav.myWork` | 내 업무 | menu.nav |
 | `menu.nav.notes` | 노트 | menu.nav |
@@ -1018,6 +1018,7 @@
 | `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
+| `mywork.schedule.addTodo` | 할 일 추가 | mywork.schedule |
 | `mywork.schedule.allDay` | 종일 | mywork.schedule |
 | `mywork.schedule.allDayBadge` | 종일 | mywork.schedule |
 | `mywork.schedule.cancel` | 취소 | mywork.schedule |
@@ -1025,15 +1026,21 @@
 | `mywork.schedule.confirmDelete` | '{name}' 일정을 삭제할까요? | mywork.schedule |
 | `mywork.schedule.created` | '{name}' 일정을 추가했습니다. | mywork.schedule |
 | `mywork.schedule.dateRequired` | 시작일과 종료일을 입력해 주세요. | mywork.schedule |
+| `mywork.schedule.dayDialogTitle` | {date} ({weekday}) | mywork.schedule |
 | `mywork.schedule.dayEmpty` | 이 날짜에 일정이나 담당 업무가 없습니다. | mywork.schedule |
 | `mywork.schedule.dayTitle` | {date} 일정 | mywork.schedule |
 | `mywork.schedule.delete` | 일정 삭제 | mywork.schedule |
 | `mywork.schedule.deleted` | '{name}' 일정을 삭제했습니다. | mywork.schedule |
+| `mywork.schedule.deleteTodo` | 할 일 삭제 | mywork.schedule |
 | `mywork.schedule.edit` | 수정 | mywork.schedule |
 | `mywork.schedule.editTitle` | 개인 일정 수정 | mywork.schedule |
+| `mywork.schedule.editTodo` | 할 일 수정 | mywork.schedule |
 | `mywork.schedule.endDate` | 종료일 | mywork.schedule |
 | `mywork.schedule.endTime` | 종료 시각 | mywork.schedule |
+| `mywork.schedule.goProject` | 프로젝트로 이동 | mywork.schedule |
 | `mywork.schedule.invalid` | 입력값을 확인해 주세요. | mywork.schedule |
+| `mywork.schedule.legendLabel` | 일정 구분 | mywork.schedule |
+| `mywork.schedule.legendProject` | 프로젝트 업무(프로젝트별 색) | mywork.schedule |
 | `mywork.schedule.loadFailed` | 일정을 불러오지 못했습니다. | mywork.schedule |
 | `mywork.schedule.loading` | 일정을 불러오는 중입니다 | mywork.schedule |
 | `mywork.schedule.memo` | 메모 (선택) | mywork.schedule |
@@ -1045,6 +1052,7 @@
 | `mywork.schedule.nextPeriod` | 다음 기간 | mywork.schedule |
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
+| `mywork.schedule.openDay` | {date} 일정 보기 | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
 | `mywork.schedule.openProjectOf` | {name} 프로젝트 열기 | mywork.schedule |
 | `mywork.schedule.openTodo` | 할 일 보기 | mywork.schedule |
@@ -1052,6 +1060,7 @@
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
 | `mywork.schedule.prevPeriod` | 이전 기간 | mywork.schedule |
+| `mywork.schedule.remove` | 삭제 | mywork.schedule |
 | `mywork.schedule.retry` | 다시 시도 | mywork.schedule |
 | `mywork.schedule.save` | 저장 | mywork.schedule |
 | `mywork.schedule.saving` | 저장 중 | mywork.schedule |
@@ -1077,6 +1086,13 @@
 | `mywork.schedule.viewLabel` | 보기 단위 | mywork.schedule |
 | `mywork.schedule.viewMonth` | 월 | mywork.schedule |
 | `mywork.schedule.viewWeek` | 주 | mywork.schedule |
+| `mywork.schedule.weekFocus` | 이번 주({from} ~ {to}) 마감 {count}건 | mywork.schedule |
+| `mywork.schedule.worklog` | 업무일지 | mywork.schedule |
+| `mywork.schedule.worklogEmpty` | 아직 작성하지 않았습니다. | mywork.schedule |
+| `mywork.schedule.worklogFailed` | 업무일지를 불러오지 못했습니다. | mywork.schedule |
+| `mywork.schedule.worklogLoading` | 업무일지를 확인하는 중입니다 | mywork.schedule |
+| `mywork.schedule.worklogOpen` | 열기 | mywork.schedule |
+| `mywork.schedule.worklogWrite` | 작성하기 | mywork.schedule |
 | `mywork.todo.add` | 할 일 추가 | mywork.todo |
 | `mywork.todo.addTitle` | 개인 할 일 추가 | mywork.todo |
 | `mywork.todo.approvalPendingDesc` | 승인 요청 목록은 후속 서버 연동 후 표시됩니다. | mywork.todo |
@@ -1594,7 +1610,7 @@
 | `portfolio.mywork.lateBadge` | {days}일 지연 | portfolio.mywork |
 | `portfolio.mywork.linkLate` | 지연 업무 보기 | portfolio.mywork |
 | `portfolio.mywork.linkToday` | 오늘 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkWeek` | 이번 주 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.linkWeek` | 캘린더에서 이번 주 보기 | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
 | `portfolio.mywork.openTask` | 업무 보기 | portfolio.mywork |
 | `portfolio.mywork.openTodo` | 할 일 보기 | portfolio.mywork |
@@ -1616,6 +1632,7 @@
 | `portfolio.mywork.upcomingEmpty` | 다가오는 마감이 없어요. | portfolio.mywork |
 | `portfolio.mywork.upcomingLink` | 내 업무 요약 보기 | portfolio.mywork |
 | `portfolio.mywork.upcomingTitle` | 다가오는 마감 | portfolio.mywork |
+| `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
@@ -1689,9 +1706,9 @@
 | `portfolio.readOnly` | 읽기 전용 | portfolio |
 | `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
 | `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
-| `portfolio.tab.myWork` | 내 업무 현황 | portfolio.tab |
-| `portfolio.tab.projects` | 프로젝트 현황 | portfolio.tab |
-| `portfolio.tab.tabsLabel` | 전체 현황 보기 전환 | portfolio.tab |
+| `portfolio.tab.list` | 목록 | portfolio.tab |
+| `portfolio.tab.projects` | 현황 | portfolio.tab |
+| `portfolio.tab.tabsLabel` | 프로젝트 보기 전환 | portfolio.tab |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
@@ -1890,12 +1907,6 @@
 | `project.demoCreate.stepTemplate` | 템플릿 | project.demoCreate |
 | `project.demoCreate.template` | 템플릿 | project.demoCreate |
 | `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |
-| `project.demoCreate.templateDefault` | 기본 초안 | project.demoCreate |
-| `project.demoCreate.templateDefaultTip` | 칸반·게시판·회의·이슈·파일을 미리 선택해 둬요. | project.demoCreate |
-| `project.demoCreate.templateFree` | 자유형 | project.demoCreate |
-| `project.demoCreate.templateFreeTip` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.demoCreate |
-| `project.demoCreate.templateWaterfall` | IT 폭포수 | project.demoCreate |
-| `project.demoCreate.templateWaterfallTip` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.demoCreate |
 | `project.demoCreate.unsaved` | 저장하지 않은 프로젝트 정보가 있습니다. | project.demoCreate |
 | `project.demoCreate.visibility` | 공개 범위 | project.demoCreate |
 | `project.demoCreate.visibilityCompanyTip` | 전 직원이 프로젝트 개요를 볼 수 있어요. | project.demoCreate |
