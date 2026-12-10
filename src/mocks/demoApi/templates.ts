@@ -52,7 +52,7 @@ export const demoTemplateSeed = (): TemplateDtoShape[] => [
   {
     id: 1,
     templateKey: "EMPTY",
-    name: "빈 프로젝트",
+    name: "빈 템플릿",
     methodology: "NONE",
     departmentType: null,
     phases: [],
@@ -65,7 +65,7 @@ export const demoTemplateSeed = (): TemplateDtoShape[] => [
   {
     id: 2,
     templateKey: "IT_PROJECT",
-    name: "IT 프로젝트",
+    name: "IT 프로젝트 템플릿",
     methodology: "WATERFALL",
     departmentType: "SW",
     phases: ["분석", "설계", "개발", "테스트", "이행"],

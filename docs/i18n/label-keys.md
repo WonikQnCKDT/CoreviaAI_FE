@@ -731,7 +731,6 @@
 | `button.submit` | 제출 | button |
 | `button.submitNewVersion` | 새 버전 제출 | button |
 | `button.switch` | 전환 | button |
-| `button.switchDemoAccount` | 데모 계정 전환 | button |
 | `button.taskDetail` | 업무 상세 | button |
 | `button.today` | 오늘 | button |
 | `button.undoDone` | 완료 취소 | button |
@@ -1911,12 +1910,6 @@
 | `project.demoCreate.stepTemplate` | 템플릿 | project.demoCreate |
 | `project.demoCreate.template` | 템플릿 | project.demoCreate |
 | `project.demoCreate.templateAria` | 템플릿 선택 | project.demoCreate |
-| `project.demoCreate.templateDefault` | 기본 초안 | project.demoCreate |
-| `project.demoCreate.templateDefaultTip` | 칸반·게시판·회의·이슈·파일을 미리 선택해 둬요. | project.demoCreate |
-| `project.demoCreate.templateFree` | 자유형 | project.demoCreate |
-| `project.demoCreate.templateFreeTip` | 단계와 기능을 비워두고, 필요한 것만 직접 추가해요. | project.demoCreate |
-| `project.demoCreate.templateWaterfall` | IT 폭포수 | project.demoCreate |
-| `project.demoCreate.templateWaterfallTip` | 분석·설계·개발·테스트·이행의 5단계로 시작해요. | project.demoCreate |
 | `project.demoCreate.unsaved` | 저장하지 않은 프로젝트 정보가 있습니다. | project.demoCreate |
 | `project.demoCreate.visibility` | 공개 범위 | project.demoCreate |
 | `project.demoCreate.visibilityCompanyTip` | 전 직원이 프로젝트 개요를 볼 수 있어요. | project.demoCreate |
