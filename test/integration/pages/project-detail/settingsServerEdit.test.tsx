@@ -223,6 +223,9 @@ describe("api 모드 프로젝트 설정 저장", () => {
       const { calls } = render({ members: [PM_ME, DEV], handlers: gateHandlers(null) });
       const select = await approverSelect();
       expect([...select.options].map(({ textContent }) => textContent)).toEqual([PROJECT_GATE_TEXT.none, "QA"]);
+      // 승인 역할이 없으면 단계 표 대신 안내 한 줄만 보인다
+      expect(gateRegion().getByText(PROJECT_GATE_TEXT.notSet)).toBeTruthy();
+      expect(gateRegion().queryByRole("table")).toBeNull();
       const save = gateRegion().getByRole("button", { name: PROJECT_GATE_TEXT.save });
       expect(save).toHaveProperty("disabled", true);
       fireEvent.change(select, { target: { value: "qa" } });
@@ -230,6 +233,7 @@ describe("api 모드 프로젝트 설정 저장", () => {
       expect(await screen.findByText(formatLabel(PROJECT_GATE_TEXT.saved, { actor: "QA" }))).toBeTruthy();
       expect(patchCalls(calls).map(({ body }) => body)).toEqual([{ version: 4, gateApprover: { actor: "QA" } }]);
       expect(gateRegion().getAllByRole("cell", { name: "QA" })).toHaveLength(2);
+      expect(gateRegion().queryByText(PROJECT_GATE_TEXT.notSet)).toBeNull();
     });
 
     it("서버가 거부하면 이유를 보여 주고 단계 표는 그대로다", async () => {
@@ -246,6 +250,13 @@ describe("api 모드 프로젝트 설정 저장", () => {
     it("PM이 아니면 역할을 보기만 한다", async () => {
       render({ members: [PM_OTHER, { ...DEV, userId: ME, name: "홍길동" }], handlers: gateHandlers("QA") });
       expect(await screen.findAllByRole("cell", { name: "QA" })).not.toHaveLength(0);
+      expect(screen.queryByRole("combobox", { name: PROJECT_GATE_TEXT.approver })).toBeNull();
+    });
+
+    it("PM이 아니고 승인 역할도 없으면 안내 한 줄만 보인다", async () => {
+      render({ members: [PM_OTHER, { ...DEV, userId: ME, name: "홍길동" }], handlers: gateHandlers(null) });
+      expect(await screen.findByText(PROJECT_GATE_TEXT.notSet)).toBeTruthy();
+      expect(gateRegion().queryByRole("table")).toBeNull();
       expect(screen.queryByRole("combobox", { name: PROJECT_GATE_TEXT.approver })).toBeNull();
     });
   });

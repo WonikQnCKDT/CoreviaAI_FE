@@ -759,9 +759,6 @@
 | `common.ui.notFoundTitle` | 페이지를 찾을 수 없습니다 | common.ui |
 | `common.ui.personUnit` | 명 | common.ui |
 | `common.ui.requiredRolePrefix` | 필요한 권한 | common.ui |
-| `common.ui.riskScore` | 리스크 점수: {score}점 | common.ui |
-| `common.ui.riskScoreUnknown` | 리스크 점수 정보 없음 | common.ui |
-| `common.ui.scoreUnit` | {score}점 | common.ui |
 | `common.ui.unassigned` | 미지정 | common.ui |
 | `i18n.language.changeFailed` | 언어를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요. | i18n.language |
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
@@ -1562,7 +1559,6 @@
 | `notification.typeSuffix` | {type} 알림 | notification |
 | `notification.unreadCount` | 읽지 않음 {count}건 | notification |
 | `notification.unreadNotice` | 확인하지 않은 알림 {count}건이 있습니다 | notification |
-| `portfolio.allGrades` | 등급 전체 | portfolio |
 | `portfolio.allStages` | 단계 전체 | portfolio |
 | `portfolio.colDeadline` | 마감 | portfolio |
 | `portfolio.colStageShort` | 단계 | portfolio |
@@ -2012,6 +2008,7 @@
 | `project.gate.none` | 미지정 | project.gate |
 | `project.gate.noOptions` | 산출물 승인 권한이 있는 역할이 없습니다 | project.gate |
 | `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인을 쓰지 않습니다. | project.gate |
+| `project.gate.notSet` | 승인 역할이 아직 없습니다. 역할을 정하면 단계별 승인 상태가 여기에 보입니다. | project.gate |
 | `project.gate.passed` | 통과 | project.gate |
 | `project.gate.pending` | 검수 전 | project.gate |
 | `project.gate.phase` | 단계 | project.gate |
@@ -2022,7 +2019,6 @@
 | `project.gate.saving` | 저장 중 | project.gate |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
-| `project.list.allRisks` | 리스크 전체 | project.list |
 | `project.list.allStatuses` | 상태 전체 | project.list |
 | `project.list.archiveOnly` | 보관 프로젝트 | project.list |
 | `project.list.colDepartment` | 주관 부서 | project.list |
@@ -2238,7 +2234,7 @@
 | `risk.overload.notFound` | 프로젝트를 찾을 수 없습니다. | risk.overload |
 | `risk.overload.notRunYet` | 아직 계산된 결과가 없습니다. 하루 한 번 자동으로 계산됩니다. | risk.overload |
 | `risk.overload.overBy` | 임계값보다 {over}%p 많음 | risk.overload |
-| `risk.overload.pageDescription` | 매일 규칙으로 계산한 리스크 점수·지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
+| `risk.overload.pageDescription` | 매일 규칙으로 계산한 일정 지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
 | `risk.overload.pageTitle` | AI 리스크 | risk.overload |
 | `risk.overload.rateValue` | {rate}% | risk.overload |
 | `risk.overload.retry` | 다시 시도 | risk.overload |
@@ -2255,10 +2251,6 @@
 | `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
 | `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
 | `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
-| `risk.view.factorsTitle` | 기여 요인 상위 3개 | risk.view |
-| `risk.view.gradeCaution` | 주의 | risk.view |
-| `risk.view.gradeDanger` | 위험 | risk.view |
-| `risk.view.gradeNormal` | 정상 | risk.view |
 | `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
 | `risk.view.loading` | 불러오는 중입니다 | risk.view |
 | `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
@@ -2276,10 +2268,7 @@
 | `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
 | `risk.view.responsesTitle` | 대응 제안 | risk.view |
 | `risk.view.retry` | 다시 시도 | risk.view |
-| `risk.view.runDate` | {date} 계산 | risk.view |
-| `risk.view.scoreTitle` | 프로젝트 리스크 점수 | risk.view |
-| `risk.view.scoreValue` | {score}점 | risk.view |
-| `risk.view.serverPending` | 점수·지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
+| `risk.view.serverPending` | 지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
 | `risk.view.statusApproved` | 승인됨 | risk.view |
 | `risk.view.statusProposed` | 검토 대기 | risk.view |
 | `risk.view.statusRejected` | 거절됨 | risk.view |
@@ -2765,11 +2754,8 @@
 | `screen.project.projectDetailMissing.pmJeoncheJohoe` | PM 전체 조회 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
-| `screen.project.projectDetailOverview.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ` | AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.bangsikDangyesu` | {method} · {count}단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.chamyeoInwon` | 참여 인원 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choedaeDamdangjaEopmuBijung` | 최대 담당자 업무 비중 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choegeun4juDeungrokGeonsu` | 최근 4주 등록 건수 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.choehawiEopmuuiJincheokryuleulYesangJake` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailOverview |
@@ -2793,7 +2779,6 @@
 | `screen.project.projectDetailOverview.jipyoreulNureumyeonGwanryeonHwamyeoneuro` | 지표를 누르면 관련 화면으로 이동합니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.jiyeondoenJakeopiEopsseupnida` | 지연된 작업이 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.jiyeonJakeop` | 지연 작업 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jonghapRiseukeu` | 종합 리스크 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.jugwanBuseo` | 주관 부서 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.magam` | 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.mailseutonMideungrok` | 마일스톤 미등록 | screen.project.projectDetailOverview |
@@ -2808,35 +2793,32 @@
 | `screen.project.projectDetailOverview.p1Gae` | {p1}개 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1Geon` | {p1}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.p1JuJeon` | {p1}주 전 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.riskStatus` | 리스크 현황 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.sijakilGyeonggwaJincheok0` | 시작일 경과 · 진척 0% | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.suhaengBangsik` | 수행 방식 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.teukjeongDamdangjaegeEopmugaJipjungdoeeo` | 특정 담당자에게 업무가 집중되어 있습니다. WBS에서 담당자를 재분배해 보세요. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.wbseseoJasehiBogi` | WBS에서 자세히 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.wipHandoChogwaKeolreom` | WIP 한도 초과 컬럼 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.woninbyeolBogi` | 원인별 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuGyehoek` | 차주 계획 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuYejeongEopmugaEopsseupnida` | 차주 예정 업무가 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.dangyeMailseuton` | 단계 · 마일스톤 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.delayCount` | 일정 지연 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · 규칙 집계 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.generating` | 초안을 만드는 중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.geumjuSiljeok` | 금주 실적 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeGeumjuSiljeokChajuGye` | 기간을 선택해 금주 실적·차주 계획·이슈·리스크를 초안으로 정리합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeJuseyo` | 기간을 선택해 주세요. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhagoChoaneulSaengseongha` | 기간을 선택하고 초안을 생성해 보세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 규칙 기반 데모 지표입니다. 실제 분석 결과가 아닙니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 데모 데이터로 계산한 건수입니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.haedangGiganeWanryoJinhaengEopmugaEopsse` | 해당 기간에 완료·진행 업무가 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.haedangGiganMailseutoniEopsseupnida` | 해당 기간 마일스톤이 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 샘플 데이터와 규칙 기반 집계로 만든 ‘AI 초안’입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 데모 데이터를 규칙으로 집계한 초안입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.isyu` | 이슈 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jadongBalsonggwaPdfNaebonaegineunIbeonBe` | 자동 발송과 PDF 내보내기는 이번 범위에 포함되지 않습니다. 초안은 화면에서만 확인합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jakseongja` | · 작성자 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jeom` | 점 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jongryoil` | 종료일 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jongryoiliSijakilbodaPpareulSuEopsseupni` | 종료일이 시작일보다 빠를 수 없습니다. | screen.project.projectDetailReport |
@@ -2845,7 +2827,7 @@
 | `screen.project.projectDetailReport.overloadCount` | 인력 편중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmiJuganRipoteuChoaneulSaengseonghalSuIs` | PM이 주간 리포트 초안을 생성할 수 있습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmmanSaengseongGaneung` | PM만 생성 가능 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.riskEvidence` | 리스크 근거 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseong` | · 생성 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseongdoenJuganRipoteugaEopsseupnida` | 생성된 주간 리포트가 없습니다 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.serverFactsNote` | 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
@@ -3075,7 +3057,7 @@
 | `status.projectSort.name` | 프로젝트명 순 | status.projectSort |
 | `status.projectSort.progressAsc` | 진척률 낮은 순 | status.projectSort |
 | `status.projectSort.progressDesc` | 진척률 높은 순 | status.projectSort |
-| `status.projectSort.risk` | 리스크 높은 순 | status.projectSort |
+| `status.projectSort.risk` | 위험 상태 순 | status.projectSort |
 | `status.record.active` | 활성 | status.record |
 | `status.record.inactive` | 비활성 | status.record |
 | `status.stage.analysis` | 분석 | status.stage |
