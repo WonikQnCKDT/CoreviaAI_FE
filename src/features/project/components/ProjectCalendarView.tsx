@@ -11,7 +11,7 @@ import { createProjectCalendarEvent, fetchProjectCalendar, type ProjectCalendarI
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
-import { calendarGrid, interpretProjectCalendarFailure, itemsByDate } from "@/features/project/utils/projectCalendarRules";
+import { calendarGrid, interpretProjectCalendarFailure, itemsByDate, taskColorIndexes } from "@/features/project/utils/projectCalendarRules";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import { formatLabel } from "@/shared/i18n/store";
 import { weekdayLabels } from "@/utils/date";
@@ -36,20 +36,21 @@ type TaskContext = { phase: "idle" } | { phase: "loading" } | { phase: "ready"; 
 const MAX_IN_CELL = 3;
 const EVENT_CHIP = "border border-emerald-500 bg-surface text-emerald-700";
 /**
- * 업무는 업무마다 다른 채움 색(같은 업무는 걸친 날마다 같은 색). 한 프로젝트 안이라 프로젝트 색으로는 구분되지 않는다.
- * 초록은 프로젝트 일정(테두리)과 헷갈리지 않게 뺀다. 번호가 이어진 업무끼리 색이 겹치지 않게 번호 순서로 돌린다.
+ * 업무는 연한 회색 칸 + 왼쪽 색 막대. 칸 전체를 색으로 채우면 달력이 온통 색이라 눈이 피로해서, 색은 막대에만 쓴다.
+ * 같은 업무는 걸친 날마다 같은 막대 색이고, 어떤 색인지는 taskColorIndexes가 기간이 겹치는 업무끼리 다르게 정한다.
+ * 비슷해 보이는 색(노랑·주황, 파랑·하늘)은 함께 두지 않고, 초록은 프로젝트 일정(테두리)과 헷갈려 뺀다.
  */
-const TASK_CHIPS = [
-  "bg-primary-100 text-primary-800",
-  "bg-amber-100 text-amber-800",
-  "bg-violet-100 text-violet-800",
-  "bg-rose-100 text-rose-800",
-  "bg-sky-100 text-sky-800",
-  "bg-orange-100 text-orange-800",
-  "bg-accent-100 text-accent-800",
-  "bg-teal-100 text-teal-800",
+const TASK_CHIP = "border-l-[3px] bg-background-100 text-foreground-800";
+const TASK_BARS = [
+  "border-l-primary-500",
+  "border-l-amber-500",
+  "border-l-violet-500",
+  "border-l-rose-500",
+  "border-l-accent-500",
+  "border-l-lime-600",
+  "border-l-fuchsia-500",
+  "border-l-slate-500",
 ] as const;
-const chipOf = (item: ProjectCalendarItem) => (item.source === "event" ? EVENT_CHIP : TASK_CHIPS[item.id % TASK_CHIPS.length]);
 
 const mondayFirst = function () {
   const labels = weekdayLabels();
@@ -187,6 +188,8 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
   }
 
   const byDate = list.phase === "ready" ? itemsByDate(list.items, grid.firstDate, grid.nextDate) : new Map<string, ProjectCalendarItem[]>();
+  const taskColors = list.phase === "ready" ? taskColorIndexes(list.items, TASK_BARS.length) : new Map<number, number>();
+  const chipOf = (item: ProjectCalendarItem) => (item.source === "event" ? EVENT_CHIP : `${TASK_CHIP} ${TASK_BARS[taskColors.get(item.id) ?? 0]}`);
   const inMonth = (date: string) => Number(date.slice(5, 7)) - 1 === cursor.month;
   const dayItems = openDay ? (byDate.get(openDay) ?? []) : [];
 
@@ -216,7 +219,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
 
       <ul aria-label={PROJECT_CALENDAR_TEXT.legendLabel} className="flex flex-wrap items-center gap-3 text-[11.5px] text-foreground-600">
         <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-emerald-500" aria-hidden="true" />{PROJECT_CALENDAR_TEXT.legendEvent}</li>
-        <li className="flex items-center gap-1.5"><span className="flex" aria-hidden="true"><span className="h-2.5 w-1.5 rounded-l-sm bg-primary-300" /><span className="h-2.5 w-1.5 bg-amber-300" /><span className="h-2.5 w-1.5 rounded-r-sm bg-violet-300" /></span>{PROJECT_CALENDAR_TEXT.legendTask}</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border-l-[3px] border-l-primary-500 bg-background-200" aria-hidden="true" />{PROJECT_CALENDAR_TEXT.legendTask}</li>
       </ul>
 
       {notice && (
