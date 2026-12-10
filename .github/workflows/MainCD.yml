@@ -2,54 +2,32 @@ name: CoreviaAI_FE_Main_CD
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+    
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: corevia-fe-main
+  group: main-to-gitlab
   cancel-in-progress: false
 
 jobs:
-  sync-gitlab-main:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
+  sync-to-gitlab:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout full Git history
-        uses: actions/checkout@v7
+      - name: Checkout GitHub main
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
 
-      - name: Push GitHub main to GitLab main
+      - name: Push to GitLab
         env:
-          GITLAB_SSH_URL: ${{ vars.GITLAB_SSH_URL }}
-          GITLAB_SSH_KNOWN_HOSTS: ${{ vars.GITLAB_SSH_KNOWN_HOSTS }}
-          GITLAB_DEPLOY_KEY: ${{ secrets.GITLAB_DEPLOY_KEY }}
+          GITLAB_PUSH_TOKEN: ${{ secrets.GITLAB_PUSH_TOKEN }}
         run: |
           set -euo pipefail
-          : "${GITLAB_SSH_URL:?Set the GITLAB_SSH_URL repository variable to GitLab's SSH clone URL}"
-          : "${GITLAB_SSH_KNOWN_HOSTS:?Set the GITLAB_SSH_KNOWN_HOSTS repository variable to the verified GitLab host key}"
-          : "${GITLAB_DEPLOY_KEY:?Set the GITLAB_DEPLOY_KEY repository secret}"
-          case "$GITLAB_SSH_URL" in
-            git@*|ssh://*) ;;
-            *) printf '%s\n' 'GITLAB_SSH_URL must use SSH.' >&2; exit 1 ;;
-          esac
-
-          ssh_dir="$RUNNER_TEMP/gitlab-ssh"
-          install -d -m 700 "$ssh_dir"
-          printf '%s\n' "$GITLAB_DEPLOY_KEY" > "$ssh_dir/deploy_key"
-          printf '%s\n' "$GITLAB_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          chmod 600 "$ssh_dir/deploy_key" "$ssh_dir/known_hosts"
-
-          git remote add gitlab "$GITLAB_SSH_URL"
-          ssh_command="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
-          expected_gitlab_main=$(GIT_SSH_COMMAND="$ssh_command" git ls-remote gitlab refs/heads/main | awk 'NR == 1 { print $1 }')
-          if [[ -n "$expected_gitlab_main" && ! "$expected_gitlab_main" =~ ^[a-f0-9]{40}([a-f0-9]{24})?$ ]]; then
-            printf '%s\n' 'Could not validate the current GitLab main revision.' >&2
-            exit 1
-          fi
-          printf 'GitLab main prior revision: %s\n' "${expected_gitlab_main:-absent}"
-          GIT_SSH_COMMAND="$ssh_command" \
-            git push --force-with-lease="refs/heads/main:$expected_gitlab_main" gitlab HEAD:refs/heads/main
+          test -n "$GITLAB_PUSH_TOKEN" || { echo "GITLAB_PUSH_TOKEN 시크릿이 비어 있습니다"; exit 1; }
+          git remote remove gitlab 2>/dev/null || true
+          git remote add gitlab "https://oauth2:${GITLAB_PUSH_TOKEN}@20.200.180.254:9080/kdt/project_1.git"
+          git push gitlab HEAD:refs/heads/main
