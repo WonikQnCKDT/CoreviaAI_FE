@@ -17,11 +17,18 @@ export interface NoteFolder {
  * 노트 ↔ 노트 연결은 데모에서만 된다(서버 연결 API는 업무·개인 일정·마일스톤만).
  */
 export interface NoteLink {
-  kind: "task" | "schedule" | "milestone" | "note";
+  kind: "task" | "schedule" | "milestone" | "note" | "knowledge";
   id: string;
   /** 서버의 연결 ID(연결 해제에 쓴다). 저장소의 데모 시드에는 없다 */
   linkId?: string;
+  /** 지식 허브에서 가져온 출처 스냅샷 */
+  sourceTitle?: string;
+  sourceVersionId?: string;
+  sourceVersionNo?: number;
+  createdAt?: string;
 }
+
+export type NoteRelationLink = Omit<NoteLink, "kind"> & { kind: "task" | "schedule" | "milestone" | "note" };
 
 export interface Note {
   id: string;

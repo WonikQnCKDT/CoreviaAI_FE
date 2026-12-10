@@ -1,4 +1,4 @@
-import type { Note, NotesState } from "@/features/note/types";
+import type { Note, NoteLink, NotesState } from "@/features/note/types";
 import { parseNotesState } from "@/features/note/utils/noteRules";
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
@@ -7,6 +7,7 @@ import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { COMPANY_NOTE_SEED } from "@/mocks/knowledgeHubSeed";
 import { noteSeed } from "@/mocks/notes";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
+import { inboxIdOf } from "@/mocks/demoApi/notes";
 import { demoStoreBridge } from "@/stores/demoStoreBridge";
 
 /**
@@ -139,6 +140,53 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     write: stored.write,
   };
   const save = (data: HubData, success: DemoResult) => (store.write(data) ? success : fail(500, DEMO_TEXT.storageFailed));
+
+  const copyToNote = (me: string, body: Record<string, unknown> | null): DemoResult => {
+    const sourceId = typeof body?.sourceId === "number" && Number.isInteger(body.sourceId) && body.sourceId > 0 ? body.sourceId : null;
+    if (!sourceId || body?.sourceType !== "KNOWLEDGE") return fail(400, DEMO_TEXT.invalidRequest);
+
+    const data = store.read();
+    const notesState = notesStore.read();
+    const notes = notesState.notes;
+    const requestedVersionId = typeof body.sourceVersionId === "number" && Number.isInteger(body.sourceVersionId) ? body.sourceVersionId : null;
+    let source: { title: string; content: string; sourceId: string; versionId?: string; versionNo?: number } | null = null;
+    if (requestedVersionId !== null) {
+      const registration = liveRegistrations(data, notes).find((item) => toDemoNumber("note", item.noteId) === sourceId && item.status === "APPROVED");
+      const version = registration && registration.approvedVersionId === requestedVersionId ? approvedVersion(data, registration) : null;
+      if (registration && version) source = { title: version.title, content: version.content, sourceId: String(sourceId), versionId: String(version.id), versionNo: version.versionNo };
+    } else {
+      const company = data.companyNotes.find((item) => item.id === sourceId);
+      if (company) source = { title: company.title, content: company.content, sourceId: String(company.id) };
+    }
+    if (!source) return fail(404, DEMO_TEXT.noteNotFound);
+
+    const wholeDocument = body.wholeDocument === true;
+    const selectedText = typeof body.selectedText === "string" ? body.selectedText.trim() : "";
+    const content = wholeDocument ? source.content : selectedText;
+    if (!content || content.length > (wholeDocument ? CONTENT_MAX : 4_000)) return fail(400, DEMO_TEXT.invalidRequest);
+
+    const inbox = inboxIdOf(me);
+    const requestedFolder = typeof body.folderId === "number" ? fromDemoNumber("noteFolder", body.folderId) : null;
+    const folder = requestedFolder && notesState.folders.find((item) => item.id === requestedFolder && item.ownerId === me);
+    const folderId = folder?.id ?? inbox;
+    const folders = notesState.folders.some((item) => item.id === inbox)
+      ? notesState.folders
+      : [...notesState.folders, { id: inbox, ownerId: me, name: DEMO_TEXT.noteInbox, parentId: null, order: 0 }];
+    const now = nowIso();
+    const noteId = `nt-kb-copy-${context.now().getTime()}-${notes.length}`;
+    const link: NoteLink = {
+      kind: "knowledge",
+      id: source.sourceId,
+      sourceTitle: source.title,
+      sourceVersionId: source.versionId,
+      sourceVersionNo: source.versionNo,
+      createdAt: now,
+    };
+    const title = content.split(/\r?\n/, 1)[0]?.trim().slice(0, 200) || source.title;
+    const note: Note = { id: noteId, ownerId: me, title, markdown: content, folderId, order: 0, tags: [], links: [link], createdAt: now, updatedAt: now };
+    if (!notesStore.write({ folders, notes: [...notes, note] })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok({ noteId: toDemoNumber("note", noteId), folderId: toDemoNumber("noteFolder", folderId) });
+  };
 
   const userNumber = (id: string | null) => (id === null ? null : toDemoNumber("user", id));
   const isHubAdmin = (me: string) => {
@@ -319,10 +367,11 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
 
   return ({ method, url, body }) => {
     const path = url.pathname;
-    if (!path.startsWith("/me/knowledge-hub/") && !path.startsWith("/knowledge-hub/")) return null;
+    if (path !== "/me/notes/selections" && !path.startsWith("/me/knowledge-hub/") && !path.startsWith("/knowledge-hub/")) return null;
     const bridge = demoStoreBridge();
     if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);
     const me = bridge.read().currentUserId;
+    if (path === "/me/notes/selections" && method === "POST") return copyToNote(me, body);
     if (path === "/me/knowledge-hub/registrations") return myRegistrations(me, method, body);
     const admin = /^\/knowledge-hub\/registrations(?:\/([^/]+)(?:\/(approve|reject|revoke|note))?)?$/.exec(path);
     if (admin) return adminRoute(me, method, url.searchParams, admin[1], admin[2], body);

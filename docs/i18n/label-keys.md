@@ -1248,6 +1248,10 @@
 | `note.confirmDelete` | 삭제 | note |
 | `note.confirmMove` | 이동 | note |
 | `note.contentTooLong` | 노트 본문은 50,000자까지 저장할 수 있습니다. | note |
+| `note.copying` | 노트로 가져오는 중 | note |
+| `note.copySaved` | 지식 문서를 내 노트로 가져왔습니다. | note |
+| `note.copySelected` | 선택한 내용 내 노트로 | note |
+| `note.copyWhole` | 전체 문서 내 노트로 | note |
 | `note.createFolderAction` | 폴더 만들기 | note |
 | `note.delete` | 삭제 | note |
 | `note.deleteColumn` | 열 삭제 | note |
@@ -1424,6 +1428,9 @@
 | `note.sortManual` | 정렬: 직접 정렬(끌어서 순서 변경) | note |
 | `note.sortName` | 정렬: 이름순 | note |
 | `note.sortUpdated` | 정렬: 최근 수정순 | note |
+| `note.sourceImported` | 가져온 날짜 {date} | note |
+| `note.sourceTitle` | 원본 출처 | note |
+| `note.sourceVersion` | 버전 {number} | note |
 | `note.strike` | 취소선 | note |
 | `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
