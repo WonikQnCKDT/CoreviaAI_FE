@@ -133,7 +133,7 @@ export default function NoteTree({ state, titleOf, sortMode, selectedFolderId, a
             type="button"
             onClick={() => onOpenNote(note.id)}
             aria-current={active ? "page" : undefined}
-            className={`${ROW} pl-6 ${active ? "bg-surface-strong font-medium text-fg-strong" : "text-fg-tertiary hover:bg-surface-hover"}`}
+            className={`${ROW} pl-6 ${active ? "bg-surface-selected font-semibold text-fg-selected" : "text-fg-tertiary hover:bg-surface-hover"}`}
           >
             <i className="ri-file-text-line shrink-0 text-[13px] text-fg-subtle" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-left">{title}</span>

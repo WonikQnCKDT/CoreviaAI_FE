@@ -188,7 +188,8 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
         </div>
       </div>
 
-      <nav aria-label={NOTE_TEXT.panelTitle} className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+      {/* relative: 줄의 hover 버튼·안내문(absolute)이 목록 밖으로 나가 페이지 전체를 늘리지 않게 이 스크롤 안에 가둔다 */}
+      <nav aria-label={NOTE_TEXT.panelTitle} className="relative min-h-0 flex-1 overflow-y-auto px-2 py-2">
         {query.trim() ? (
           results.length === 0 ? (
             <p className="px-2 py-6 text-center text-[11.5px] leading-5 text-fg-subtle">{NOTE_TEXT.searchEmpty}</p>
@@ -200,7 +201,7 @@ export default function NoteFolderPanel(props: NoteFolderPanelProps) {
                     type="button"
                     onClick={() => props.onOpenNote(note.id)}
                     aria-current={note.id === activeNoteId ? "page" : undefined}
-                    className={`flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left ${note.id === activeNoteId ? "bg-surface-strong" : "hover:bg-surface-hover"}`}
+                    className={`flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left ${note.id === activeNoteId ? "bg-surface-selected" : "hover:bg-surface-hover"}`}
                   >
                     <span className="flex w-full items-center gap-1.5 text-[12.5px] font-medium text-fg">
                       <i className="ri-file-text-line shrink-0 text-[13px] text-fg-subtle" aria-hidden="true" />

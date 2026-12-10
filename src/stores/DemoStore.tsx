@@ -882,7 +882,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           read: false,
           projectId: project.id,
           type: "deliverable" as const,
-          targetPath: `/projects/${project.id}/collab/deliverables`,
+          targetPath: `/projects/${project.id}/deliverables`,
           evidence: `요청자 ${submitter?.name || "시스템"}`,
         });
       } else if (project) {

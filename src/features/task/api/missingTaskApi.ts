@@ -256,7 +256,7 @@ export const missingTargetPath = function (
   const project = encodeURIComponent(routeProjectId);
   if (finding.targetType === "TASK") return `/projects/${project}/kanban?task=${finding.targetId}`;
   if (finding.meetingId !== null) {
-    return `/projects/${project}/collab/meetings?meeting=${finding.meetingId}&actionItem=${finding.targetId}`;
+    return `/projects/${project}/meetings?meeting=${finding.meetingId}&actionItem=${finding.targetId}`;
   }
-  return `/projects/${project}/collab/meetings`;
+  return `/projects/${project}/meetings`;
 };

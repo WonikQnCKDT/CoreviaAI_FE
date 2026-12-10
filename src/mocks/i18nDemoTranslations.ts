@@ -37,7 +37,6 @@ export const demoTranslations: DemoTranslation[] = [
     kanban: ["Kanban", "看板"],
     wbsDraft: ["AI WBS draft", "AI WBS 草案"],
     issues: ["Issues & defects", "議題與缺陷"],
-    collab: ["Collaboration docs", "協作文件"],
     meeting: ["Meeting notes", "會議紀錄"],
     board: ["Board", "公告欄"],
     deliverables: ["Deliverables & review", "產出物與驗收"],

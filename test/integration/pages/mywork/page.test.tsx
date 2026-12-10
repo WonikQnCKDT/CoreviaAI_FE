@@ -247,9 +247,9 @@ describe("api 모드 내 TODO", () => {
       item({ id: 8, source: "DELIVERABLE_APPROVAL", title: "설계서 승인", projectId: 77, deliverableId: 4, urgency: 4, dueDate: null }),
     ]));
     renderServer();
-    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/collab/deliverables");
+    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/deliverables");
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.approval) }));
-    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/collab/deliverables");
+    expect((await screen.findByRole("link", { name: "검수하기: 설계서 승인" })).getAttribute("href")).toBe("/projects/77/deliverables");
     expect(screen.queryByText("주간 보고서")).toBeNull();
     expect(screen.queryByText(TODO_TEXT.approvalPendingTitle)).toBeNull();
     expect(screen.queryByText("승인 대기")).toBeNull();

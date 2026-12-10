@@ -72,7 +72,8 @@ export default function NoteToolbar({ editor, saveStatus, onExport, onImport, on
             >
               <i className="ri-lock-line text-[12px]" aria-hidden="true" /> {NOTE_TEXT.privateOnly}
             </span>
-            <span role="status" className={`ml-1 shrink-0 whitespace-nowrap text-[11px] ${saveStatus === "failed" ? "text-danger" : "text-fg-subtle"}`}>
+            {/* 문구 길이가 바뀌어도(저장 중… → 저장됨) 뒤 버튼이 움직이지 않게 가장 긴 문구 폭을 잡아 둔다 */}
+            <span role="status" title={statusText} className={`ml-1 w-[5.5rem] shrink-0 truncate whitespace-nowrap text-[11px] ${saveStatus === "failed" ? "text-danger" : "text-fg-subtle"}`}>
               {statusText}
             </span>
 

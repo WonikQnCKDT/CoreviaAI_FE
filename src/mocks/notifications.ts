@@ -43,7 +43,7 @@ export const notifications: NotificationItem[] = [
     read: false,
     projectId: "p1",
     type: "deliverable",
-    targetPath: "/projects/p1/collab/deliverables",
+    targetPath: "/projects/p1/deliverables",
   },
   {
     id: "n5",
@@ -83,7 +83,7 @@ export const notifications: NotificationItem[] = [
     read: true,
     projectId: "p2",
     type: "deliverable",
-    targetPath: "/projects/p2/collab/deliverables",
+    targetPath: "/projects/p2/deliverables",
   },
   {
     id: "n9",

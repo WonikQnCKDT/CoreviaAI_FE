@@ -37,7 +37,6 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
   kanban: "칸반",
   wbsDraft: "AI WBS 초안",
   issues: "이슈·결함",
-  collab: "협업 문서",
   meeting: "회의록",
   board: "게시판",
   deliverables: "산출물·검수",
