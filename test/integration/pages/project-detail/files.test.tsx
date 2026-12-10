@@ -275,7 +275,7 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
   });
 
-  it("Esc·취소·바깥 클릭은 보내지 않고 닫으며, 만들기 실패는 이름을 남긴 채 이유를 보인다", async () => {
+  it("Esc·바깥 클릭·버튼 다시 누르기는 보내지 않고 닫으며, 만들기 실패는 이름을 남긴 채 이유를 보인다", async () => {
     const { calls } = renderApi({
       [`GET ${FILES}`]: () => page([fileDto()]),
       [`GET ${FOLDERS}`]: () => jsonOk([]),
@@ -284,7 +284,8 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     fireEvent.keyDown(await openFolderForm(), { key: "Escape" });
     expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
     await openFolderForm();
-    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderCreateCancel }));
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.createFolder }));
+    expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
     await openFolderForm();
     fireEvent.pointerDown(screen.getByText("설계서.pdf"));
     expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();

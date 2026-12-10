@@ -1977,7 +1977,6 @@
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
 | `project.file.folderAll` | 전체 | project.file |
-| `project.file.folderCreateCancel` | 취소 | project.file |
 | `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
 | `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
