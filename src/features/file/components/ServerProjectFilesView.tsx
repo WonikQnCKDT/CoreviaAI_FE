@@ -34,6 +34,8 @@ type FolderFilter = "all" | "none" | number;
 
 const matchesFolder = (file: ProjectFile, filter: FolderFilter) =>
   filter === "all" || (filter === "none" ? file.folderId === null : file.folderId === filter);
+/** 서버는 만든 순서로 주므로 화면에서 이름순으로 맞춘다 */
+const byFolderName = (folders: FileFolder[]) => [...folders].sort((left, right) => left.name.localeCompare(right.name, "ko") || left.id - right.id);
 
 /**
  * 프로젝트 파일 화면(FR-DOC-09): 목록(최근순, 커서 더 보기)·올리기·내려받기·삭제.
@@ -54,6 +56,8 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
   const [target, setTarget] = useState<ProjectFile | null>(null);
   const [deleting, setDeleting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const folderMenuRef = useRef<HTMLDivElement>(null);
+  const folderButtonRef = useRef<HTMLButtonElement>(null);
   const listController = useRef<AbortController | null>(null);
   const downloadsRef = useRef(new Map<number, AbortController>());
 
@@ -74,7 +78,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     ]).then(([page, members, permissions, folderPage]) => {
       if (signal.aborted) return;
       if (folderPage.ok === true) {
-        setFolders(folderPage.data);
+        setFolders(byFolderName(folderPage.data));
         // 보던 폴더가 사라졌으면 전체로 돌아간다
         setFilter((prev) => (typeof prev === "number" && !folderPage.data.some((folder) => folder.id === prev) ? "all" : prev));
       }
@@ -104,10 +108,20 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? file : item)) } : prev,
     );
 
-  const closeFolderForm = () => {
+  const closeFolderForm = useCallback(() => {
     setFolderFormOpen(false);
     setFolderName("");
-  };
+  }, []);
+
+  // 이름 창은 표 위에 떠 있으므로 바깥을 누르면 닫는다
+  useEffect(() => {
+    if (!folderFormOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!folderMenuRef.current?.contains(event.target as Node)) closeFolderForm();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [folderFormOpen, closeFolderForm]);
 
   const createFolder = async (event: FormEvent) => {
     event.preventDefault();
@@ -122,7 +136,7 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
       return;
     }
     closeFolderForm();
-    setFolders((prev) => [...prev, result.data].sort((left, right) => left.name.localeCompare(right.name, "ko")));
+    setFolders((prev) => byFolderName([...prev, result.data]));
     // 만든 폴더를 바로 열어 보여 준다
     setFilter(result.data.id);
     setNotice({ tone: "success", text: formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: result.data.name }) });
@@ -241,7 +255,9 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     ...folders.map((folder) => ({ key: `folder-${folder.id}`, value: folder.id, label: folder.name })),
   ];
   const cancelOnEscape = (event: KeyboardEvent) => {
-    if (event.key === "Escape") closeFolderForm();
+    if (event.key !== "Escape") return;
+    closeFolderForm();
+    folderButtonRef.current?.focus();
   };
 
   return (
@@ -253,9 +269,43 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
         </div>
         {uploadable && (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-outline" aria-expanded={folderFormOpen} onClick={() => (folderFormOpen ? closeFolderForm() : setFolderFormOpen(true))}>
-              <i className="ri-folder-add-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.createFolder}
-            </button>
+            <div ref={folderMenuRef} className="relative">
+              <button
+                ref={folderButtonRef}
+                type="button"
+                className="btn-outline"
+                aria-expanded={folderFormOpen}
+                onClick={() => (folderFormOpen ? closeFolderForm() : setFolderFormOpen(true))}
+              >
+                <i className="ri-folder-add-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.createFolder}
+              </button>
+              {folderFormOpen && (
+                // 표를 밀지 않게 버튼 아래에 띄운다
+                <form
+                  className="card absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-2 p-3"
+                  onSubmit={(event) => void createFolder(event)}
+                >
+                  <input
+                    className="field"
+                    aria-label={PROJECT_FILE_TEXT.folderName}
+                    placeholder={PROJECT_FILE_TEXT.folderNamePlaceholder}
+                    value={folderName}
+                    maxLength={100}
+                    autoFocus
+                    onChange={(event) => setFolderName(event.target.value)}
+                    onKeyDown={cancelOnEscape}
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <button type="button" className="btn-ghost" onClick={closeFolderForm}>
+                      {PROJECT_FILE_TEXT.folderCreateCancel}
+                    </button>
+                    <button type="submit" className="btn-primary" disabled={creatingFolder || folderName.trim() === ""}>
+                      {PROJECT_FILE_TEXT.folderCreateSubmit}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
             <input ref={inputRef} type="file" multiple className="hidden" aria-label={PROJECT_FILE_TEXT.uploadInput} onChange={pickFiles} />
             <button type="button" className="btn-primary" disabled={uploads.running} onClick={() => inputRef.current?.click()}>
               <i className="ri-upload-2-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.upload}
@@ -263,27 +313,6 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
           </div>
         )}
       </div>
-
-      {uploadable && folderFormOpen && (
-        <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(event) => void createFolder(event)}>
-          <input
-            className="field w-full sm:w-60"
-            aria-label={PROJECT_FILE_TEXT.folderName}
-            placeholder={PROJECT_FILE_TEXT.folderNamePlaceholder}
-            value={folderName}
-            maxLength={100}
-            autoFocus
-            onChange={(event) => setFolderName(event.target.value)}
-            onKeyDown={cancelOnEscape}
-          />
-          <button type="submit" className="btn-primary" disabled={creatingFolder || folderName.trim() === ""}>
-            {PROJECT_FILE_TEXT.folderCreateSubmit}
-          </button>
-          <button type="button" className="btn-ghost" onClick={closeFolderForm}>
-            {PROJECT_FILE_TEXT.folderCreateCancel}
-          </button>
-        </form>
-      )}
 
       {folders.length > 0 && (
         <div role="group" aria-label={PROJECT_FILE_TEXT.folderFilterAria} className="flex flex-wrap gap-1.5">
