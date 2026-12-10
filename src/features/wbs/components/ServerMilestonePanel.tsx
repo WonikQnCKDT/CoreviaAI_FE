@@ -16,6 +16,7 @@ import {
   dDayLabel,
   interpretMilestoneFailure,
   milestoneTone,
+  nextMilestone,
   taskSummaryLabel,
   type MilestoneAction,
   type MilestoneTone,
@@ -44,6 +45,7 @@ interface Props {
 /**
  * api 모드 마일스톤(FR-WBS-04). 목록·D-day·지연 경고는 서버 계산값을 그대로 보여 준다.
  * PM만 추가·수정·삭제·연결 작업 변경 버튼을 본다(3.3 WBS-04). 최종 판정은 서버가 한다.
+ * WBS 표를 먼저 보이도록 평소에는 한 줄 요약(개수·다음 마일스톤·지연 건수)으로 접어 둔다.
  */
 export default function ServerMilestonePanel({ projectId, tree, viewer, focusId = null }: Props) {
   const { state, reload, upsert, remove } = useServerMilestones(projectId);
@@ -54,6 +56,8 @@ export default function ServerMilestonePanel({ projectId, tree, viewer, focusId 
   const [notice, setNotice] = useState<Notice>(null);
   const busyRef = useRef(false);
   const pm = canManageMilestones(viewer);
+  // 캘린더 등에서 특정 마일스톤을 보러 들어오면 펼쳐서 시작한다
+  const [open, setOpen] = useState(focusId !== null);
 
   useEffect(() => {
     reload();
@@ -241,26 +245,74 @@ export default function ServerMilestonePanel({ projectId, tree, viewer, focusId 
     );
   };
 
+  const summary = () => {
+    if (state.phase !== "ready") return null;
+    const next = nextMilestone(state.milestones);
+    const delayedCount = state.milestones.filter(({ delayed }) => delayed).length;
+    return (
+      <>
+        <span className="text-[12px] text-foreground-500">{formatLabel(MILESTONE_TEXT.summaryCount, { count: state.milestones.length })}</span>
+        {state.milestones.length > 0 && (
+          <span className="min-w-0 truncate text-[12px] text-foreground-700">
+            {next
+              ? formatLabel(MILESTONE_TEXT.summaryNext, { name: next.name, date: next.targetDate, dday: dDayLabel(next.dDay) })
+              : MILESTONE_TEXT.summaryNoNext}
+          </span>
+        )}
+        {delayedCount > 0 && (
+          <Badge className="border-rose-300 bg-rose-100 text-rose-800">{formatLabel(MILESTONE_TEXT.summaryDelayed, { count: delayedCount })}</Badge>
+        )}
+      </>
+    );
+  };
+
   return (
     <section className="card overflow-x-auto" aria-label={MILESTONE_TEXT.title}>
-      <div className="flex items-center justify-between border-b border-background-200 px-4 py-2.5">
-        <h3 className="text-[13px] font-semibold text-foreground-950">{MILESTONE_TEXT.title}</h3>
+      <div className={`flex items-center justify-between gap-2 px-4 py-2 ${open ? "border-b border-background-200" : ""}`}>
+        <h3 className="min-w-0 flex-1 text-[13px] font-normal">
+          {/* 요약까지 버튼 이름에 들어가 화면 낭독기도 접힌 상태에서 내용을 듣는다 */}
+          <button
+            type="button"
+            className="flex w-full min-w-0 items-center gap-2 rounded text-left"
+            aria-expanded={open}
+            aria-controls="wbs-milestone-body"
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            <i className={open ? "ri-arrow-down-s-line text-foreground-500" : "ri-arrow-right-s-line text-foreground-500"} aria-hidden="true" />
+            <i className="ri-flag-2-line text-primary-600" aria-hidden="true" />
+            <span className="shrink-0 font-semibold text-foreground-950">{MILESTONE_TEXT.title}</span>
+            {summary()}
+          </button>
+        </h3>
         {pm && state.phase === "ready" && (
-          <button type="button" className="btn-outline py-1 text-[12px]" disabled={busy} onClick={() => setTarget({ kind: "create" })}>
+          <button
+            type="button"
+            className="btn-outline shrink-0 py-1 text-[12px]"
+            disabled={busy}
+            onClick={() => {
+              setOpen(true);
+              setTarget({ kind: "create" });
+            }}
+          >
             <i className="ri-add-line" /> {MILESTONE_TEXT.add}
           </button>
         )}
       </div>
-      {!pm && state.phase === "ready" && <p className="px-4 pt-2 text-[11.5px] text-foreground-500">{MILESTONE_TEXT.viewerNote}</p>}
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
-          className={`mx-4 mt-2 rounded-md px-3 py-2 text-[12px] ${notice.tone === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}
+          className={`mx-4 my-2 rounded-md px-3 py-2 text-[12px] ${notice.tone === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}
         >
           {notice.text}
         </p>
       )}
-      {body()}
+      {/* 불러오기 실패는 접혀 있어도 보여 다시 시도할 수 있게 한다 */}
+      {(open || state.phase === "error") && (
+        <div id="wbs-milestone-body">
+          {!pm && state.phase === "ready" && <p className="px-4 pt-2 text-[11.5px] text-foreground-500">{MILESTONE_TEXT.viewerNote}</p>}
+          {body()}
+        </div>
+      )}
       {target && <MilestoneDialog target={target} tree={tree} submitting={busy} error={dialogError} onClose={closeDialog} onSubmit={submit} />}
     </section>
   );

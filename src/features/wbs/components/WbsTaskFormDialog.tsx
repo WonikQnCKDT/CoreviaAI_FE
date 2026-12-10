@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
+import AssigneeMultiSelect, { type AssigneeOption } from "@/features/task/components/AssigneeMultiSelect";
+import { actorsLabel } from "@/features/project/utils/memberRules";
 import { taskPriorityLabel, taskTypeLabel } from "@/features/board/utils/boardRules";
 import type { ServerProjectMember, ServerProjectPhase } from "@/features/project/api/projectApi";
 import type { TaskPriority, TaskType, WbsItem, WbsTaskCreateAttributes, WbsTaskFields } from "@/features/wbs/api/wbsApi";
@@ -73,6 +75,15 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
   const scheduleLocked = target.kind === "edit" && target.item.scheduleDerived;
   const assigneeLocked = !pm && target.kind === "edit";
   const assigneeChoices = pm ? members : members.filter((m) => m.userId === viewer.userId);
+  const assigneeOptions: AssigneeOption[] = [
+    ...(assigneeLocked ? members : assigneeChoices).map((m) => ({ id: String(m.userId), name: m.name, roleLabel: actorsLabel(m.actors) })),
+    // 멤버 목록에 없는 기존 담당자(비활성 등)는 선택돼 있는 동안만 칩으로 남긴다. 빼면 다시 고를 수 없다
+    ...(target.kind === "edit"
+      ? target.item.assignees
+          .filter((a) => !members.some((m) => m.userId === a.id) && values.assigneeUserIds.includes(a.id))
+          .map((a) => ({ id: String(a.id), name: a.name || String(a.id) }))
+      : []),
+  ];
 
   const title =
     target.kind === "edit"
@@ -150,30 +161,17 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
           <p className="text-[11.5px] text-foreground-500">{WBS_FORM_TEXT.phaseInherited}</p>
         )}
         <fieldset className="block text-[12px] font-medium text-foreground-700" disabled={assigneeLocked}>
-          <legend>{WBS_FORM_TEXT.assignee}</legend>
-          {/* 한 업무를 여러 명이 함께 담당한다(2026-11-30 결정). 고른 순서의 첫 사람이 대표 담당자 */}
-          <div className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1.5 overflow-y-auto rounded-md border border-background-300 px-3 py-2">
-            {(assigneeLocked ? members : assigneeChoices).map((member) => (
-              <label key={member.userId} className="flex items-center gap-1.5 text-[12.5px] font-normal text-foreground-800">
-                <input
-                  type="checkbox"
-                  checked={values.assigneeUserIds.includes(member.userId)}
-                  onChange={(e) =>
-                    set("assigneeUserIds", e.target.checked ? [...values.assigneeUserIds, member.userId] : values.assigneeUserIds.filter((id) => id !== member.userId))
-                  }
-                />
-                {member.name}
-              </label>
-            ))}
-            {/* 멤버 목록에 없는 기존 담당자(비활성 등)도 값이 사라지지 않게 보인다 */}
-            {target.kind === "edit" &&
-              target.item.assignees
-                .filter((a) => !members.some((m) => m.userId === a.id) && values.assigneeUserIds.includes(a.id))
-                .map((a) => (
-                  <span key={a.id} className="text-[12.5px] font-normal text-foreground-500">{a.name || String(a.id)}</span>
-                ))}
-            {(assigneeLocked ? members : assigneeChoices).length === 0 && <span className="text-[12px] font-normal text-foreground-500">{WBS_FORM_TEXT.assigneeNone}</span>}
-          </div>
+          <legend className="mb-1">{WBS_FORM_TEXT.assignee}</legend>
+          {/* 한 업무를 여러 명이 함께 담당한다(2026-11-30 결정). 고른 순서의 첫 사람이 대표 담당자. 사람이 많아도 찾기 쉽게 검색으로 고른다 */}
+          <AssigneeMultiSelect
+            members={assigneeOptions}
+            value={values.assigneeUserIds.map(String)}
+            onChange={(next) => set("assigneeUserIds", next.map(Number))}
+            disabled={assigneeLocked}
+            ariaLabel={WBS_FORM_TEXT.assignee}
+            placeholder={WBS_FORM_TEXT.assigneePlaceholder}
+            hint={WBS_FORM_TEXT.assigneeOrderHint}
+          />
           {!pm && (
             <span className="mt-1 block text-[11px] font-normal text-foreground-500">
               {assigneeLocked ? WBS_FORM_TEXT.assigneePmOnly : WBS_FORM_TEXT.assigneeSelfOnly}

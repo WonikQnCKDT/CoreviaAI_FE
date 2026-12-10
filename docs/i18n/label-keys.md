@@ -2941,7 +2941,9 @@
 | `screen.task.assigneeMultiSelect.hanEopmureulYeoreoMyeongiHamkkeDamdangha` | 한 업무를 여러 명이 함께 담당합니다. 선택한 모든 담당자의 ‘내 업무’에 표시됩니다. | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.myeong` | 명 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.myeongJeonche` | 명 / 전체 | screen.task.assigneeMultiSelect |
+| `screen.task.assigneeMultiSelect.noMatch` | 검색 결과가 없습니다. | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.p1DamdangjaHaeje` | {p1} 담당자 해제 | screen.task.assigneeMultiSelect |
+| `screen.task.assigneeMultiSelect.search` | 이름·부서·역할 검색 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaek` | 선택 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaekhalSuIssneunMembeogaEopsseupnida` | 선택할 수 있는 멤버가 없습니다. | screen.task.assigneeMultiSelect |
 | `screen.task.effort.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1 MD는 1명이 하루 동안 수행하는 작업량입니다. 여러 명이 나누어 수행하면 달력상 소요기간은 달라질 수 있습니다. | screen.task.effort |
@@ -3176,7 +3178,7 @@
 | `wbs.dependency.loading` | 선행 작업을 불러오는 중입니다 | wbs.dependency |
 | `wbs.dependency.noCandidates` | 고를 수 있는 작업이 없습니다. | wbs.dependency |
 | `wbs.dependency.none` | 연결된 선행 작업이 없습니다. | wbs.dependency |
-| `wbs.dependency.note` | 작업 행의 '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다. | wbs.dependency |
+| `wbs.dependency.note` | 작업 행의 관리 메뉴(⋯) → '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다. | wbs.dependency |
 | `wbs.dependency.notFound` | 작업을 찾을 수 없습니다. 다른 사용자가 삭제했을 수 있어 WBS를 새로 불러왔습니다. | wbs.dependency |
 | `wbs.dependency.open` | 선행 작업 | wbs.dependency |
 | `wbs.dependency.pick` | 선행 작업 선택 | wbs.dependency |
@@ -3240,7 +3242,8 @@
 | `wbs.draft.warnings` | 주의 | wbs.draft |
 | `wbs.draft.waterfallOnly` | AI WBS 초안은 단계가 있는 폭포수 프로젝트에서만 쓸 수 있습니다. | wbs.draft |
 | `wbs.form.assignee` | 담당자 (선택) | wbs.form |
-| `wbs.form.assigneeNone` | 미배정 | wbs.form |
+| `wbs.form.assigneeOrderHint` | 먼저 고른 사람이 대표 담당자입니다. 칸반·내 업무에는 대표 담당자가 먼저 보입니다. | wbs.form |
+| `wbs.form.assigneePlaceholder` | 담당자 검색·선택 (여러 명 가능) | wbs.form |
 | `wbs.form.assigneePmOnly` | 담당자 배정은 PM만 할 수 있습니다. | wbs.form |
 | `wbs.form.assigneeSelfOnly` | 담당자는 비우거나 본인만 지정할 수 있습니다. | wbs.form |
 | `wbs.form.cancel` | 취소 | wbs.form |
@@ -3313,6 +3316,10 @@
 | `wbs.milestone.retry` | 다시 시도 | wbs.milestone |
 | `wbs.milestone.submit` | 저장 | wbs.milestone |
 | `wbs.milestone.submitting` | 저장 중 | wbs.milestone |
+| `wbs.milestone.summaryCount` | {count}개 | wbs.milestone |
+| `wbs.milestone.summaryDelayed` | 지연 {count}건 | wbs.milestone |
+| `wbs.milestone.summaryNext` | 다음: {name} {date} ({dday}) | wbs.milestone |
+| `wbs.milestone.summaryNoNext` | 남은 마일스톤 없음 | wbs.milestone |
 | `wbs.milestone.targetDate` | 목표일 | wbs.milestone |
 | `wbs.milestone.tasks` | 연결 작업 (선택) | wbs.milestone |
 | `wbs.milestone.tasksHint` | WBS 작업·하위작업 중에서 고르세요. 최대 {max}개까지 연결할 수 있습니다. | wbs.milestone |
@@ -3368,6 +3375,7 @@
 | `wbs.server.loadFailed` | WBS를 불러오지 못했습니다. | wbs.server |
 | `wbs.server.loading` | WBS를 불러오는 중입니다 | wbs.server |
 | `wbs.server.memberNote` | 본인이 담당한 작업만 수정하고 그 아래 하위작업을 추가할 수 있습니다. | wbs.server |
+| `wbs.server.moreActions` | 작업 관리 | wbs.server |
 | `wbs.server.moved` | 순서를 바꿨습니다. | wbs.server |
 | `wbs.server.moveDown` | 아래로 | wbs.server |
 | `wbs.server.moveUp` | 위로 | wbs.server |
