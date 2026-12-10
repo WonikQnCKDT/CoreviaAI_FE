@@ -1,0 +1,55 @@
+default:
+  tags: [kdt-was]
+
+stages:
+  - build
+  - deploy
+
+variables:
+  PROJECT_KEY: "kdt-2026-001"
+  WEB_PORT: "8081"
+  DOCKER_BUILDKIT: "1"
+  FRONTEND_IMAGE: "${PROJECT_KEY}-frontend:${CI_COMMIT_SHORT_SHA}"
+  FRONTEND_LATEST: "${PROJECT_KEY}-frontend:latest"
+
+build_frontend:
+  stage: build
+  script:
+    - docker build --pull --build-arg VITE_AUTH_MODE=api -t "$FRONTEND_IMAGE" -t "$FRONTEND_LATEST" -f Dockerfile .
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy:
+  stage: deploy
+  needs:
+    - job: build_frontend
+      optional: true
+  resource_group: production
+  environment:
+    name: production
+    url: "http://$WAS_HOST:$WEB_PORT"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - |
+      set -eu
+      export FRONTEND_IMAGE="$FRONTEND_LATEST"
+      if ! docker image inspect "$FRONTEND_LATEST" >/dev/null 2>&1; then
+        echo "Missing $FRONTEND_LATEST. Run pipeline on main."
+        exit 1
+      fi
+      docker compose up -d
+      ok=0
+      for _ in $(seq 1 18); do
+        if curl -fsS "http://127.0.0.1:${WEB_PORT}/healthz" >/dev/null; then
+          ok=1
+          break
+        fi
+        sleep 5
+      done
+      if [ "$ok" -ne 1 ]; then
+        docker compose logs --tail=100
+        exit 1
+      fi
+      docker image prune -f
