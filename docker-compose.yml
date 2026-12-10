@@ -1,0 +1,20 @@
+# GitLab WAS 배포용. GitHub develop CD는 이 파일을 쓰지 않는다.
+# /api 대상은 이미지에 없고, 컨테이너 환경변수 BACKEND_UPSTREAM 이다.
+name: kdt-2026-001
+
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-kdt-2026-001-frontend:latest}
+    container_name: kdt-2026-001-frontend
+    environment:
+      BACKEND_UPSTREAM: http://10.0.0.7:8001
+    ports:
+      - "8081:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 256m
