@@ -30,4 +30,23 @@ jobs:
           test -n "$GITLAB_PUSH_TOKEN" || { echo "GITLAB_PUSH_TOKEN 시크릿이 비어 있습니다"; exit 1; }
           git remote remove gitlab 2>/dev/null || true
           git remote add gitlab "https://oauth2:${GITLAB_PUSH_TOKEN}@20.200.180.254:9080/kdt/project_1.git"
-          git push gitlab HEAD:refs/heads/main
+          git fetch gitlab refs/heads/main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          gitlab_sha="$(git rev-parse FETCH_HEAD)"
+          github_tree="$(git rev-parse "$GITHUB_SHA^{tree}")"
+          gitlab_tree="$(git rev-parse "$gitlab_sha^{tree}")"
+          if [ "$gitlab_tree" = "$github_tree" ]; then
+            echo "GitLab main already matches GitHub main"
+            exit 0
+          fi
+
+          if git merge-base --is-ancestor "$gitlab_sha" "$GITHUB_SHA"; then
+            sync_sha="$GITHUB_SHA"
+          else
+            sync_sha="$(printf '%s\n' 'chore: GitHub main 이력을 GitLab main에 연결' | git commit-tree \
+              "$github_tree" -p "$gitlab_sha" -p "$GITHUB_SHA")"
+          fi
+
+          git push gitlab "${sync_sha}:refs/heads/main"
