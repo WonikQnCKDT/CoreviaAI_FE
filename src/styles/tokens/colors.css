@@ -1,0 +1,66 @@
+/*
+ * 색상 token — 기능 이름으로만 정의한다.
+ * - 색 이름·밝기 단계(gray-100, red-700 …)는 만들지 않는다. 쓰는 곳의 기능을 이름으로 하고 값을 바로 넣는다.
+ * - 값이 같아도 기능이 다르면 따로 둔다. (예: 페이지 배경과 hover 배경)
+ * - 새 기능에 색이 필요하면 여기에 기능 이름으로 하나 추가한다.
+ * - 테마(다크 등)는 이 값만 바꿔서 대응한다.
+ * Tailwind: bg-surface-* · text-fg-* · border-line-* · bg-action-* · text-danger / bg-danger-soft / border-danger-line …
+ */
+:root {
+  /* 배경 · 면 */
+  --color-bg-page: oklch(0.978 0.005 250);          /* 화면 전체 바탕 */
+  --color-bg-surface: oklch(1 0 0);                 /* 카드·패널·입력칸 */
+  --color-bg-surface-hover: oklch(0.978 0.005 250); /* 카드·행에 마우스를 올렸을 때 */
+  --color-bg-subtle: oklch(0.978 0.005 250);        /* 표 헤더·보조 영역 */
+  --color-bg-hover-strong: oklch(0.955 0.007 250);  /* 진한 hover (ghost 버튼) */
+  --color-bg-selected: oklch(0.97 0.014 254);       /* 선택된 메뉴·항목 */
+  --color-bg-emphasis: oklch(0.424 0.19 265);       /* 요약 배너 같은 강조 면(흰 글자, 진한 파랑) */
+
+  /* 글자 (진한 순) */
+  --color-text-strong: oklch(0.208 0.024 258);      /* 제목·강조 */
+  --color-text-primary: oklch(0.281 0.027 256);     /* 기본 본문 */
+  --color-text-secondary: oklch(0.372 0.028 255);   /* 표 셀·보조 본문 */
+  --color-text-muted: oklch(0.447 0.03 252);        /* 메뉴·설명 */
+  --color-text-tertiary: oklch(0.551 0.032 250);    /* 표 헤더·라벨 */
+  --color-text-subtle: oklch(0.637 0.031 250);      /* 건수·메타 정보 */
+  --color-text-placeholder: oklch(0.723 0.028 250); /* 입력 안내 문구 */
+  --color-text-on-action: oklch(1 0 0);             /* 주요 버튼 위 글자 */
+  --color-text-selected: oklch(0.424 0.18 265);     /* 선택된 메뉴 글자 */
+  --color-text-link: oklch(0.488 0.217 264);        /* 링크 */
+
+  /* 테두리 */
+  --color-border-default: oklch(0.923 0.011 252);   /* 카드·입력칸 기본 */
+  --color-border-hover: oklch(0.868 0.019 252);     /* hover·강조 */
+  --color-border-subtle: oklch(0.955 0.007 250);    /* 표 행 구분선 */
+  --color-border-focus: oklch(0.546 0.215 263);     /* 키보드 focus */
+
+  /* 주요 동작 (브랜드 파랑) */
+  --color-action-primary: oklch(0.546 0.215 263);       /* 주요 버튼 */
+  --color-action-primary-hover: oklch(0.488 0.217 264); /* 주요 버튼 hover */
+  --color-action-primary-soft: oklch(0.97 0.014 254);   /* 주요 동작 연한 배경 */
+
+  /* 상태 — 글자 · 연한 배경 · 테두리. 색만으로 의미를 전하지 않도록 항상 글자와 함께 쓴다 */
+  --color-danger-text: oklch(0.514 0.198 16.9);     /* 오류·위험·지연 */
+  --color-danger-bg: oklch(0.969 0.015 12.4);
+  --color-danger-border: oklch(0.892 0.058 10);
+  --color-warning-text: oklch(0.555 0.146 49);      /* 주의·마감 임박 */
+  --color-warning-bg: oklch(0.987 0.021 95);
+  --color-warning-border: oklch(0.924 0.115 95.7);
+  --color-success-text: oklch(0.508 0.105 166);     /* 완료·정상 */
+  --color-success-bg: oklch(0.979 0.021 166);
+  --color-success-border: oklch(0.905 0.093 164);
+  --color-info-text: oklch(0.424 0.18 265);         /* 안내 */
+  --color-info-bg: oklch(0.97 0.014 254);
+  --color-info-border: oklch(0.884 0.057 254);
+
+  /* focus 링 · 그림자 · 스크롤바 */
+  --color-focus-ring: oklch(0.546 0.215 263 / 0.12);
+  --color-shadow-card: oklch(0.208 0.024 258 / 0.04);
+  --color-shadow-soft: oklch(0.208 0.024 258 / 0.05);
+  --color-shadow-panel: oklch(0.208 0.024 258 / 0.16);
+  --color-scrollbar-thumb: oklch(0.923 0.011 252);
+  --color-scrollbar-thumb-hover: oklch(0.868 0.019 252);
+
+  /* 비활성 표현 불투명도 */
+  --opacity-disabled: 0.45;
+}
