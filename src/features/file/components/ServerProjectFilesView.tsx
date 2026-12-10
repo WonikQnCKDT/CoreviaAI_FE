@@ -268,8 +268,9 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
           <p className="mt-0.5 text-xs text-foreground-500">{formatLabel(PROJECT_FILE_TEXT.description, { size: formatFileSize(MAX_FILE_BYTES) })}</p>
         </div>
         {uploadable && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div ref={folderMenuRef} className="relative">
+          // 이름 창은 이 묶음 너비에 맞춰 띄워 화면 밖으로 나가지 않게 한다
+          <div className="relative flex flex-wrap items-center gap-2">
+            <div ref={folderMenuRef}>
               <button
                 ref={folderButtonRef}
                 type="button"
@@ -280,9 +281,9 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                 <i className="ri-folder-add-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.createFolder}
               </button>
               {folderFormOpen && (
-                // 표를 밀지 않게 버튼 왼쪽 끝에서 바로 내려오는 한 줄 창으로 띄운다. 닫기는 Esc·바깥 클릭·버튼 다시 누르기
+                // 표를 밀지 않게 버튼 묶음 바로 아래 같은 너비의 한 줄 창으로 띄운다. 닫기는 Esc·바깥 클릭·버튼 다시 누르기
                 <form
-                  className="card absolute left-0 top-full z-20 mt-1.5 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-1.5 p-2"
+                  className="card absolute inset-x-0 top-full z-20 mt-1.5 flex items-center gap-1.5 p-2"
                   onSubmit={(event) => void createFolder(event)}
                 >
                   <input
