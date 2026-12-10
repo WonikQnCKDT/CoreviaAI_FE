@@ -7,6 +7,7 @@ const flatten = (nodes: MarkdownInline[]): MarkdownInline[] =>
 const linksOf = (source: string) =>
   parseMarkdown(source).flatMap((block) => {
     if (block.kind === "list") return block.items.flatMap((item) => flatten(item));
+    if (block.kind === "table") return [block.header, ...block.rows].flatMap((row) => row.flatMap(flatten));
     return "children" in block ? flatten(block.children) : [];
   }).filter((node) => node.kind === "link");
 
@@ -91,6 +92,36 @@ describe("parseInline: 인라인 문법과 XSS 입력", () => {
 });
 
 describe("parseMarkdown: 블록 문법", () => {
+  it("정렬·빈 셀·이스케이프된 파이프가 있는 표를 읽고 다음 블록을 보존한다", () => {
+    const input = [
+      "| 요청 URL | 메서드 | 설명 |",
+      "| :--- | :---: | ---: |",
+      "| `/검색` | **GET** | A \\| B |",
+      "| /책 | |",
+      "## 다음 | 제목",
+    ].join("\n");
+    expect(parseMarkdown(input)).toEqual([
+      {
+        kind: "table",
+        header: [[{ kind: "text", value: "요청 URL" }], [{ kind: "text", value: "메서드" }], [{ kind: "text", value: "설명" }]],
+        alignment: ["left", "center", "right"],
+        rows: [
+          [[{ kind: "code", value: "/검색" }], [{ kind: "strong", children: [{ kind: "text", value: "GET" }] }], [{ kind: "text", value: "A | B" }]],
+          [[{ kind: "text", value: "/책" }], []],
+        ],
+      },
+      { kind: "heading", level: 2, children: [{ kind: "text", value: "다음 | 제목" }] },
+    ]);
+  });
+
+  it("열 수가 다른 구분선은 일반 문단으로 남고, 표 셀의 링크도 기존 허용 규칙을 따른다", () => {
+    expect(parseMarkdown("머리 | 설명\n| --- |")).toEqual([
+      { kind: "paragraph", children: [{ kind: "text", value: "머리 | 설명\n| --- |" }] },
+    ]);
+    const source = "문서 | 안전한 링크\n--- | ---\n[차단](javascript:alert(1)) | [안내](https://example.com)";
+    expect(linksOf(source)).toEqual([{ kind: "link", href: "https://example.com/", children: [{ kind: "text", value: "안내" }] }]);
+  });
+
   it("제목은 '# ' 뒤 공백이 있을 때만 1~3단계로 본다", () => {
     expect(parseMarkdown("# 하나\n## 둘\n### 셋\n#### 넷")).toEqual([
       { kind: "heading", level: 1, children: [{ kind: "text", value: "하나" }] },
