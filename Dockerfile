@@ -25,8 +25,12 @@ RUN npm run build
 
 FROM nginx:1.27-alpine AS runtime
 
+# nginx 공식 이미지가 기동 시 templates/*.template 의 ${BACKEND_UPSTREAM} 만 치환한다.
+# 기본값은 GitHub develop(corevia-net 별칭)이다. GitLab은 compose environment 로 덮어쓴다.
+ENV BACKEND_UPSTREAM=http://backend:8001
+
 RUN rm -f /etc/nginx/conf.d/default.conf
-COPY nginx.conf /etc/nginx/conf.d/app.conf
+COPY nginx.conf.template /etc/nginx/templates/app.conf.template
 COPY --from=build /src/dist /usr/share/nginx/html
 
 EXPOSE 80
