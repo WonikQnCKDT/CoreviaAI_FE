@@ -7,11 +7,14 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
 import StatCard from "@/components/ui/StatCard";
+import TabBar from "@/components/ui/TabBar";
+import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
+import { DASHBOARD_TAB_TEXT } from "@/features/dashboard/i18n/ko";
 import { formatDate, TODAY, today } from "@/utils/date";
 import { HEALTH_LABEL, riskLevel } from "@/utils/ui";
 import { stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canCreateProject, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
+import { canCreateProject, canViewPortfolio, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -42,7 +45,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "name", get label() { return PROJECT_SORT_LABEL.name; } },
 ];
 
-export default function ProjectsPage() {
+function ProjectListView() {
   const navigate = useNavigate();
   const location = useLocation();
   const { projects: allProjects, tasks, users, currentUser } = useDemoStore();
@@ -401,6 +404,46 @@ export default function ProjectsPage() {
           <span>{PROJECT_LIST_TEXT.footerRowHint}</span>
         </div>
       </section>
+    </div>
+  );
+}
+
+type ProjectView = "list" | "status";
+
+/**
+ * 프로젝트 목록. 보기 전환으로 목록과 현황(없앤 전체 현황의 프로젝트 현황, 본인 관련 프로젝트 요약)을 고른다.
+ * 보기는 주소(?view=status)에 둬 새로 고쳐도 유지한다.
+ */
+export default function ProjectsPage() {
+  const { currentUser } = useDemoStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canStatus = canViewPortfolio(currentUser);
+  const view: ProjectView = canStatus && searchParams.get("view") === "status" ? "status" : "list";
+  const select = (next: string) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === "status") params.set("view", "status");
+        else params.delete("view");
+        return params;
+      },
+      { replace: true },
+    );
+
+  return (
+    <div className="space-y-4">
+      {canStatus && (
+        <TabBar
+          items={[
+            { key: "list", label: DASHBOARD_TAB_TEXT.list, icon: "ri-list-check" },
+            { key: "status", label: DASHBOARD_TAB_TEXT.projects, icon: "ri-dashboard-line" },
+          ]}
+          activeKey={view}
+          onChange={select}
+          ariaLabel={DASHBOARD_TAB_TEXT.tabsLabel}
+        />
+      )}
+      {view === "status" ? <ProjectStatusPanel /> : <ProjectListView />}
     </div>
   );
 }

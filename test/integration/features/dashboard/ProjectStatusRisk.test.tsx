@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import PortfolioPage from "@/pages/portfolio/page";
+import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
+import ProjectsPage from "@/pages/projects/page";
+import MyWorkPage from "@/pages/mywork/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { DASHBOARD_TAB_TEXT, MYWORK_DASHBOARD_TEXT, PROJECT_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
@@ -35,8 +38,9 @@ const SignedIn = ({ systemRole, children }: { systemRole: SystemRole; children: 
   return ready ? <>{children}</> : null;
 };
 
-const ROUTES = [{ path: "/portfolio", element: <PortfolioPage /> }];
-const renderApi = (route = "/portfolio") => renderApp({ mode: "api", route, routes: ROUTES, wrap: (tree) => <SignedIn systemRole="user">{tree}</SignedIn> });
+/** 전체 현황 메뉴를 없애고 프로젝트 목록의 '현황' 보기로 옮겼다(2026-12-09) */
+const ROUTES = [{ path: "/projects", element: <ProjectStatusPanel /> }];
+const renderApi = (route = "/projects") => renderApp({ mode: "api", route, routes: ROUTES, wrap: (tree) => <SignedIn systemRole="user">{tree}</SignedIn> });
 
 const baseHandlers = {
   "GET /api/projects": () => jsonOk(listPage([summaryDto(77, "구매 발주"), summaryDto(78, "인사 개편")])),
@@ -123,26 +127,40 @@ describe("전체 현황 › 프로젝트 현황 (api 모드)", () => {
   });
 });
 
-describe("전체 현황 탭", () => {
-  it("기본은 프로젝트 현황이고, 내 업무 현황 탭으로 바꿀 수 있다", async () => {
-    renderApp({ mode: "demo", route: "/portfolio", routes: ROUTES });
-    const projectsTab = await screen.findByRole("tab", { name: DASHBOARD_TAB_TEXT.projects });
-    expect(projectsTab.getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.myWork }));
-    expect(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.myWork }).getAttribute("aria-selected")).toBe("true");
-    expect(await screen.findByRole("heading", { name: MYWORK_DASHBOARD_TEXT.firstTitle })).toBeTruthy();
+/** 이동한 캘린더 주소를 보여 주는 자리표시 */
+const CalendarProbe = () => <div data-testid="calendar-probe">{useLocation().search}</div>;
+
+describe("프로젝트 목록의 현황 보기와 내 업무 현황 탭(전체 현황 통합)", () => {
+  const PAGE_ROUTES = [
+    { path: "/projects", element: <ProjectsPage /> },
+    { path: "/", element: <MyWorkPage /> },
+    { path: "/calendar", element: <CalendarProbe /> },
+  ];
+
+  it("프로젝트 화면은 목록이 기본이고, 현황 탭(?view=status)으로 프로젝트 현황을 본다", async () => {
+    renderApp({ mode: "demo", route: "/projects", routes: PAGE_ROUTES });
+    const listTab = await screen.findByRole("tab", { name: DASHBOARD_TAB_TEXT.list });
+    expect(listTab.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.projects }));
+    expect(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.projects }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("heading", { name: T.deptTitle })).toBeTruthy();
+    // 내 업무 현황은 프로젝트 현황에 다시 보이지 않는다(중복 카드 없음)
+    expect(screen.queryByRole("heading", { name: MYWORK_DASHBOARD_TEXT.firstTitle })).toBeNull();
   });
 
-  it("주소의 ?tab=mywork로 내 업무 현황을 바로 연다. 지연 업무 카드는 내 업무의 지연 필터로 이어진다", async () => {
-    renderApp({ mode: "demo", route: "/portfolio?tab=mywork", routes: ROUTES });
+  it("내 업무 현황 탭에 지연 업무 카드는 지연 필터로, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+    renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
     expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
-    const late = screen.getByRole("link", { name: MYWORK_DASHBOARD_TEXT.linkLate });
-    expect(late.getAttribute("href")).toBe("/?tab=todo&filter=late");
+    expect(screen.getByRole("link", { name: MYWORK_DASHBOARD_TEXT.linkLate }).getAttribute("href")).toBe("/?tab=todo&filter=late");
+    // 프로젝트 현황 영역은 내 업무에 없다
+    expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.linkWeek }));
+    expect((await screen.findByTestId("calendar-probe")).textContent).toBe("?focus=week");
   });
 
   it("데모 프로젝트 현황에 시드 마일스톤 위험과 다가오는 일정이 보인다", async () => {
-    renderApp({ mode: "demo", route: "/portfolio", routes: ROUTES });
+    renderApp({ mode: "demo", route: "/projects", routes: ROUTES });
     await waitFor(() => expect(within(section(T.riskTitle)).queryByText(T.riskEmpty)).toBeNull());
     expect(within(section(T.riskTitle)).getAllByRole("link").length).toBeGreaterThan(0);
     expect(within(section(T.upcomingTitle)).getByText("요구사항 확정")).toBeTruthy();

@@ -104,6 +104,7 @@ const renderDemoLogin = (from?: string) => {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/" element={<div>홈 화면</div>} />
             <Route path="/portfolio" element={<div>대시보드 화면</div>} />
+            <Route path="/calendar" element={<div>캘린더 화면</div>} />
             <Route path="/projects" element={<div>프로젝트 화면</div>} />
             <Route path="/admin/*" element={<div>관리 화면</div>} />
           </Routes>
@@ -129,18 +130,11 @@ describe("LoginPage 데모 모드 (데모 API, api 화면과 같음)", () => {
     expect(screen.getByRole("button", { name: ACCOUNT_TEXT.openApply })).toBeTruthy();
   });
 
-  it("로그인하면 첫 화면으로 전체 현황(대시보드)이 열린다", async () => {
+  it("로그인하면 역할과 관계없이 첫 화면으로 내 업무(/)가 열린다(전체 현황 메뉴 제거)", async () => {
     renderDemoLogin();
     await screen.findByLabelText("아이디");
     submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
-    expect(await screen.findByText("대시보드 화면")).toBeTruthy();
-  });
-
-  it("첫 화면(/)으로 돌아가려던 사용자도 대시보드로, 대시보드를 볼 수 없는 시스템 관리자는 내 업무(/)로 간다", async () => {
-    renderDemoLogin("/");
-    await screen.findByLabelText("아이디");
-    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
-    expect(await screen.findByText("대시보드 화면")).toBeTruthy();
+    expect(await screen.findByText("홈 화면")).toBeTruthy();
     cleanup();
     localStorage.clear();
     sessionStorage.clear();
@@ -149,6 +143,22 @@ describe("LoginPage 데모 모드 (데모 API, api 화면과 같음)", () => {
     await screen.findByLabelText("아이디");
     submit("junho.baek", DEMO_LOGIN_PASSWORD);
     expect(await screen.findByText("홈 화면")).toBeTruthy();
+  });
+
+  it("예전 전체 현황(/portfolio)으로 돌아가려던 사용자는 내 업무로, 캘린더(/calendar)는 그대로 간다", async () => {
+    renderDemoLogin("/portfolio");
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("홈 화면")).toBeTruthy();
+    expect(screen.queryByText("대시보드 화면")).toBeNull();
+    cleanup();
+    localStorage.clear();
+    sessionStorage.clear();
+
+    renderDemoLogin("/calendar");
+    await screen.findByLabelText("아이디");
+    submit("seoyeon.kim", DEMO_LOGIN_PASSWORD);
+    expect(await screen.findByText("캘린더 화면")).toBeTruthy();
   });
 
   it("다른 화면으로 돌아가려던 경우에는 그 화면으로 간다", async () => {

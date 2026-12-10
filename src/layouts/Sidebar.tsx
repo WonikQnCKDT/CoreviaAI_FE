@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
-import { canUseSystemAdmin, canViewPortfolio, landingPathFor } from "@/utils/permission";
+import { canUseSystemAdmin, landingPathFor } from "@/utils/permission";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { ADMIN_SECTIONS, resolveAdminRoute } from "@/features/admin/adminSections";
@@ -27,17 +27,16 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
   const { mode } = useAuth();
   const { currentUser } = useDemoStore();
 
-  const canPortfolio = canViewPortfolio(currentUser);
   const isAdmin = canUseSystemAdmin(currentUser);
 
-  // 전체 현황은 로그인 후 첫 화면이라 맨 위에 둔다(볼 수 있는 사람만)
+  // 내 업무 → 프로젝트 → 노트 → 캘린더. 전체 현황은 내 업무·프로젝트 목록의 현황 탭으로 옮겼다(2026-12-09)
   const mainNav: NavEntry[] = [
-    ...(canPortfolio ? [{ label: NAV_TEXT.portfolio, path: "/portfolio", icon: "ri-pie-chart-line" }] : []),
     { label: NAV_TEXT.myWork, path: "/", icon: "ri-todo-line" },
     // 시스템 관리자는 프로젝트 데이터를 볼 수 없다(03, 요구사항 3.1)
     ...(isAdmin ? [] : [{ label: NAV_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" }]),
     // 지식 허브는 노트 화면에 합쳤다(SCRUM-195)
     { label: NAV_TEXT.notes, path: "/notes", icon: "ri-sticky-note-line" },
+    { label: NAV_TEXT.calendar, path: "/calendar", icon: "ri-calendar-line" },
   ];
 
   // 시스템 관리와 프로젝트 관리는 따로 둔다(SCRUM-192). 둘 다 시스템 관리자에게만 보인다
@@ -100,7 +99,7 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
       >
         <div className={`flex h-16 items-center gap-2 border-b border-background-200 px-3 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
           {/* 로고는 로그인 후 첫 화면과 같은 곳(전체 현황 또는 내 업무)으로 간다 */}
-          <Link to={landingPathFor(currentUser)} className="flex min-w-0 items-center gap-2.5" onClick={onClose} aria-label={MENU_TEXT.home}>
+          <Link to={landingPathFor()} className="flex min-w-0 items-center gap-2.5" onClick={onClose} aria-label={MENU_TEXT.home}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-background-50">
               <BrandLogo className="h-[18px] w-auto" />
             </span>
