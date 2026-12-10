@@ -154,7 +154,6 @@ export const BUTTON_TEXT = defineLabels("button", {
   submit: "제출",
   submitNewVersion: "새 버전 제출",
   switch: "전환",
-  switchDemoAccount: "데모 계정 전환",
   taskDetail: "업무 상세",
   today: "오늘",
   undoDone: "완료 취소",

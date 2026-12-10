@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
-import MyWorkDashboard from "@/features/dashboard/components/MyWorkDashboard";
 import ProjectDashboard from "@/features/dashboard/components/ProjectDashboard";
-import { DASHBOARD_TAB_TEXT, PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
+import { PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge } from "@/components/ui/Badge";
@@ -29,13 +28,15 @@ import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { RISK_LEVEL_TO_HEALTH } from "@/shared/codes/codeStore";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 
-type DashboardTab = "mywork" | "projects";
-const isDashboardTab = (value: string | null): value is DashboardTab => value === "mywork" || value === "projects";
 
 /** 완료되지 않았는데 종료일이 지난 프로젝트. 렌더링 값에 의존하지 않아 컴포넌트 밖에 둔다 */
 const isLateProject = (project: Project) => project.status !== "done" && project.endDate < TODAY;
 
-export default function PortfolioPage() {
+/**
+ * 프로젝트 목록 › 현황 탭(없앤 전체 현황의 '프로젝트 현황', 2026-12-09). 본인 관련 프로젝트만 요약·표로 보인다(읽기 전용).
+ * 데모·api 모드가 같은 기준(isRelatedProject + 멤버 확인)을 쓴다.
+ */
+export default function ProjectStatusPanel() {
   const navigate = useNavigate();
   const { currentUser, projects: allProjects, tasks, users } = useDemoStore();
   // api 모드는 서버 목록을 직접 받고(진척률은 상세에서 채운다) 서버 프로젝트만 보인다. 데모 프로젝트를 섞지 않는다
@@ -68,10 +69,6 @@ export default function PortfolioPage() {
   const { mode } = useAuth();
   // 데모 모드는 데모 기준일, api 모드는 한국 날짜(내 업무 화면과 같다)
   const today = mode === "api" ? kstToday() : TODAY;
-  // 탭은 주소(?tab=)에 둔다. 기본은 프로젝트 현황(전체 현황의 원래 내용)
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
-  const tab: DashboardTab = isDashboardTab(requestedTab) ? requestedTab : "projects";
 
   const allowed = canViewPortfolio(currentUser);
 
@@ -177,54 +174,8 @@ export default function PortfolioPage() {
   };
 
   const showList = () => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const selectTab = (next: DashboardTab) =>
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
-  const tabButton = (key: DashboardTab, label: string) => (
-    <button
-      key={key}
-      type="button"
-      role="tab"
-      id={`portfolio-tab-${key}`}
-      aria-selected={tab === key}
-      aria-controls={`portfolio-panel-${key}`}
-      tabIndex={tab === key ? 0 : -1}
-      onClick={() => selectTab(key)}
-      onKeyDown={(event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        event.preventDefault();
-        const next = key === "mywork" ? "projects" : "mywork";
-        selectTab(next);
-        document.getElementById(`portfolio-tab-${next}`)?.focus();
-      }}
-      className={`relative min-h-11 flex-1 cursor-pointer rounded-xl border text-[14px] font-semibold transition ${
-        tab === key ? "border-info-line bg-action-soft text-fg-selected" : "border-line bg-surface text-fg-muted hover:bg-surface-hover"
-      }`}
-    >
-      {label}
-      {tab === key && <span className="absolute bottom-1 left-1/2 h-[3px] w-28 -translate-x-1/2 rounded-full bg-action" aria-hidden="true" />}
-    </button>
-  );
-
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label={DASHBOARD_TAB_TEXT.tabsLabel} className="flex gap-3">
-        {tabButton("mywork", DASHBOARD_TAB_TEXT.myWork)}
-        {tabButton("projects", DASHBOARD_TAB_TEXT.projects)}
-      </div>
-
-      {tab === "mywork" ? (
-        <div role="tabpanel" id="portfolio-panel-mywork" aria-labelledby="portfolio-tab-mywork">
-          <MyWorkDashboard today={today} />
-        </div>
-      ) : (
-      <div role="tabpanel" id="portfolio-panel-projects" aria-labelledby="portfolio-tab-projects" className="space-y-4">
+      <div className="space-y-4">
       {membership.phase === "ready" && (membership.failed > 0 || membership.truncated) && (
         <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-[12px] text-warning">
           <i className="ri-error-warning-line" aria-hidden="true" />
@@ -425,7 +376,5 @@ export default function PortfolioPage() {
         </section>
       </div>
       </div>
-      )}
-    </div>
   );
 }

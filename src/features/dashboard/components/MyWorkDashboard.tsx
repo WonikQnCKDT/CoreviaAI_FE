@@ -23,6 +23,8 @@ const AGENDA_SHOWN = 2;
 const PROJECTS_SHOWN = 3;
 const CHART = { size: 152, stroke: 22 };
 const MY_WORK = "/?tab=todo";
+/** 이번 주 마감은 사이드바 캘린더에서 이번 주를 표시해 연다 */
+const WEEK_CALENDAR = "/calendar?focus=week";
 
 const durationText = (item: AgendaItem) => {
   if (item.minutes === null) return T.agendaAllDay;
@@ -79,7 +81,7 @@ function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: nu
 }
 
 /**
- * 전체 현황 › 내 업무 현황(시안). 내 업무 화면과 같은 API(내 할 일·개인 일정·캘린더·업무일지)로 그린다.
+ * 내 업무 › 현황 탭(없앤 전체 현황의 내 업무 현황, 시안). 내 업무 화면과 같은 API(내 할 일·개인 일정·캘린더·업무일지)로 그린다.
  * 데모·api 모드가 같은 화면이다(데모 모드는 데모 API가 답한다).
  */
 export default function MyWorkDashboard({ today }: MyWorkDashboardProps) {
@@ -177,7 +179,7 @@ export default function MyWorkDashboard({ today }: MyWorkDashboardProps) {
           value={summary.weekRemaining}
           unit={T.unitItems}
           hint={formatLabel(T.cardWeekHint, { total: summary.weekTotal, done: summary.weekDone })}
-          footer={<MoreButton label={T.linkWeek} onClick={() => navigate(`${MY_WORK}&filter=open`)} />}
+          footer={<MoreButton label={T.linkWeek} onClick={() => navigate(WEEK_CALENDAR)} />}
         />
         <SummaryCard
           label={T.cardWorklog}
@@ -285,7 +287,15 @@ export default function MyWorkDashboard({ today }: MyWorkDashboardProps) {
           )}
         </Panel>
 
-        <Panel title={T.weekTitle} aside={<p className="text-[11.5px] text-fg-tertiary">{formatLabel(T.weekRange, { from: monthDayWeekday(weekFrom), to: monthDayWeekday(weekTo) })}</p>}>
+        <Panel
+          title={T.weekTitle}
+          aside={
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-[11.5px] text-fg-tertiary">{formatLabel(T.weekRange, { from: monthDayWeekday(weekFrom), to: monthDayWeekday(weekTo) })}</span>
+              <MoreButton label={T.weekCalendar} onClick={() => navigate(WEEK_CALENDAR)} />
+            </span>
+          }
+        >
           <ol className="grid grid-cols-7 gap-1.5">
             {summary.week.map((day) => {
               const parts = dayParts(day.date);

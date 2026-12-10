@@ -5,6 +5,7 @@ import MyWorkPage from "@/pages/mywork/page";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
 import { SCHEDULE_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
@@ -41,10 +42,31 @@ describe("api 모드 내 업무 — 데모 화면과 맞춘 상단 버튼", () =
         return original(input, init);
       })(globalThis.fetch),
     );
-    renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    renderApp({ mode: "api", route: "/?tab=todo", routes: [{ path: "/", element: <MyWorkPage /> }] });
     expect(await screen.findByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
     expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.writeJournal) })).toBeNull();
     expect(screen.getByRole("button", { name: new RegExp(TODO_TEXT.add) })).toBeTruthy();
+  });
+});
+
+describe("내 업무 첫 탭(전체 현황 통합, 2026-12-09)", () => {
+  it("처음 들어오면 현황 탭을 열고, 할 일 KPI 카드는 할 일 탭에서만 보인다", async () => {
+    sessionStorage.clear();
+    stubFetch({ ...todoHandlers });
+    renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    const overview = await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.overview) });
+    expect(overview.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: TODO_TEXT.filterGuide })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.todo) }));
+    expect(await screen.findByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
+  });
+
+  it("캘린더는 사이드바 메뉴로 옮겨 내 업무 탭 목록에 없다", async () => {
+    sessionStorage.clear();
+    stubFetch({ ...todoHandlers });
+    renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.overview) });
+    expect(screen.getAllByRole("tab").map((t) => t.textContent?.trim())).not.toContain("캘린더");
   });
 });
 
