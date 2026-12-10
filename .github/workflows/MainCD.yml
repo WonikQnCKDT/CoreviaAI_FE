@@ -1,0 +1,55 @@
+name: CoreviaAI_FE_Main_CD
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corevia-fe-main
+  cancel-in-progress: false
+
+jobs:
+  sync-gitlab-main:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push GitHub main to GitLab main
+        env:
+          GITLAB_SSH_URL: ${{ vars.GITLAB_SSH_URL }}
+          GITLAB_SSH_KNOWN_HOSTS: ${{ vars.GITLAB_SSH_KNOWN_HOSTS }}
+          GITLAB_DEPLOY_KEY: ${{ secrets.GITLAB_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          : "${GITLAB_SSH_URL:?Set the GITLAB_SSH_URL repository variable to GitLab's SSH clone URL}"
+          : "${GITLAB_SSH_KNOWN_HOSTS:?Set the GITLAB_SSH_KNOWN_HOSTS repository variable to the verified GitLab host key}"
+          : "${GITLAB_DEPLOY_KEY:?Set the GITLAB_DEPLOY_KEY repository secret}"
+          case "$GITLAB_SSH_URL" in
+            git@*|ssh://*) ;;
+            *) printf '%s\n' 'GITLAB_SSH_URL must use SSH.' >&2; exit 1 ;;
+          esac
+
+          ssh_dir="$RUNNER_TEMP/gitlab-ssh"
+          install -d -m 700 "$ssh_dir"
+          printf '%s\n' "$GITLAB_DEPLOY_KEY" > "$ssh_dir/deploy_key"
+          printf '%s\n' "$GITLAB_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/deploy_key" "$ssh_dir/known_hosts"
+
+          git remote add gitlab "$GITLAB_SSH_URL"
+          ssh_command="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          expected_gitlab_main=$(GIT_SSH_COMMAND="$ssh_command" git ls-remote gitlab refs/heads/main | awk 'NR == 1 { print $1 }')
+          if [[ -n "$expected_gitlab_main" && ! "$expected_gitlab_main" =~ ^[a-f0-9]{40}([a-f0-9]{24})?$ ]]; then
+            printf '%s\n' 'Could not validate the current GitLab main revision.' >&2
+            exit 1
+          fi
+          printf 'GitLab main prior revision: %s\n' "${expected_gitlab_main:-absent}"
+          GIT_SSH_COMMAND="$ssh_command" \
+            git push --force-with-lease="refs/heads/main:$expected_gitlab_main" gitlab HEAD:refs/heads/main
