@@ -52,11 +52,8 @@ export const STAGES: { key: BuiltInStageKey; readonly label: string; readonly sh
   },
 }));
 
-export function riskLevel(score: number): Health {
-  if (score >= 70) return "danger";
-  if (score >= 40) return "caution";
-  return "normal";
-}
+/** 위험 상태 순 정렬용. 위험 → 주의 → 정상 → 완료 */
+export const HEALTH_SEVERITY: Record<Health, number> = { danger: 0, caution: 1, normal: 2, done: 3 };
 
 export const PROJECT_COLORS: Record<string, { bar: string; chip: string; dot: string; soft: string; border: string }> = {
   primary: {
