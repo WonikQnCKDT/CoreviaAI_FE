@@ -781,6 +781,7 @@
 | `knowledgeHub.contentTooLong` | 본문은 50,000자 이하로 입력해 주세요. | knowledgeHub |
 | `knowledgeHub.delete` | 삭제 | knowledgeHub |
 | `knowledgeHub.deleted` | 회사 문서를 삭제했습니다. | knowledgeHub |
+| `knowledgeHub.discardCompany` | 공개하지 않은 문서 변경사항을 버릴까요? | knowledgeHub |
 | `knowledgeHub.edit` | 편집 | knowledgeHub |
 | `knowledgeHub.empty` | 표시할 항목이 없습니다. | knowledgeHub |
 | `knowledgeHub.failed` | 요청을 처리하지 못했습니다. 권한과 연결 상태를 확인해 주세요. | knowledgeHub |
@@ -788,6 +789,8 @@
 | `knowledgeHub.manageTitle` | 지식허브 관리 | knowledgeHub |
 | `knowledgeHub.noteId` | 원본 노트 #{id} | knowledgeHub |
 | `knowledgeHub.pending` | 승인 대기 | knowledgeHub |
+| `knowledgeHub.publishChanges` | 변경사항 공개 | knowledgeHub |
+| `knowledgeHub.publishCompany` | 전사에 공개 | knowledgeHub |
 | `knowledgeHub.reasonFor` | 원본 노트 #{id} 반려 사유 | knowledgeHub |
 | `knowledgeHub.reasonOptional` | 반려 사유(선택, 500자 이하) | knowledgeHub |
 | `knowledgeHub.reasonShown` | 반려 사유: {reason} | knowledgeHub |
