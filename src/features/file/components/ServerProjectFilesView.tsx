@@ -280,13 +280,13 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                 <i className="ri-folder-add-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.createFolder}
               </button>
               {folderFormOpen && (
-                // 표를 밀지 않게 버튼 아래에 띄운다
+                // 표를 밀지 않게 버튼 왼쪽 끝에서 바로 내려오는 한 줄 창으로 띄운다. 닫기는 Esc·바깥 클릭·버튼 다시 누르기
                 <form
-                  className="card absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-2 p-3"
+                  className="card absolute left-0 top-full z-20 mt-1.5 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-1.5 p-2"
                   onSubmit={(event) => void createFolder(event)}
                 >
                   <input
-                    className="field"
+                    className="field min-w-0 flex-1"
                     aria-label={PROJECT_FILE_TEXT.folderName}
                     placeholder={PROJECT_FILE_TEXT.folderNamePlaceholder}
                     value={folderName}
@@ -295,14 +295,9 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
                     onChange={(event) => setFolderName(event.target.value)}
                     onKeyDown={cancelOnEscape}
                   />
-                  <div className="flex justify-end gap-1.5">
-                    <button type="button" className="btn-ghost" onClick={closeFolderForm}>
-                      {PROJECT_FILE_TEXT.folderCreateCancel}
-                    </button>
-                    <button type="submit" className="btn-primary" disabled={creatingFolder || folderName.trim() === ""}>
-                      {PROJECT_FILE_TEXT.folderCreateSubmit}
-                    </button>
-                  </div>
+                  <button type="submit" className="btn-primary shrink-0" disabled={creatingFolder || folderName.trim() === ""}>
+                    {PROJECT_FILE_TEXT.folderCreateSubmit}
+                  </button>
                 </form>
               )}
             </div>

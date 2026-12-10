@@ -19,7 +19,6 @@ export const PROJECT_FILE_TEXT = defineLabels("project.file", {
   folderNone: "폴더 없음",
   folderNamePlaceholder: "새 폴더 이름",
   folderCreateSubmit: "만들기",
-  folderCreateCancel: "취소",
   folderFilterAria: "폴더별로 보기",
   folderAll: "전체",
   folderEmpty: "이 폴더에 파일이 없습니다",
