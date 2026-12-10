@@ -498,8 +498,8 @@ export const interpretDraftFailure = function (action: DraftAction, failure: Api
   if (status === 400) return { message: failure.message || WBS_TEXT.invalid, discardDraft: false };
   if (status === 403) return { message: WBS_DRAFT_TEXT.pmOnly, discardDraft: false };
   if (status === 404) {
-    // apply의 404는 AI_DRAFT_EXPIRED가 가장 흔하다(PROJECT_NOT_FOUND·FEATURE_DISABLED·PHASES_NOT_AVAILABLE과 status가 같다)
-    return action === "apply" ? { message: WBS_DRAFT_TEXT.expired, discardDraft: true } : { message: WBS_DRAFT_TEXT.waterfallOnly, discardDraft: false };
+    // apply의 404는 AI_DRAFT_EXPIRED가 가장 흔하다(PROJECT_NOT_FOUND·FEATURE_DISABLED과 status가 같다)
+    return action === "apply" ? { message: WBS_DRAFT_TEXT.expired, discardDraft: true } : { message: WBS_TEXT.unavailable, discardDraft: false };
   }
   if (status === 409) {
     return action === "apply" ? { message: WBS_DRAFT_TEXT.alreadyApplied, discardDraft: true } : { message: commonMessage(failure), discardDraft: false };

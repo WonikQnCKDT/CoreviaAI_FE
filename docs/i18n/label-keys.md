@@ -1248,6 +1248,10 @@
 | `note.confirmDelete` | 삭제 | note |
 | `note.confirmMove` | 이동 | note |
 | `note.contentTooLong` | 노트 본문은 50,000자까지 저장할 수 있습니다. | note |
+| `note.copying` | 노트로 가져오는 중 | note |
+| `note.copySaved` | 지식 문서를 내 노트로 가져왔습니다. | note |
+| `note.copySelected` | 선택한 내용 내 노트로 | note |
+| `note.copyWhole` | 전체 문서 내 노트로 | note |
 | `note.createFolderAction` | 폴더 만들기 | note |
 | `note.delete` | 삭제 | note |
 | `note.deleteColumn` | 열 삭제 | note |
@@ -1424,6 +1428,9 @@
 | `note.sortManual` | 정렬: 직접 정렬(끌어서 순서 변경) | note |
 | `note.sortName` | 정렬: 이름순 | note |
 | `note.sortUpdated` | 정렬: 최근 수정순 | note |
+| `note.sourceImported` | 가져온 날짜 {date} | note |
+| `note.sourceTitle` | 원본 출처 | note |
+| `note.sourceVersion` | 버전 {number} | note |
 | `note.strike` | 취소선 | note |
 | `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
@@ -2132,6 +2139,14 @@
 | `project.settings.badgeNoPermission` | 권한 없음 | project.settings |
 | `project.settings.delegateModalDescription` | 위임이 완료되면 프로젝트의 PM 표시와 PM 권한이 함께 바뀝니다. | project.settings |
 | `project.settings.delegateModalTitle` | PM을 위임하시겠습니까? | project.settings |
+| `project.settings.deleteBlocked` | 완료되지 않은 업무가 있어 삭제할 수 없습니다. 업무를 완료하거나 취소한 뒤 다시 시도해 주세요. | project.settings |
+| `project.settings.deleteButton` | 프로젝트 삭제 | project.settings |
+| `project.settings.deleteConfirm` | 삭제 | project.settings |
+| `project.settings.deleteFailed` | 프로젝트를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요. | project.settings |
+| `project.settings.deleteGuide` | PM만 삭제할 수 있습니다. 삭제하면 목록과 상세에서 사라지고 다시 열 수 없으며, 완료되지 않은 업무가 있으면 삭제할 수 없습니다. | project.settings |
+| `project.settings.deleteModalDescription` | 삭제한 프로젝트는 복원할 수 없습니다. 삭제 기록은 감사 로그에 남습니다. | project.settings |
+| `project.settings.deleteModalTitle` | 프로젝트를 삭제하시겠습니까? | project.settings |
+| `project.settings.deleteSectionTitle` | 프로젝트 삭제 | project.settings |
 | `project.settings.description` | 멤버와 역할, 게이트 승인 역할, 역할별 권한을 관리합니다. | project.settings |
 | `project.settings.gateSectionTitle` | 게이트 승인 역할 · 승인 상태 | project.settings |
 | `project.settings.inviteTitle` | 멤버 초대 | project.settings |
