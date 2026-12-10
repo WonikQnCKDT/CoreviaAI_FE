@@ -1,0 +1,95 @@
+import type { ApiResult, DemoTransport, RequestOptions } from "@/shared/api/client";
+import { createAuthHandler, demoAuthStore, demoSessionUser } from "@/mocks/demoApi/auth";
+import { createCodeHandler } from "@/mocks/demoApi/codes";
+import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/directory";
+import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
+import { createFileHandler } from "@/mocks/demoApi/files";
+import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler } from "@/mocks/demoApi/http";
+import { createLabelHandler } from "@/mocks/demoApi/labels";
+import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
+import { createMenuHandler } from "@/mocks/demoApi/menus";
+import { createMyworkHandler } from "@/mocks/demoApi/mywork";
+import { createKnowledgeHubHandler } from "@/mocks/demoApi/knowledgeHub";
+import { createNoteHandler } from "@/mocks/demoApi/notes";
+import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
+import { createProjectNoteHandler } from "@/mocks/demoApi/projectNotes";
+import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
+import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
+import { createRiskHandler } from "@/mocks/demoApi/risk";
+import { createTemplateHandler } from "@/mocks/demoApi/templates";
+import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { browserDemoFileStorage, memoryDemoFileStorage, type DemoFileStorage } from "@/shared/demo/demoFileStorage";
+
+/**
+ * 데모 API. 데모 모드에서 apiRequest 대신 요청을 받아, 실제 API와 같은 경로·본문·응답 모양으로 답한다.
+ * 그래서 시스템 관리·내 업무·알림 화면은 api 모드와 같은 화면(Server*)을 백엔드 없이 그대로 쓴다.
+ * 맡지 않은 경로는 서버로 보내지 않고 404로 답한다(데모 모드에서 외부 요청이 나가지 않게).
+ */
+export const createDemoApi = function (base: DemoContext, fileContents: DemoFileStorage = memoryDemoFileStorage()): DemoTransport {
+  // 데모 로그인 세션이 있으면 그 사용자가 요청자다(이력의 작업자 등). 세션이 없으면(테스트 등) 받은 actor를 쓴다
+  const context: DemoContext = {
+    ...base,
+    actor: () => {
+      const user = demoSessionUser(base);
+      return user ? { userId: user.id, name: user.name } : base.actor();
+    },
+  };
+  /** 관리자 API(/admin/**)는 시스템 관리자만(로그인 세션이 있을 때 판정) */
+  const adminGate: DemoHandler = ({ url }) => {
+    if (!url.pathname.startsWith("/admin/")) return null;
+    if (demoAuthStore(base).read().sessionUserId === null) return null;
+    const user = demoSessionUser(base);
+    if (!user) return fail(401, DEMO_TEXT.unauthorized);
+    return user.systemRole === "SYSTEM_ADMIN" ? null : fail(403, DEMO_TEXT.adminOnly);
+  };
+  const notes = createNoteHandler(context);
+  const handlers: DemoAsyncHandler[] = [
+    createAuthHandler(context),
+    adminGate,
+    createLabelHandler(context),
+    createMenuHandler(context),
+    createCodeHandler(context),
+    createTemplateHandler(context),
+    createErrorLogHandler(),
+    createDirectoryHandler(context),
+    createMyworkHandler(context),
+    // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
+    createNoteTemplateHandler(context, notes),
+    notes,
+    createKnowledgeHubHandler(context),
+    createProjectNoteHandler(context),
+    createProjectSettingsHandler(context),
+    createProjectWorkHandler(context),
+    createMeetingHandler(context),
+    createFileHandler(context, fileContents),
+    createRiskHandler(context),
+    createAiGovernanceHandler(),
+  ];
+  return async function <T>({ method = "GET", path, body, signal }: RequestOptions): Promise<ApiResult<T>> {
+    await Promise.resolve();
+    if (signal?.aborted) return { ok: false, failure: { kind: "aborted" } };
+    const form = body instanceof FormData ? body : null;
+    const request = { method, url: new URL(path, "http://demo.invalid"), body: !form && isRecord(body) ? body : null, form };
+    for (const handler of handlers) {
+      const result = handler(request);
+      if (result) return (await result) as ApiResult<T>;
+    }
+    return fail(404, DEMO_TEXT.unsupported) as ApiResult<T>;
+  };
+};
+
+/** 브라우저용 데모 API. 저장은 localStorage(올린 파일 내용만 IndexedDB), 이력의 작업자는 데모 시스템 관리자 */
+export const createBrowserDemoApi = function (): DemoTransport {
+  const admin = demoDirectorySeed().users.find((user) => user.systemRole === "SYSTEM_ADMIN");
+  const context: DemoContext = {
+    // 저장소 접근이 막힌 브라우저에서도 멈추지 않게, 접근은 각 데모 서버의 예외 처리 안에서 한다.
+    storage: {
+      getItem: (key) => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+      removeItem: (key) => window.localStorage.removeItem(key),
+    },
+    now: () => new Date(),
+    actor: () => ({ userId: admin?.id ?? null, name: admin?.name ?? null }),
+  };
+  return createDemoApi(context, browserDemoFileStorage);
+};

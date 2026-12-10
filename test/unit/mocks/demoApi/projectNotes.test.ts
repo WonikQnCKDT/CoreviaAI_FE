@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import * as noteApi from "@/features/note/api/noteApi";
+import { createDemoApi } from "@/mocks/demoApi";
+import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { apiRequest, installDemoTransport, type ApiResult } from "@/shared/api/client";
+import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
+import { connectDemoStore } from "@/stores/demoStoreBridge";
+import { createInitialState } from "@/stores/DemoStore";
+import type { DemoState } from "@/types";
+
+/**
+ * 데모 프로젝트 노트 API. 만들기는 서버와 같고(만든 사람의 수신함 + 프로젝트 공유, 응답은 새 노트 ID),
+ * 목록은 서버에 없는 데모 확장이다. 시드: p1에 u1의 프로젝트 노트 3건 공유, u2는 p1 멤버, p3은 멤버 전용(u4는 멤버 아님).
+ */
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+};
+
+let state: DemoState;
+let disconnect: () => void;
+
+const failureOf = (result: { ok: boolean; failure?: unknown }) => (result.ok ? null : (result.failure as { status?: number; message?: string }));
+const must = function <T>(result: { ok: true; data: T } | { ok: false }): T {
+  if (!result.ok) throw new Error("요청 실패");
+  return result.data;
+};
+const asUser = (userId: string) => {
+  state = { ...state, currentUserId: userId };
+};
+const projectNo = (id: string) => toDemoNumber("project", id);
+/** 화면은 아직 프로젝트 노트 API를 부르지 않아(SCRUM-191) 데모 API를 바로 부른다 */
+const fetchProjectNotes = async (projectId: number): Promise<ApiResult<{ id: string; title: string; updatedAt: string; authorName: string | null }[]>> => {
+  const result = await apiRequest<{ id: number; title: string; updatedAt: string; authorName: string | null }[]>({ path: `/projects/${projectId}/project-notes` });
+  if (result.ok === false) return result;
+  return { ok: true, data: result.data.map((item) => ({ ...item, id: String(item.id) })) };
+};
+const createProjectNote = async (projectId: number, title: string): Promise<ApiResult<string>> => {
+  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body: { title, content: "" } });
+  if (result.ok === false) return result;
+  return { ok: true, data: String(result.data) };
+};
+
+beforeEach(() => {
+  resetDemoIds();
+  state = createInitialState();
+  disconnect = connectDemoStore({
+    read: () => state,
+    update: (change) => {
+      state = change(state);
+      return state;
+    },
+  });
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-12-06T01:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+});
+
+afterEach(() => {
+  disconnect();
+  installDemoTransport(null);
+});
+
+describe("프로젝트 노트", () => {
+  it("공유된 노트를 최근 수정순으로 주고 작성자 이름을 붙인다", async () => {
+    const items = must(await fetchProjectNotes(projectNo("p1")));
+    expect(items.map((item) => item.title)).toEqual(expect.arrayContaining(["업무포털 요구사항 정리", "화면 목록과 우선순위", "권한 체계 회의 메모"]));
+    expect(items.every((item) => item.authorName === "김서연")).toBe(true);
+    expect(items.map((item) => item.updatedAt)).toEqual([...items.map((item) => item.updatedAt)].sort().reverse());
+  });
+
+  it("만들면 새 노트 ID를 주고, 만든 사람 수신함에 있으며 목록에 나온다", async () => {
+    const id = must(await createProjectNote(projectNo("p1"), "새 프로젝트 노트"));
+    const note = must(await noteApi.fetchNote({ noteId: id }));
+    expect(note.title).toBe("새 프로젝트 노트");
+    const folders = must(await noteApi.fetchFolders({}));
+    expect(note.folderId).toBe(folders.defaultFolderId);
+    expect(must(await fetchProjectNotes(projectNo("p1"))).some((item) => item.id === id)).toBe(true);
+  });
+
+  it("다른 멤버는 공유된 노트를 읽기만 하고(고치기 404), 개인 목록에는 나오지 않는다", async () => {
+    const id = must(await createProjectNote(projectNo("p1"), "공유 노트"));
+    asUser("u2");
+    const read = await apiRequest<{ readOnly: boolean; title: string }>({ path: `/me/notes/${id}` });
+    expect(read.ok && read.data).toMatchObject({ readOnly: true, title: "공유 노트" });
+    expect(failureOf(await noteApi.updateNote({ noteId: id, patch: { title: "남이 고침" } }))).toMatchObject({ status: 404 });
+    expect(must(await noteApi.fetchAllNotes({})).notes.some((note) => note.id === id)).toBe(false);
+  });
+
+  it("제목이 비었거나 200자를 넘으면 400", async () => {
+    expect(failureOf(await createProjectNote(projectNo("p1"), "  "))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTitleRequired });
+    expect(failureOf(await createProjectNote(projectNo("p1"), "가".repeat(201)))).toMatchObject({ status: 400 });
+    expect(must(await createProjectNote(projectNo("p1"), "가".repeat(200)))).toMatch(/^\d+$/);
+  });
+
+  it("볼 수 없는 프로젝트는 404, 볼 수만 있고 멤버가 아니면 만들기 403", async () => {
+    asUser("u4");
+    expect(failureOf(await fetchProjectNotes(projectNo("p3")))).toMatchObject({ status: 404, message: DEMO_TEXT.projectNoteProjectNotFound });
+    expect(failureOf(await fetchProjectNotes(99_999))).toMatchObject({ status: 404 });
+    asUser("u1");
+    expect(failureOf(await createProjectNote(projectNo("p4"), "멤버 아님"))).toMatchObject({ status: 403, message: DEMO_TEXT.projectNoteForbidden });
+  });
+});

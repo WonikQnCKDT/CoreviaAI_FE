@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
+import ProjectsPage from "@/pages/projects/page";
+import MyWorkPage from "@/pages/mywork/page";
+import { useDemoStore } from "@/stores/DemoStore";
+import { DASHBOARD_TAB_TEXT, MYWORK_DASHBOARD_TEXT, PROJECT_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
+import { formatLabel } from "@/shared/i18n/store";
+import type { SystemRole } from "@/types";
+import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+
+/** 전체 현황 시안(FR-DSH-02): 프로젝트 현황 탭은 프로젝트마다 마일스톤·업무 편중을 받아 모은다 */
+const summaryDto = (id: number, name: string) => ({
+  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY",
+  departments: [], pms: [{ id: 5, name: "홍길동" }], startDate: "2026-11-01", endDate: "2099-03-31", createdAt: "2026-11-01T00:00:00Z",
+});
+const detailDto = (id: number, name: string, progress: number) => ({
+  ...summaryDto(id, name), departmentType: "SW", createdBy: 5, actors: ["PM"], features: ["WBS"], progress, updatedAt: "2026-11-01T00:00:00Z", version: 0,
+});
+const milestoneDto = (id: number, name: string, targetDate: string, dDay: number, incomplete: number) => ({
+  id, name, targetDate, source: "MANUAL", dDay, delayed: dDay <= 0 && incomplete > 0, linkedTaskCount: 2, incompleteTaskCount: incomplete, tasks: [], version: 0,
+});
+const departments = (rows: [string, number][]) => ({ scope: "DEPARTMENTS", thresholdPercent: 120, runDate: "2026-11-30", assignees: null, departments: rows.map(([name, overloadedCount], index) => ({ departmentId: index + 1, name, overloadedCount })) });
+const listPage = (items: unknown[]) => ({ items, nextCursor: null, hasNext: false });
+
+const SignedIn = ({ systemRole, children }: { systemRole: SystemRole; children: ReactNode }) => {
+  const { signInWithAccount } = useDemoStore();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    signInWithAccount({ userId: 5, loginId: "hong.gd", name: "홍길동", systemRole, mustChangePassword: false });
+    setReady(true);
+    // 처음 한 번만 연결한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return ready ? <>{children}</> : null;
+};
+
+/** 전체 현황 메뉴를 없애고 프로젝트 목록의 '현황' 보기로 옮겼다(2026-12-09) */
+const ROUTES = [{ path: "/projects", element: <ProjectStatusPanel /> }];
+const renderApi = (route = "/projects") => renderApp({ mode: "api", route, routes: ROUTES, wrap: (tree) => <SignedIn systemRole="user">{tree}</SignedIn> });
+
+const baseHandlers = {
+  "GET /api/projects": () => jsonOk(listPage([summaryDto(77, "구매 발주"), summaryDto(78, "인사 개편")])),
+  "GET /api/projects/77": () => jsonOk(detailDto(77, "구매 발주", 70)),
+  "GET /api/projects/78": () => jsonOk(detailDto(78, "인사 개편", 30)),
+};
+
+/** 요약 카드와 같은 이름의 본문 영역이 있으면(시안 그대로) id가 있는 본문 영역을 고른다 */
+const section = (title: string) => {
+  const regions = screen.getAllByRole("region", { name: title });
+  const found = regions.length === 1 ? regions[0] : regions.find((element) => element.id !== "");
+  if (!found) throw new Error(`본문 영역 없음: ${title}`);
+  return found;
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("전체 현황 › 프로젝트 현황 (api 모드)", () => {
+  it("목표일이 지난 일정은 위험 표·배너에, 7일 안 일정은 다가오는 일정에, 부서 편중은 막대에 보인다", async () => {
+    stubFetch({
+      ...baseHandlers,
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [milestoneDto(1, "설계 완료", "2026-11-28", -2, 1), milestoneDto(2, "개발 완료", "2026-12-30", 28, 3)] }),
+      "GET /api/projects/78/wbs/milestones": () => jsonOk({ milestones: [milestoneDto(3, "요구사항 확정", "2026-12-03", 3, 0)] }),
+      "GET /api/projects/77/risk-overloads": () => jsonOk(departments([["개발팀", 2], ["기획팀", 0]])),
+      "GET /api/projects/78/risk-overloads": () => jsonOk(departments([["개발팀", 1]])),
+    });
+    renderApi();
+    expect(await screen.findByText(formatLabel(T.bannerRisk, { total: 2, risk: 1 }))).toBeTruthy();
+    expect(screen.getByText(formatLabel(T.bannerOverdueDetail, { project: "구매 발주", milestone: "설계 완료", days: 2, count: 1 }))).toBeTruthy();
+
+    const risk = section(T.riskTitle);
+    expect(within(risk).getByText(formatLabel(T.stateOverdue, { days: 2 }))).toBeTruthy();
+    expect(within(risk).getByRole("link", { name: "구매 발주" }).getAttribute("href")).toBe("/projects/77");
+    // 미완료 작업이 없는 일정은 위험이 아니다
+    expect(within(risk).queryByText("요구사항 확정")).toBeNull();
+
+    const upcoming = section(T.upcomingTitle);
+    expect(within(upcoming).getByText("요구사항 확정")).toBeTruthy();
+    expect(within(upcoming).getByText("D-3")).toBeTruthy();
+    expect(within(upcoming).queryByText("개발 완료")).toBeNull();
+
+    const overload = section(T.overloadTitle);
+    expect(within(overload).getByText("개발팀")).toBeTruthy();
+    expect(within(overload).queryByText("기획팀")).toBeNull();
+  });
+
+  it("일부 프로젝트의 일정을 받지 못하면 알리고, 다시 받으면 회복한다", async () => {
+    let fail = true;
+    stubFetch({
+      ...baseHandlers,
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
+      "GET /api/projects/78/wbs/milestones": () => (fail ? jsonFail(500, "서버 오류") : jsonOk({ milestones: [milestoneDto(3, "요구사항 확정", "2026-12-03", 3, 1)] })),
+      "GET /api/projects/77/risk-overloads": () => jsonOk(departments([])),
+      "GET /api/projects/78/risk-overloads": () => jsonOk(departments([])),
+    });
+    renderApi();
+    expect(await screen.findByText(formatLabel(T.partialFailed, { count: 1 }))).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: T.retry }));
+    await waitFor(() => expect(within(section(T.riskTitle)).getByText("인사 개편")).toBeTruthy());
+    expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
+  });
+
+  it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 사람 단위 응답뿐이면 부서 편중은 경영진 안내를 보인다", async () => {
+    stubFetch({
+      ...baseHandlers,
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
+      "GET /api/projects/78/wbs/milestones": () => jsonFail(403, "권한 없음"),
+      "GET /api/projects/77/risk-overloads": () => jsonOk({ scope: "ASSIGNEES", thresholdPercent: 120, runDate: null, assignees: [], departments: null }),
+      "GET /api/projects/78/risk-overloads": () => jsonFail(403, "권한 없음"),
+    });
+    renderApi();
+    expect(await screen.findByText(T.overloadUnavailable)).toBeTruthy();
+    expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
+    expect(within(section(T.riskTitle)).getByText(T.riskEmpty)).toBeTruthy();
+  });
+});
+
+/** 이동한 캘린더 주소를 보여 주는 자리표시 */
+const CalendarProbe = () => <div data-testid="calendar-probe">{useLocation().search}</div>;
+
+describe("프로젝트 목록의 현황 보기와 내 업무 현황 탭(전체 현황 통합)", () => {
+  const PAGE_ROUTES = [
+    { path: "/projects", element: <ProjectsPage /> },
+    { path: "/", element: <MyWorkPage /> },
+    { path: "/calendar", element: <CalendarProbe /> },
+  ];
+
+  it("프로젝트 화면은 목록이 기본이고, 현황 탭(?view=status)으로 프로젝트 현황을 본다", async () => {
+    renderApp({ mode: "demo", route: "/projects", routes: PAGE_ROUTES });
+    const listTab = await screen.findByRole("tab", { name: DASHBOARD_TAB_TEXT.list });
+    expect(listTab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.projects }));
+    expect(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.projects }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("heading", { name: T.deptTitle })).toBeTruthy();
+    // 내 업무 현황은 프로젝트 현황에 다시 보이지 않는다(중복 카드 없음)
+    expect(screen.queryByRole("heading", { name: MYWORK_DASHBOARD_TEXT.firstTitle })).toBeNull();
+  });
+
+  it("내 업무 현황 탭에 지연 업무 카드는 지연 필터로, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+    renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
+    expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: MYWORK_DASHBOARD_TEXT.linkLate }).getAttribute("href")).toBe("/?tab=todo&filter=late");
+    // 프로젝트 현황 영역은 내 업무에 없다
+    expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.linkWeek }));
+    expect((await screen.findByTestId("calendar-probe")).textContent).toBe("?focus=week");
+  });
+
+  it("데모 프로젝트 현황에 시드 마일스톤 위험과 다가오는 일정이 보인다", async () => {
+    renderApp({ mode: "demo", route: "/projects", routes: ROUTES });
+    await waitFor(() => expect(within(section(T.riskTitle)).queryByText(T.riskEmpty)).toBeNull());
+    expect(within(section(T.riskTitle)).getAllByRole("link").length).toBeGreaterThan(0);
+    expect(within(section(T.upcomingTitle)).getByText("요구사항 확정")).toBeTruthy();
+  });
+});
