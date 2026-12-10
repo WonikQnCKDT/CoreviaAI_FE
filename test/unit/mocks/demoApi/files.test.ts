@@ -176,20 +176,22 @@ describe("데모 프로젝트 파일 API", () => {
 });
 
 describe("데모 프로젝트 파일 폴더 API", () => {
-  it("만든 폴더는 이름순으로 보이고, 새로고침(데모 API 재생성) 뒤에도 남는다", async () => {
+  it("만든 폴더는 서버처럼 만든 순서로 주고, 새로고침(데모 API 재생성) 뒤에도 남는다", async () => {
     expect(must(await fetchFileFolders({ projectId: P1 }))).toEqual([]);
     expect(must(await createFileFolder({ projectId: P1, name: "  회의록 " }))).toEqual({ id: 1, name: "회의록", parentId: null });
     must(await createFileFolder({ projectId: P1, name: "설계" }));
     install();
-    expect(must(await fetchFileFolders({ projectId: P1 })).map((folder) => folder.name)).toEqual(["설계", "회의록"]);
+    expect(must(await fetchFileFolders({ projectId: P1 })).map((folder) => folder.name)).toEqual(["회의록", "설계"]);
     expect(must(await fetchFileFolders({ projectId: 3 }))).toEqual([]);
   });
 
-  it("빈 이름·101자·경로 문자·제어 문자는 400이고, 정확히 100자는 받는다", async () => {
-    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b", "줄\n바꿈"]) {
+  it("빈 이름·101자·경로 문자는 400이고, 정확히 100자와 같은 이름은 받는다", async () => {
+    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b"]) {
       expect(failureOf(await createFileFolder({ projectId: P1, name })), JSON.stringify(name)).toEqual([400, DEMO_TEXT.folderNameInvalid]);
     }
     expect(must(await createFileFolder({ projectId: P1, name: "가".repeat(100) })).name).toHaveLength(100);
+    must(await createFileFolder({ projectId: P1, name: "설계" }));
+    expect(must(await createFileFolder({ projectId: P1, name: "설계" })).id).toBe(3);
   });
 
   it("파일을 폴더로 옮기고 다시 폴더 밖으로 뺀다. 없거나 다른 프로젝트의 폴더는 404", async () => {

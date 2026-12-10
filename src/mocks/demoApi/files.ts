@@ -114,11 +114,11 @@ const contentTypeOf = (raw: string) => {
 const toDto = ({ projectId: _projectId, ...file }: StoredFile) => file;
 const toFolderDto = ({ id, name }: StoredFolder) => ({ id, name, parentId: null });
 
-/** 서버처럼 앞뒤 공백을 걷은 1~100자, 경로 문자(/ \)와 제어 문자는 받지 않는다 */
+/** 서버(ProjectFileService.folderName)처럼 앞뒤 공백을 걷은 1~100자, 경로 문자(/ \)는 받지 않는다. 같은 이름은 받는다 */
 const folderNameOf = (body: unknown): string | null => {
   if (!isRecord(body) || typeof body.name !== "string") return null;
   const name = body.name.trim();
-  return name.length > 0 && name.length <= FOLDER_NAME_MAX && !/[/\\\p{Cc}]/u.test(name) ? name : null;
+  return name.length > 0 && name.length <= FOLDER_NAME_MAX && !/[/\\]/.test(name) ? name : null;
 };
 
 export const createFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
@@ -231,8 +231,8 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     if (rawFileId === "folders" && subPath === undefined) {
       if (method === "POST") return createFolder(project, body);
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
-      const folders = store.read().folders.filter((folder) => folder.projectId === project.id);
-      return ok(folders.sort((left, right) => left.name.localeCompare(right.name, "ko") || left.id - right.id).map(toFolderDto));
+      // 서버처럼 만든 순서(id)로 준다
+      return ok(store.read().folders.filter((folder) => folder.projectId === project.id).map(toFolderDto));
     }
     const fileId = parsePositiveInt(rawFileId);
     if (fileId === null) return fail(400, DEMO_TEXT.invalidRequest);

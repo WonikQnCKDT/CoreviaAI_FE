@@ -275,7 +275,7 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
   });
 
-  it("Esc와 취소는 보내지 않고 닫으며, 만들기 실패는 이름을 남긴 채 이유를 보인다", async () => {
+  it("Esc·취소·바깥 클릭은 보내지 않고 닫으며, 만들기 실패는 이름을 남긴 채 이유를 보인다", async () => {
     const { calls } = renderApi({
       [`GET ${FILES}`]: () => page([fileDto()]),
       [`GET ${FOLDERS}`]: () => jsonOk([]),
@@ -285,6 +285,9 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
     await openFolderForm();
     fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderCreateCancel }));
+    await openFolderForm();
+    fireEvent.pointerDown(screen.getByText("설계서.pdf"));
+    expect(screen.queryByRole("textbox", { name: PROJECT_FILE_TEXT.folderName })).toBeNull();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
 
     const input = await openFolderForm();
@@ -295,12 +298,13 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     expect((screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName }) as HTMLInputElement).value).toBe("a/b");
   });
 
-  it("폴더를 누르면 그 폴더 파일만, 폴더 없음은 폴더 밖 파일만 보인다", async () => {
+  it("폴더는 이름순으로 보이고, 누르면 그 폴더 파일만, 폴더 없음은 폴더 밖 파일만 보인다", async () => {
     renderApi({
       [`GET ${FILES}`]: () => page([fileDto({ folderId: 1 }), fileDto({ id: 9, originalName: "밖 파일" })]),
-      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 2, name: "회의록", parentId: null }, { id: 1, name: "설계", parentId: null }]),
     });
     await screen.findByText("밖 파일");
+    expect(filterBar().getAllByRole("button").map((button) => button.textContent)).toEqual([PROJECT_FILE_TEXT.folderAll, PROJECT_FILE_TEXT.folderNone, "설계", "회의록"]);
     expect(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(filterBar().getByRole("button", { name: "설계" }));
     expect(screen.getByText("설계서.pdf")).toBeTruthy();
