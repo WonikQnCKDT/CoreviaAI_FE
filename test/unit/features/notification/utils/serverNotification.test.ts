@@ -83,8 +83,10 @@ describe("본문·이동 경로", () => {
     expect(notificationMessage(notification({ params: { taskName: "<img src=x>" } }))).toBe("'<img src=x>' 업무가 배정되었습니다.");
   });
 
-  it("경로는 숫자 ID로만: 업무는 칸반, 프로젝트는 홈, 프로젝트를 모르면 이동 없음", () => {
-    expect(notificationPath(notification())).toBe("/projects/77/kanban");
+  it("경로는 숫자 ID로만: 업무는 칸반에서 그 업무 상세, 프로젝트는 홈, 프로젝트를 모르면 이동 없음", () => {
+    expect(notificationPath(notification())).toBe("/projects/77/kanban?task=103");
+    expect(notificationPath(notification({ type: "mentioned", messageKey: "notification.mentioned" }))).toBe("/projects/77/kanban?task=103");
+    expect(notificationPath(notification({ targetId: null }))).toBe("/projects/77/kanban");
     expect(notificationPath(notification({ targetType: "project" }))).toBe("/projects/77");
     expect(notificationPath(notification({ projectId: null }))).toBeNull();
   });
