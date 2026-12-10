@@ -77,4 +77,3 @@ jobs:
           git remote add gitlab "$GITLAB_SSH_URL"
           GIT_SSH_COMMAND="ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
             git push gitlab HEAD:refs/heads/main
-
