@@ -153,6 +153,7 @@ export const WBS_DRAFT_TEXT = defineLabels("wbs.draft", {
   title: "AI WBS 초안",
   description: "프로젝트 목적이나 요구사항을 입력하면 AI가 WBS 초안을 만듭니다. 초안은 WBS에 바로 들어가지 않고, PM이 고른 항목만 반영됩니다.",
   pmOnly: "AI 초안 생성과 반영은 프로젝트 PM만 할 수 있습니다.",
+  waterfallOnly: "AI WBS 초안은 단계가 있는 폭포수 프로젝트에서만 쓸 수 있습니다.",
   purpose: "프로젝트 목적",
   requirements: "요구사항 (선택)",
   constraints: "제약조건 (선택, 한 줄에 하나)",
