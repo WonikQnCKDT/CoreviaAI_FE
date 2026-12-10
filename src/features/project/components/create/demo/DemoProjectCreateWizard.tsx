@@ -1,5 +1,5 @@
 import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { addDays, TODAY } from "@/utils/date";
@@ -12,10 +12,10 @@ import StepFeatures from "@/features/project/components/create/demo/StepFeatures
 import StepMembers from "@/features/project/components/create/demo/StepMembers";
 import {
   FEATURES,
-  TEMPLATES,
+  FIRST_TEMPLATE,
   TOTAL_STEPS,
   findTemplate,
-  registeredTemplates,
+  templateCards,
   templatePermissionsOf,
   stepTitle,
   type FeatureKey,
@@ -51,7 +51,7 @@ export default function DemoProjectCreateWizard() {
   const [codeCheck, setCodeCheck] = useState<CodeCheckState>("idle");
 
   const [form, setForm] = useState<ProjectFormState>(() => {
-    const preset = findTemplate("default");
+    const preset = findTemplate(FIRST_TEMPLATE, templateCards(null));
     return {
       name: "",
       code: "",
@@ -69,19 +69,17 @@ export default function DemoProjectCreateWizard() {
     };
   });
 
-  // 시스템 관리자가 등록한 템플릿은 기본 카드 뒤에 붙인다. 받지 못해도 기본 카드로 만들 수 있다
-  const [registered, setRegistered] = useState<TemplateMeta[]>([]);
+  // 카드는 api 모드처럼 기본 템플릿 2장(빈 템플릿·IT 프로젝트 템플릿) 뒤에 관리자가 등록한 템플릿을 붙인다. 받지 못해도 기본 카드로 만들 수 있다
   const [creationOptions, setCreationOptions] = useState<CreationOptions | null>(null);
   const [templatesError, setTemplatesError] = useState<string | null>(null);
-  const templates = [...TEMPLATES, ...registered];
+  const templates = useMemo(() => templateCards(creationOptions), [creationOptions]);
+  /** 사용자가 카드를 직접 고르기 전이면, 목록을 받은 뒤 첫 카드를 관리자가 정한 기본값으로 다시 채운다 */
+  const templatePickedRef = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     fetchCreationOptions({ signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
-      if (result.ok === true) {
-        setRegistered(registeredTemplates(result.data));
-        setCreationOptions(result.data);
-      }
+      if (result.ok === true) setCreationOptions(result.data);
       else setTemplatesError(lookupFailureMessage(result.failure));
     });
     return () => controller.abort();
@@ -129,7 +127,7 @@ export default function DemoProjectCreateWizard() {
   const permissions = creationPermissions({
     actors: ["pm", ...form.actors],
     features: form.features,
-    draft: permissionDraftOf(templatePermissionsOf(findTemplate(form.template, templates), creationOptions)),
+    draft: permissionDraftOf(templatePermissionsOf(findTemplate(form.template, templates))),
     gateApprover: approverRole,
   });
   const isLast = step === TOTAL_STEPS;
@@ -147,8 +145,7 @@ export default function DemoProjectCreateWizard() {
     setCodeCheck(duplicate ? "duplicate" : "available");
   };
 
-  const selectTemplate = (key: TemplateKey) => {
-    const preset = findTemplate(key, templates);
+  const applyTemplate = (preset: TemplateMeta) => {
     setForm((prev) => {
       // 이미 초대한 멤버가 맡은 역할은 템플릿에 없어도 남긴다
       const inUse = prev.members.flatMap(({ roles }) => roles);
@@ -164,6 +161,17 @@ export default function DemoProjectCreateWizard() {
       };
     });
   };
+  const selectTemplate = (key: TemplateKey) => {
+    templatePickedRef.current = true;
+    applyTemplate(findTemplate(key, templates));
+  };
+
+  useEffect(() => {
+    if (!creationOptions || templatePickedRef.current) return;
+    applyTemplate(findTemplate(FIRST_TEMPLATE, templates));
+    // 목록을 처음 받았을 때 한 번만 채운다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [creationOptions]);
 
   // 단계를 모두 지우면 단계가 있어야 쓰는 기능(산출물)도 뺀다
   const changeStages = (stages: string[]) =>

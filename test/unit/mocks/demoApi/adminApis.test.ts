@@ -340,12 +340,12 @@ describe("데모 메뉴 API › 시스템 관리·프로젝트 관리 분리 (V3
 });
 
 describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
-  it("시드는 API 명세 예시대로다(EMPTY 빈 프로젝트, IT_PROJECT 폭포수·SW·5단계)", async () => {
+  it("시드는 API 명세 예시대로다(EMPTY 빈 템플릿, IT_PROJECT 폭포수·SW·5단계)", async () => {
     const [empty, it] = must(await fetchAdminTemplates());
-    expect(empty).toMatchObject({ templateKey: "empty", name: "빈 프로젝트", methodology: "none", departmentType: null, phases: [], features: ["kanban", "board", "meeting", "issue", "file", "note"] });
+    expect(empty).toMatchObject({ templateKey: "empty", name: "빈 템플릿", methodology: "none", departmentType: null, phases: [], features: ["kanban", "board", "meeting", "issue", "file", "note"] });
     expect(it).toMatchObject({
       templateKey: "itProject",
-      name: "IT 프로젝트",
+      name: "IT 프로젝트 템플릿",
       methodology: "waterfall",
       departmentType: "sw",
       phases: ["분석", "설계", "개발", "테스트", "이행"],
