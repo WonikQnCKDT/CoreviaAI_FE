@@ -35,7 +35,21 @@ type TaskContext = { phase: "idle" } | { phase: "loading" } | { phase: "ready"; 
 
 const MAX_IN_CELL = 3;
 const EVENT_CHIP = "border border-emerald-500 bg-surface text-emerald-700";
-const TASK_CHIP = "bg-primary-100 text-primary-800";
+/**
+ * 업무는 업무마다 다른 채움 색(같은 업무는 걸친 날마다 같은 색). 한 프로젝트 안이라 프로젝트 색으로는 구분되지 않는다.
+ * 초록은 프로젝트 일정(테두리)과 헷갈리지 않게 뺀다. 번호가 이어진 업무끼리 색이 겹치지 않게 번호 순서로 돌린다.
+ */
+const TASK_CHIPS = [
+  "bg-primary-100 text-primary-800",
+  "bg-amber-100 text-amber-800",
+  "bg-violet-100 text-violet-800",
+  "bg-rose-100 text-rose-800",
+  "bg-sky-100 text-sky-800",
+  "bg-orange-100 text-orange-800",
+  "bg-accent-100 text-accent-800",
+  "bg-teal-100 text-teal-800",
+] as const;
+const chipOf = (item: ProjectCalendarItem) => (item.source === "event" ? EVENT_CHIP : TASK_CHIPS[item.id % TASK_CHIPS.length]);
 
 const mondayFirst = function () {
   const labels = weekdayLabels();
@@ -202,7 +216,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
 
       <ul aria-label={PROJECT_CALENDAR_TEXT.legendLabel} className="flex flex-wrap items-center gap-3 text-[11.5px] text-foreground-600">
         <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-emerald-500" aria-hidden="true" />{PROJECT_CALENDAR_TEXT.legendEvent}</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary-300" aria-hidden="true" />{PROJECT_CALENDAR_TEXT.legendTask}</li>
+        <li className="flex items-center gap-1.5"><span className="flex" aria-hidden="true"><span className="h-2.5 w-1.5 rounded-l-sm bg-primary-300" /><span className="h-2.5 w-1.5 bg-amber-300" /><span className="h-2.5 w-1.5 rounded-r-sm bg-violet-300" /></span>{PROJECT_CALENDAR_TEXT.legendTask}</li>
       </ul>
 
       {notice && (
@@ -242,7 +256,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
                   <span className={`text-[11px] ${date === today ? "rounded bg-primary-500 px-1 text-background-50" : ""}`}>{Number(date.slice(8, 10))}</span>
                   <ul className="mt-0.5 space-y-0.5">
                     {items.slice(0, MAX_IN_CELL).map((item) => (
-                      <li key={`${item.source}-${item.id}`} className={`truncate rounded px-1 text-[10.5px] ${item.source === "event" ? EVENT_CHIP : TASK_CHIP}`}>
+                      <li key={`${item.source}-${item.id}`} className={`truncate rounded px-1 text-[10.5px] ${chipOf(item)}`}>
                         {item.title}
                       </li>
                     ))}
@@ -268,7 +282,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
             ) : (
               <ul className="space-y-1.5">
                 {dayItems.map((item) => (
-                  <li key={`${item.source}-${item.id}`} className={`rounded-md px-2.5 py-1.5 text-[12.5px] ${item.source === "event" ? EVENT_CHIP : TASK_CHIP}`}>
+                  <li key={`${item.source}-${item.id}`} className={`rounded-md px-2.5 py-1.5 text-[12.5px] ${chipOf(item)}`}>
                     {item.source === "task" ? (
                       <button
                         type="button"
