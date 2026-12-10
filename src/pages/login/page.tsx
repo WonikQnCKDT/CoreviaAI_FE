@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { useDemoStore } from "@/stores/DemoStore";
-import { isSystemAdmin, canCreateProject, canViewPortfolio, canViewProject, landingPathFor } from "@/utils/permission";
+import { isSystemAdmin, canCreateProject, canViewProject, landingPathFor } from "@/utils/permission";
 import {
   clearSessionNotice,
   peekReturnTo,
@@ -24,16 +24,15 @@ type FieldErrors = { account?: string; password?: string; form?: string };
 const LOGIN_ID_MAX_LENGTH = 50;
 const PASSWORD_INPUT_MAX_LENGTH = 128;
 
-/** 로그인 후 첫 화면: 전체 현황(대시보드). 볼 수 없는 사용자(시스템 관리자)는 내 업무 */
+/** 로그인 후 첫 화면: 모두 내 업무 */
 
-/** 로그인 후 복귀 경로가 현재 사용자의 접근 권한 안에 있는지 확인합니다. 복귀할 곳이 없거나 첫 화면(/)이면 대시보드로 갑니다. */
+/** 로그인 후 복귀 경로가 현재 사용자의 접근 권한 안에 있는지 확인합니다. 복귀할 곳이 없거나 첫 화면(/)이면 내 업무로 갑니다. */
 function resolveAccessPath(path: string | null, user: User, projects: Project[]): string {
-  if (!path || path === "/" || !path.startsWith("/") || path.startsWith("/login")) return landingPathFor(user);
+  if (!path || path === "/" || !path.startsWith("/") || path.startsWith("/login")) return landingPathFor();
   if (path === "/demo-settings") return path;
   if (path === "/admin" || path.startsWith("/admin/")) return isSystemAdmin(user) ? path : "/";
-  if (path === "/portfolio" || path.startsWith("/portfolio/")) {
-    return canViewPortfolio(user) ? path : "/";
-  }
+  // 전체 현황은 없앴다. 예전 주소는 내 업무로 간다
+  if (path === "/portfolio" || path.startsWith("/portfolio/")) return "/";
   if (path === "/projects/new" || path.startsWith("/projects/new/")) {
     return canCreateProject(user) ? path : "/projects";
   }
@@ -43,7 +42,7 @@ function resolveAccessPath(path: string | null, user: User, projects: Project[])
     if (!project || !canViewProject(project, user)) return "/projects";
     return path;
   }
-  if (path === "/" || path === "/projects" || path === "/knowledge" || path === "/notes") return path;
+  if (path === "/" || path === "/projects" || path === "/knowledge" || path === "/notes" || path === "/calendar") return path;
   if (path.startsWith("/knowledge/")) return path;
   return "/";
 }

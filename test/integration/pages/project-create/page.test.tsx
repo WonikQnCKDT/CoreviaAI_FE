@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { Link, useParams } from "react-router-dom";
 import ProjectCreatePage from "@/pages/project-create/page";
 import ProjectsPage from "@/pages/projects/page";
-import PortfolioPage from "@/pages/portfolio/page";
+import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
@@ -66,7 +66,7 @@ const CreatedDemoProject = () => {
       <button type="button" onClick={() => advanceProjectStage(projectId ?? "")}>단계 넘기기</button>
       <p>데모 프로젝트 생성됨: {project?.name}</p>
       <p>멤버 역할: {JSON.stringify(project?.members.slice(1).map(({ role, roles }) => ({ role, roles })))}</p>
-      <Link to="/portfolio">전체 현황</Link>
+      <Link to="/status">프로젝트 현황</Link>
       <p>주관 부서: {JSON.stringify({ dept: project?.dept, depts: project?.depts })}</p>
       <p>승인 설정: {JSON.stringify({ role: project?.gateApproverRole, scopes: project?.initialActionScopes })}</p>
     </>
@@ -556,7 +556,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
         { path: "/projects/new", element: <ProjectCreatePage /> },
         { path: "/projects/:projectId", element: <CreatedDemoProject /> },
         { path: "/projects", element: <><p>프로젝트 목록</p><Link to="/projects/new">새 프로젝트</Link></> },
-        { path: "/portfolio", element: <PortfolioPage /> },
+        { path: "/status", element: <ProjectStatusPanel /> },
       ],
     });
   const next = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) }));
@@ -692,8 +692,8 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     for (let step = 1; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "", depts: [] })}`)).toBeTruthy();
-    // 전체 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
-    fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
+    // 프로젝트 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
+    fireEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
     // 주관 부서와 현재 단계(기본 초안은 단계가 없다)
     expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(2);
@@ -735,7 +735,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     expect(screen.getByText("기간 밖 일정: 0건")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "단계 넘기기" }));
     expect(screen.getByText(`단계: ${JSON.stringify({ method: "waterfall", stage: "dev", stages })}`)).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "전체 현황" }));
+    fireEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-STAGE"));
     expect(within(row as HTMLElement).getByText("개발")).toBeTruthy();
   });

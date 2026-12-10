@@ -10,6 +10,7 @@ export const NAV_TEXT = defineLabels("menu.nav", {
   projects: "프로젝트",
   knowledge: "지식 허브",
   notes: "노트",
+  calendar: "캘린더",
   portfolio: "전체 현황",
   admin: "시스템 관리",
   projectAdmin: "프로젝트 관리",
@@ -50,9 +51,9 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
 
 /** 내 업무 탭 */
 export const MYWORK_TAB_TEXT = defineLabels("menu.mywork", {
+  overview: "현황",
   todo: "TODO",
   approval: "승인 요청",
-  calendar: "캘린더",
   journal: "업무일지",
   views: "내 업무 보기",
 });

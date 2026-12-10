@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 import NotFound from "@/pages/NotFound";
 import LoginPage from "@/pages/login/page";
 import AppLayout from "@/layouts/AppLayout";
@@ -23,7 +23,7 @@ import ReportPage from "@/pages/project-detail/report";
 import ProjectSettingsPage from "@/pages/project-detail/settings";
 import KnowledgePage from "@/pages/knowledge/page";
 import LazyNotesPage from "@/pages/notes/LazyNotesPage";
-import PortfolioPage from "@/pages/portfolio/page";
+import CalendarPage from "@/pages/calendar/page";
 import AdminPage from "@/pages/admin/page";
 import { ADMIN_PATHS } from "@/features/admin/adminSections";
 import DemoSettingsPage from "@/pages/demo-settings/page";
@@ -60,7 +60,9 @@ const routes: RouteObject[] = [
       },
       { path: "knowledge", element: <KnowledgePage /> },
       { path: "notes", element: <LazyNotesPage /> },
-      { path: "portfolio", element: <PortfolioPage /> },
+      { path: "calendar", element: <CalendarPage /> },
+      // 전체 현황은 없앴다(2026-12-09). 예전 주소는 내 업무로 보낸다
+      { path: "portfolio", element: <Navigate replace to="/" /> },
       // 시스템 관리·프로젝트 관리 묶음과 탭 경로(SCRUM-192). 같은 화면이 경로로 묶음·탭을 고른다
       ...ADMIN_PATHS.map((path) => ({ path: path.slice(1), element: <AdminPage /> })),
       { path: "demo-settings", element: <DemoSettingsPage /> },
