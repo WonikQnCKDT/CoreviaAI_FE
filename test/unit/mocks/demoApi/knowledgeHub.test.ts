@@ -231,9 +231,12 @@ describe("내 노트로 가져오기", () => {
     });
 
     const company = must(await hubApi.listCompanyNotes())[0];
-    const whole = must(await noteApi.saveKnowledgeToNote({ sourceId: company.id, wholeDocument: true, folderId: null }));
+    expect(company.versionId).toBeGreaterThan(0);
+    const whole = must(await noteApi.saveKnowledgeToNote({ sourceId: company.id, sourceVersionId: company.versionId ?? undefined, wholeDocument: true, folderId: null }));
     expect(must(await noteApi.fetchNote({ noteId: String(whole.noteId) })).markdown).toBe(company.content);
-    expect(must(await noteApi.fetchLinks({ noteId: String(whole.noteId) }))[0]).toMatchObject({ kind: "knowledge", sourceTitle: company.title });
+    expect(must(await noteApi.fetchLinks({ noteId: String(whole.noteId) }))[0]).toMatchObject({
+      kind: "knowledge", sourceTitle: company.title, sourceVersionId: String(company.versionId), sourceVersionNo: company.versionNo,
+    });
     expect(failureOf(await noteApi.saveKnowledgeToNote({
       sourceId: entry.noteId,
       sourceVersionId: entry.versionId + 1,
