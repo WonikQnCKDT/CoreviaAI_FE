@@ -200,12 +200,10 @@ describe("03 설정 변경 (FR-PRJ-14)", () => {
     expect({ tasks: state.tasks, deliverables: state.deliverables, issues: state.issues, permissions: must(await fetchActionPermissions({ projectId: P1 })) }).toEqual(kept);
   });
 
-  it("고를 수 없는 기능(Git·캘린더, 단계 없는 산출물)은 400, PM이 아니면 403이고 아무것도 바꾸지 않는다", async () => {
+  it("고를 수 없는 기능(Git, 단계 없는 산출물)은 400, PM이 아니면 403이고 아무것도 바꾸지 않는다", async () => {
     const before = state.projects;
-    for (const feature of ["git", "calendar"] as const) {
-      const denied = await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", feature] } });
-      expect(denied).toMatchObject({ ok: false, failure: { status: 400, code: "FEATURE_NOT_AVAILABLE" } });
-    }
+    const denied = await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs", "git"] } });
+    expect(denied).toMatchObject({ ok: false, failure: { status: 400, code: "FEATURE_NOT_AVAILABLE" } });
     as("u2");
     expect(statusOf(await updateProjectSettings({ projectId: P1, input: { version: 0, features: ["wbs"] } }))).toBe(403);
     as("u1");

@@ -94,6 +94,8 @@ export const DEMO_TEXT = {
   assigneeOnly: "본인이 담당한 작업만 수정하거나 하위작업을 추가할 수 있습니다",
   /** 404 PROJECT_NOT_FOUND */
   projectNotFound: "프로젝트를 찾을 수 없습니다",
+  /** 409 PROJECT_ARCHIVED_READ_ONLY */
+  projectArchivedReadOnly: "보관된 프로젝트는 복원 전까지 읽기 전용입니다",
   /** 404 NOTIFICATION_NOT_FOUND */
   notificationNotFound: "알림을 찾을 수 없습니다",
   /** 404 FEATURE_DISABLED */
