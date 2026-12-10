@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
+import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, fetchProjectNoteFolders, fetchProjectNotes, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
 import NotePanelSection from "@/features/note/components/NotePanelSection";
@@ -56,6 +57,7 @@ interface NoteSideSectionsProps {
   onRetryHub: () => void;
   onOpenEntry: (entry: HubEntry) => void;
   onOpenCompany: (note: HubCompanyNote) => void;
+  onNewCompany: () => void;
   /** 지식 허브 관리자면 관리 창을 여는 버튼을 보인다 */
   hubAdmin: boolean;
   onManageHub: () => void;
@@ -355,6 +357,14 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
         </button>
         {open.company && (
           <ul className="pl-4">
+            {props.hubAdmin && (
+              <li>
+                <button type="button" onClick={props.onNewCompany} className={`${LEAF_ROW} text-fg-link hover:bg-surface-hover`}>
+                  <i className="ri-add-line text-[13px]" aria-hidden="true" />
+                  <span>{HUB_TEXT.companyCreate}</span>
+                </button>
+              </li>
+            )}
             {hub.status === "loading" && (
               <li role="status" className="px-2 py-1 text-[11px] text-fg-subtle">
                 {S.loading}

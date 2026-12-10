@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
 import NotesPage from "@/pages/notes/page";
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import { NOTE_ASSISTANT_TEXT as A, NOTE_HUB_TEXT as H, NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
@@ -290,6 +291,8 @@ describe("지식 허브 (api 모드)", () => {
     renderApp({ mode: "api", route: "/notes", routes });
     const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     fireEvent.click(await within(nav).findByRole("button", { name: "위험한 문서" }));
+    expect(within(nav).queryByRole("button", { name: HUB_TEXT.companyCreate })).toBeNull();
+    expect(within(main()).queryByRole("button", { name: HUB_TEXT.edit })).toBeNull();
     const article = (await screen.findByRole("heading", { level: 2, name: "위험한 문서" })).closest("article") as HTMLElement;
     expect(article.querySelector("img")).toBeNull();
     expect(within(article).queryByRole("link")).toBeNull();
@@ -325,6 +328,63 @@ describe("지식 허브 (api 모드)", () => {
     fireEvent.change(await within(dialog).findByLabelText(formatLabel(HUB_TEXT.reasonFor, { id: 89 })), { target: { value: "  중복 문서  " } });
     fireEvent.click(within(dialog).getAllByRole("button", { name: HUB_TEXT.reject })[1]);
     await waitFor(() => expect(calls.find((call) => call.path === "/api/knowledge-hub/registrations/8/reject")).toEqual({ method: "POST", path: "/api/knowledge-hub/registrations/8/reject", body: { reason: "중복 문서" } }));
+  });
+
+  it("전사 공용에서 노트 편집기로 작성하고, 공개 실패 뒤 입력을 유지하며 다시 공개할 수 있다", async () => {
+    let company = { ...noteDto, id: 42, folderId: null, title: "운영 공지", content: "점검 일정을 확인해 주세요.", versionId: 71, versionNo: 1 };
+    let created = false;
+    let failFirst = true;
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/knowledge-hub/company-notes": () => jsonOk(created ? [company] : []),
+      "POST /api/knowledge-hub/company-notes": () => {
+        if (failFirst) {
+          failFirst = false;
+          return jsonFail(503, "서버 연결 실패");
+        }
+        created = true;
+        return jsonOk(company);
+      },
+      "PATCH /api/knowledge-hub/company-notes/42": () => {
+        company = { ...company, title: "수정한 공지", versionId: 72, versionNo: 2 };
+        return jsonOk(company);
+      },
+      "DELETE /api/knowledge-hub/company-notes/42": () => {
+        created = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp({ mode: "api", route: "/notes", routes, auth: hubAdminAuth });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: HUB_TEXT.companyCreate }));
+    const publish = await within(main()).findByRole("button", { name: HUB_TEXT.publishCompany });
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false));
+    const body = within(main()).getByLabelText(NOTE_TEXT.bodyLabel) as HTMLElement & { editor: Editor };
+    fireEvent.click(publish);
+    expect(await within(main()).findByText(HUB_TEXT.titleInvalid)).toBeTruthy();
+    expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/company-notes"))).toBe(false);
+    fireEvent.change(within(main()).getByLabelText(NOTE_TEXT.titleLabel), { target: { value: company.title } });
+    act(() => { body.editor.commands.insertContent(company.content); });
+    fireEvent.click(publish);
+    expect(await within(main()).findByText(HUB_TEXT.failed)).toBeTruthy();
+    expect((within(main()).getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement).value).toBe(company.title);
+    expect(body.textContent).toBe(company.content);
+    fireEvent.click(publish);
+    expect(await within(main()).findByRole("heading", { name: company.title })).toBeTruthy();
+    expect(await within(nav).findByRole("button", { name: company.title })).toBeTruthy();
+    expect(calls).toContainEqual({ method: "POST", path: "/api/knowledge-hub/company-notes", body: { title: company.title, content: company.content } });
+    fireEvent.click(within(main()).getByRole("button", { name: HUB_TEXT.edit }));
+    fireEvent.change(await within(main()).findByLabelText(NOTE_TEXT.titleLabel), { target: { value: "수정한 공지" } });
+    const publishChanges = within(main()).getByRole("button", { name: HUB_TEXT.publishChanges });
+    await waitFor(() => expect((publishChanges as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(publishChanges);
+    expect(await within(main()).findByRole("heading", { name: "수정한 공지" })).toBeTruthy();
+    expect(calls).toContainEqual({ method: "PATCH", path: "/api/knowledge-hub/company-notes/42", body: { title: "수정한 공지", content: company.content } });
+    fireEvent.click(within(main()).getByRole("button", { name: HUB_TEXT.delete }));
+    const confirm = screen.getByRole("dialog", { name: HUB_TEXT.confirmDelete });
+    fireEvent.click(within(confirm).getByRole("button", { name: HUB_TEXT.delete }));
+    await waitFor(() => expect(within(nav).queryByRole("button", { name: "수정한 공지" })).toBeNull());
+    expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith("/company-notes/42"))).toBe(true);
+    expect(unexpected).toEqual([]);
   });
 
   it("관리자의 권한이 서버에서 거부되면(403) 안내만 하고 내부 내용은 보이지 않는다", async () => {
