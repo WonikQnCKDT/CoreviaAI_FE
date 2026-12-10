@@ -8,5 +8,7 @@ export const TASK_ASSIGNEEMULTISELECT_TEXT = defineLabels("screen.task.assigneeM
   myeongJeonche: "명 / 전체",
   myeong: "명",
   seontaekhalSuIssneunMembeogaEopsseupnida: "선택할 수 있는 멤버가 없습니다.",
+  search: "이름·부서·역할 검색",
+  noMatch: "검색 결과가 없습니다.",
   hanEopmureulYeoreoMyeongiHamkkeDamdangha: "한 업무를 여러 명이 함께 담당합니다. 선택한 모든 담당자의 ‘내 업무’에 표시됩니다.",
 });
