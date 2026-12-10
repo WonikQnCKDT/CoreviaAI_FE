@@ -381,6 +381,34 @@ describe("api 모드 AI WBS 초안", () => {
     expect(screen.queryByRole("button", { name: WBS_DRAFT_TEXT.apply })).toBeNull();
   });
 
+  it("단계 없는 WBS 프로젝트에서도 초안을 검토하고 phaseId 없이 반영한다", async () => {
+    const unphasedDraft = {
+      ...draftResponse,
+      stages: [{ ...draftResponse.stages[0], phaseId: null, phaseName: null }],
+    };
+    const { calls } = renderServerWith(
+      {
+        ...baseHandlers("PM"),
+        "GET /api/projects/77/phases": () => jsonOk([]),
+        "POST /api/projects/77/wbs/ai-draft": () => jsonOk(unphasedDraft),
+        "POST /api/projects/77/wbs/ai-draft/apply": () => jsonOk({ taskIds: { "T-001": 201 }, milestoneIds: {} }),
+      },
+      "/projects/77/wbs/draft",
+    );
+    expect(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose)).toBeTruthy();
+    expect(screen.queryByLabelText(WBS_FORM_TEXT.phase)).toBeNull();
+
+    fillPurposeAndGenerate();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "요구사항 정리" }));
+    fireEvent.click(screen.getByRole("button", { name: WBS_DRAFT_TEXT.apply }));
+
+    expect(await screen.findByText("작업 1건·마일스톤 0건을 WBS에 반영했습니다.")).toBeTruthy();
+    const body = calls.find((call) => call.path === "/api/projects/77/wbs/ai-draft/apply")?.body as {
+      tasks: { phaseId: number | null }[];
+    };
+    expect(body.tasks[0].phaseId).toBeNull();
+  });
+
   it("만료 시각이 비었거나 형식이 틀리면 표시하지 않는다", async () => {
     renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonOk({ ...draftResponse, expiresAt: "not-a-date" }) }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);

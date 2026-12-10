@@ -55,8 +55,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createMyworkHandler(context),
     // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
     createNoteTemplateHandler(context, notes),
-    notes,
     createKnowledgeHubHandler(context),
+    notes,
     createProjectNoteHandler(context),
     createProjectSettingsHandler(context),
     createProjectWorkHandler(context),

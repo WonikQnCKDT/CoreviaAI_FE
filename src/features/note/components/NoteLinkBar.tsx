@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { NOTE_TEXT } from "@/features/note/i18n/ko";
-import type { LinkCandidate, NoteLink } from "@/features/note/types";
+import type { LinkCandidate, NoteRelationLink } from "@/features/note/types";
 import { formatLabel } from "@/shared/i18n/store";
 
-type LinkKind = NoteLink["kind"];
+type LinkKind = NoteRelationLink["kind"];
 
 interface NoteLinkBarProps {
-  links: NoteLink[];
+  links: NoteRelationLink[];
   /** 연결된 항목의 이름. 없으면(삭제됨·볼 수 없음·조회 기간 밖) undefined */
-  resolve: (link: NoteLink) => LinkCandidate | undefined;
+  resolve: (link: NoteRelationLink) => LinkCandidate | undefined;
   candidates: LinkCandidate[];
   /** 고를 수 있는 종류(서버가 지원하는 것) */
   kinds: LinkKind[];
@@ -19,7 +19,7 @@ interface NoteLinkBarProps {
   candidateStatus?: "loading" | "failed" | "ready";
   /** 연결·해제 요청 중(중복 요청 방지) */
   busy?: boolean;
-  onToggle: (link: NoteLink) => void;
+  onToggle: (link: NoteRelationLink) => void;
   onOpen: (link: LinkCandidate) => void;
 }
 
@@ -30,6 +30,7 @@ const KIND_LABEL: Record<LinkKind, () => string> = { task: () => NOTE_TEXT.linkT
 const OPEN_LABEL: Record<LinkKind, () => string> = { task: () => NOTE_TEXT.openTask, schedule: () => NOTE_TEXT.openSchedule, milestone: () => NOTE_TEXT.openMilestone, note: () => NOTE_TEXT.openNote };
 /** 한 번에 보이는 검색 결과 수(나머지는 검색어로 좁힌다) */
 const RESULT_LIMIT = 50;
+const isRelationCandidate = (candidate: LinkCandidate): candidate is LinkCandidate & { kind: LinkKind } => candidate.kind !== "knowledge";
 
 /**
  * 노트 ↔ 업무·일정·마일스톤(데모는 다른 노트도) 연결(FR-PSN-05). 연결 창에서 이름으로 찾아 고르고,
@@ -43,7 +44,7 @@ export default function NoteLinkBar({ links, resolve, candidates, kinds, pending
   const linked = (candidate: LinkCandidate) => links.some((link) => link.kind === candidate.kind && link.id === candidate.id);
   const results = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    return candidates.filter((candidate) => kinds.includes(candidate.kind) && (filter === "all" || candidate.kind === filter) && (!keyword || candidate.name.toLowerCase().includes(keyword)));
+    return candidates.filter(isRelationCandidate).filter((candidate) => kinds.includes(candidate.kind) && (filter === "all" || candidate.kind === filter) && (!keyword || candidate.name.toLowerCase().includes(keyword)));
   }, [candidates, kinds, query, filter]);
   const filters: KindFilter[] = ["all", ...kinds, ...pendingKinds];
 

@@ -416,6 +416,11 @@ export const restoreInactiveProject = function ({ projectId, signal }: { project
   return apiRequest<null>({ method: "POST", path: `${projectPath(projectId)}/inactivity/restore`, signal });
 };
 
+/** DELETE /projects/{id} — PM이 프로젝트를 소프트 삭제(FR-PRJ-18). 완료되지 않은 업무가 있으면 409(PROJECT_HAS_ACTIVE_TASKS). */
+export const deleteProject = function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
+  return apiRequest<null>({ method: "DELETE", path: projectPath(projectId), signal });
+};
+
 const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
   const { id, name, phaseOrder, progress, status, gateStatus, gateApproverActor } = dto;
   const trimmed = (name ?? "").trim();

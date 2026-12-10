@@ -84,10 +84,6 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   if (!canManageWbs(viewer)) {
     return <EmptyState icon="ri-lock-line" title={WBS_DRAFT_TEXT.pmOnly} action={backLink} />;
   }
-  if (phases.length === 0) {
-    return <EmptyState icon="ri-node-tree" title={WBS_DRAFT_TEXT.waterfallOnly} action={backLink} />;
-  }
-
   const draftInput = (): DraftInput => ({
     projectPurpose: input.projectPurpose,
     requirementsText: input.requirementsText,
@@ -267,20 +263,22 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
                     aria-label={task.name || task.tempId}
                     onChange={(e) => patchTask(task.tempId, { selected: e.target.checked })}
                   />
-                  <div className="grid flex-1 gap-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+                  <div className={`grid flex-1 gap-2 ${phases.length > 0 ? "md:grid-cols-[2fr_1fr_1fr_1fr_1fr]" : "md:grid-cols-[2fr_1fr_1fr_1fr]"}`}>
                     <input className={fieldClass} aria-label={WBS_TEXT.columnName} maxLength={200} value={task.name} onChange={(e) => patchTask(task.tempId, { name: e.target.value })} />
-                    <select
-                      className={fieldClass}
-                      aria-label={WBS_FORM_TEXT.phase}
-                      value={task.phaseId ?? ""}
-                      onChange={(e) => patchTask(task.tempId, { phaseId: Number(e.target.value) })}
-                    >
-                      {phases.map((phase) => (
-                        <option key={phase.id} value={phase.id}>
-                          {phase.name}
-                        </option>
-                      ))}
-                    </select>
+                    {phases.length > 0 && (
+                      <select
+                        className={fieldClass}
+                        aria-label={WBS_FORM_TEXT.phase}
+                        value={task.phaseId ?? ""}
+                        onChange={(e) => patchTask(task.tempId, { phaseId: Number(e.target.value) })}
+                      >
+                        {phases.map((phase) => (
+                          <option key={phase.id} value={phase.id}>
+                            {phase.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <select
                       className={fieldClass}
                       aria-label={WBS_TEXT.columnAssignee}

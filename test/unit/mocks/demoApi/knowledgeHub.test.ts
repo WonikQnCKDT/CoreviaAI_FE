@@ -207,3 +207,45 @@ describe("회사 문서", () => {
     expect(failureOf(await hubApi.deleteCompanyNote(created.id))).toMatchObject({ status: 404, message: DEMO_TEXT.hubCompanyNoteNotFound });
   });
 });
+
+describe("내 노트로 가져오기", () => {
+  it("선택 문장과 전체 문서를 편집 가능한 노트로 저장하고 출처 스냅샷을 유지한다", async () => {
+    asUser("u2");
+    const entry = must(await hubApi.searchHub(""))[0];
+    const selectedText = entry.content.split(/\r?\n/).find((line) => line.trim()) ?? entry.title;
+    const selected = must(await noteApi.saveKnowledgeToNote({
+      sourceId: entry.noteId,
+      sourceVersionId: entry.versionId,
+      selectedText,
+      wholeDocument: false,
+      folderId: null,
+    }));
+    const selectedNote = must(await noteApi.fetchNote({ noteId: String(selected.noteId) }));
+    expect(selectedNote.markdown).toBe(selectedText);
+    expect(selectedNote.readOnly).toBe(false);
+    expect(must(await noteApi.fetchLinks({ noteId: String(selected.noteId) }))[0]).toMatchObject({
+      kind: "knowledge",
+      id: String(entry.noteId),
+      sourceTitle: entry.title,
+      sourceVersionNo: entry.versionNo,
+    });
+
+    const company = must(await hubApi.listCompanyNotes())[0];
+    const whole = must(await noteApi.saveKnowledgeToNote({ sourceId: company.id, wholeDocument: true, folderId: null }));
+    expect(must(await noteApi.fetchNote({ noteId: String(whole.noteId) })).markdown).toBe(company.content);
+    expect(must(await noteApi.fetchLinks({ noteId: String(whole.noteId) }))[0]).toMatchObject({ kind: "knowledge", sourceTitle: company.title });
+    expect(failureOf(await noteApi.saveKnowledgeToNote({
+      sourceId: entry.noteId,
+      sourceVersionId: entry.versionId + 1,
+      wholeDocument: true,
+      folderId: null,
+    }))).toMatchObject({ status: 404 });
+    expect(failureOf(await noteApi.saveKnowledgeToNote({
+      sourceId: entry.noteId,
+      sourceVersionId: entry.versionId,
+      selectedText: "가".repeat(4_001),
+      wholeDocument: false,
+      folderId: null,
+    }))).toMatchObject({ status: 400 });
+  });
+});

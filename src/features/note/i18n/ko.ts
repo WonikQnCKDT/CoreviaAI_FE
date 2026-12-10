@@ -146,6 +146,13 @@ export const NOTE_TEXT = defineLabels("note", {
   openSchedule: "{name} 일정 상세 열기",
   openMilestone: "{name} 마일스톤 열기",
   openNote: "{name} 노트 열기",
+  copySelected: "선택한 내용 내 노트로",
+  copyWhole: "전체 문서 내 노트로",
+  copying: "노트로 가져오는 중",
+  sourceTitle: "원본 출처",
+  sourceImported: "가져온 날짜 {date}",
+  sourceVersion: "버전 {number}",
+  copySaved: "지식 문서를 내 노트로 가져왔습니다.",
   // 하단·빈 상태
   footerSaved: "최근 수정 {at}",
   emptyTitle: "열린 노트가 없습니다",
