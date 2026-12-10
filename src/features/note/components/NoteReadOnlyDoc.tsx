@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { listHubVersions, type HubVersion } from "@/features/knowledge/api/knowledgeHubApi";
+import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
 import { NOTE_SECTION_TEXT as S, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 
 export type ReadOnlyDoc =
   | { kind: "entry"; registrationId: number; noteId: string; versionId: number; versionNo: number; title: string; content: string }
-  | { kind: "company"; id: number; title: string; content: string; updatedAt: string }
+  | { kind: "company"; id: number; title: string; content: string; updatedAt: string; readOnly: boolean; versionId?: number | null; versionNo?: number | null }
   | { kind: "shared"; noteId: string; title: string; content: string; updatedAt: string };
 
 interface NoteReadOnlyDocProps {
@@ -15,6 +16,8 @@ interface NoteReadOnlyDocProps {
   onOpenOriginal?: () => void;
   onClose: () => void;
   onSaveToNote?: (selectedText: string | null) => Promise<void>;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 type VersionsState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: HubVersion[] };
@@ -28,7 +31,7 @@ const dateLabel = (iso: string) => {
  * 읽기 전용 문서 보기: 지식 허브 승인 버전(버전 이력 포함), 회사 문서, 다른 멤버가 프로젝트에 공유한 노트.
  * 본문은 Markdown 파서가 만든 React 노드로 그린다(HTML 직접 삽입 없음).
  */
-export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveToNote }: NoteReadOnlyDocProps) {
+export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveToNote, onEdit, onDelete }: NoteReadOnlyDocProps) {
   const [versions, setVersions] = useState<VersionsState>({ status: "loading" });
   const [selectedText, setSelectedText] = useState("");
   const [copying, setCopying] = useState(false);
@@ -72,7 +75,7 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveTo
   const meta = doc.kind === "entry"
     ? `${S.hubCompany} · ${formatLabel(S.version, { number: doc.versionNo })}`
     : doc.kind === "company"
-      ? `${S.companyDoc} · ${dateLabel(doc.updatedAt)}`
+      ? [S.companyDoc, doc.versionNo ? formatLabel(S.version, { number: doc.versionNo }) : null, dateLabel(doc.updatedAt)].filter(Boolean).join(" · ")
       : `${S.projectNote} · ${dateLabel(doc.updatedAt)}`;
 
   return (
@@ -83,7 +86,9 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveTo
             <p className="mb-1 text-[11px] text-fg-subtle">{meta}</p>
             <h2 className="break-words text-[22px] font-bold text-fg-strong">{doc.title}</h2>
           </div>
-          <div className="flex shrink-0 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {onEdit && <button type="button" className="btn-outline h-8 text-[12px]" onClick={onEdit}>{HUB_TEXT.edit}</button>}
+            {onDelete && <button type="button" className="btn-outline h-8 text-[12px]" onClick={onDelete}>{HUB_TEXT.delete}</button>}
             {onSaveToNote && (
               <>
                 <button type="button" className="btn-outline h-8 text-[12px]" disabled={!selectedText || copying} onClick={() => void saveToNote(selectedText)}>

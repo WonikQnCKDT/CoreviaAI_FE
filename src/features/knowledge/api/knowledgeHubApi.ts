@@ -7,7 +7,7 @@ export interface HubRegistration {
   approvedVersionId: number | null; changedAfterApproval: boolean; rejectReason: string | null;
   reviewedByUserId: number | null; reviewedAt: string | null;
 }
-export interface HubCompanyNote { id: number; folderId: number | null; title: string; content: string; createdAt: string; updatedAt: string; readOnly: boolean }
+export interface HubCompanyNote { id: number; folderId: number | null; title: string; content: string; createdAt: string; updatedAt: string; readOnly: boolean; versionId?: number | null; versionNo?: number | null }
 export interface HubSourceNote { id: number; title: string; content: string }
 interface CursorPage<T> { items: T[]; nextCursor: string | null; hasNext: boolean }
 
