@@ -41,7 +41,7 @@ const FEATURE_OPTIONS: { value: string; enabled: boolean; requiresPhases: boolea
   { value: "ISSUE", enabled: true, requiresPhases: false },
   { value: "FILE", enabled: true, requiresPhases: false },
   { value: "NOTE", enabled: true, requiresPhases: false },
-  { value: "CALENDAR", enabled: false, requiresPhases: false },
+  { value: "CALENDAR", enabled: true, requiresPhases: false },
   { value: "GIT", enabled: false, requiresPhases: false },
 ];
 const FEATURE_FROM_DTO = Object.fromEntries(Object.entries(FEATURE_TO_DTO).map(([key, value]) => [value, key])) as Record<string, ProjectFeatureKey>;
