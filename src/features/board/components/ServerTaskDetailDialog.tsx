@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Modal from "@/components/ui/Modal";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { StatusBadge } from "@/components/ui/Badge";
+import TabBar from "@/components/ui/TabBar";
+import TaskCommentSection from "@/features/board/components/TaskCommentSection";
 import {
   fetchTaskDetail,
   fetchTaskHistories,
@@ -49,7 +51,8 @@ const dateTime = (iso: string) => {
 };
 
 /**
- * api 모드 업무 상세(FR-TSK-01): 상세 조회, 유형·우선순위·완료 조건 수정, 변경 이력.
+ * api 모드 업무 상세(FR-TSK-01·06): 상세 조회, 유형·우선순위·완료 조건 수정, 코멘트·멘션과 수행 이력 탭.
+ * 코멘트와 이력은 서버에서 따로 저장·조회되는 목록이라(각자 커서) 한 줄로 섞지 않고 탭으로 나눈다.
  * 이력의 before·after는 사용자 입력이 섞여 있어 텍스트로만 그린다.
  */
 export default function ServerTaskDetailDialog({ projectId, taskId, viewer, members, onClose, onChanged }: Props) {
@@ -58,6 +61,7 @@ export default function ServerTaskDetailDialog({ projectId, taskId, viewer, memb
   const [history, setHistory] = useState<HistoryState>({ phase: "loading" });
   const [form, setForm] = useState({ taskType: "task" as TaskType, priority: "medium" as TaskPriority, completionCriteria: "" });
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<"comments" | "histories">("comments");
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -199,35 +203,51 @@ export default function ServerTaskDetailDialog({ projectId, taskId, viewer, memb
           )}
         </form>
 
-        <section aria-label={TASK_DETAIL_TEXT.histories}>
-          <h5 className="mb-1.5 text-[12.5px] font-semibold text-foreground-900">{TASK_DETAIL_TEXT.histories}</h5>
-          {history.phase === "loading" && <p className="text-[12px] text-foreground-500">{TASK_DETAIL_TEXT.loading}</p>}
-          {history.phase === "error" && <p className="text-[12px] text-rose-700">{TASK_DETAIL_TEXT.historiesFailed}</p>}
-          {history.phase === "ready" && history.items.length === 0 && <p className="text-[12px] text-foreground-500">{TASK_DETAIL_TEXT.historiesEmpty}</p>}
-          {history.phase === "ready" && history.items.length > 0 && (
-            <ol className="space-y-1.5">
-              {history.items.map((h) => (
-                <li key={h.id} className="rounded-md bg-background-100 px-2.5 py-1.5 text-[12px]">
-                  <div className="flex flex-wrap gap-x-2 text-foreground-600">
-                    <span className="font-medium text-foreground-900">{activityLabel(h.activity)}</span>
-                    <span>{h.actor ? h.actor.name || `#${h.actor.id}` : TASK_DETAIL_TEXT.system}</span>
-                    <span>{dateTime(h.occurredAt)}</span>
-                  </div>
-                  <ul className="mt-0.5 text-foreground-700">
-                    {historyLines({ before: h.before, after: h.after, userName }).map((line) => (
-                      <li key={line.field} className="break-all">
-                        {line.label}: {line.from && line.to ? `${line.from} → ${line.to}` : line.from || line.to}
+        <div>
+          <TabBar
+            ariaLabel={TASK_DETAIL_TEXT.tabsLabel}
+            activeKey={tab}
+            onChange={(key) => setTab(key === "histories" ? "histories" : "comments")}
+            items={[
+              { key: "comments", label: TASK_DETAIL_TEXT.tabComments, icon: "ri-chat-3-line" },
+              { key: "histories", label: TASK_DETAIL_TEXT.tabHistories, icon: "ri-history-line" },
+            ]}
+          />
+          <div role="tabpanel" aria-label={tab === "comments" ? TASK_DETAIL_TEXT.tabComments : TASK_DETAIL_TEXT.tabHistories} className="pt-3">
+            {tab === "comments" ? (
+              <TaskCommentSection projectId={projectId} task={task} viewer={viewer} members={members} />
+            ) : (
+              <section aria-label={TASK_DETAIL_TEXT.histories}>
+                {history.phase === "loading" && <p className="text-[12px] text-foreground-500">{TASK_DETAIL_TEXT.loading}</p>}
+                {history.phase === "error" && <p className="text-[12px] text-rose-700">{TASK_DETAIL_TEXT.historiesFailed}</p>}
+                {history.phase === "ready" && history.items.length === 0 && <p className="text-[12px] text-foreground-500">{TASK_DETAIL_TEXT.historiesEmpty}</p>}
+                {history.phase === "ready" && history.items.length > 0 && (
+                  <ol className="space-y-1.5">
+                    {history.items.map((h) => (
+                      <li key={h.id} className="rounded-md bg-background-100 px-2.5 py-1.5 text-[12px]">
+                        <div className="flex flex-wrap gap-x-2 text-foreground-600">
+                          <span className="font-medium text-foreground-900">{activityLabel(h.activity)}</span>
+                          <span>{h.actor ? h.actor.name || `#${h.actor.id}` : TASK_DETAIL_TEXT.system}</span>
+                          <span>{dateTime(h.occurredAt)}</span>
+                        </div>
+                        <ul className="mt-0.5 text-foreground-700">
+                          {historyLines({ before: h.before, after: h.after, userName }).map((line) => (
+                            <li key={line.field} className="break-all">
+                              {line.label}: {line.from && line.to ? `${line.from} → ${line.to}` : line.from || line.to}
+                            </li>
+                          ))}
+                        </ul>
                       </li>
                     ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
-          )}
-          {history.phase === "ready" && history.hasNext && history.nextCursor && (
-            <button type="button" className="btn-ghost mt-1.5 py-1 text-[12px]" onClick={loadMore}>{TASK_DETAIL_TEXT.more}</button>
-          )}
-        </section>
+                  </ol>
+                )}
+                {history.phase === "ready" && history.hasNext && history.nextCursor && (
+                  <button type="button" className="btn-ghost mt-1.5 py-1 text-[12px]" onClick={loadMore}>{TASK_DETAIL_TEXT.more}</button>
+                )}
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     );
   };

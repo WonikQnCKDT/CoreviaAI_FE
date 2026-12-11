@@ -4,14 +4,12 @@ import {
   decideRiskResponse,
   fetchDelayDetections,
   fetchRiskResponses,
-  fetchRiskScore,
   type DelayDetection,
   type DelayReason,
   type ResponseStatus,
   type ResponseType,
   type RiskGrade,
   type RiskResponse,
-  type RiskScore,
 } from "@/features/risk/api/riskApi";
 import ServerOverloadPanel from "@/features/risk/components/ServerOverloadPanel";
 import { OVERLOAD_TEXT, RISK_VIEW_TEXT } from "@/features/risk/i18n/ko";
@@ -21,7 +19,7 @@ import { formatLabel } from "@/shared/i18n/store";
 interface Props {
   projectId: number;
   viewerIsPm: boolean;
-  /** 점수·지연·대응 제안 조회 API가 있는지. 서버에는 아직 없어(14-6) api 모드는 false로 "계산 전"을 보인다 */
+  /** 지연·대응 제안 조회 API가 있는지. 서버에는 아직 없어(14-6) api 모드는 false로 "계산 전"을 보인다 */
   riskApiSupported: boolean;
 }
 
@@ -44,11 +42,6 @@ const useLoad = function <T>(enabled: boolean, request: (signal: AbortSignal) =>
   return { state, setState, retry: () => setAttempt((n) => n + 1) };
 };
 
-const GRADE_TEXT: Record<RiskGrade, () => string> = {
-  normal: () => RISK_VIEW_TEXT.gradeNormal,
-  caution: () => RISK_VIEW_TEXT.gradeCaution,
-  danger: () => RISK_VIEW_TEXT.gradeDanger,
-};
 const GRADE_CLASS: Record<RiskGrade, string> = {
   normal: "border-emerald-200 bg-emerald-50 text-emerald-700",
   caution: "border-amber-200 bg-amber-50 text-amber-800",
@@ -88,11 +81,10 @@ const Failed = ({ onRetry }: { onRetry: () => void }) => (
 const Loading = () => <p role="status" className="text-[12px] text-foreground-500">{RISK_VIEW_TEXT.loading}</p>;
 
 /**
- * AI 리스크(ERD 10 구조): 점수·기여 요인(FR-AIR-06·07), 지연 감지(FR-AIR-01), 인력 편중(FR-AIR-03), 대응 제안·승인(FR-AIR-08·09).
+ * AI 리스크(ERD 10 구조): 지연 감지(FR-AIR-01), 인력 편중(FR-AIR-03), 대응 제안·승인(FR-AIR-08·09).
  * 모두 규칙 계산 결과를 그대로 보이고, 대응 제안은 PM이 승인해야 업무에 반영된다. 파급효과(FR-AIR-04)는 ERD상 후속이다.
  */
 export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported }: Props) {
-  const score = useLoad<RiskScore>(riskApiSupported, useCallback((signal) => fetchRiskScore({ projectId, signal }), [projectId]));
   const delays = useLoad(riskApiSupported, useCallback((signal) => fetchDelayDetections({ projectId, signal }), [projectId]));
   const responses = useLoad<RiskResponse[]>(riskApiSupported && viewerIsPm, useCallback((signal) => fetchRiskResponses({ projectId, signal }), [projectId]));
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -122,40 +114,6 @@ export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported
         <p className="mt-0.5 text-[12px] text-foreground-500">{OVERLOAD_TEXT.pageDescription}</p>
       </div>
       {!riskApiSupported && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{RISK_VIEW_TEXT.serverPending}</p>}
-
-      <section className="card px-4 py-3" aria-label={RISK_VIEW_TEXT.scoreTitle}>
-        <h3 className="text-[13px] font-semibold text-foreground-950">{RISK_VIEW_TEXT.scoreTitle}</h3>
-        <div className="mt-2">
-          {!riskApiSupported ? (
-            <Badge className="border-background-300 bg-background-100 text-foreground-600">{RISK_VIEW_TEXT.notCalculated}</Badge>
-          ) : score.state.phase === "loading" ? (
-            <Loading />
-          ) : score.state.phase === "error" ? (
-            <Failed onRetry={score.retry} />
-          ) : (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[22px] font-semibold tabular-nums text-foreground-950">{formatLabel(RISK_VIEW_TEXT.scoreValue, { score: score.state.data.score })}</span>
-                <Badge className={GRADE_CLASS[score.state.data.grade]}>{GRADE_TEXT[score.state.data.grade]()}</Badge>
-                {score.state.data.runDate && <span className="text-[11px] text-foreground-500">{formatLabel(RISK_VIEW_TEXT.runDate, { date: score.state.data.runDate })}</span>}
-              </div>
-              <p className="text-[11.5px] font-medium text-foreground-700">{RISK_VIEW_TEXT.factorsTitle}</p>
-              <ul className="grid gap-2 sm:grid-cols-3">
-                {score.state.data.factors.map((f) => (
-                  <li key={f.code} className="rounded-md border border-background-200 px-3 py-2">
-                    <p className="flex items-center gap-1.5 text-[12px] font-medium text-foreground-900">
-                      {f.label} <Badge className={GRADE_CLASS[f.level]}>{GRADE_TEXT[f.level]()}</Badge>
-                    </p>
-                    <p className="text-[13px] font-semibold tabular-nums text-foreground-950">{f.value}</p>
-                    <p className="text-[11px] text-foreground-500">{f.detail}</p>
-                  </li>
-                ))}
-              </ul>
-              {score.state.data.explanation && <p className="text-[11.5px] text-foreground-600">{score.state.data.explanation}</p>}
-            </div>
-          )}
-        </div>
-      </section>
 
       <section className="card px-4 py-3" aria-label={RISK_VIEW_TEXT.delayTitle}>
         <h3 className="text-[13px] font-semibold text-foreground-950">{RISK_VIEW_TEXT.delayTitle}</h3>

@@ -22,6 +22,7 @@ import {
 } from "@/features/wbs/api/wbsApi";
 import ServerTaskDetailDialog from "@/features/board/components/ServerTaskDetailDialog";
 import ServerMilestonePanel from "@/features/wbs/components/ServerMilestonePanel";
+import WbsRowMenu, { type WbsRowMenuItem } from "@/features/wbs/components/WbsRowMenu";
 import TaskDependencyDialog from "@/features/wbs/components/TaskDependencyDialog";
 import { canEditDependencies } from "@/features/wbs/utils/dependencyRules";
 import WbsProgressDialog from "@/features/wbs/components/WbsProgressDialog";
@@ -421,43 +422,30 @@ export default function ServerWbsView({ project }: { project: Project & { server
   };
 
   const actions = (item: WbsItem) => {
-    // 선행 작업은 볼 수 있는 사람 모두 열람한다. 편집 가능 여부는 대화상자 안에서 나눈다
-    const buttons: { key: string; label: string; icon: string; onClick: () => void; disabled?: boolean }[] = [
-      { key: "dependency", label: DEPENDENCY_TEXT.open, icon: "ri-git-branch-line", onClick: () => setDependencyTarget(item) },
-    ];
-    if (canAddSubtask(viewer, item)) {
-      buttons.push({ key: "sub", label: WBS_TEXT.addSubtask, icon: "ri-add-line", onClick: () => setFormTarget({ kind: "createSubtask", parent: item }) });
-    }
+    // 자주 쓰는 순서로 둔다. 선행 작업은 볼 수 있는 사람 모두 열람하고, 편집 가능 여부는 대화상자 안에서 나눈다
+    const items: WbsRowMenuItem[] = [];
     if (canEditItem(viewer, item)) {
-      buttons.push({ key: "edit", label: WBS_TEXT.edit, icon: "ri-pencil-line", onClick: () => setFormTarget({ kind: "edit", item }) });
+      items.push({ key: "edit", label: WBS_TEXT.edit, icon: "ri-pencil-line", onClick: () => setFormTarget({ kind: "edit", item }) });
     }
+    if (canAddSubtask(viewer, item)) {
+      items.push({ key: "sub", label: WBS_TEXT.addSubtask, icon: "ri-add-line", onClick: () => setFormTarget({ kind: "createSubtask", parent: item }) });
+    }
+    items.push({ key: "dependency", label: DEPENDENCY_TEXT.open, icon: "ri-git-branch-line", onClick: () => setDependencyTarget(item) });
     if (canEditProgress(viewer, item)) {
-      buttons.push({ key: "progress", label: WBS_TEXT.editProgress, icon: "ri-percent-line", onClick: () => setProgressTarget(item) });
+      items.push({ key: "progress", label: WBS_TEXT.editProgress, icon: "ri-percent-line", onClick: () => setProgressTarget(item) });
     }
     if (pm) {
-      buttons.push(
+      // 순서는 행을 끌어서 바꾸는 것이 기본이다. 위로·아래로는 키보드 사용자를 위해 메뉴에 남긴다
+      items.push(
         { key: "reparent", label: WBS_TEXT.reparent, icon: "ri-node-tree", onClick: () => setReparentTarget(item), disabled: !canReparent(tree, item) },
-        { key: "up", label: WBS_TEXT.moveUp, icon: "ri-arrow-up-s-line", onClick: () => move(item, "up"), disabled: moveTarget(tree, item, "up") === null },
-        { key: "down", label: WBS_TEXT.moveDown, icon: "ri-arrow-down-s-line", onClick: () => move(item, "down"), disabled: moveTarget(tree, item, "down") === null },
-        { key: "delete", label: WBS_TEXT.delete, icon: "ri-delete-bin-line", onClick: () => remove(item) },
+        { key: "up", label: WBS_TEXT.moveUp, icon: "ri-arrow-up-line", onClick: () => move(item, "up"), disabled: moveTarget(tree, item, "up") === null },
+        { key: "down", label: WBS_TEXT.moveDown, icon: "ri-arrow-down-line", onClick: () => move(item, "down"), disabled: moveTarget(tree, item, "down") === null },
+        { key: "delete", label: WBS_TEXT.delete, icon: "ri-delete-bin-line", onClick: () => remove(item), danger: true },
       );
     }
     return (
-      // 폭이 좁으면 버튼을 여러 줄로 감싸 작업명 칸을 밀어내지 않는다
-      <div className="flex flex-wrap justify-end gap-0.5">
-        {buttons.map((b) => (
-          <button
-            key={b.key}
-            type="button"
-            className="btn-ghost px-1.5 py-1 text-[12px]"
-            title={`${b.label}: ${item.name}`}
-            aria-label={`${b.label}: ${item.name}`}
-            onClick={b.onClick}
-            disabled={busy || b.disabled}
-          >
-            <i className={b.icon} aria-hidden="true" />
-          </button>
-        ))}
+      <div className="flex justify-end">
+        <WbsRowMenu name={item.name} items={items} disabled={busy} />
       </div>
     );
   };

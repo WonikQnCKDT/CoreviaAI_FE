@@ -40,9 +40,11 @@ describe("마일스톤 패널 포커스 (캘린더 마일스톤 항목에서 들
     await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1));
   });
 
-  it("지정하지 않으면 강조하지 않고 이동하지도 않는다", async () => {
+  it("지정하지 않으면 접힌 요약으로 시작하고, 강조하지 않고 이동하지도 않는다", async () => {
     renderPanel(null);
-    await screen.findByText("베타 마일스톤");
+    // 같은 날이면 ID가 작은 쪽이 다음 마일스톤이다
+    expect(await screen.findByText(/다음: 알파 마일스톤/)).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
     expect(document.querySelector(".bg-primary-50")).toBeNull();
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });

@@ -5,8 +5,6 @@ export const COMMON_UI_TEXT = defineLabels("common.ui", {
   brandLogo: "CoreviaAI 로고",
   infoTipLabel: "설명 보기",
   unassigned: "미지정",
-  riskScore: "리스크 점수: {score}점",
-  riskScoreUnknown: "리스크 점수 정보 없음",
   comingSoonBadge: "준비 중",
   comingSoonNotice:
     "이 화면은 아직 구현되지 않았습니다. 실제 동작 없이 완료 메시지를 표시하지 않으며, 다음 단계에서 데이터와 함께 제공될 예정입니다.",
@@ -25,7 +23,6 @@ export const COMMON_UI_TEXT = defineLabels("common.ui", {
   countUnit: "건",
   personUnit: "명",
   itemUnit: "개",
-  scoreUnit: "{score}점",
 });
 
 /** 상단 바(TopBar) 문구 */

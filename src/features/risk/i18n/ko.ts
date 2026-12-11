@@ -3,7 +3,7 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 /** api 모드 프로젝트 AI 리스크 > 인력 편중 (FR-AIR-03, SCRUM-137). {threshold}·{date}·{count}는 FE가 값을 넣는 자리 */
 export const OVERLOAD_TEXT = defineLabels("risk.overload", {
   pageTitle: "AI 리스크",
-  pageDescription: "매일 규칙으로 계산한 리스크 점수·지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다.",
+  pageDescription: "매일 규칙으로 계산한 일정 지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다.",
   title: "인력 편중",
   description: "담당 업무의 할당 공수를 가용 공수(MD, 평일·투입률 100%)로 나눈 값이 임계값 {threshold}%를 넘은 사람입니다.",
   descriptionDepartments: "임계값 {threshold}%를 넘은 인원 수를 부서별로 봅니다. 경영진에게는 개인 단위 업무량을 보여 주지 않습니다.",
@@ -35,17 +35,10 @@ export const OVERLOAD_TEXT = defineLabels("risk.overload", {
   unknown: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 });
 
-/** 리스크 점수·지연 감지·대응 제안 (FR-AIR-01·06·07·08·09, ERD 10) */
+/** 지연 감지·대응 제안 (FR-AIR-01·08·09, ERD 10) */
 export const RISK_VIEW_TEXT = defineLabels("risk.view", {
-  scoreTitle: "프로젝트 리스크 점수",
-  scoreValue: "{score}점",
-  gradeNormal: "정상",
-  gradeCaution: "주의",
-  gradeDanger: "위험",
-  factorsTitle: "기여 요인 상위 3개",
-  runDate: "{date} 계산",
   notCalculated: "리스크 계산 전",
-  serverPending: "점수·지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다.",
+  serverPending: "지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다.",
   delayTitle: "일정 지연 감지",
   delayEmpty: "감지된 지연이 없습니다.",
   reasonOverdue: "마감 경과",

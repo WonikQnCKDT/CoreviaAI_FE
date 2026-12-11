@@ -25,6 +25,7 @@ import ProjectSettingsPage from "@/pages/project-detail/settings";
 import KnowledgePage from "@/pages/knowledge/page";
 import LazyNotesPage from "@/pages/notes/LazyNotesPage";
 import CalendarPage from "@/pages/calendar/page";
+import ProjectCalendarPage from "@/pages/project-detail/calendar";
 import AdminPage from "@/pages/admin/page";
 import { ADMIN_PATHS } from "@/features/admin/adminSections";
 import DemoSettingsPage from "@/pages/demo-settings/page";
@@ -47,6 +48,7 @@ const routes: RouteObject[] = [
           { path: "wbs", element: <WbsPage /> },
           { path: "wbs/draft", element: <WbsDraftPage /> },
           { path: "gantt", element: <GanttPage /> },
+          { path: "calendar", element: <ProjectCalendarPage /> },
           { path: "kanban", element: <KanbanPage /> },
           { path: "issues", element: <IssuesPage /> },
           { path: "board", element: <BoardPage /> },

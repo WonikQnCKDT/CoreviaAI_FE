@@ -8,10 +8,8 @@ import { Badge, HealthBadge, PriorityBadge, StatusBadge } from "@/components/ui/
 import InfoTip from "@/components/ui/InfoTip";
 import { addDays, ddayLabel, diffDays, formatDate, formatShort, referenceToday } from "@/utils/date";
 import { projectStages, stageLabelIn } from "@/utils/stages";
-import { riskLevel } from "@/utils/ui";
 import { displayProjectProgress, isLateTask, isMissingTask, leafTasks, stageProgress } from "@/features/task/utils/taskTree";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
 import { formatLabel } from "@/shared/i18n/store";
 import { projectDepts } from "@/utils/permission";
@@ -90,7 +88,6 @@ export default function ProjectOverviewPage() {
 
   const pm = users.find((u) => u.id === project.pmId);
   const maxTrend = Math.max(1, ...derived.trend.map((t) => t.count));
-  const risk = riskLevel(project.riskScore);
   const wipExceeded = (["todo", "progress", "review"] as const).filter((key) => {
     const count = derived.projectTasks.filter((t) => t.status === key).length;
     return count > project.kanbanWip[key];
@@ -101,7 +98,6 @@ export default function ProjectOverviewPage() {
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakUisimEopmu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.missing.length }), ok: derived.missing.length === 0 },
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.mihaegyeolIsyu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.openIssues.length }), ok: derived.openIssues.length === 0 },
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.wipHandoChogwaKeolreom, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Gae, { p1: wipExceeded.length }), ok: wipExceeded.length === 0 },
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.choedaeDamdangjaEopmuBijung, value: `${derived.topShare}%`, ok: derived.topShare <= 40 },
   ];
 
   const copyProjectCode = async (code: string) => {
@@ -115,7 +111,6 @@ export default function ProjectOverviewPage() {
   };
 
   const metaItems = [
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.suhaengBangsik, node: <span className="font-medium text-foreground-900">{stages.length > 0 ? formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.bangsikDangyesu, { method: METHODOLOGY_LABEL[project.method], count: stages.length }) : METHODOLOGY_LABEL[project.method]}</span> },
     { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{projectDepts(project).join(", ")}</span> },
     {
       label: "PM",
@@ -177,7 +172,6 @@ export default function ProjectOverviewPage() {
             </button>
           </span>
           <HealthBadge health={project.status} />
-          <Badge className="border-background-300 bg-background-100 text-foreground-600">{METHODOLOGY_LABEL[project.method]}</Badge>
           {project.visibility === "members" && (
             <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.membeoJeonyong}</Badge>
           )}
@@ -289,37 +283,11 @@ export default function ProjectOverviewPage() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <section className="card">
           <div className="border-b border-background-200 px-4 py-3">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.riseukeuJeomsuwaGeungeo}</h3>
+            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.riskStatus}</h3>
             <p className="mt-0.5 text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jipyoreulNureumyeonGwanryeonHwamyeoneuro}</p>
           </div>
           <div className="px-4 py-3">
-            <div
-              className={`rounded-lg border px-3.5 py-3 ${
-                risk === "danger"
-                  ? "border-rose-200 bg-rose-50"
-                  : risk === "caution"
-                    ? "border-amber-200 bg-amber-50"
-                    : "border-emerald-200 bg-emerald-50"
-              }`}
-            >
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] font-medium text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jonghapRiseukeu}</p>
-                  <p className="mt-0.5 flex items-baseline gap-1">
-                    <span className="text-[26px] font-semibold leading-none text-foreground-950">{project.riskScore}</span>
-                    <span className="text-[12px] text-foreground-600">/ 100</span>
-                  </p>
-                </div>
-                <HealthBadge health={project.status} />
-              </div>
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-background-300">
-                <div
-                  className={`h-1.5 rounded-full ${risk === "danger" ? "bg-rose-500" : risk === "caution" ? "bg-amber-500" : "bg-emerald-500"}`}
-                  style={{ width: `${project.riskScore}%` }}
-                />
-              </div>
-            </div>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="space-y-1.5">
               {evidence.map((item) => (
                 <li key={item.label}>
                   <button
@@ -339,8 +307,6 @@ export default function ProjectOverviewPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2.5 text-[10.5px] leading-4 text-foreground-500">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ}</p>
           </div>
         </section>
 
