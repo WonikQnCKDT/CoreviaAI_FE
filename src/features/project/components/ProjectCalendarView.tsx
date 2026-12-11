@@ -13,6 +13,8 @@ import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
 import { calendarGrid, interpretProjectCalendarFailure, itemsByDate, taskColorIndexes } from "@/features/project/utils/projectCalendarRules";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
+import WbsTaskFormDialog from "@/features/wbs/components/WbsTaskFormDialog";
+import { createCalendarTask } from "@/features/wbs/api/wbsApi";
 import { formatLabel } from "@/shared/i18n/store";
 import { weekdayLabels } from "@/utils/date";
 
@@ -82,6 +84,9 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [taskId, setTaskId] = useState<number | null>(null);
   const [taskContext, setTaskContext] = useState<TaskContext>({ phase: "idle" });
+  const [taskFormDate, setTaskFormDate] = useState<string | null>(null);
+  const [taskBusy, setTaskBusy] = useState(false);
+  const [taskError, setTaskError] = useState("");
   const { userId, readOnly } = useViewerAccess(projectId);
   const loadRef = useRef<AbortController | null>(null);
   const actionsRef = useRef(new AbortController());
@@ -134,6 +139,48 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
     setNotice(null);
     setEventError("");
     setEventDate(date);
+  };
+
+  const openAddTask = async (date: string) => {
+    setNotice(null);
+    setOpenDay(null);
+    setTaskError("");
+    setTaskFormDate(date);
+    if (taskContext.phase === "ready") return;
+    setTaskContext({ phase: "loading" });
+    const { signal } = actionsRef.current;
+    const [members, permissions] = await Promise.all([fetchAllProjectMembers({ projectId, signal }), fetchActionPermissions({ projectId, signal })]);
+    if (signal.aborted) return;
+    if (members.ok === false || permissions.ok === false) {
+      setTaskContext({ phase: "idle" });
+      setTaskFormDate(null);
+      setNotice({ tone: "error", text: PROJECT_CALENDAR_TEXT.taskLoadFailed });
+      return;
+    }
+    setTaskContext({ phase: "ready", members: members.data, permissions: permissions.data });
+  };
+
+  const submitTask = async (input: { fields: Parameters<typeof createCalendarTask>[0]["fields"]; attributes: NonNullable<Parameters<typeof createCalendarTask>[0]["attributes"]> }) => {
+    if (taskBusy) return;
+    setTaskBusy(true);
+    setTaskError("");
+    const result = await createCalendarTask({ projectId, fields: input.fields, attributes: input.attributes, signal: actionsRef.current.signal });
+    if (result.ok === false && result.failure.kind === "aborted") return;
+    setTaskBusy(false);
+    if (result.ok === false) {
+      const view = interpretProjectCalendarFailure(result.failure);
+      if (!view) return;
+      if (view.blocked) {
+        setTaskFormDate(null);
+        setList({ phase: "error", message: view.message, blocked: true });
+        return;
+      }
+      setTaskError(view.message);
+      return;
+    }
+    setTaskFormDate(null);
+    setNotice({ tone: "success", text: PROJECT_CALENDAR_TEXT.taskCreated });
+    load();
   };
 
   const submitEvent = async (input: EventInput) => {
@@ -275,11 +322,14 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
       {openDay && (
         <Modal open title={formatLabel(PROJECT_CALENDAR_TEXT.dayTitle, { date: openDay })} onClose={() => setOpenDay(null)} width="max-w-md">
           <div className="space-y-3">
-            {canAdd && (
+            {canAdd && <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary" onClick={() => openAdd(openDay)}>
                 <i className="ri-add-line" aria-hidden="true" /> {PROJECT_CALENDAR_TEXT.add}
               </button>
-            )}
+              <button type="button" className="btn-outline" onClick={() => void openAddTask(openDay)}>
+                <i className="ri-add-line" aria-hidden="true" /> 업무 추가
+              </button>
+            </div>}
             {dayItems.length === 0 ? (
               <p className="text-[12.5px] text-foreground-500">{PROJECT_CALENDAR_TEXT.dayEmpty}</p>
             ) : (
@@ -321,6 +371,20 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
           error={eventError}
           onClose={() => setEventDate(null)}
           onSubmit={(input) => void submitEvent(input)}
+        />
+      )}
+
+      {taskFormDate && taskContext.phase === "ready" && (
+        <WbsTaskFormDialog
+          target={{ kind: "createTask", phaseId: null }}
+          phases={[]}
+          members={taskContext.members}
+          viewer={wbsViewerOf({ members: taskContext.members, permissions: taskContext.permissions, userId, readOnly })}
+          initialDates={{ startDate: taskFormDate, endDate: taskFormDate }}
+          submitting={taskBusy}
+          error={taskError}
+          onClose={() => setTaskFormDate(null)}
+          onSubmit={(input) => void submitTask(input)}
         />
       )}
 
