@@ -193,6 +193,7 @@ export type HistoryActivity =
   | "statusChanged"
   | "boardColumnChanged"
   | "progressChanged"
+  | "worklogRecorded"
   | "other";
 
 /** 이력 값 한 칸. 사용자 입력이 섞여 있어 문자열로만 다룬다(화면은 텍스트로만 그린다) */
@@ -230,6 +231,7 @@ const ACTIVITY_FROM_DTO: Record<string, HistoryActivity> = {
   STATUS_CHANGED: "statusChanged",
   BOARD_COLUMN_CHANGED: "boardColumnChanged",
   PROGRESS_CHANGED: "progressChanged",
+  WORKLOG_RECORDED: "worklogRecorded",
 };
 
 /** 기본 컬럼 이름 라벨 키. 서버가 다른 값을 주면 쓰지 않는다 */

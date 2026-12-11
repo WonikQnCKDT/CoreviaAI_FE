@@ -94,6 +94,8 @@ export const DEMO_TEXT = {
   assigneeOnly: "본인이 담당한 작업만 수정하거나 하위작업을 추가할 수 있습니다",
   /** 404 PROJECT_NOT_FOUND */
   projectNotFound: "프로젝트를 찾을 수 없습니다",
+  /** 409 PROJECT_ARCHIVED_READ_ONLY */
+  projectArchivedReadOnly: "보관된 프로젝트는 복원 전까지 읽기 전용입니다",
   /** 404 NOTIFICATION_NOT_FOUND */
   notificationNotFound: "알림을 찾을 수 없습니다",
   /** 404 FEATURE_DISABLED */
@@ -110,6 +112,14 @@ export const DEMO_TEXT = {
   pmCannotReviewDeliverable: "PM은 산출물 승인 권한을 가질 수 없습니다. 자기 승인은 금지됩니다",
   /** 400 DUPLICATE_ACTION_PERMISSION */
   duplicateActionPermission: "같은 액터와 행위의 권한을 한 요청에 두 번 지정할 수 없습니다",
+  /** 400 INVALID_TASK_COMMENT */
+  invalidTaskComment: "코멘트는 1자 이상 4,000자 이하로 입력해 주세요",
+  /** 400 INVALID_TASK_MENTION */
+  invalidTaskMention: "멘션할 수 없는 사용자입니다. 활성 프로젝트 멤버만 20명까지 멘션할 수 있습니다",
+  /** 403 TASK_COMMENT_FORBIDDEN */
+  taskCommentForbidden: "코멘트는 작성자만 수정하거나 삭제할 수 있습니다",
+  /** 404 TASK_COMMENT_NOT_FOUND */
+  taskCommentNotFound: "코멘트를 찾을 수 없습니다",
   /** 403 PROJECT_ACTION_FORBIDDEN */
   actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */
@@ -207,6 +217,8 @@ export const DEMO_TEXT = {
   fileDeleteForbidden: "파일은 올린 사람 또는 PM만 삭제할 수 있습니다",
   fileEmpty: "빈 파일은 올릴 수 없습니다",
   fileTooLarge: "파일 크기가 허용 한도를 넘었습니다",
+  folderNameInvalid: "폴더 이름은 1~100자로, / \\ 없이 입력해 주세요",
+  folderNotFound: "폴더를 찾을 수 없습니다",
   fileReadFailed: "데모 저장 공간에서 파일을 읽지 못했습니다. 브라우저 저장 공간을 확인해 주세요.",
 
   /* ----- 08 회의록 ----- */

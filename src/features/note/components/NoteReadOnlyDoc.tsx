@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { listHubVersions, type HubVersion } from "@/features/knowledge/api/knowledgeHubApi";
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
@@ -21,6 +22,13 @@ interface NoteReadOnlyDocProps {
 }
 
 type VersionsState = { status: "loading" } | { status: "failed" } | { status: "ready"; items: HubVersion[] };
+type SelectionMenuState = { text: string; x: number; y: number };
+
+function selectionIn(content: HTMLElement | null) {
+  const selection = window.getSelection();
+  if (!content || !selection || selection.isCollapsed || !content.contains(selection.anchorNode) || !content.contains(selection.focusNode)) return null;
+  return selection;
+}
 
 const dateLabel = (iso: string) => {
   const date = new Date(iso);
@@ -35,7 +43,10 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveTo
   const [versions, setVersions] = useState<VersionsState>({ status: "loading" });
   const [selectedText, setSelectedText] = useState("");
   const [copying, setCopying] = useState(false);
+  const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const menuActionRef = useRef<HTMLButtonElement>(null);
+  const canSaveToNote = Boolean(onSaveToNote);
   const registrationId = doc.kind === "entry" ? doc.registrationId : null;
 
   useEffect(() => {
@@ -48,19 +59,37 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveTo
     });
     return () => controller.abort();
   }, [registrationId]);
-
-
   useEffect(() => {
+    if (!canSaveToNote) return;
     const updateSelection = () => {
-      const selection = window.getSelection();
-      const anchor = selection?.anchorNode;
-      const focus = selection?.focusNode;
-      if (!selection || !anchor || !focus || !contentRef.current?.contains(anchor) || !contentRef.current.contains(focus)) return setSelectedText("");
-      setSelectedText(selection.toString().trim());
+      setSelectedText(selectionIn(contentRef.current)?.toString().trim() ?? "");
     };
     document.addEventListener("selectionchange", updateSelection);
     return () => document.removeEventListener("selectionchange", updateSelection);
-  }, []);
+  }, [canSaveToNote]);
+
+  useEffect(() => {
+    if (!selectionMenu) return;
+    menuActionRef.current?.focus({ preventScroll: true });
+    const dismiss = () => setSelectionMenu(null);
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuActionRef.current?.contains(event.target)) dismiss();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [selectionMenu]);
+
+  const openSelectionMenu = (text: string, x: number, y: number) => {
+    if (!canSaveToNote || copying || !text) return false;
+    setSelectionMenu({ text, x, y });
+    return true;
+  };
 
   const saveToNote = async (text: string | null) => {
     if (!onSaveToNote || copying) return;
@@ -109,7 +138,55 @@ export default function NoteReadOnlyDoc({ doc, onOpenOriginal, onClose, onSaveTo
             </button>
           </div>
         </div>
-        <div ref={contentRef}><MarkdownPreview source={doc.content} /></div>
+        <div
+          ref={contentRef}
+          tabIndex={canSaveToNote ? 0 : undefined}
+          aria-haspopup={canSaveToNote ? "menu" : undefined}
+          onContextMenu={(event) => {
+            const text = selectionIn(contentRef.current)?.toString().trim() ?? "";
+            if (openSelectionMenu(text, event.clientX, event.clientY)) event.preventDefault();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+            const selection = selectionIn(contentRef.current);
+            const text = selection?.toString().trim();
+            if (!selection || !text) return;
+            const rect = selection.getRangeAt(0).getBoundingClientRect();
+            if (openSelectionMenu(text, rect.left, rect.bottom)) event.preventDefault();
+          }}
+        >
+          <MarkdownPreview source={doc.content} />
+        </div>
+        {canSaveToNote && selectionMenu && createPortal(
+          <div
+            role="menu"
+            aria-label={NOTE_TEXT.copySelected}
+            className="fixed z-50 w-52 max-w-[calc(100vw-16px)] rounded-lg border border-line bg-surface p-1 shadow-panel"
+            style={{ left: `clamp(8px, ${selectionMenu.x}px, calc(100vw - 13.5rem))`, top: `clamp(8px, ${selectionMenu.y}px, calc(100dvh - 3rem))` }}
+          >
+            <button
+              ref={menuActionRef}
+              type="button"
+              role="menuitem"
+              className="flex min-h-8 w-full items-center gap-2 rounded px-2 text-left text-[12px] text-fg hover:bg-surface-hover focus-visible:bg-surface-hover"
+              onBlur={() => setSelectionMenu(null)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                setSelectionMenu(null);
+                contentRef.current?.focus({ preventScroll: true });
+              }}
+              onClick={() => {
+                setSelectionMenu(null);
+                contentRef.current?.focus({ preventScroll: true });
+                void saveToNote(selectionMenu.text);
+              }}
+            >
+              <i className="ri-file-copy-line" aria-hidden="true" /> {NOTE_TEXT.copySelected}
+            </button>
+          </div>,
+          document.body,
+        )}
         {doc.kind === "entry" && (
           <details className="mt-8 rounded-lg border border-line px-3 py-2">
             <summary className="cursor-pointer text-[12px] font-medium text-fg">{S.versionHistory}</summary>

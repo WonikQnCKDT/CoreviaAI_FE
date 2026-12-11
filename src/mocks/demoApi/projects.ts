@@ -4,6 +4,7 @@ import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
 import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { createTaskCommentRoutes } from "@/mocks/demoApi/taskComments";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { bumpTaskVersion, taskVersionOf, workMetaStore, type ColumnRow, type StatusCategory, type WorkMeta } from "@/mocks/demoApi/workMeta";
@@ -83,6 +84,7 @@ const rollup = (task: Task, children: Task[]) => {
 
 export const createProjectWorkHandler = function (context: DemoContext): DemoHandler {
   const metaStore = workMetaStore(context);
+  const commentRoutes = createTaskCommentRoutes(context);
 
   const taskDto = (state: DemoState, meta: WorkMeta, project: Project, task: Task, withChildren: boolean): Record<string, unknown> => {
     const children = withChildren ? childrenOf(state, task) : [];
@@ -1032,7 +1034,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!match) return null;
     const [, rawProjectId, rest] = match;
     const handled =
-      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || /^wbs\/ai-draft(\/apply)?$/.test(rest) || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress))?$/.test(rest);
+      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || /^wbs\/ai-draft(\/apply)?$/.test(rest) || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress|comments(\/[^/]+)?))?$/.test(rest);
     if (!handled) return null;
     const scope = scopeOf(rawProjectId);
     if (!isScope(scope)) return scope;
@@ -1082,10 +1084,12 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
     // 05 업무 API는 WBS·칸반이 둘 다 꺼진 경우에만 막는다
     if (!featureOn(scope.project, "wbs") && !featureOn(scope.project, "kanban")) return fail(404, DEMO_TEXT.featureDisabled);
-    const taskMatch = /^tasks\/([^/]+)(?:\/(histories|progress))?$/.exec(rest);
+    const taskMatch = /^tasks\/([^/]+)(?:\/(histories|progress|comments)(?:\/([^/]+))?)?$/.exec(rest);
     if (!taskMatch) return null;
     const task = findTask(scope, taskMatch[1]);
     if (!isTask(task)) return task;
+    if (taskMatch[2] === "comments") return commentRoutes(scope, task, method, taskMatch[3], body, query);
+    if (taskMatch[3] !== undefined) return fail(404, DEMO_TEXT.notFound);
     if (taskMatch[2] === "histories") return method === "GET" ? histories(scope, task, query) : fail(404, DEMO_TEXT.notFound);
     if (taskMatch[2] === "progress") return method === "PATCH" ? updateProgress(scope, task, body) : fail(404, DEMO_TEXT.notFound);
     if (method === "GET") return detail(scope, task);

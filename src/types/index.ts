@@ -81,7 +81,6 @@ export interface Project {
   members: ProjectMember[];
   milestones: Milestone[];
   notice: string;
-  riskScore: number;
   kanbanWip: KanbanWip;
   colorKey: string;
   description: string;
@@ -386,6 +385,10 @@ export interface Comment {
   userId: string;
   content: string;
   createdAt: string;
+  /** 수정 시각(데모 API). 없으면 등록 이후 수정 없음 */
+  updatedAt?: string;
+  /** 멘션한 사용자(데모 API, FR-TSK-06). 없으면 멘션 없음 */
+  mentionUserIds?: string[];
 }
 
 export interface HistoryEntry {
@@ -413,6 +416,8 @@ export interface NotificationItem {
   /** 업무 알림의 대상 업무(데모 API가 명세 알림 형식의 업무 이름·대상으로 쓴다) */
   taskId?: string;
   taskName?: string;
+  /** 받는 사람(데모). 없으면 데모 사용자 모두에게 보인다. 멘션 알림처럼 특정 사람에게만 가는 알림에 넣는다 */
+  userId?: string;
 }
 
 export interface DemoState {

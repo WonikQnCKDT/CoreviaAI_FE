@@ -164,26 +164,31 @@ export default function ServerGateApproverPanel({ projectId, editable, refreshKe
           </button>
         </div>
       )}
-      <table className="w-full text-left text-[12.5px]">
-        <thead>
-          <tr>
-            <th scope="col" className="th">{PROJECT_GATE_TEXT.phase}</th>
-            <th scope="col" className="th">{PROJECT_GATE_TEXT.approver}</th>
-            <th scope="col" className="th">{PROJECT_GATE_TEXT.gateStatus}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {phases.map(({ id, name, gateApproverActor, gateStatus }) => (
-            <tr key={id} className="border-t border-background-200">
-              <td className="td font-medium text-foreground-900">{name}</td>
-              <td className="td text-foreground-800">{approverText(gateApproverActor)}</td>
-              <td className="td">
-                <Badge className={GATE_CLASS[gateStatus]}>{GATE_LABEL[gateStatus]()}</Badge>
-              </td>
+      {/* 승인 역할이 없으면 표 대신 안내 한 줄만 보여 박스를 작게 둔다 */}
+      {current === null ? (
+        <p className="text-[12px] text-foreground-500">{PROJECT_GATE_TEXT.notSet}</p>
+      ) : (
+        <table className="w-full text-left text-[12.5px]">
+          <thead>
+            <tr>
+              <th scope="col" className="th">{PROJECT_GATE_TEXT.phase}</th>
+              <th scope="col" className="th">{PROJECT_GATE_TEXT.approver}</th>
+              <th scope="col" className="th">{PROJECT_GATE_TEXT.gateStatus}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {phases.map(({ id, name, gateApproverActor, gateStatus }) => (
+              <tr key={id} className="border-t border-background-200">
+                <td className="td font-medium text-foreground-900">{name}</td>
+                <td className="td text-foreground-800">{approverText(gateApproverActor)}</td>
+                <td className="td">
+                  <Badge className={GATE_CLASS[gateStatus]}>{GATE_LABEL[gateStatus]()}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {notice && (
         <p role={notice.tone === "error" ? "alert" : "status"} className={`rounded-md px-3 py-2 text-[12px] ${notice.tone === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
           {notice.text}

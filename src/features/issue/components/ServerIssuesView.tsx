@@ -192,7 +192,6 @@ export default function ServerIssuesView({ projectId, access }: { projectId: num
     if (draft.issueType === "DEFECT" && !draft.reproduceSteps.trim()) nextErrors.reproduceSteps = PROJECT_PROJECTDETAILISSUES_TEXT.gyeolhameunJaehyeonJeolchareulPilsuroIpr;
     if (draft.issueType === "DEFECT" && !draft.environment.trim()) nextErrors.environment = BUTTON_TEXT.required;
     if (draft.relatedTaskId.trim() && optionalId(draft.relatedTaskId) === null) nextErrors.relatedTaskId = BUTTON_TEXT.required;
-    if (draft.phaseId.trim() && optionalId(draft.phaseId) === null) nextErrors.phaseId = BUTTON_TEXT.required;
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -401,18 +400,16 @@ export default function ServerIssuesView({ projectId, access }: { projectId: num
               )}
               {fieldErrors.relatedTaskId && <span className="mt-1 block text-[11px] text-rose-600">{fieldErrors.relatedTaskId}</span>}
             </label>
-            <label className="block min-w-0">
-              <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span>
-              {phases.length > 0 ? (
+            {/* 단계가 없는 프로젝트는 고를 단계가 없으므로 칸을 두지 않는다(데모 화면과 같다) */}
+            {phases.length > 0 && (
+              <label className="block min-w-0">
+                <span className="mb-1 block text-[11.5px] font-medium text-foreground-700">{PROJECT_PROJECTDETAILISSUES_TEXT.dangye}</span>
                 <select className="field text-[12.5px]" value={draft.phaseId} onChange={(event) => setDraft({ ...draft, phaseId: event.target.value })}>
                   <option value="">{PROJECT_PROJECTDETAILISSUES_TEXT.yeongyeolEopseum}</option>
                   {phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}
                 </select>
-              ) : (
-                <input className="field text-[12.5px]" inputMode="numeric" value={draft.phaseId} onChange={(event) => setDraft({ ...draft, phaseId: event.target.value })} />
-              )}
-              {fieldErrors.phaseId && <span className="mt-1 block text-[11px] text-rose-600">{fieldErrors.phaseId}</span>}
-            </label>
+              </label>
+            )}
           </div>
           {draft.issueType === "DEFECT" && (
             <>

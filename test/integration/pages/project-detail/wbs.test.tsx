@@ -7,6 +7,8 @@ import WbsDraftPage from "@/pages/project-detail/wbs-draft";
 import { useDemoStore } from "@/stores/DemoStore";
 import { DEPENDENCY_TEXT, MILESTONE_TEXT, WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { TASK_ASSIGNEEMULTISELECT_TEXT } from "@/features/task/i18n/literal/assigneeMultiSelect";
+import { formatLabel } from "@/shared/i18n/store";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
 /** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
@@ -237,7 +239,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
       },
       "PATCH /api/projects/77/wbs/tasks/101": () => jsonFail(409, "다른 사용자가 먼저 수정했습니다. 새로고침한 뒤 다시 시도해 주세요"),
     });
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getAllByRole("textbox")[0], { target: { value: "내가 고친 이름" } });
     fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
@@ -254,7 +256,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
       ...baseHandlers("PM"),
       "DELETE /api/projects/77/wbs/tasks/101": () => jsonFail(409, "하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다"),
     });
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.delete}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.delete);
     expect(await screen.findByText(WBS_TEXT.inUse)).toBeTruthy();
     expect(screen.getByText("요구사항 분석")).toBeTruthy();
   });
@@ -262,7 +264,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
   it("삭제 확인을 취소하면 요청하지 않는다", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const { calls } = renderServerWith(baseHandlers("PM"));
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.delete}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.delete);
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
   });
 
@@ -271,10 +273,10 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
     await screen.findByText("남의 작업");
     expect(screen.getByText(WBS_TEXT.memberNote)).toBeTruthy();
     expect(screen.queryByRole("button", { name: WBS_TEXT.addTask })).toBeNull();
-    expect(screen.queryByRole("button", { name: new RegExp(`${WBS_TEXT.delete}:`) })).toBeNull();
-    expect(screen.getByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` })).toBeTruthy();
-    expect(screen.getByRole("button", { name: `${WBS_TEXT.addSubtask}: 요구사항 분석` })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: `${WBS_TEXT.edit}: 남의 작업` })).toBeNull();
+    // 본인 담당 작업: 수정·하위작업 추가·선행 작업·진척률만, 이동·삭제는 없다
+    expect(await rowMenuLabels("요구사항 분석")).toEqual([WBS_TEXT.edit, WBS_TEXT.addSubtask, DEPENDENCY_TEXT.open, WBS_TEXT.editProgress]);
+    // 남의 작업: 선행 작업 보기만 있다
+    expect(await rowMenuLabels("남의 작업")).toEqual([DEPENDENCY_TEXT.open]);
   });
 
   it("서버가 403을 주면 권한 안내를 보이고 트리를 다시 받는다", async () => {
@@ -287,7 +289,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
       },
       "PATCH /api/projects/77/wbs/tasks/101": () => jsonFail(403, "본인이 담당한 작업만 수정하거나 하위작업을 추가할 수 있습니다"),
     });
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: WBS_FORM_TEXT.submit }));
     expect(await screen.findByText(WBS_TEXT.forbidden)).toBeTruthy();
     await waitFor(() => expect(treeCalls).toBe(2));
@@ -298,7 +300,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
       ...baseHandlers("PM"),
       "PATCH /api/projects/77/tasks/101/progress": () => jsonOk({ id: 101, progress: 40, status: "IN_PROGRESS", version: 3 }),
     });
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.editProgress}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.editProgress);
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "40" } });
     fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
@@ -434,7 +436,13 @@ describe("api 모드 AI WBS 초안", () => {
 });
 
 describe("api 모드 마일스톤 (FR-WBS-04)", () => {
-  const milestoneRegion = () => screen.findByRole("region", { name: MILESTONE_TEXT.title });
+  /** 마일스톤은 평소 한 줄 요약으로 접혀 있다. 표를 보려면 펼친다 */
+  const milestoneRegion = async () => {
+    const region = await screen.findByRole("region", { name: MILESTONE_TEXT.title });
+    const toggle = region.querySelector<HTMLButtonElement>('button[aria-controls="wbs-milestone-body"]');
+    if (toggle?.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+    return region;
+  };
 
   it("서버 dDay로 D-day를 표시하고, delayed=true면 지연 배지를 보인다", async () => {
     renderServerWith({
@@ -691,7 +699,7 @@ describe("api 모드 선후행 관계 (FR-WBS-03)", () => {
   });
   const twoTasks = () => [task(), task({ id: 102, sortOrder: 2, name: "API 설계", assignee: null })];
   const openDependencies = async (name = "요구사항 분석") => {
-    fireEvent.click(await screen.findByRole("button", { name: `${DEPENDENCY_TEXT.open}: ${name}` }));
+    await rowAction(`${name}`, DEPENDENCY_TEXT.open);
     return screen.findByRole("dialog");
   };
 
@@ -876,7 +884,7 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
       "PUT /api/projects/77/wbs/tasks/102/position": () => jsonOk({ taskId: 102, tasks: movedTree }),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "상위 작업 변경: 이동할 작업 B" }));
+    await rowAction("이동할 작업 B", WBS_TEXT.reparent);
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
 
@@ -1067,7 +1075,7 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
       "POST /api/projects/77/wbs/tasks": () => jsonOk({ taskId: 302, tasks: [withSubtask] }),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.addSubtask}: 상위 분석 작업` }));
+    await rowAction(`상위 분석 작업`, WBS_TEXT.addSubtask);
     const dialog = screen.getByRole("dialog");
     const inputs = within(dialog).getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "요구사항 인터뷰" } });
@@ -1093,7 +1101,7 @@ describe("서버 WBS 계층 변경 & 파생 상태 (FR-WBS-01)", () => {
       "PUT /api/projects/77/wbs/tasks/401/position": () => jsonOk({ taskId: 401, tasks: reordered }),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.moveDown}: 첫 번째 작업` }));
+    await rowAction(`첫 번째 작업`, WBS_TEXT.moveDown);
 
     await waitFor(() => {
       const moveCall = calls.find((c) => c.method === "PUT" && c.path === "/api/projects/77/wbs/tasks/401/position");
@@ -1187,10 +1195,10 @@ describe("WBS에서 상태 바꾸기·여러 담당자·단계 접기 (2026-11-3
 
   it("api 모드에서 담당자를 두 명 고르면 첫 사람만 저장된다고 안내한다", async () => {
     renderServerWith(baseHandlers("PM"));
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` }));
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "홍길동" }));
+    pickAssignee(dialog, "홍길동");
     expect(within(dialog).getByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeTruthy();
   });
 
@@ -1237,9 +1245,9 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
     renderApp({ mode: "demo", route: "/projects/p1/wbs", routes: ROUTES });
     fireEvent.change(await screen.findByRole("combobox", { name: `${WBS_TEXT.changeStatus}: 검색 성능 튜닝` }), { target: { value: "progress" } });
     expect(await screen.findByText(/'검색 성능 튜닝'의 상태를/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.edit}: 검색 성능 튜닝` }));
+    await rowAction(`검색 성능 튜닝`, WBS_TEXT.edit);
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "최유진" }));
+    pickAssignee(dialog, "최유진");
     expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -1249,4 +1257,175 @@ function renderServerWith(handlers: Parameters<typeof stubFetch>[0], route?: str
   const stub = stubFetch(handlers);
   renderServer(route);
   return stub;
+}
+
+describe("WBS 화면 정리: 행 관리 메뉴·마일스톤 요약·담당자 검색 (12/08 멘토링 3.2)", () => {
+  it("행마다 관리 메뉴(⋯) 하나만 두고, PM 메뉴에는 수정부터 삭제까지 순서대로 있다", async () => {
+    renderServerWith(baseHandlers("PM", [task(), task({ id: 102, sortOrder: 2, name: "API 설계" })]));
+    await screen.findByText("API 설계");
+    // 예전처럼 행에 아이콘 버튼을 늘어놓지 않는다
+    expect(screen.queryByRole("button", { name: `${WBS_TEXT.edit}: 요구사항 분석` })).toBeNull();
+    expect(await rowMenuLabels("요구사항 분석")).toEqual([
+      WBS_TEXT.edit,
+      WBS_TEXT.addSubtask,
+      DEPENDENCY_TEXT.open,
+      WBS_TEXT.editProgress,
+      WBS_TEXT.reparent,
+      WBS_TEXT.moveUp,
+      WBS_TEXT.moveDown,
+      WBS_TEXT.delete,
+    ]);
+  });
+
+  it("첫 작업은 '위로', 마지막 작업은 '아래로'를 누를 수 없고 삭제는 구분선 아래에 있다", async () => {
+    renderServerWith(baseHandlers("PM", [task(), task({ id: 102, sortOrder: 2, name: "API 설계" })]));
+    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.moreActions}: 요구사항 분석` }));
+    let menu = await screen.findByRole("menu");
+    expect((within(menu).getByRole("menuitem", { name: WBS_TEXT.moveUp }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(menu).getByRole("menuitem", { name: WBS_TEXT.moveDown }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(menu).getByRole("separator")).toBeTruthy();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: `${WBS_TEXT.moreActions}: API 설계` }));
+    menu = await screen.findByRole("menu");
+    expect((within(menu).getByRole("menuitem", { name: WBS_TEXT.moveDown }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("키보드: 열면 첫 항목에 초점, ↓·End·Home으로 옮기고 Esc면 닫고 버튼으로 돌아간다", async () => {
+    renderServerWith(baseHandlers("PM"));
+    const button = await screen.findByRole("button", { name: `${WBS_TEXT.moreActions}: 요구사항 분석` });
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const menu = await screen.findByRole("menu");
+    await waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(WBS_TEXT.edit));
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(document.activeElement?.textContent?.trim()).toBe(WBS_TEXT.addSubtask);
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(document.activeElement?.textContent?.trim()).toBe(WBS_TEXT.delete);
+    // 마지막에서 ↓를 누르면 처음으로 돈다(누를 수 없는 '위로'는 건너뛴다)
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(document.activeElement?.textContent?.trim()).toBe(WBS_TEXT.edit);
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("메뉴 밖을 누르면 닫히고, 항목을 누르면 그 동작을 한다", async () => {
+    renderServerWith(baseHandlers("PM"));
+    fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.moreActions}: 요구사항 분석` }));
+    await screen.findByRole("menu");
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+    await rowAction("요구사항 분석", WBS_TEXT.edit);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("마일스톤은 접힌 한 줄 요약(개수·가장 가까운 다음 마일스톤·지연 건수)으로 시작하고, 누르면 표가 펼쳐진다", async () => {
+    renderServerWith({
+      ...baseHandlers("PM"),
+      "GET /api/projects/77/wbs/milestones": () =>
+        jsonOk({
+          milestones: [
+            milestone({ id: 31, name: "오픈", targetDate: "2026-12-20", dDay: 10 }),
+            milestone({ id: 32, name: "중간보고", targetDate: "2026-12-15", dDay: 5 }),
+            milestone({ id: 33, name: "착수", targetDate: "2026-12-01", dDay: -9, delayed: true }),
+          ],
+        }),
+    });
+    const region = await screen.findByRole("region", { name: MILESTONE_TEXT.title });
+    const toggle = await within(region).findByRole("button", { name: /중간보고/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toContain(formatLabel(MILESTONE_TEXT.summaryCount, { count: 3 }));
+    expect(toggle.textContent).toContain(formatLabel(MILESTONE_TEXT.summaryNext, { name: "중간보고", date: "2026-12-15", dday: "D-5" }));
+    expect(toggle.textContent).toContain(formatLabel(MILESTONE_TEXT.summaryDelayed, { count: 1 }));
+    expect(within(region).queryByRole("table")).toBeNull();
+    // 접혀 있어도 PM은 바로 추가할 수 있다
+    expect(within(region).getByRole("button", { name: MILESTONE_TEXT.add })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(within(region).getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("남은 마일스톤이 없으면 그렇게 요약하고, 지연이 없으면 지연 배지가 없다", async () => {
+    renderServerWith({
+      ...baseHandlers("PM"),
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [milestone({ dDay: -2, delayed: false })] }),
+    });
+    const region = await screen.findByRole("region", { name: MILESTONE_TEXT.title });
+    expect(await within(region).findByText(MILESTONE_TEXT.summaryNoNext)).toBeTruthy();
+    expect(within(region).queryByText(formatLabel(MILESTONE_TEXT.summaryDelayed, { count: 1 }))).toBeNull();
+  });
+
+  it("캘린더 등에서 특정 마일스톤으로 들어오면(?milestone=) 펼친 채로 시작한다", async () => {
+    // jsdom에는 scrollIntoView가 없다
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderServerWith({ ...baseHandlers("PM"), "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [milestone()] }) }, "/projects/77/wbs?milestone=31");
+    const region = await screen.findByRole("region", { name: MILESTONE_TEXT.title });
+    expect(await within(region).findByRole("table")).toBeTruthy();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  });
+
+  it("마일스톤을 못 불러오면 접혀 있어도 오류와 다시 시도를 보인다", async () => {
+    renderServerWith({ ...baseHandlers("PM"), "GET /api/projects/77/wbs/milestones": () => jsonFail(500, "서버 오류") });
+    const region = await screen.findByRole("region", { name: MILESTONE_TEXT.title });
+    expect(await within(region).findByRole("button", { name: MILESTONE_TEXT.retry })).toBeTruthy();
+  });
+
+  it("담당자는 검색으로 고르고, 먼저 고른 사람이 대표 담당자로 저장된다", async () => {
+    const { calls } = renderServerWith({ ...baseHandlers("PM"), "PATCH /api/projects/77/wbs/tasks/101": () => jsonOk({ taskId: 101, tasks: [task()] }) });
+    await rowAction("요구사항 분석", WBS_TEXT.edit);
+    const dialog = await screen.findByRole("dialog");
+    // 체크박스를 전원 늘어놓지 않는다
+    expect(within(dialog).queryByRole("checkbox", { name: "홍길동" })).toBeNull();
+    // 펼침 버튼 이름에 지금 고른 사람이 들어 있다
+    const trigger = within(dialog).getByRole("button", { name: `${WBS_FORM_TEXT.assignee}: 이개발` });
+    fireEvent.click(trigger);
+    const search = within(dialog).getByRole("searchbox");
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: "  홍 " } });
+    expect(within(within(dialog).getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual([expect.stringContaining("홍길동")]);
+    // 결과가 하나면 Enter로 고른다(폼은 저장되지 않는다)
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    fireEvent.change(search, { target: { value: "없는사람" } });
+    expect(within(dialog).getByText(TASK_ASSIGNEEMULTISELECT_TEXT.noMatch)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ assigneeUserId: 11, assigneeUserIds: [11, ME] });
+  });
+
+  it("멤버 목록에 없는 기존 담당자는 칩으로 남고, 빼면 목록에서 다시 고를 수 없다", async () => {
+    renderServerWith(baseHandlers("PM", [task({ assignee: { id: 99, name: "전출자" }, assignees: [{ id: 99, name: "전출자" }] })]));
+    await rowAction("요구사항 분석", WBS_TEXT.edit);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: `${WBS_FORM_TEXT.assignee}: 전출자` })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: formatLabel(TASK_ASSIGNEEMULTISELECT_TEXT.p1DamdangjaHaeje, { p1: "전출자" }) }));
+    fireEvent.click(within(dialog).getByRole("button", { name: `${WBS_FORM_TEXT.assignee}: ${WBS_FORM_TEXT.assigneePlaceholder}` }));
+    const names = within(within(dialog).getByRole("listbox")).getAllByRole("option").map((option) => option.textContent ?? "");
+    expect(names.some((name) => name.includes("전출자"))).toBe(false);
+    expect(names.some((name) => name.includes("홍길동"))).toBe(true);
+  });
+});
+
+/** 작업 행의 관리 메뉴(⋯)를 열고 항목을 누른다 */
+async function rowAction(name: string, label: string) {
+  fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.moreActions}: ${name}` }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: label }));
+}
+
+/** 작업 행의 관리 메뉴에 보이는 항목 이름. 확인한 뒤 Esc로 닫는다 */
+async function rowMenuLabels(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name: `${WBS_TEXT.moreActions}: ${name}` }));
+  const menu = await screen.findByRole("menu");
+  const labels = within(menu).getAllByRole("menuitem").map((item) => item.textContent?.trim() ?? "");
+  fireEvent.keyDown(menu, { key: "Escape" });
+  return labels;
+}
+
+/** 업무 창의 담당자 칸을 펼치고 이름으로 고른다 */
+function pickAssignee(dialog: HTMLElement, name: string) {
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${WBS_FORM_TEXT.assignee.replace(/[()]/g, "\\$&")}:`) }));
+  fireEvent.click(within(dialog).getByRole("option", { name: new RegExp(name) }));
 }
