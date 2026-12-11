@@ -290,6 +290,7 @@ export const PROJECT_CALENDAR_TEXT = defineLabels("project.calendar", {
   allDay: "종일",
   noEdit: "등록한 일정의 수정·삭제는 아직 지원하지 않습니다.",
   created: "일정을 추가했습니다.",
+  taskCreated: "업무를 추가했습니다.",
   loadFailed: "캘린더를 불러오지 못했습니다.",
   serverOnly: "서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다.",
   disabled: "이 프로젝트에서 캘린더 기능이 꺼져 있습니다. PM이 설정에서 켜면 기존 일정이 그대로 보입니다.",
