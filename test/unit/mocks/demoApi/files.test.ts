@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deleteProjectFile, downloadProjectFile, fetchProjectFiles, uploadProjectFile } from "@/features/file/api/projectFileApi";
+import {
+  createFileFolder,
+  deleteProjectFile,
+  downloadProjectFile,
+  fetchFileFolders,
+  fetchProjectFiles,
+  moveProjectFile,
+  uploadProjectFile,
+} from "@/features/file/api/projectFileApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { DEMO_FILES_STORAGE_KEY } from "@/mocks/demoApi/files";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
@@ -164,5 +172,45 @@ describe("데모 프로젝트 파일 API", () => {
     expect(failureOf(await downloadProjectFile({ projectId: P1, fileId: 3 }))[0]).toBe(404);
     storage.data.set(DEMO_FILES_STORAGE_KEY, JSON.stringify({ nextId: 9, files: [{ id: "x" }] }));
     expect(must(await fetchProjectFiles({ projectId: P1 })).items.map((file) => file.id)).toEqual([2, 1]);
+  });
+});
+
+describe("데모 프로젝트 파일 폴더 API", () => {
+  it("만든 폴더는 서버처럼 만든 순서로 주고, 새로고침(데모 API 재생성) 뒤에도 남는다", async () => {
+    expect(must(await fetchFileFolders({ projectId: P1 }))).toEqual([]);
+    expect(must(await createFileFolder({ projectId: P1, name: "  회의록 " }))).toEqual({ id: 1, name: "회의록", parentId: null });
+    must(await createFileFolder({ projectId: P1, name: "설계" }));
+    install();
+    expect(must(await fetchFileFolders({ projectId: P1 })).map((folder) => folder.name)).toEqual(["회의록", "설계"]);
+    expect(must(await fetchFileFolders({ projectId: 3 }))).toEqual([]);
+  });
+
+  it("빈 이름·101자·경로 문자는 400이고, 정확히 100자와 같은 이름은 받는다", async () => {
+    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b"]) {
+      expect(failureOf(await createFileFolder({ projectId: P1, name })), JSON.stringify(name)).toEqual([400, DEMO_TEXT.folderNameInvalid]);
+    }
+    expect(must(await createFileFolder({ projectId: P1, name: "가".repeat(100) })).name).toHaveLength(100);
+    must(await createFileFolder({ projectId: P1, name: "설계" }));
+    expect(must(await createFileFolder({ projectId: P1, name: "설계" })).id).toBe(3);
+  });
+
+  it("파일을 폴더로 옮기고 다시 폴더 밖으로 뺀다. 없거나 다른 프로젝트의 폴더는 404", async () => {
+    const folder = must(await createFileFolder({ projectId: P1, name: "설계" }));
+    expect(must(await moveProjectFile({ projectId: P1, fileId: 1, folderId: folder.id })).folderId).toBe(folder.id);
+    expect(must(await fetchProjectFiles({ projectId: P1 })).items.map((file) => [file.id, file.folderId])).toEqual([[2, null], [1, folder.id]]);
+    expect(must(await moveProjectFile({ projectId: P1, fileId: 1, folderId: null })).folderId).toBeNull();
+    expect(failureOf(await moveProjectFile({ projectId: P1, fileId: 1, folderId: 99 }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await moveProjectFile({ projectId: P1, fileId: 99, folderId: null }))).toEqual([404, DEMO_TEXT.fileNotFound]);
+  });
+
+  it("멤버가 아니면 폴더도 403이고, 폴더가 생기기 전에 저장한 목록도 그대로 읽는다", async () => {
+    as("u9");
+    expect(failureOf(await createFileFolder({ projectId: P1, name: "x" }))[0]).toBe(403);
+    expect(failureOf(await fetchFileFolders({ projectId: P1 }))[0]).toBe(403);
+    as("u1");
+    const old = { nextId: 3, files: [{ id: 1, projectId: "p1", originalName: "옛 파일.txt", contentType: "text/plain", sizeBytes: 3, uploaderId: 1, createdAt: "2026-11-05T01:30:00Z" }] };
+    storage.data.set(DEMO_FILES_STORAGE_KEY, JSON.stringify(old));
+    expect(must(await fetchProjectFiles({ projectId: P1 })).items).toMatchObject([{ id: 1, name: "옛 파일.txt", folderId: null }]);
+    expect(must(await createFileFolder({ projectId: P1, name: "새 폴더" })).id).toBe(1);
   });
 });

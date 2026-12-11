@@ -1995,9 +1995,16 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
-| `project.file.folderCreated` | 폴더를 만들었습니다. | project.file |
+| `project.file.folderAll` | 전체 | project.file |
+| `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
+| `project.file.folderCreateSubmit` | 만들기 | project.file |
+| `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
+| `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
+| `project.file.folderEmptyMore` | 지금까지 불러온 파일 중에는 없습니다. 아래 더 보기로 이어서 확인해 주세요. | project.file |
+| `project.file.folderFilterAria` | 폴더별로 보기 | project.file |
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
+| `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
 | `project.file.folderNone` | 폴더 없음 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
