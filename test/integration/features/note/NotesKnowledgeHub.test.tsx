@@ -369,6 +369,7 @@ describe("지식 허브 (api 모드)", () => {
     expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
 
     const selection = window.getSelection()!;
+    selection.removeAllRanges();
     const range = document.createRange();
     range.setStart(cell.firstChild!, 0);
     range.setEnd(cell.firstChild!, "뉴스 검색".length);
