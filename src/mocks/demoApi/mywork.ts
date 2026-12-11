@@ -655,6 +655,8 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
 
   const notifications = (bridge: DemoStoreBridge, method: string, path: string, query: URLSearchParams): DemoResult | null => {
     const state = bridge.read();
+    // 받는 사람이 정해진 알림(멘션 등)은 그 사람에게만 보인다
+    const mine = state.notifications.filter((n) => !n.userId || n.userId === state.currentUserId);
     if (path === "/notifications") {
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
       const unreadOnly = query.get("unreadOnly");
@@ -663,7 +665,7 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
       const cursorText = query.get("cursor");
       const cursor = cursorText === null ? Number.MAX_SAFE_INTEGER : parsePositiveInt(cursorText);
       if (size === null || cursor === null) return fail(400, DEMO_TEXT.invalidRequest);
-      const items = state.notifications
+      const items = mine
         .filter((n) => unreadOnly !== "true" || !n.read)
         .map((n) => notificationDto(state, n))
         .filter((n) => n.id < cursor)
@@ -672,13 +674,13 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
       const hasNext = items.length > size;
       return ok({ items: shown, nextCursor: hasNext ? String(shown[shown.length - 1].id) : null, hasNext });
     }
-    if (path === "/notifications/unread-count") return method === "GET" ? ok({ unreadCount: state.notifications.filter((n) => !n.read).length }) : fail(404, DEMO_TEXT.notFound);
+    if (path === "/notifications/unread-count") return method === "GET" ? ok({ unreadCount: mine.filter((n) => !n.read).length }) : fail(404, DEMO_TEXT.notFound);
     const match = /^\/notifications\/([^/]+)\/read$/.exec(path);
     if (!match) return null;
     if (method !== "POST") return fail(404, DEMO_TEXT.notFound);
     const number = parsePositiveInt(match[1]);
     if (number === null) return fail(400, DEMO_TEXT.invalidRequest);
-    const target = state.notifications.find((n) => toDemoNumber("notification", n.id) === number);
+    const target = mine.find((n) => toDemoNumber("notification", n.id) === number);
     if (!target) return fail(404, DEMO_TEXT.notificationNotFound);
     const next = bridge.update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.id === target.id ? { ...n, read: true } : n)) }));
     return ok(notificationDto(next, { ...target, read: true }));
