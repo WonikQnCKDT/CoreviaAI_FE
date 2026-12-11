@@ -137,7 +137,7 @@ export interface WbsItem {
   /** 직접 등록(MANUAL)·AI 초안(AI_DRAFT) */
   source: "manual" | "aiDraft";
   version: number;
-  predecessorTaskIds: number[];
+  predecessorTaskIds?: number[];
   subtasks: WbsItem[];
 }
 
