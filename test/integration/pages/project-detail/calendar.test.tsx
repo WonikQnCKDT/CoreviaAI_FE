@@ -144,13 +144,13 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     }, { ...detail, features: ["calendar"] });
     fireEvent.click(await screen.findByRole("button", { name: "2026-12-10 일정 보기" }));
     const dayDialog = await screen.findByRole("dialog", { name: "2026-12-10 일정" });
-    fireEvent.click(within(dayDialog).getByRole("button", { name: PROJECT_CALENDAR_TEXT.addTask }));
+    fireEvent.click(within(dayDialog).getByRole("button", { name: "업무 추가" }));
     const form = await screen.findByRole("dialog", { name: WBS_FORM_TEXT.createTitle });
     expect((within(form).getByLabelText(WBS_FORM_TEXT.startDate) as HTMLInputElement).value).toBe("2026-12-10");
     expect((within(form).getByLabelText(WBS_FORM_TEXT.endDate) as HTMLInputElement).value).toBe("2026-12-10");
     fireEvent.change(within(form).getByLabelText(WBS_FORM_TEXT.name), { target: { value: "캘린더 업무" } });
     fireEvent.click(within(form).getByRole("button", { name: WBS_FORM_TEXT.submit }));
-    await screen.findByText(PROJECT_CALENDAR_TEXT.taskCreated);
+    await screen.findByText("업무를 추가했습니다.");
     expect(calls.find((call) => call.path === "/api/projects/77/calendar/tasks")?.body).toMatchObject({
       name: "캘린더 업무", phaseId: null, parentTaskId: null, startDate: "2026-12-10", endDate: "2026-12-10",
     });
