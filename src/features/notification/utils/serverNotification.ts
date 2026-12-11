@@ -56,11 +56,13 @@ export const notificationMessage = function (notification: Pick<ServerNotificati
 
 /**
  * 알림을 눌렀을 때 갈 화면. 서버가 준 URL은 쓰지 않고 숫자 ID로만 만든다(외부 주소로 보내지 않게).
- * 업무는 프로젝트 칸반, 프로젝트는 프로젝트 홈. 프로젝트를 모르면 이동하지 않는다.
+ * 업무는 프로젝트 칸반에서 그 업무 상세를 연다(멘션 알림 등, ?task=업무 ID). 프로젝트는 프로젝트 홈. 프로젝트를 모르면 이동하지 않는다.
  */
-export const notificationPath = function (notification: Pick<ServerNotification, "projectId" | "targetType">): string | null {
+export const notificationPath = function (notification: Pick<ServerNotification, "projectId" | "targetType" | "targetId">): string | null {
   if (notification.projectId === null) return null;
-  return notification.targetType === "task" ? `/projects/${notification.projectId}/kanban` : `/projects/${notification.projectId}`;
+  if (notification.targetType !== "task") return `/projects/${notification.projectId}`;
+  const kanban = `/projects/${notification.projectId}/kanban`;
+  return notification.targetId !== null ? `${kanban}?task=${notification.targetId}` : kanban;
 };
 
 /** 목록을 최신순(id 내림차순)으로 합친다. 같은 id는 나중 값(읽음 반영 등)으로 */

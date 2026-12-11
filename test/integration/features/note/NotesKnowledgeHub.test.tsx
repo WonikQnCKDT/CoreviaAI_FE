@@ -342,6 +342,79 @@ describe("지식 허브 (api 모드)", () => {
     expect(article.textContent).toContain("<img src=x onerror=alert(1)>");
   });
 
+  it("일반 사용자도 회사 문서의 Markdown 표를 읽고 우클릭으로 선택한 내용만 내 노트에 저장한다", async () => {
+    const company = {
+      ...noteDto,
+      id: 42,
+      title: "검색 API",
+      content: "요청 URL | 메서드 | 설명\n--- | :---: | ---\n`/검색` | GET | 뉴스 검색 결과",
+      readOnly: true,
+      versionId: 71,
+      versionNo: 2,
+    };
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/knowledge-hub/company-notes": () => jsonOk([company]),
+      "POST /api/me/notes/selections": () => jsonOk({ noteId: 202, folderId: 1 }),
+      "GET /api/me/notes/202": () => jsonOk({ ...noteDto, id: 202, title: "뉴스 검색", content: "뉴스 검색" }),
+      "GET /api/me/notes/202/links": () => jsonOk([]),
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: company.title }));
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "요청 URL" })).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "/검색" }).querySelector("code")).toBeTruthy();
+    const cell = within(table).getByRole("cell", { name: "뉴스 검색 결과" });
+    expect(fireEvent.contextMenu(cell)).toBe(true);
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.setStart(cell.firstChild!, 0);
+    range.setEnd(cell.firstChild!, "뉴스 검색".length);
+    selection.addRange(range);
+    expect(fireEvent.contextMenu(cell, { clientX: 100, clientY: 100 })).toBe(false);
+    const menu = screen.getByRole("menu", { name: NOTE_TEXT.copySelected });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: NOTE_TEXT.copySelected }));
+
+    await waitFor(() => expect(title().value).toBe("뉴스 검색"));
+    expect(calls.find((call) => call.path === "/api/me/notes/selections")?.body).toMatchObject({
+      sourceType: "KNOWLEDGE", sourceId: company.id, sourceVersionId: company.versionId,
+      selectedText: "뉴스 검색", wholeDocument: false,
+    });
+    expect(unexpected).toEqual([]);
+    selection.removeAllRanges();
+  });
+
+  it("키보드로 선택 저장 메뉴를 열고 닫을 수 있으며 문서 밖까지 이어진 선택은 받지 않는다", async () => {
+    const company = { ...noteDto, id: 43, title: "전사 문서", content: "선택할 문서 본문", readOnly: true };
+    apiHandlers({ "GET /api/knowledge-hub/company-notes": () => jsonOk([company]) });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: company.title }));
+    const heading = await screen.findByRole("heading", { name: company.title });
+    const paragraph = screen.getByText(company.content);
+    const content = paragraph.closest<HTMLElement>("[aria-haspopup='menu']")!;
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.setStart(heading.firstChild!, 0);
+    range.setEnd(paragraph.firstChild!, 3);
+    selection.addRange(range);
+    expect(fireEvent.contextMenu(paragraph)).toBe(true);
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+
+    selection.removeAllRanges();
+    range.selectNodeContents(paragraph);
+    selection.addRange(range);
+    fireEvent.keyDown(content, { key: "F10", shiftKey: true });
+    const action = screen.getByRole("menuitem", { name: NOTE_TEXT.copySelected });
+    expect(document.activeElement).toBe(action);
+    fireEvent.keyDown(action, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+    expect(document.activeElement).toBe(content);
+    selection.removeAllRanges();
+  });
+
   it("지식 허브를 받지 못하면 안내하고 다시 시도할 수 있다", async () => {
     let fail = true;
     apiHandlers({ "GET /api/knowledge-hub/company-notes": () => (fail ? jsonFail(500, "내부 오류") : jsonOk([])) });

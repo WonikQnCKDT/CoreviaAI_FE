@@ -2,7 +2,8 @@ import type { Issue, Journal, KnowledgeDoc, Meeting, Project, StageKey, Task } f
 import { addDays, diffDays, formatDate, TODAY } from "@/utils/date";
 import { isLateTask, leafTasks, projectProgress, stageProgress } from "@/features/task/utils/taskTree";
 import { projectStages } from "@/utils/stages";
-import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";
+
+import { KNOWLEDGE_AIDRAFT_TEXT } from "@/features/knowledge/i18n/literal/aiDraft";
 import { formatLabel } from "@/shared/i18n/store";
 
 
@@ -165,7 +166,6 @@ export interface WeeklyReportDraft {
   nextWeek: Task[];
   milestones: { name: string; date: string; stage: StageKey }[];
   issues: Issue[];
-  riskScore: number;
   riskEvidence: { label: string; value: string }[];
   requests: string[];
   journalCount: number;
@@ -209,7 +209,6 @@ export function buildWeeklyReport(
       .filter((m) => m.date >= start && m.date <= addDays(end, 7))
       .map((m) => ({ name: m.name, date: m.date, stage: m.stage })),
     issues: projectIssues,
-    riskScore: project.riskScore,
     riskEvidence: [
       { label: KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: late.length }) },
       { label: KNOWLEDGE_AIDRAFT_TEXT.mihaegyeolIsyu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: projectIssues.length }) },

@@ -678,7 +678,6 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           stage,
         })),
         get notice() { return DEMO_MESSAGE_TEXT.peurojekteugaSaengseongdoeeossseupnida5d; },
-        riskScore: 20,
         kanbanWip: { todo: 5, progress: 4, review: 3, done: 99 },
         colorKey: "primary",
         description:
