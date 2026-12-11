@@ -60,7 +60,6 @@ const project = (overrides: Partial<Project> = {}): Project =>
     members: [{ userId: "u1", role: "pm" }, { userId: "u2", role: "dev" }],
     milestones: [],
     notice: "",
-    riskScore: 30,
     kanbanWip: { todo: 0, progress: 0, review: 0, done: 0 },
     colorKey: "blue",
     description: "",

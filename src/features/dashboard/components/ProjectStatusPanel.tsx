@@ -5,14 +5,13 @@ import ProjectDashboard from "@/features/dashboard/components/ProjectDashboard";
 import { PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import { useDemoStore } from "@/stores/DemoStore";
-import { Badge } from "@/components/ui/Badge";
-import RiskScoreBadge from "@/components/ui/RiskScoreBadge";
+import { Badge, HealthBadge } from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import NoAccess from "@/components/ui/NoAccess";
 import Avatar from "@/components/ui/Avatar";
 import { formatDate, TODAY, diffDays } from "@/utils/date";
-import { HEALTH_LABEL, STAGES, riskLevel } from "@/utils/ui";
+import { HEALTH_LABEL, HEALTH_SEVERITY, STAGES } from "@/utils/ui";
 import { isBuiltInStage, stageLabel, stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canViewPortfolio, canViewProject, isRelatedProject } from "@/utils/permission";
@@ -64,7 +63,6 @@ export default function ProjectStatusPanel() {
   const [stage, setStage] = useState<"all" | StageKey>("all");
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
-  const [risk, setRisk] = useState<"all" | Health>("all");
   const listRef = useRef<HTMLDivElement | null>(null);
   const { mode } = useAuth();
   // 데모 모드는 데모 기준일, api 모드는 한국 날짜(내 업무 화면과 같다)
@@ -107,26 +105,24 @@ export default function ProjectStatusPanel() {
         const matchesStage = stage === "all" || (project.stage === stage && stageLabelIn(project, stage) !== null);
         const matchesDept = dept === "all" || project.dept === dept;
         const matchesPm = pm === "all" || project.pmId === pm;
-        const matchesRisk = risk === "all" || riskLevel(project.riskScore) === risk;
-        return matchesStatus && matchesStage && matchesDept && matchesPm && matchesRisk;
+        return matchesStatus && matchesStage && matchesDept && matchesPm;
       })
       .map((project) => ({
         project,
         progress: displayProjectProgress(tasks, project),
         pmUser: users.find((u) => u.id === project.pmId),
-        level: riskLevel(project.riskScore),
         late: isLateProject(project),
       }))
       .sort((a, b) => {
         if (a.late !== b.late) return a.late ? -1 : 1;
-        return b.project.riskScore - a.project.riskScore;
+        return HEALTH_SEVERITY[a.project.status] - HEALTH_SEVERITY[b.project.status];
       });
-  }, [scoped, status, stage, dept, pm, risk, tasks, users]);
+  }, [scoped, status, stage, dept, pm, tasks, users]);
 
   const gradeCounts = useMemo(() => {
     const base = { danger: 0, caution: 0, normal: 0, done: 0 };
     scoped.forEach((project) => {
-      base[riskLevel(project.riskScore)] += 1;
+      base[project.status] += 1;
     });
     return base;
   }, [scoped]);
@@ -170,7 +166,6 @@ export default function ProjectStatusPanel() {
     setStage("all");
     setDept("all");
     setPm("all");
-    setRisk("all");
   };
 
   const showList = () => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -253,22 +248,15 @@ export default function ProjectStatusPanel() {
                 </option>
               ))}
             </select>
-            <select className="field w-auto min-w-[112px] text-[12.5px]" value={risk} onChange={(e) => setRisk(e.target.value as "all" | Health)}>
-              <option value="all">{PORTFOLIO_TEXT.allGrades}</option>
-              {riskOptions.map(({ key, label }) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
             <div className="flex flex-wrap items-center gap-1">
               {riskOptions.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setRisk(risk === key ? "all" : key)}
+                  aria-pressed={status === key}
+                  onClick={() => setStatus(status === key ? "all" : key)}
                   className={`flex cursor-pointer items-center gap-1 rounded-full border px-2 py-[2px] text-[10.5px] font-medium transition ${
-                    risk === key
+                    status === key
                       ? "border-primary-300 bg-primary-50 text-primary-700"
                       : "border-background-300 bg-background-50 text-foreground-600 hover:bg-background-100"
                   }`}
@@ -345,7 +333,7 @@ export default function ProjectStatusPanel() {
                           <ProgressBar value={progress} showLabel color={late ? "bg-rose-500" : "bg-primary-500"} />
                         </td>
                         <td className="td">
-                          <RiskScoreBadge score={project.riskScore} health={project.status} />
+                          <HealthBadge health={project.status} />
                         </td>
                         <td className="td">
                           <span

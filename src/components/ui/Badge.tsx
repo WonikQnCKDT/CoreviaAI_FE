@@ -7,7 +7,6 @@ import {
   PRIORITY_LABEL,
   TASK_STATUS_CLASS,
   TASK_STATUS_LABEL,
-  riskLevel,
 } from "@/utils/ui";
 
 export function Badge({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -32,12 +31,3 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
   return <Badge className={PRIORITY_CLASS[priority]}>{PRIORITY_LABEL[priority]}</Badge>;
 }
 
-export function RiskBadge({ score }: { score: number }) {
-  const level = riskLevel(score);
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] text-foreground-700">
-      <span className="font-semibold tabular-nums">{score}</span>
-      <Badge className={HEALTH_CLASS[level]}>{HEALTH_LABEL[level]}</Badge>
-    </span>
-  );
-}
