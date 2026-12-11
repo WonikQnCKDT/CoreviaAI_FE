@@ -217,6 +217,8 @@ export const DEMO_TEXT = {
   fileDeleteForbidden: "파일은 올린 사람 또는 PM만 삭제할 수 있습니다",
   fileEmpty: "빈 파일은 올릴 수 없습니다",
   fileTooLarge: "파일 크기가 허용 한도를 넘었습니다",
+  folderNameInvalid: "폴더 이름은 1~100자로, / \\ 없이 입력해 주세요",
+  folderNotFound: "폴더를 찾을 수 없습니다",
   fileReadFailed: "데모 저장 공간에서 파일을 읽지 못했습니다. 브라우저 저장 공간을 확인해 주세요.",
 
   /* ----- 08 회의록 ----- */
