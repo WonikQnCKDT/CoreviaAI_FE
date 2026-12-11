@@ -964,6 +964,7 @@
 | `menu.nav.projectAdmin` | 프로젝트 관리 | menu.nav |
 | `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
+| `menu.project.calendar` | 캘린더 | menu.project |
 | `menu.project.deliverables` | 산출물·검수 | menu.project |
 | `menu.project.files` | 파일 | menu.project |
 | `menu.project.gantt` | 간트 | menu.project |
@@ -1760,6 +1761,24 @@
 | `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.qa` | 테스트와 결함 검증을 담당하는 역할이에요. | project.actorDesc |
+| `project.calendar.add` | 일정 추가 | project.calendar |
+| `project.calendar.addTitle` | 프로젝트 일정 추가 | project.calendar |
+| `project.calendar.allDay` | 종일 | project.calendar |
+| `project.calendar.archived` | 보관된 프로젝트는 복원 전까지 일정을 추가할 수 없습니다. | project.calendar |
+| `project.calendar.created` | 일정을 추가했습니다. | project.calendar |
+| `project.calendar.dayEmpty` | 이 날짜에 일정이 없습니다. | project.calendar |
+| `project.calendar.dayTitle` | {date} 일정 | project.calendar |
+| `project.calendar.disabled` | 이 프로젝트에서 캘린더 기능이 꺼져 있습니다. PM이 설정에서 켜면 기존 일정이 그대로 보입니다. | project.calendar |
+| `project.calendar.legendEvent` | 프로젝트 일정 | project.calendar |
+| `project.calendar.legendLabel` | 캘린더 범례 | project.calendar |
+| `project.calendar.legendTask` | 업무 기간(업무마다 다른 색) | project.calendar |
+| `project.calendar.loadFailed` | 캘린더를 불러오지 못했습니다. | project.calendar |
+| `project.calendar.noEdit` | 등록한 일정의 수정·삭제는 아직 지원하지 않습니다. | project.calendar |
+| `project.calendar.notFound` | 프로젝트를 찾을 수 없거나 볼 권한이 없습니다. | project.calendar |
+| `project.calendar.openTask` | 업무 상세 열기: {title} | project.calendar |
+| `project.calendar.rangeInvalid` | 조회 기간을 확인해 주세요. | project.calendar |
+| `project.calendar.serverOnly` | 서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다. | project.calendar |
+| `project.calendar.taskLoadFailed` | 업무 상세를 열 준비를 하지 못했습니다. 다시 시도해 주세요. | project.calendar |
 | `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
@@ -1941,7 +1960,7 @@
 | `project.feature.note` | 노트 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
 | `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
-| `project.featureDesc.calendar` | 프로젝트 캘린더는 다음 버전에서 지원할 예정이에요. | project.featureDesc |
+| `project.featureDesc.calendar` | 중간보고·최종보고 같은 주요 일정과 업무 기간을 한 달력에서 봐요. | project.featureDesc |
 | `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
 | `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
 | `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |

@@ -5,11 +5,12 @@ import { isPathEnabled } from "@/features/project/utils/projectMenu";
 import { useDemoStore } from "@/stores/DemoStore";
 
 
-export type WorkPlanView = "wbs" | "gantt" | "kanban";
+export type WorkPlanView = "wbs" | "gantt" | "calendar" | "kanban";
 
 const VIEWS: { key: WorkPlanView; label: string; icon: string }[] = [
   { key: "wbs", icon: "ri-node-tree", get label() { return PROJECT_MENU_TEXT.wbs; } },
   { key: "gantt", icon: "ri-bar-chart-horizontal-line", get label() { return PROJECT_MENU_TEXT.gantt; } },
+  { key: "calendar", icon: "ri-calendar-line", get label() { return PROJECT_MENU_TEXT.calendar; } },
   { key: "kanban", icon: "ri-layout-grid-line", get label() { return PROJECT_MENU_TEXT.kanban; } },
 ];
 
@@ -20,7 +21,7 @@ interface WorkPlanTabsProps {
 
 /**
  * 업무 계획 안에서만 쓰는 작은 보기 전환입니다. 프로젝트 공통 메뉴와 구분됩니다.
- * 기능 구성(FR-PRJ-06)에서 끈 보기(WBS·간트 또는 칸반)는 보이지 않습니다.
+ * 기능 구성(FR-PRJ-06)에서 끈 보기(WBS·간트, 캘린더, 칸반)는 보이지 않습니다.
  */
 export default function WorkPlanTabs({ projectId, active }: WorkPlanTabsProps) {
   const { projects } = useDemoStore();

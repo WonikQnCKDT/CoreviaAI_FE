@@ -34,6 +34,7 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
   workPlan: "업무 계획",
   wbs: "WBS",
   gantt: "간트",
+  calendar: "캘린더",
   kanban: "칸반",
   wbsDraft: "AI WBS 초안",
   issues: "이슈·결함",

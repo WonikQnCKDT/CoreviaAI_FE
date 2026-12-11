@@ -138,7 +138,7 @@ export const PROJECT_FEATURE_DESC = defineLabels("project.featureDesc", {
   issue: "이슈와 결함을 등록하고 처리 상태를 관리해요.",
   file: "프로젝트 문서와 첨부 파일을 모아 둬요.",
   note: "프로젝트 노트를 이 프로젝트에서만 엽니다.",
-  calendar: "프로젝트 캘린더는 다음 버전에서 지원할 예정이에요.",
+  calendar: "중간보고·최종보고 같은 주요 일정과 업무 기간을 한 달력에서 봐요.",
   git: "저장소 연동은 다음 버전에서 지원할 예정이에요.",
 });
 
@@ -277,4 +277,26 @@ export const PORTFOLIO_TEXT = defineLabels("portfolio", {
   overdueDays: "{days}일 경과",
   footerRowHint: "행을 클릭하면 해당 프로젝트 상세로 이동합니다.",
   viewSameInProjects: "프로젝트 목록에서 같은 조건으로 보기",
+});
+
+/** 프로젝트 캘린더(FR-PRJ-06). {year}·{month}·{date}·{count}·{max}는 FE가 값을 넣는 자리 */
+export const PROJECT_CALENDAR_TEXT = defineLabels("project.calendar", {
+  add: "일정 추가",
+  addTitle: "프로젝트 일정 추가",
+  legendLabel: "캘린더 범례",
+  legendEvent: "프로젝트 일정",
+  legendTask: "업무 기간(업무마다 다른 색)",
+  dayTitle: "{date} 일정",
+  dayEmpty: "이 날짜에 일정이 없습니다.",
+  openTask: "업무 상세 열기: {title}",
+  allDay: "종일",
+  noEdit: "등록한 일정의 수정·삭제는 아직 지원하지 않습니다.",
+  created: "일정을 추가했습니다.",
+  loadFailed: "캘린더를 불러오지 못했습니다.",
+  serverOnly: "서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다.",
+  disabled: "이 프로젝트에서 캘린더 기능이 꺼져 있습니다. PM이 설정에서 켜면 기존 일정이 그대로 보입니다.",
+  notFound: "프로젝트를 찾을 수 없거나 볼 권한이 없습니다.",
+  archived: "보관된 프로젝트는 복원 전까지 일정을 추가할 수 없습니다.",
+  rangeInvalid: "조회 기간을 확인해 주세요.",
+  taskLoadFailed: "업무 상세를 열 준비를 하지 못했습니다. 다시 시도해 주세요.",
 });
