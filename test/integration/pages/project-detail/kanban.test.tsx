@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import KanbanPage from "@/pages/project-detail/kanban";
 import { useDemoStore } from "@/stores/DemoStore";
-import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
+import { BOARD_COLUMN_TEXT, BOARD_TEXT, TASK_COMMENT_TEXT, TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import { permissionsDto } from "@test/support/actionPermissions";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
@@ -418,6 +419,8 @@ describe("api 모드 업무 상세", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: `${BOARD_TEXT.openDetail}: API 설계` }));
     const dialog = await screen.findByRole("dialog");
+    // 코멘트 탭이 먼저 열리고, 수행 이력은 탭을 눌러 본다
+    fireEvent.click(await within(dialog).findByRole("tab", { name: TASK_DETAIL_TEXT.tabHistories }));
     expect(await within(dialog).findByText(`${TASK_DETAIL_TEXT.fieldName}: <img src=x onerror=alert(1)>`)).toBeTruthy();
     expect(within(dialog).getByText(`${TASK_DETAIL_TEXT.priority}: HIGH`)).toBeTruthy();
     expect(within(dialog).getByText("unknownKey: v1")).toBeTruthy();
@@ -486,6 +489,7 @@ describe("api 모드 업무 상세", () => {
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText(TASK_DETAIL_TEXT.readOnly)).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: TASK_DETAIL_TEXT.save })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("tab", { name: TASK_DETAIL_TEXT.tabHistories }));
     expect(within(dialog).getByText(TASK_DETAIL_TEXT.historiesEmpty)).toBeTruthy();
   });
 
@@ -508,5 +512,220 @@ describe("데모 모드 칸반 (api 화면 + 데모 API, 2026-11-30 결정)", ()
     expect(await screen.findByText("요구사항 정의")).toBeTruthy();
     expect(screen.queryByText(/카드를 드래그하면 WBS와 상태가 함께 변경됩니다/)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("api 모드 업무 코멘트·멘션 (FR-TSK-06)", () => {
+  const taskDetail = {
+    id: 103, projectId: 77, phaseId: 1, parentTaskId: null, name: "API 설계", description: null, taskType: "TASK", priority: "MEDIUM",
+    completionCriteria: null, assignee: { id: 11, name: "이개발" }, startDate: "2026-12-01", endDate: "2026-12-05", scheduleDerived: false,
+    estimatedEffort: 2, progress: 0, status: "TODO", source: "MANUAL", completedAt: null, boardColumnId: 31, statusChangedAt: null,
+    createdBy: { id: 1, name: "김피엠" }, createdAt: "2026-11-21T01:00:00Z", updatedAt: "2026-11-21T01:00:00Z", version: 2,
+  };
+  const comment = (id: number, authorUserId: number, content: string, mentionUserIds: number[] = [], updatedAt = "2026-12-01T01:00:00Z") => ({
+    id, taskId: 103, authorUserId, authorName: authorUserId === ME ? "홍길동" : "이개발", content, mentionUserIds, createdAt: "2026-12-01T01:00:00Z", updatedAt,
+  });
+  const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor, hasNext: nextCursor !== null });
+  const COMMENTS = "/api/projects/77/tasks/103/comments";
+
+  const openTask = async (extra: Parameters<typeof stubFetch>[0], actor = "PM", permissions: Record<string, "ALL" | "OWN" | "NONE"> = {}) => {
+    const stub = renderServerWith({
+      ...handlers(actor),
+      "GET /api/projects/77/action-permissions": () => jsonOk(permissionsDto(permissions)),
+      "GET /api/projects/77/tasks/103": () => jsonOk(taskDetail),
+      "GET /api/projects/77/tasks/103/histories": () => jsonOk(page([])),
+      ...extra,
+    });
+    fireEvent.click(await screen.findByRole("button", { name: `${BOARD_TEXT.openDetail}: API 설계` }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("tab", { name: TASK_DETAIL_TEXT.tabComments });
+    return { ...stub, dialog };
+  };
+  const input = (dialog: HTMLElement) => within(dialog).getByRole("combobox", { name: TASK_COMMENT_TEXT.inputLabel }) as HTMLTextAreaElement;
+  const type = (box: HTMLTextAreaElement, value: string) => fireEvent.change(box, { target: { value } });
+
+  it("코멘트 탭이 먼저 열리고, 본문은 텍스트로만 그리며 멘션된 이름만 강조한다. 수정·삭제는 내 코멘트에만", async () => {
+    const { dialog } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([comment(1, 11, "@홍길동 확인 부탁 <img src=x onerror=alert(1)>", [ME]), comment(2, ME, "확인했습니다", [], "2026-12-02T01:00:00Z")])),
+    });
+    const list = await within(dialog).findByRole("list", { name: TASK_DETAIL_TEXT.tabComments });
+    const [theirs, mine] = within(list).getAllByRole("listitem");
+    expect(within(theirs).getByText("@홍길동").className).toContain("bg-primary-50");
+    expect(dialog.querySelector("img")).toBeNull();
+    expect(within(theirs).queryByRole("button", { name: TASK_COMMENT_TEXT.edit })).toBeNull();
+    expect(within(mine).getByRole("button", { name: TASK_COMMENT_TEXT.edit })).toBeTruthy();
+    expect(within(mine).getByText(`(${TASK_COMMENT_TEXT.edited})`)).toBeTruthy();
+  });
+
+  it("@를 치면 나를 뺀 멤버가 뜨고, Enter로 넣은 사람을 mentionUserIds로 보낸다. 등록하면 목록 끝에 붙고 입력창을 비운다", async () => {
+    const { dialog, calls } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([])),
+      [`POST ${COMMENTS}`]: ({ body }) => jsonOk(comment(9, ME, (body as { content: string }).content, [11])),
+    });
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.empty)).toBeTruthy();
+    const box = input(dialog);
+    type(box, "확인 부탁 @이");
+    const options = within(within(dialog).getByRole("listbox", { name: TASK_COMMENT_TEXT.mentionList })).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["이개발"]);
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    expect(box.value).toBe("확인 부탁 @이");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(box.value).toBe("확인 부탁 @이개발 ");
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.created)).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ content: "확인 부탁 @이개발", mentionUserIds: [11] });
+    expect(within(dialog).getByText("@이개발")).toBeTruthy();
+    expect(input(dialog).value).toBe("");
+  });
+
+  it("넣은 멘션을 본문에서 지우면 보내지 않고, Esc는 목록만 닫는다(창은 그대로)", async () => {
+    const { dialog, calls } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([])),
+      [`POST ${COMMENTS}`]: () => jsonOk(comment(9, ME, "멘션 없이", [])),
+    });
+    const box = input(dialog);
+    type(box, "@이");
+    fireEvent.keyDown(box, { key: "Enter" });
+    type(box, "@이");
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(within(dialog).queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    type(box, "멘션 없이");
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
+    await within(dialog).findByText(TASK_COMMENT_TEXT.created);
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ content: "멘션 없이", mentionUserIds: [] });
+  });
+
+  it("빈 본문·4,001자는 보내지 않고 안내한다. 4,000자는 보낸다", async () => {
+    const { dialog, calls } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([])),
+      [`POST ${COMMENTS}`]: () => jsonOk(comment(9, ME, "가".repeat(4000))),
+    });
+    const box = input(dialog);
+    const submit = () => fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
+    type(box, "   ");
+    submit();
+    expect(within(dialog).getByRole("alert").textContent).toBe(TASK_COMMENT_TEXT.required);
+    type(box, "가".repeat(4001));
+    submit();
+    expect(within(dialog).getByRole("alert").textContent).toContain("4,000");
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    type(box, "가".repeat(4000));
+    submit();
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.created)).toBeTruthy();
+  });
+
+  it("서버가 403이면 안내하고 목록을 다시 받는다. 보내는 중에는 버튼을 막는다", async () => {
+    let lists = 0;
+    let release: () => void = () => undefined;
+    const { dialog, calls } = await openTask({
+      [`GET ${COMMENTS}`]: () => {
+        lists += 1;
+        return jsonOk(page([]));
+      },
+      [`POST ${COMMENTS}`]: () => new Promise<Response>((resolve) => (release = () => resolve(jsonFail(403, "이 행위를 할 권한이 없습니다")))),
+    });
+    await within(dialog).findByText(TASK_COMMENT_TEXT.empty);
+    type(input(dialog), "권한 확인");
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
+    const busy = await within(dialog).findByRole("button", { name: TASK_COMMENT_TEXT.submitting });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(busy);
+    release();
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.forbidden)).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+    await waitFor(() => expect(lists).toBe(2));
+  });
+
+  it("보내는 중에 창을 닫으면 요청을 취소한다", async () => {
+    const { dialog, fetchMock } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([])),
+      [`POST ${COMMENTS}`]: () => new Promise<Response>(() => undefined),
+    });
+    await within(dialog).findByText(TASK_COMMENT_TEXT.empty);
+    type(input(dialog), "닫기 전");
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
+    await within(dialog).findByRole("button", { name: TASK_COMMENT_TEXT.submitting });
+    const postCall = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(postCall?.[1]?.signal?.aborted).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.close }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(postCall?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  it("내 코멘트를 고치면 PATCH로 덮어쓰고, 삭제는 한 번 더 확인한 뒤 DELETE한다", async () => {
+    const { dialog, calls } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([comment(2, ME, "처음 내용")])),
+      [`PATCH ${COMMENTS}/2`]: ({ body }) => jsonOk(comment(2, ME, (body as { content: string }).content, [], "2026-12-03T01:00:00Z")),
+      [`DELETE ${COMMENTS}/2`]: () => new Response(null, { status: 204 }),
+    });
+    const list = await within(dialog).findByRole("list", { name: TASK_DETAIL_TEXT.tabComments });
+    fireEvent.click(within(list).getByRole("button", { name: TASK_COMMENT_TEXT.edit }));
+    const editor = within(dialog).getByRole("combobox", { name: TASK_COMMENT_TEXT.editLabel }) as HTMLTextAreaElement;
+    expect(editor.value).toBe("처음 내용");
+    type(editor, "고친 내용");
+    fireEvent.click(within(list).getByRole("button", { name: TASK_COMMENT_TEXT.saveEdit }));
+    expect(await within(dialog).findByText("고친 내용")).toBeTruthy();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ content: "고친 내용", mentionUserIds: [] });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.delete }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    const confirm = within(dialog).getByRole("group", { name: TASK_COMMENT_TEXT.deleteConfirm });
+    fireEvent.click(within(confirm).getByRole("button", { name: TASK_COMMENT_TEXT.deleteConfirmButton }));
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.deleted)).toBeTruthy();
+    expect(within(dialog).queryByText("고친 내용")).toBeNull();
+    expect(within(dialog).getByText(TASK_COMMENT_TEXT.empty)).toBeTruthy();
+  });
+
+  it("이미 지워진 코멘트(404)는 안내하고 목록을 다시 받는다", async () => {
+    let lists = 0;
+    const { dialog } = await openTask({
+      [`GET ${COMMENTS}`]: () => {
+        lists += 1;
+        return jsonOk(page(lists === 1 ? [comment(2, ME, "지울 코멘트")] : []));
+      },
+      [`DELETE ${COMMENTS}/2`]: () => jsonFail(404, "코멘트를 찾을 수 없습니다"),
+    });
+    fireEvent.click(await within(dialog).findByRole("button", { name: TASK_COMMENT_TEXT.delete }));
+    fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.deleteConfirmButton }));
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.notFound)).toBeTruthy();
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.empty)).toBeTruthy();
+  });
+
+  it("더 보기로 다음 페이지를 이어 붙이고(중복 제외), 목록을 못 받으면 다시 시도", async () => {
+    let fail = true;
+    const { dialog } = await openTask({
+      [`GET ${COMMENTS}`]: ({ url }) => {
+        if (fail) return jsonFail(500, "서버 오류");
+        return jsonOk(url.searchParams.get("cursor") === "1" ? page([comment(1, 11, "첫 코멘트"), comment(2, 11, "둘째 코멘트")]) : page([comment(1, 11, "첫 코멘트")], "1"));
+      },
+    });
+    const retry = await within(dialog).findByRole("button", { name: TASK_COMMENT_TEXT.retry });
+    expect(within(dialog).getByText(TASK_COMMENT_TEXT.serverError)).toBeTruthy();
+    fail = false;
+    fireEvent.click(retry);
+    fireEvent.click(await within(dialog).findByRole("button", { name: TASK_COMMENT_TEXT.more }));
+    expect(await within(dialog).findByText("둘째 코멘트")).toBeTruthy();
+    expect(within(dialog).getAllByText("첫 코멘트")).toHaveLength(1);
+    expect(within(dialog).queryByRole("button", { name: TASK_COMMENT_TEXT.more })).toBeNull();
+  });
+
+  it("코멘트 작성이 본인 범위인 개발자는 담당이 아닌 업무에 입력창 대신 안내를 본다", async () => {
+    const { dialog } = await openTask({ [`GET ${COMMENTS}`]: () => jsonOk(page([])) }, "DEVELOPER", { "DEVELOPER:COMMENT_WRITE": "OWN" });
+    expect(await within(dialog).findByText(TASK_COMMENT_TEXT.noPermission)).toBeTruthy();
+    expect(within(dialog).queryByRole("combobox", { name: TASK_COMMENT_TEXT.inputLabel })).toBeNull();
+  });
+
+  it("수행 이력 탭에서 업무일지 기록을 보여 준다", async () => {
+    const { dialog } = await openTask({
+      [`GET ${COMMENTS}`]: () => jsonOk(page([])),
+      "GET /api/projects/77/tasks/103/histories": () =>
+        jsonOk(page([{ id: 60, activityType: "WORKLOG_RECORDED", before: null, after: { worklogTaskId: 7, logDate: "2026-12-02" }, actor: { id: 11, name: "이개발" }, occurredAt: "2026-12-02T09:00:00Z" }])),
+    });
+    fireEvent.click(within(dialog).getByRole("tab", { name: TASK_DETAIL_TEXT.tabHistories }));
+    expect(await within(dialog).findByText(TASK_DETAIL_TEXT.activityWorklogRecorded)).toBeTruthy();
+    expect(within(dialog).getByText(`${TASK_DETAIL_TEXT.fieldLogDate}: 2026-12-02`)).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: TASK_COMMENT_TEXT.delete })).toBeNull();
   });
 });

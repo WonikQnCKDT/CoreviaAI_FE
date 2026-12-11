@@ -3101,6 +3101,43 @@
 | `status.visibility.company` | 전사 공개 | status.visibility |
 | `status.visibility.department` | 부서 공개 | status.visibility |
 | `status.visibility.members` | 멤버 전용 | status.visibility |
+| `task.comment.cancel` | 취소 | task.comment |
+| `task.comment.count` | {count} / {max}자 | task.comment |
+| `task.comment.created` | 코멘트를 등록했습니다. | task.comment |
+| `task.comment.delete` | 삭제 | task.comment |
+| `task.comment.deleteConfirm` | 이 코멘트를 삭제할까요? 삭제하면 되돌릴 수 없습니다. | task.comment |
+| `task.comment.deleteConfirmButton` | 삭제하기 | task.comment |
+| `task.comment.deleted` | 코멘트를 삭제했습니다. | task.comment |
+| `task.comment.deleting` | 삭제 중 | task.comment |
+| `task.comment.edit` | 수정 | task.comment |
+| `task.comment.edited` | 수정됨 | task.comment |
+| `task.comment.editLabel` | 코멘트 수정 내용 | task.comment |
+| `task.comment.empty` | 아직 코멘트가 없습니다. | task.comment |
+| `task.comment.forbidden` | 코멘트를 쓰거나 고칠 권한이 없습니다. 내 코멘트만 수정·삭제할 수 있습니다. | task.comment |
+| `task.comment.inputLabel` | 코멘트 내용 | task.comment |
+| `task.comment.invalid` | 입력 내용을 확인해 주세요. | task.comment |
+| `task.comment.invalidMention` | 멘션할 수 없는 사용자가 있습니다. 활성 프로젝트 멤버만 멘션할 수 있습니다. | task.comment |
+| `task.comment.loadFailed` | 코멘트를 불러오지 못했습니다. | task.comment |
+| `task.comment.loading` | 코멘트를 불러오는 중입니다 | task.comment |
+| `task.comment.mentioned` | 멘션: {names} | task.comment |
+| `task.comment.mentionList` | 멘션할 멤버 | task.comment |
+| `task.comment.mentionNone` | 일치하는 멤버가 없습니다. | task.comment |
+| `task.comment.more` | 코멘트 더 보기 | task.comment |
+| `task.comment.network` | 네트워크 연결을 확인한 뒤 다시 시도해 주세요. | task.comment |
+| `task.comment.noPermission` | 현재 역할로는 이 업무에 코멘트를 쓸 수 없습니다. | task.comment |
+| `task.comment.notFound` | 코멘트를 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 다시 불러왔습니다. | task.comment |
+| `task.comment.placeholder` | 코멘트를 입력하세요. @를 입력하면 프로젝트 멤버를 멘션할 수 있어요. | task.comment |
+| `task.comment.required` | 코멘트 내용을 입력해 주세요. | task.comment |
+| `task.comment.retry` | 다시 시도 | task.comment |
+| `task.comment.saveEdit` | 저장 | task.comment |
+| `task.comment.saving` | 저장 중 | task.comment |
+| `task.comment.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | task.comment |
+| `task.comment.submit` | 등록 | task.comment |
+| `task.comment.submitting` | 등록 중 | task.comment |
+| `task.comment.timeout` | 응답이 늦어지고 있습니다. 잠시 후 다시 시도해 주세요. | task.comment |
+| `task.comment.tooLong` | 코멘트는 {max}자 이하로 입력해 주세요. | task.comment |
+| `task.comment.tooManyMentions` | 멘션은 한 번에 {max}명까지 할 수 있습니다. | task.comment |
+| `task.comment.updated` | 코멘트를 수정했습니다. | task.comment |
 | `task.server.activityAssigned` | 담당자 배정 | task.server |
 | `task.server.activityBoardColumnChanged` | 컬럼 이동 | task.server |
 | `task.server.activityCreated` | 등록 | task.server |
@@ -3112,6 +3149,7 @@
 | `task.server.activityProgressChanged` | 진척률 변경 | task.server |
 | `task.server.activityStatusChanged` | 상태 변경 | task.server |
 | `task.server.activityUnassigned` | 담당자 해제 | task.server |
+| `task.server.activityWorklogRecorded` | 업무일지 기록 | task.server |
 | `task.server.assignee` | 담당자 | task.server |
 | `task.server.attributes` | 업무 속성 | task.server |
 | `task.server.close` | 닫기 | task.server |
@@ -3126,9 +3164,11 @@
 | `task.server.fieldCompletionCriteria` | 완료 조건 | task.server |
 | `task.server.fieldDueDate` | 마감일 | task.server |
 | `task.server.fieldEndDate` | 종료일 | task.server |
+| `task.server.fieldLogDate` | 기록 날짜 | task.server |
 | `task.server.fieldName` | 작업명 | task.server |
 | `task.server.fieldSortOrder` | 정렬 순서 | task.server |
 | `task.server.fieldStartDate` | 시작일 | task.server |
+| `task.server.fieldWorklogTaskId` | 업무일지 기록 번호 | task.server |
 | `task.server.forbidden` | 이 업무를 수정할 권한이 없습니다. 업무를 새로 불러왔습니다. | task.server |
 | `task.server.histories` | 변경 이력 | task.server |
 | `task.server.historiesEmpty` | 변경 이력이 없습니다. | task.server |
@@ -3156,6 +3196,9 @@
 | `task.server.status` | 상태 | task.server |
 | `task.server.statusNote` | 상태는 칸반 보드에서 카드를 옮겨 바꿉니다. | task.server |
 | `task.server.system` | 시스템 | task.server |
+| `task.server.tabComments` | 코멘트 | task.server |
+| `task.server.tabHistories` | 수행 이력 | task.server |
+| `task.server.tabsLabel` | 코멘트와 수행 이력 | task.server |
 | `task.server.taskType` | 유형 | task.server |
 | `task.server.title` | 업무 상세 | task.server |
 | `task.server.typeDefect` | 결함 | task.server |
