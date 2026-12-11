@@ -29,6 +29,19 @@ export const fetchProjectNoteFolders = async function (projectId: number, signal
   return apiRequest<ProjectNoteFolder[]>({ path: `/projects/${projectId}/note-folders`, signal });
 };
 
+export const renameProjectNoteFolder = async function (projectId: number, folderId: number, name: string, signal?: AbortSignal): Promise<ApiResult<ProjectNoteFolder>> {
+  return apiRequest<ProjectNoteFolder>({
+    method: "PATCH",
+    path: `/projects/${projectId}/note-folders/${folderId}`,
+    body: { name: name.trim() },
+    signal,
+  });
+};
+
+export const deleteProjectNoteFolder = async function (projectId: number, folderId: number, signal?: AbortSignal): Promise<ApiResult<null>> {
+  return apiRequest<null>({ method: "DELETE", path: `/projects/${projectId}/note-folders/${folderId}`, signal });
+};
+
 export const fetchProjectNotes = async function (projectId: number, signal?: AbortSignal): Promise<ApiResult<ProjectNoteSummary[]>> {
   const result = await apiRequest<ProjectNoteDto[]>({ path: `/projects/${projectId}/project-notes`, signal });
   if (result.ok === false) return result;
