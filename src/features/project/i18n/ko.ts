@@ -280,6 +280,7 @@ export const PORTFOLIO_TEXT = defineLabels("portfolio", {
 /** 프로젝트 캘린더(FR-PRJ-06). {year}·{month}·{date}·{count}·{max}는 FE가 값을 넣는 자리 */
 export const PROJECT_CALENDAR_TEXT = defineLabels("project.calendar", {
   add: "일정 추가",
+  addTask: "업무 추가",
   addTitle: "프로젝트 일정 추가",
   legendLabel: "캘린더 범례",
   legendEvent: "프로젝트 일정",
