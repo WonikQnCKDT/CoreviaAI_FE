@@ -26,11 +26,11 @@ const detail: ServerProjectDetail = {
   createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["wbs", "kanban", "calendar"], progress: 0, version: 0,
 };
 
-const SeedServerProject = ({ children }: { children: ReactNode }) => {
+const SeedServerProject = ({ children, project = detail }: { children: ReactNode; project?: ServerProjectDetail }) => {
   const { syncServerProjectDetail } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    syncServerProjectDetail({ detail, phases: [], members: [] });
+    syncServerProjectDetail({ detail: project, phases: [], members: [] });
     setReady(true);
     // 처음 한 번만 넣는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,13 +45,13 @@ const ITEMS = [
   item("EVENT", 7, "중간보고 <img src=x onerror=alert(1)>", "2026-12-09T15:00:00.000Z", "2026-12-10T15:00:00.000Z"),
 ];
 
-const render = (h: Parameters<typeof stubFetch>[0]) => {
+const render = (h: Parameters<typeof stubFetch>[0], project: ServerProjectDetail = detail) => {
   const stub = stubFetch(h);
   renderApp({
     mode: "api",
     route: "/projects/77/calendar",
     routes: [{ path: "/projects/:projectId/calendar", element: <ProjectCalendarPage /> }],
-    wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject>,
+    wrap: (tree) => <SeedServerProject project={project}>{tree}</SeedServerProject>,
   });
   return stub;
 };
@@ -141,10 +141,10 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
       "GET /api/projects/77/members": () => jsonOk({ items: [{ userId: 5, name: "홍길동", actor: "PM", assignedTaskCount: 0 }], nextCursor: null, hasNext: false }),
       "GET /api/projects/77/action-permissions": () => jsonOk([]),
       "POST /api/projects/77/calendar/tasks": ({ body }) => jsonOk({ taskId: 91, tasks: [{ id: 91, name: (body as { name: string }).name, phaseId: null }] }),
-    });
+    }, { ...detail, features: ["calendar"] });
     fireEvent.click(await screen.findByRole("button", { name: "2026-12-10 일정 보기" }));
     const dayDialog = await screen.findByRole("dialog", { name: "2026-12-10 일정" });
-    fireEvent.click(within(dayDialog).getByRole("button", { name: "업무 추가" }));
+    fireEvent.click(within(dayDialog).getByRole("button", { name: PROJECT_CALENDAR_TEXT.addTask }));
     const form = await screen.findByRole("dialog", { name: WBS_FORM_TEXT.createTitle });
     expect((within(form).getByLabelText(WBS_FORM_TEXT.startDate) as HTMLInputElement).value).toBe("2026-12-10");
     expect((within(form).getByLabelText(WBS_FORM_TEXT.endDate) as HTMLInputElement).value).toBe("2026-12-10");

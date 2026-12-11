@@ -327,7 +327,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
                 <i className="ri-add-line" aria-hidden="true" /> {PROJECT_CALENDAR_TEXT.add}
               </button>
               <button type="button" className="btn-outline" onClick={() => void openAddTask(openDay)}>
-                <i className="ri-add-line" aria-hidden="true" /> 업무 추가
+                <i className="ri-add-line" aria-hidden="true" /> {PROJECT_CALENDAR_TEXT.addTask}
               </button>
             </div>}
             {dayItems.length === 0 ? (
