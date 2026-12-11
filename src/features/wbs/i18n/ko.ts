@@ -22,6 +22,7 @@ export const WBS_TEXT = defineLabels("wbs.server", {
   reparentDescription: "{name}의 위치를 변경합니다. 다른 단계의 상위 작업 아래로 옮기면 해당 단계로 함께 이동합니다.",
   reparentTarget: "이동할 상위 작업",
   reparentRoot: "최상위 작업으로 올리기",
+  moreActions: "작업 관리",
   moveUp: "위로",
   moveDown: "아래로",
   progress: "진척률",
@@ -108,7 +109,7 @@ export const DEPENDENCY_TEXT = defineLabels("wbs.dependency", {
   forbidden: "선행 작업을 바꿀 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다.",
   notFound: "작업을 찾을 수 없습니다. 다른 사용자가 삭제했을 수 있어 WBS를 새로 불러왔습니다.",
   invalid: "선행 작업을 확인해 주세요.",
-  note: "작업 행의 '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다.",
+  note: "작업 행의 관리 메뉴(⋯) → '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다.",
 });
 
 /** 작업 등록·수정 폼 */
@@ -121,7 +122,8 @@ export const WBS_FORM_TEXT = defineLabels("wbs.form", {
   phase: "단계",
   phaseInherited: "하위작업은 상위 작업의 단계를 따릅니다.",
   assignee: "담당자 (선택)",
-  assigneeNone: "미배정",
+  assigneePlaceholder: "담당자 검색·선택 (여러 명 가능)",
+  assigneeOrderHint: "먼저 고른 사람이 대표 담당자입니다. 칸반·내 업무에는 대표 담당자가 먼저 보입니다.",
   assigneePmOnly: "담당자 배정은 PM만 할 수 있습니다.",
   assigneeSelfOnly: "담당자는 비우거나 본인만 지정할 수 있습니다.",
   multiAssigneeFirstOnly: "담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다.",
@@ -206,6 +208,10 @@ export const WBS_DRAFT_TEXT = defineLabels("wbs.draft", {
 /** 마일스톤 (FR-WBS-04). D-day·지연 여부는 서버가 계산한 값을 그대로 보여 준다 */
 export const MILESTONE_TEXT = defineLabels("wbs.milestone", {
   title: "마일스톤",
+  summaryCount: "{count}개",
+  summaryNext: "다음: {name} {date} ({dday})",
+  summaryNoNext: "남은 마일스톤 없음",
+  summaryDelayed: "지연 {count}건",
   loading: "마일스톤을 불러오는 중입니다",
   loadFailed: "마일스톤을 불러오지 못했습니다.",
   retry: "다시 시도",
