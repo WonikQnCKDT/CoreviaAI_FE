@@ -33,6 +33,7 @@ const taskDto = (overrides: Record<string, unknown> = {}) => ({
   status: "TODO",
   source: "MANUAL",
   version: 0,
+  predecessorTaskIds: [],
   subtasks: [],
   ...overrides,
 });
@@ -53,7 +54,8 @@ describe("fetchWbsTree", () => {
               estimatedEffort: "4.0",
               status: "IN_PROGRESS",
               source: "AI_DRAFT",
-              subtasks: [taskDto({ id: 102, parentTaskId: 101, assignee: null, estimatedEffort: null, status: "DONE", progress: 100 })],
+              predecessorTaskIds: [201, 201, "bad", 0, -1],
+              subtasks: [taskDto({ id: 102, parentTaskId: 101, assignee: null, estimatedEffort: null, status: "DONE", progress: 100, predecessorTaskIds: [101] })],
             }),
           ],
         }),
@@ -63,7 +65,8 @@ describe("fetchWbsTree", () => {
     if (result.ok !== true) return;
     const [task] = result.data;
     expect(task).toMatchObject({ id: 101, status: "progress", source: "aiDraft", scheduleDerived: true, estimatedEffort: 4, description: "" });
-    expect(task.subtasks[0]).toMatchObject({ id: 102, assignee: null, estimatedEffort: null, status: "done", progress: 100 });
+    expect(task.subtasks[0]).toMatchObject({ id: 102, assignee: null, estimatedEffort: null, status: "done", progress: 100, predecessorTaskIds: [101] });
+    expect(task.predecessorTaskIds).toEqual([201]);
   });
 
   it("담당자 여러 명(assignees)은 중복·잘못된 ID를 빼고, 없으면 assignee 한 명으로 채운다", async () => {
