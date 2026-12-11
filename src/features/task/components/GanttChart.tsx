@@ -130,7 +130,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view }: Pr
 
   const todayLeft = diffDays(rangeStart, today) * dayWidth;
 
-  const taskRowsByKey = new Map(rows.filter((row) => row.type === "task").map((row) => [row.key, row]));
+  const taskRowsByKey = new Map<string, GanttChartRow>(rows.filter((row) => row.type === "task").map((row): [string, GanttChartRow] => [row.key, row]));
   const rowCenterByKey = new Map<string, number>();
   let rowTop = 0;
   rows.forEach((row) => {
