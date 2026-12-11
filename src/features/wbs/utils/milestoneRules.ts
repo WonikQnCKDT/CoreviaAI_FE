@@ -22,6 +22,16 @@ export const dDayLabel = function (dDay: number | null): string {
   return dDay > 0 ? formatLabel(MILESTONE_TEXT.dDayLeft, { days: dDay }) : formatLabel(MILESTONE_TEXT.dDayPassed, { days: -dDay });
 };
 
+/**
+ * 접힌 요약에 보일 다음 마일스톤: 목표일이 오늘이거나 남은 것 중 가장 가까운 것.
+ * 같은 날이면 목표일 문자열, 그다음 ID 순으로 정해 목록 순서에 기대지 않는다.
+ */
+export const nextMilestone = function <T extends Pick<Milestone, "id" | "dDay" | "targetDate">>(milestones: T[]): T | null {
+  const upcoming = milestones.filter(({ dDay }) => dDay !== null && Number.isInteger(dDay) && dDay >= 0);
+  if (upcoming.length === 0) return null;
+  return [...upcoming].sort((a, b) => (a.dDay as number) - (b.dDay as number) || a.targetDate.localeCompare(b.targetDate) || a.id - b.id)[0];
+};
+
 /** 배지 색 구분: 지연 경고 > 당일·지난 날 > 남은 날 */
 export type MilestoneTone = "delayed" | "due" | "upcoming";
 

@@ -33,6 +33,34 @@ function renderBlock(block: MarkdownBlock, index: number): ReactNode {
         <ul key={index} className="list-disc space-y-0.5 pl-5">{items}</ul>
       );
     }
+    case "table":
+      return (
+        <div key={index} className="overflow-x-auto">
+          <table className="min-w-full border-collapse text-left">
+            <thead className="bg-surface-subtle">
+              <tr>
+                {block.header.map((cell, column) => (
+                  <th key={column} scope="col" className="border border-line px-3 py-2 font-semibold" style={{ textAlign: block.alignment[column] }}>
+                    {renderInline(cell)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, column) => (
+                    <td key={column} className="border border-line px-3 py-2 align-top" style={{ textAlign: block.alignment[column] }}>
+                      {renderInline(cell)}
+                    </td>
+                  ))}
+                  {row.length < block.header.length && <td colSpan={block.header.length - row.length} className="border border-line" />}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
   }
 }
 

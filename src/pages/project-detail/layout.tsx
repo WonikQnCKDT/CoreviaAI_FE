@@ -43,7 +43,7 @@ const NOTES_BASE = "notes";
 
 const TABS: TabItem[] = [
   group("overview", OVERVIEW_BASE, [item("overview", ""), item("missing", "missing")]),
-  group("workPlan", "wbs", [item("wbs", "wbs"), item("gantt", "gantt"), item("kanban", "kanban"), item("wbsDraft", "wbs/draft")]),
+  group("workPlan", "wbs", [item("wbs", "wbs"), item("gantt", "gantt"), item("calendar", "calendar"), item("kanban", "kanban"), item("wbsDraft", "wbs/draft")]),
   group("issues", "issues"),
   group("files", "files"),
   // 노트는 노트 화면에서 그 프로젝트의 문서를 연다(아래 NOTES_BASE). 업무일지는 프로젝트에 두지 않는다

@@ -52,7 +52,6 @@ export default function ReportPage() {
           <h3 className="text-[14px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILREPORT_TEXT.juganRipoteu}</h3>
           <p className="mt-0.5 text-[11.5px] text-foreground-500">{PROJECT_PROJECTDETAILREPORT_TEXT.giganeulSeontaekhaeGeumjuSiljeokChajuGye}</p>
         </div>
-        <Badge className="border-amber-200 bg-amber-50 text-amber-700"><i className="ri-sparkling-2-line" /> {PROJECT_PROJECTDETAILREPORT_TEXT.aiChoanDemo}</Badge>
         {!isPm && <Badge className="border-background-300 bg-background-100 text-foreground-500">{PROJECT_PROJECTDETAILREPORT_TEXT.pmmanSaengseongGaneung}</Badge>}
       </div>
 
@@ -167,10 +166,7 @@ export default function ReportPage() {
 
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
             <section className="rounded-lg border border-background-200 px-3 py-2.5">
-              <div className="flex items-center justify-between">
-                <h4 className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILREPORT_TEXT.riseukeuJeomsuwaGeungeo}</h4>
-                <span className="text-[18px] font-semibold text-rose-600">{draft.riskScore}{PROJECT_PROJECTDETAILREPORT_TEXT.jeom}</span>
-              </div>
+              <h4 className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILREPORT_TEXT.riskEvidence}</h4>
               <ul className="mt-1.5 space-y-1">
                 {draft.riskEvidence.map((item) => (
                   <li key={item.label} className="flex items-center justify-between text-[11px] text-foreground-700">

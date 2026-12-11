@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
-import { Badge } from "@/components/ui/Badge";
-import RiskScoreBadge from "@/components/ui/RiskScoreBadge";
+import { Badge, HealthBadge } from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
@@ -11,7 +10,7 @@ import TabBar from "@/components/ui/TabBar";
 import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
 import { DASHBOARD_TAB_TEXT } from "@/features/dashboard/i18n/ko";
 import { formatDate, TODAY, today } from "@/utils/date";
-import { HEALTH_LABEL, riskLevel } from "@/utils/ui";
+import { HEALTH_LABEL, HEALTH_SEVERITY } from "@/utils/ui";
 import { stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canCreateProject, canViewPortfolio, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
@@ -83,7 +82,6 @@ function ProjectListView() {
   const [status, setStatus] = useState<"all" | Health>("all");
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
-  const [risk, setRisk] = useState<"all" | Health>("all");
   const [sort, setSort] = useState<SortKey>("risk");
 
   const depts = Array.from(new Set(projects.flatMap((p) => projectDepts(p))));
@@ -100,14 +98,13 @@ function ProjectListView() {
       const matchesStatus = status === "all" || project.status === status;
       const matchesDept = dept === "all" || projectDepts(project).includes(dept);
       const matchesPm = pm === "all" || project.pmId === pm;
-      const matchesRisk = risk === "all" || riskLevel(project.riskScore) === risk;
       const late = project.status !== "done" && project.endDate < baseToday;
       const matchesFocus =
         focus === "all" ||
         (focus === "done" && project.status === "done") ||
         (focus === "late" && late) ||
         (focus === "ongoing" && project.status !== "done" && !late);
-      return matchesKeyword && matchesStatus && matchesDept && matchesPm && matchesRisk && matchesFocus;
+      return matchesKeyword && matchesStatus && matchesDept && matchesPm && matchesFocus;
     });
 
     const withProgress = filtered.map((project) => ({
@@ -117,7 +114,8 @@ function ProjectListView() {
     }));
 
     withProgress.sort((a, b) => {
-      if (sort === "risk") return b.project.riskScore - a.project.riskScore;
+      // 위험 상태 순: 위험 → 주의 → 정상 → 완료, 같으면 종료일이 이른 순
+      if (sort === "risk") return HEALTH_SEVERITY[a.project.status] - HEALTH_SEVERITY[b.project.status] || a.project.endDate.localeCompare(b.project.endDate);
       // 진척률을 아직 모르는 서버 프로젝트(null)는 어느 정렬에서든 뒤로 보낸다
       if ((sort === "progressDesc" || sort === "progressAsc") && (a.progress === null || b.progress === null)) {
         return a.progress === null ? (b.progress === null ? 0 : 1) : -1;
@@ -128,7 +126,7 @@ function ProjectListView() {
       return a.project.name.localeCompare(b.project.name, "ko");
     });
     return withProgress;
-  }, [projects, tasks, users, search, status, dept, pm, risk, focus, sort, baseToday]);
+  }, [projects, tasks, users, search, status, dept, pm, focus, sort, baseToday]);
 
   const counts = useMemo(() => {
     const done = projects.filter((p) => p.status === "done").length;
@@ -146,7 +144,6 @@ function ProjectListView() {
     setStatus("all");
     setDept("all");
     setPm("all");
-    setRisk("all");
     setSort("risk");
     setFocus("all");
     setArchivedOnly(false);
@@ -283,14 +280,6 @@ function ProjectListView() {
               </option>
             ))}
           </select>
-          <select className="field w-auto min-w-[112px] text-[12.5px]" value={risk} onChange={(e) => setRisk(e.target.value as "all" | Health)}>
-            <option value="all">{PROJECT_LIST_TEXT.allRisks}</option>
-            {riskOptions.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
           <select className="field w-auto min-w-[130px] text-[12.5px]" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             {SORT_OPTIONS.map((option) => (
               <option key={option.key} value={option.key}>
@@ -389,7 +378,7 @@ function ProjectListView() {
                       <ProgressBar value={progress} showLabel />
                     </td>
                     <td className="td">
-                      <RiskScoreBadge score={project.riskScore} health={project.status} />
+                      <HealthBadge health={project.status} />
                     </td>
                   </tr>
                 ))}

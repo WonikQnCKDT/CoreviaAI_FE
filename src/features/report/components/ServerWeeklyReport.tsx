@@ -158,7 +158,7 @@ export default function ServerWeeklyReport({ project, projectId }: { project: Pr
 
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
             <section className="rounded-lg border border-background-200 px-3 py-2.5">
-              <h4 className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILREPORT_TEXT.riseukeuJeomsuwaGeungeo}</h4>
+              <h4 className="text-[12px] font-semibold text-foreground-900">{PROJECT_PROJECTDETAILREPORT_TEXT.riskEvidence}</h4>
               <ul className="mt-1.5 space-y-1">
                 <CountLine label={PROJECT_PROJECTDETAILREPORT_TEXT.delayCount} value={draft.delayCount} />
                 <CountLine label={PROJECT_PROJECTDETAILREPORT_TEXT.bottleneckCount} value={draft.bottleneckCount} />

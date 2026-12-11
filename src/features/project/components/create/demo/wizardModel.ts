@@ -172,7 +172,7 @@ export const FEATURES: FeatureMeta[] = [
   feature("issue", "ri-bug-line"),
   feature("file", "ri-folder-3-line"),
   feature("note", "ri-sticky-note-line"),
-  feature("calendar", "ri-calendar-line", { locked: true }),
+  feature("calendar", "ri-calendar-line"),
   feature("git", "ri-git-branch-line", { locked: true }),
 ];
 
