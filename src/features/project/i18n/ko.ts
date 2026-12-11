@@ -234,7 +234,6 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   archiveOnly: "보관 프로젝트",
   allDepartments: "부서 전체",
   allPms: "PM 전체",
-  allRisks: "리스크 전체",
   emptyTitle: "볼 수 있는 프로젝트가 없습니다",
   emptyAdminDescription:
     "시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요.",
@@ -267,7 +266,6 @@ export const PORTFOLIO_TEXT = defineLabels("portfolio", {
   membershipTruncated: "프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다.",
   lateBadge: "지연",
   allStages: "단계 전체",
-  allGrades: "등급 전체",
   filteredCount: "{total}건 중 {shown}건 표시",
   noMatchTitle: "조건에 맞는 프로젝트가 없습니다",
   noMatchDescription: "상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요.",

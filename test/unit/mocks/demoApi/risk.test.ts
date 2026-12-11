@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMilestone } from "@/features/wbs/api/milestoneApi";
-import { decideRiskResponse, fetchDelayDetections, fetchRiskResponses, fetchRiskScore } from "@/features/risk/api/riskApi";
+import { decideRiskResponse, fetchDelayDetections, fetchRiskResponses } from "@/features/risk/api/riskApi";
+import { apiRequest } from "@/shared/api/client";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -49,18 +50,13 @@ afterEach(() => {
   disconnect();
 });
 
-describe("리스크 점수 (FR-AIR-06·07)", () => {
-  it("점수·등급과 기여 요인 상위 3개(위험한 요인 먼저)를 주고, 멤버가 아닌 경영진도 본다", async () => {
-    const score = must(await fetchRiskScore({ projectId: P1 }));
-    expect(score.score).toBe(state.projects.find((p) => p.id === "p1")?.riskScore);
-    expect(score.factors).toHaveLength(3);
-    const order = { danger: 0, caution: 1, normal: 2 };
-    expect(score.factors.map((f) => order[f.level])).toEqual([...score.factors.map((f) => order[f.level])].sort());
-    expect(score.explanation).toContain(score.factors[0].label);
+describe("리스크 점수는 없다 (명세 최종안에서 FR-AIR-06 삭제)", () => {
+  it("점수 조회는 404이고, 지연 감지는 멤버가 아닌 경영진도 보며 볼 수 없는 사람은 404", async () => {
+    expect(statusOf(await apiRequest({ path: `/projects/${P1}/risk-score` }))).toBe(404);
     as("u11");
-    expect(statusOf(await fetchRiskScore({ projectId: P1 }))).toBeNull();
+    expect(statusOf(await fetchDelayDetections({ projectId: P1 }))).toBeNull();
     as("u13");
-    expect(statusOf(await fetchRiskScore({ projectId: P1 }))).toBe(404);
+    expect(statusOf(await fetchDelayDetections({ projectId: P1 }))).toBe(404);
   });
 });
 

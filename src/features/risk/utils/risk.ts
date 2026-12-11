@@ -1,6 +1,7 @@
 import type { Issue, Milestone, Project, Task, User } from "@/types";
 import { addDays, diffDays, TODAY } from "@/utils/date";
-import { isLateTask, leafTasks } from "@/features/task/utils/taskTree";import { RISK_TEXT_TEXT } from "@/features/risk/i18n/literal/text";
+import { isLateTask, leafTasks } from "@/features/task/utils/taskTree";
+import { RISK_TEXT_TEXT } from "@/features/risk/i18n/literal/text";
 import { formatLabel } from "@/shared/i18n/store";
 
 
@@ -78,76 +79,6 @@ export function topRippleTasks(allTasks: Task[], limit = 5): RippleTask[] {
     })
     .sort((a, b) => b.downstreamCount - a.downstreamCount || b.estimate - a.estimate)
     .slice(0, limit);
-}
-
-export interface FactorCard {
-  key: "schedule" | "bottleneck" | "workload" | "impact";
-  label: string;
-  value: string;
-  detail: string;
-  weight: number;
-  tone: "danger" | "caution" | "normal";
-}
-
-export function riskFactors(
-  project: Project,
-  allTasks: Task[],
-  issues: Issue[],
-  users: User[],
-  settings: { weights: { schedule: number; bottleneck: number; workload: number; impact: number } },
-): FactorCard[] {
-  const projectTasks = allTasks.filter((t) => t.projectId === project.id);
-  const leaves = leafTasks(projectTasks);
-  const late = leaves.filter((t) => isLateTask(t, TODAY));
-  const openIssues = issues.filter((i) => i.projectId === project.id && i.status !== "closed");
-
-  const fanOut = projectTasks.map((t) => successorsOf(t.id, projectTasks).length);
-  const bottleneckTask = projectTasks[fanOut.indexOf(Math.max(0, ...fanOut))];
-
-  const openLeaves = leaves.filter((t) => t.status !== "done");
-  const byAssignee = new Map<string, number>();
-  openLeaves.forEach((t) => byAssignee.set(t.assigneeId || "none", (byAssignee.get(t.assigneeId || "none") || 0) + 1));
-  const total = openLeaves.length || 1;
-  const topEntry = Array.from(byAssignee.entries()).sort((a, b) => b[1] - a[1])[0];
-  const topName = topEntry ? users.find((u) => u.id === topEntry[0])?.name || RISK_TEXT_TEXT.mijijeong : "-";
-  const topShare = topEntry ? Math.round((topEntry[1] / total) * 100) : 0;
-
-  const ripple = topRippleTasks(projectTasks, 1)[0];
-
-  return [
-    {
-      key: "schedule",
-      label: RISK_TEXT_TEXT.iljeongJiyeon,
-      value: formatLabel(RISK_TEXT_TEXT.p1Geon, { p1: late.length }),
-      detail: late[0] ? formatLabel(RISK_TEXT_TEXT.daepyoP1P2IlGyeonggwa, { p1: late[0].name, p2: Math.abs(diffDays(TODAY, late[0].endDate)) }) : RISK_TEXT_TEXT.jiyeonEopmuEopseum,
-      weight: settings.weights.schedule,
-      tone: late.length > 0 ? "danger" : "normal",
-    },
-    {
-      key: "bottleneck",
-      label: RISK_TEXT_TEXT.byeongmokGugan,
-      value: formatLabel(RISK_TEXT_TEXT.p1GaeHuhaeng, { p1: Math.max(0, ...fanOut) }),
-      detail: bottleneckTask ? formatLabel(RISK_TEXT_TEXT.p1EHusokJakeopJipjung, { p1: bottleneckTask.name }) : RISK_TEXT_TEXT.uijonGwangyeEopseum,
-      weight: settings.weights.bottleneck,
-      tone: Math.max(0, ...fanOut) >= 2 ? "caution" : "normal",
-    },
-    {
-      key: "workload",
-      label: RISK_TEXT_TEXT.inryeokPyeonjung,
-      value: `${topShare}%`,
-      detail: formatLabel(RISK_TEXT_TEXT.p1EgeMiwanryoEopmuP2GeonJipjung, { p1: topName, p2: topEntry?.[1] || 0 }),
-      weight: settings.weights.workload,
-      tone: topShare > 45 ? "danger" : topShare > 30 ? "caution" : "normal",
-    },
-    {
-      key: "impact",
-      label: RISK_TEXT_TEXT.pageupHyogwa,
-      value: formatLabel(RISK_TEXT_TEXT.p1Gae, { p1: ripple?.downstreamCount || 0 }),
-      detail: ripple ? formatLabel(RISK_TEXT_TEXT.p1JiyeonSiYeonswaeYeonghyang, { p1: ripple.task.name }) : RISK_TEXT_TEXT.pageupJakeopEopseum,
-      weight: settings.weights.impact,
-      tone: (ripple?.downstreamCount || 0) >= 3 ? "danger" : (ripple?.downstreamCount || 0) > 0 ? "caution" : "normal",
-    },
-  ];
 }
 
 export function issueOpenCount(issues: Issue[], projectId: string): number {
