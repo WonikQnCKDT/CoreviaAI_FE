@@ -37,6 +37,7 @@ type TaskContext = { phase: "idle" } | { phase: "loading" } | { phase: "ready"; 
 
 const MAX_IN_CELL = 3;
 const EVENT_CHIP = "border border-emerald-500 bg-surface text-emerald-700";
+const TASK_CREATED = "업무를 추가했습니다.";
 /**
  * 업무는 연한 회색 칸 + 왼쪽 색 막대. 칸 전체를 색으로 채우면 달력이 온통 색이라 눈이 피로해서, 색은 막대에만 쓴다.
  * 같은 업무는 걸친 날마다 같은 막대 색이고, 어떤 색인지는 taskColorIndexes가 기간이 겹치는 업무끼리 다르게 정한다.
@@ -179,7 +180,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
       return;
     }
     setTaskFormDate(null);
-    setNotice({ tone: "success", text: PROJECT_CALENDAR_TEXT.taskCreated });
+    setNotice({ tone: "success", text: TASK_CREATED });
     load();
   };
 
@@ -327,7 +328,7 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
                 <i className="ri-add-line" aria-hidden="true" /> {PROJECT_CALENDAR_TEXT.add}
               </button>
               <button type="button" className="btn-outline" onClick={() => void openAddTask(openDay)}>
-                <i className="ri-add-line" aria-hidden="true" /> {PROJECT_CALENDAR_TEXT.addTask}
+                <i className="ri-add-line" aria-hidden="true" /> 업무 추가
               </button>
             </div>}
             {dayItems.length === 0 ? (
