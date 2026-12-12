@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge, HealthBadge } from "@/components/ui/Badge";
@@ -6,21 +6,27 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
 import StatCard from "@/components/ui/StatCard";
-import TabBar from "@/components/ui/TabBar";
-import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
-import { DASHBOARD_TAB_TEXT } from "@/features/dashboard/i18n/ko";
-import { formatDate, TODAY, today } from "@/utils/date";
+import ProjectBanner from "@/features/dashboard/components/ProjectBanner";
+import ProjectSidePanels from "@/features/dashboard/components/ProjectSidePanels";
+import { useProjectMemberships, type MembershipTarget } from "@/features/dashboard/hooks/useProjectMemberships";
+import { useProjectRiskSummary, type ProjectRiskReason } from "@/features/dashboard/hooks/useProjectRiskSummary";
+import { SCHEDULE_PROJECT_MAX } from "@/features/dashboard/hooks/useProjectSchedules";
+import { PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
+import { monthDay } from "@/features/dashboard/utils/dateText";
+import { SCHEDULE_WINDOW_DAYS } from "@/features/dashboard/utils/projectDashboard";
+import { useAuth } from "@/features/auth/authContext";
+import { addDays, formatDate, TODAY, today } from "@/utils/date";
 import { HEALTH_LABEL, HEALTH_SEVERITY } from "@/utils/ui";
 import { stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canCreateProject, canViewPortfolio, canViewProject, isSystemAdmin, projectDepts } from "@/utils/permission";
+import { canCreateProject, canViewPortfolio, canViewProject, isRelatedProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_SORT_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_FOCUS_LABEL } from "@/shared/i18n/catalog/status";
 import type { ProjectCreatedState } from "@/features/project/components/create/ServerProjectCreateWizard";
-import { PROJECT_CREATE_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
+import { PORTFOLIO_TEXT, PROJECT_CREATE_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 import { VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
@@ -28,13 +34,16 @@ import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { RISK_LEVEL_TO_HEALTH } from "@/shared/codes/codeStore";
 
 type SortKey = "risk" | "progressDesc" | "progressAsc" | "endDate" | "name";
-type FocusKey = "all" | "ongoing" | "late" | "done";
+type FocusKey = "ongoing" | "risk" | "done" | "upcoming";
+/** 보는 범위: 내가 PM·멤버인 프로젝트 / 볼 수 있는 전체 */
+type Scope = "mine" | "all";
 
-const FOCUS_LABEL: Record<FocusKey, string> = PROJECT_FOCUS_LABEL;
+const FOCUS_KEYS: FocusKey[] = ["ongoing", "risk", "done", "upcoming"];
 
-function readFocus(value: string | null): FocusKey {
-  return value === "ongoing" || value === "late" || value === "done" ? value : "all";
-}
+/** 예전 목록의 ?focus=late(종료일 경과)는 '일정 위험'에 합쳤다 */
+const readFocus = (value: string | null): FocusKey | null =>
+  value === "late" ? "risk" : FOCUS_KEYS.find((key) => key === value) ?? null;
+const readScope = (value: string | null): Scope | null => (value === "mine" || value === "all" ? value : null);
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "risk", get label() { return PROJECT_SORT_LABEL.risk; } },
@@ -44,9 +53,23 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "name", get label() { return PROJECT_SORT_LABEL.name; } },
 ];
 
-function ProjectListView() {
+const reasonText = (reason: ProjectRiskReason) => {
+  if (reason.kind === "endOverdue") return formatLabel(PROJECT_LIST_TEXT.reasonEndOverdue, { days: reason.days });
+  if (reason.kind === "milestoneOverdue") return formatLabel(PROJECT_LIST_TEXT.reasonMilestoneOverdue, { milestone: reason.milestone, days: reason.days });
+  return reason.days === 0
+    ? formatLabel(PROJECT_LIST_TEXT.reasonMilestoneToday, { milestone: reason.milestone })
+    : formatLabel(PROJECT_LIST_TEXT.reasonMilestoneSoon, { milestone: reason.milestone, days: reason.days });
+};
+
+/**
+ * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너 → 보는 범위 + 요약 카드 → 프로젝트 표 + 옆 영역(다가오는 일정·부서 편중).
+ * 보는 범위(?scope=mine|all)에 따라 배너·카드·옆 영역·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
+ * '일정 위험'은 예전 목록의 지연(종료일 경과)과 현황의 주요 일정 위험(마일스톤)을 합친 것이다. 예전 ?view=status 주소도 이 화면을 연다.
+ */
+export default function ProjectsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { mode } = useAuth();
   const { projects: allProjects, tasks, users, currentUser } = useDemoStore();
   // api 모드 생성 화면이 서버 생성 성공 뒤에만 넘겨 주는 안내. 이 화면은 들어올 때 서버 목록을 다시 받는다.
   const created = (location.state as Partial<ProjectCreatedState> | null)?.projectCreated ?? null;
@@ -70,26 +93,66 @@ function ProjectListView() {
     [riskOptions],
   );
   const baseToday = isApi ? today() : TODAY;
-  const projects = useMemo(
+  const visible = useMemo(
     // api: 서버가 볼 수 있는 프로젝트만 준다. 데모: 같은 공개 범위 규칙(03)으로 거른다. 시스템 관리자는 둘 다 없음
     () => (isApi ? allProjects.filter((project) => project.serverId !== undefined) : allProjects).filter((project) => canViewProject(project, currentUser)),
     [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
-  const [searchParams] = useSearchParams();
+  // 배너·요약 카드·옆 영역은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
+  const allowSummary = canViewPortfolio(currentUser);
+
+  // 목록만으로 본인 관련인지 모르는 서버 프로젝트(전사 공개, PM 아님)는 멤버 API로 참여 여부를 확인한다
+  const membershipTargets = useMemo<MembershipTarget[]>(
+    () =>
+      isApi
+        ? visible
+            .filter((project) => project.serverId !== undefined && !isRelatedProject(project, currentUser))
+            .map((project) => ({ id: project.id, number: project.serverId as number }))
+        : [],
+    [isApi, visible, currentUser],
+  );
+  const { state: membership, reload: reloadMembership } = useProjectMemberships(membershipTargets, currentUser.serverUserId);
+  const mine = useMemo(
+    () => (membership.phase === "ready" ? visible.filter((project) => isRelatedProject(project, currentUser) || membership.memberIds.has(project.id)) : []),
+    [membership, visible, currentUser],
+  );
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedScope = readScope(searchParams.get("scope"));
+  // 주소에 범위가 없으면: 참여 확인이 끝난 뒤 내 프로젝트가 있으면 내 프로젝트, 없으면(신입·미배정) 볼 수 있는 전체
+  const scope: Scope | null = requestedScope ?? (membership.phase === "ready" ? (mine.length > 0 ? "mine" : "all") : null);
+  // 주소로 내 프로젝트를 골랐어도 참여 확인이 끝나기 전에는 비어 있다고 하지 않는다
+  const scopeReady = scope === "all" || (scope === "mine" && membership.phase === "ready");
+  const scoped = useMemo(() => (scope === "all" ? visible : scope === "mine" ? mine : []), [scope, visible, mine]);
+  const changeScope = (next: Scope) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("scope", next);
+        params.delete("view");
+        return params;
+      },
+      { replace: true },
+    );
+
+  const summary = useProjectRiskSummary(allowSummary ? scoped : [], baseToday, mode);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
   const [search, setSearch] = useState("");
-  const [focus, setFocus] = useState<FocusKey>(() => readFocus(searchParams.get("focus")));
+  const [focus, setFocus] = useState<FocusKey | null>(() => readFocus(searchParams.get("focus")));
   const [status, setStatus] = useState<"all" | Health>("all");
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
   const [sort, setSort] = useState<SortKey>("risk");
 
-  const depts = Array.from(new Set(projects.flatMap((p) => projectDepts(p))));
-  const pmList = users.filter((u) => projects.some((p) => p.pmId === u.id));
+  const depts = Array.from(new Set(scoped.flatMap((p) => projectDepts(p))));
+  const pmList = users.filter((u) => scoped.some((p) => p.pmId === u.id));
+  const ongoing = useMemo(() => scoped.filter((project) => project.status !== "done"), [scoped]);
 
   const rows = useMemo(() => {
-    const filtered = projects.filter((project) => {
-      const keyword = search.trim().toLowerCase();
+    const keyword = search.trim().toLowerCase();
+    const filtered = scoped.filter((project) => {
       const matchesKeyword =
         !keyword ||
         project.name.toLowerCase().includes(keyword) ||
@@ -98,24 +161,32 @@ function ProjectListView() {
       const matchesStatus = status === "all" || project.status === status;
       const matchesDept = dept === "all" || projectDepts(project).includes(dept);
       const matchesPm = pm === "all" || project.pmId === pm;
-      const late = project.status !== "done" && project.endDate < baseToday;
       const matchesFocus =
-        focus === "all" ||
+        focus === null ||
         (focus === "done" && project.status === "done") ||
-        (focus === "late" && late) ||
-        (focus === "ongoing" && project.status !== "done" && !late);
+        (focus === "ongoing" && project.status !== "done") ||
+        (focus === "risk" && summary.reasons.has(project.id)) ||
+        (focus === "upcoming" && summary.upcomingIds.has(project.id));
       return matchesKeyword && matchesStatus && matchesDept && matchesPm && matchesFocus;
     });
 
+    const riskIndex = new Map(summary.riskOrder.map((id, index) => [id, index]));
     const withProgress = filtered.map((project) => ({
       project,
       progress: displayProjectProgress(tasks, project),
       pmUser: users.find((u) => u.id === project.pmId),
+      reason: summary.reasons.get(project.id),
     }));
 
     withProgress.sort((a, b) => {
-      // 위험 상태 순: 위험 → 주의 → 정상 → 완료, 같으면 종료일이 이른 순
-      if (sort === "risk") return HEALTH_SEVERITY[a.project.status] - HEALTH_SEVERITY[b.project.status] || a.project.endDate.localeCompare(b.project.endDate);
+      // 일정 위험 순: 위험 사유가 급한 프로젝트 → 위험 등급(위험 → 주의 → 정상 → 완료) → 종료일이 이른 순
+      if (sort === "risk") {
+        return (
+          (riskIndex.get(a.project.id) ?? Infinity) - (riskIndex.get(b.project.id) ?? Infinity) ||
+          HEALTH_SEVERITY[a.project.status] - HEALTH_SEVERITY[b.project.status] ||
+          a.project.endDate.localeCompare(b.project.endDate)
+        );
+      }
       // 진척률을 아직 모르는 서버 프로젝트(null)는 어느 정렬에서든 뒤로 보낸다
       if ((sort === "progressDesc" || sort === "progressAsc") && (a.progress === null || b.progress === null)) {
         return a.progress === null ? (b.progress === null ? 0 : 1) : -1;
@@ -126,18 +197,20 @@ function ProjectListView() {
       return a.project.name.localeCompare(b.project.name, "ko");
     });
     return withProgress;
-  }, [projects, tasks, users, search, status, dept, pm, focus, sort, baseToday]);
+  }, [scoped, tasks, users, search, status, dept, pm, focus, sort, summary]);
 
-  const counts = useMemo(() => {
-    const done = projects.filter((p) => p.status === "done").length;
-    const late = projects.filter((p) => p.status !== "done" && p.endDate < baseToday).length;
-    return {
-      total: projects.length,
-      ongoing: projects.length - done - late,
-      late,
-      done,
-    };
-  }, [projects, baseToday]);
+  const counts = {
+    ongoing: ongoing.length,
+    risk: ongoing.filter((project) => summary.reasons.has(project.id)).length,
+    done: scoped.length - ongoing.length,
+    upcoming: summary.upcoming.length,
+  };
+
+  /** 카드는 같은 화면의 표를 거르고 표로 스크롤한다. 이미 걸린 카드를 다시 누르면 푼다 */
+  const applyFocus = (next: FocusKey) => {
+    setFocus((current) => (current === next ? null : next));
+    listRef.current?.scrollIntoView?.({ block: "start" });
+  };
 
   const resetFilters = () => {
     setSearch("");
@@ -145,17 +218,168 @@ function ProjectListView() {
     setDept("all");
     setPm("all");
     setSort("risk");
-    setFocus("all");
+    setFocus(null);
     setArchivedOnly(false);
   };
+
+  const pending = summary.loading ? "…" : undefined;
+  const cards: { key: FocusKey; value: number | string; hint: string; tone: "primary" | "danger" | "success" | "warning" }[] = [
+    { key: "ongoing", value: counts.ongoing, hint: PROJECT_LIST_TEXT.hintOngoing, tone: "primary" },
+    // 종료일 경과는 바로 알지만 마일스톤 위험은 일정을 받아야 알아 받는 동안은 '…'
+    { key: "risk", value: pending ?? counts.risk, hint: PROJECT_LIST_TEXT.hintRisk, tone: "danger" },
+    { key: "done", value: counts.done, hint: PROJECT_LIST_TEXT.hintDone, tone: "success" },
+    {
+      key: "upcoming",
+      value: pending ?? counts.upcoming,
+      hint: formatLabel(PROJECT_DASHBOARD_TEXT.cardUpcomingHint, { from: monthDay(baseToday), to: monthDay(addDays(baseToday, SCHEDULE_WINDOW_DAYS)) }),
+      tone: "warning",
+    },
+  ];
+
+  const table = () => {
+    if (listState.phase === "loading") {
+      return (
+        <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
+          {PROJECT_TEXT.loading}
+        </p>
+      );
+    }
+    if (listState.phase === "error") {
+      return (
+        <div role="alert" className="px-4 py-12 text-center">
+          <p className="text-sm font-medium text-foreground-900">{PROJECT_TEXT.loadListFailed}</p>
+          <p className="mt-1 text-xs text-foreground-600">{listState.message}</p>
+          <button type="button" className="btn-outline mt-3" onClick={reloadList}>
+            {PROJECT_TEXT.retry}
+          </button>
+        </div>
+      );
+    }
+    if (visible.length === 0) {
+      return (
+        <EmptyState
+          icon="ri-folder-open-line"
+          title={PROJECT_LIST_TEXT.emptyTitle}
+          description={isSystemAdmin(currentUser) ? PROJECT_LIST_TEXT.emptyAdminDescription : PROJECT_LIST_TEXT.emptyUserDescription}
+          action={
+            allowCreate ? (
+              <button type="button" className="btn-primary" onClick={() => navigate("/projects/new")}>
+                <i className="ri-add-line" aria-hidden="true" /> {BUTTON_TEXT.createProject}
+              </button>
+            ) : undefined
+          }
+        />
+      );
+    }
+    if (!scopeReady) {
+      return (
+        <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
+          {PORTFOLIO_TEXT.membershipChecking}
+        </p>
+      );
+    }
+    if (scoped.length === 0) {
+      return (
+        <EmptyState
+          icon="ri-user-search-line"
+          title={PROJECT_LIST_TEXT.emptyMineTitle}
+          description={PROJECT_LIST_TEXT.emptyMineDescription}
+          action={
+            <button type="button" className="btn-outline" onClick={() => changeScope("all")}>
+              {PROJECT_LIST_TEXT.showAll}
+            </button>
+          }
+        />
+      );
+    }
+    if (rows.length === 0) {
+      return (
+        <EmptyState
+          icon="ri-search-eye-line"
+          title={PROJECT_LIST_TEXT.noMatchTitle}
+          description={PROJECT_LIST_TEXT.noMatchDescription}
+          action={
+            <button type="button" className="btn-outline" onClick={resetFilters}>
+              {BUTTON_TEXT.resetFilters}
+            </button>
+          }
+        />
+      );
+    }
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[1020px] border-collapse">
+          <thead>
+            <tr>
+              <th className="th">{PROJECT_LIST_TEXT.colNameCode}</th>
+              <th className="th w-[116px]">{PROJECT_LIST_TEXT.colDepartment}</th>
+              <th className="th w-[102px]">{PROJECT_LIST_TEXT.colPm}</th>
+              <th className="th w-[82px]">{PROJECT_LIST_TEXT.colStage}</th>
+              <th className="th w-[176px]">{PROJECT_LIST_TEXT.colPeriod}</th>
+              <th className="th w-[140px]">{PROJECT_LIST_TEXT.colProgress}</th>
+              <th className="th w-[168px]">{PROJECT_LIST_TEXT.colStatus}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ project, progress, pmUser, reason }) => (
+              <tr
+                key={project.id}
+                onClick={() => navigate(`/projects/${project.id}`)}
+                className="cursor-pointer border-b border-background-200 last:border-0 hover:bg-background-100"
+              >
+                <td className="td">
+                  <Link to={`/projects/${project.id}`} className="font-medium text-foreground-950 hover:underline" onClick={(event) => event.stopPropagation()}>
+                    {project.name}
+                  </Link>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-foreground-500">
+                    <span className="font-mono">{project.code}</span>
+                    {project.visibility === "members" && <Badge className="border-background-300 bg-background-100 text-foreground-500">{VISIBILITY_LABEL.members}</Badge>}
+                  </p>
+                </td>
+                <td className="td text-[12px]">{projectDepts(project).join(", ") || "-"}</td>
+                <td className="td">
+                  <span className="flex items-center gap-1.5">
+                    <Avatar name={pmUser?.name || "?"} size="xs" />
+                    <span className="text-[12px]">{pmUser?.name}</span>
+                  </span>
+                </td>
+                <td className="td">
+                  {project.serverId !== undefined && !project.serverStageKnown ? (
+                    // 목록 API에는 단계 정보가 없어, 상세에서 단계를 받기 전에는 표시하지 않는다.
+                    <span className="text-[12px] text-foreground-400" title={PROJECT_LIST_TEXT.stageUnknownHint}>
+                      -
+                    </span>
+                  ) : stageLabelIn(project, project.stage) ? (
+                    <Badge className="border-primary-200 bg-primary-50 text-primary-700">{stageLabelIn(project, project.stage)}</Badge>
+                  ) : (
+                    "-"
+                  )}
+                </td>
+                <td className="td text-[11.5px] text-foreground-600">
+                  {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
+                </td>
+                <td className="td">
+                  <ProgressBar value={progress} showLabel />
+                </td>
+                <td className="td">
+                  <HealthBadge health={project.status} />
+                  {/* 일정 위험 사유 한 줄(예전 현황 탭의 위험 프로젝트 표를 대신한다) */}
+                  {reason && <p className={`mt-1 text-[11px] font-medium ${reason.kind === "milestoneSoon" ? "text-warning" : "text-danger"}`}>{reasonText(reason)}</p>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const showSummary = allowSummary && scopeReady && scoped.length > 0;
 
   return (
     <div className="space-y-4">
       {created && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12px] text-emerald-800"
-        >
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12px] text-emerald-800">
           <span>
             <i className="ri-checkbox-circle-line mr-1" aria-hidden="true" />
             {formatLabel(PROJECT_CREATE_TEXT.created, { name: created.name })}
@@ -170,23 +394,33 @@ function ProjectListView() {
           </span>
         </div>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[12px] text-foreground-500">
-            {formatLabel(isApi ? PROJECT_LIST_TEXT.visibleCountApi : PROJECT_LIST_TEXT.visibleCountDemo, {
-              count: projects.length,
-            })}{" "}
-            · {PROJECT_LIST_TEXT.progressFormulaNote}
-          </p>
+
+      {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* 보는 범위: 배너·카드·옆 영역·표가 같이 바뀐다 */}
+        <div role="group" aria-label={PROJECT_LIST_TEXT.scopeLabel} className="flex items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
+          {(
+            [
+              { key: "mine", label: PROJECT_LIST_TEXT.scopeMine, count: membership.phase === "ready" ? mine.length : "…" },
+              { key: "all", label: PROJECT_LIST_TEXT.scopeAll, count: visible.length },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={scope === item.key}
+              onClick={() => changeScope(item.key)}
+              className={`flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 text-[12.5px] font-medium ${scope === item.key ? "bg-primary-500 text-background-50" : "text-foreground-600 hover:bg-background-100"}`}
+            >
+              {item.label}
+              <span className="text-[11px] tabular-nums opacity-80">{item.count}</span>
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isApi && (
-            <button
-              type="button"
-              className={archivedOnly ? "btn-primary" : "btn-outline"}
-              aria-pressed={archivedOnly}
-              onClick={() => setArchivedOnly((current) => !current)}
-            >
+            <button type="button" className={archivedOnly ? "btn-primary" : "btn-outline"} aria-pressed={archivedOnly} onClick={() => setArchivedOnly((current) => !current)}>
               <i className="ri-archive-line" />
               {PROJECT_LIST_TEXT.archiveOnly}
             </button>
@@ -209,230 +443,115 @@ function ProjectListView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {([
-          { key: "all", label: PROJECT_FOCUS_LABEL.all, value: counts.total, hint: PROJECT_LIST_TEXT.hintAll, tone: "default" },
-          { key: "ongoing", label: PROJECT_FOCUS_LABEL.ongoing, value: counts.ongoing, hint: PROJECT_LIST_TEXT.hintOngoing, tone: "primary" },
-          { key: "late", label: PROJECT_FOCUS_LABEL.late, value: counts.late, hint: PROJECT_LIST_TEXT.hintLate, tone: "danger" },
-          { key: "done", label: PROJECT_FOCUS_LABEL.done, value: counts.done, hint: PROJECT_LIST_TEXT.hintDone, tone: "success" },
-        ] as { key: FocusKey; label: string; value: number; hint: string; tone: "default" | "primary" | "danger" | "success" }[]).map((card) => (
-          <div key={card.key} className={`rounded-xl ${focus === card.key ? "ring-2 ring-primary-300" : ""}`}>
-            <StatCard
-              label={card.label}
-              value={card.value}
-              unit={COMMON_UI_TEXT.countUnit}
-              hint={card.hint}
-              tone={card.tone}
-              onClick={() => setFocus(card.key)}
-            />
-          </div>
-        ))}
-      </div>
-      {focus !== "all" && (
+      {scope === "mine" && membership.phase === "ready" && (membership.failed > 0 || membership.truncated) && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-[12px] text-warning">
+          <i className="ri-error-warning-line" aria-hidden="true" />
+          {membership.failed > 0 && <span>{formatLabel(PORTFOLIO_TEXT.membershipFailed, { count: membership.failed })}</span>}
+          {membership.truncated && <span>{formatLabel(PORTFOLIO_TEXT.membershipTruncated, { max: SCHEDULE_PROJECT_MAX })}</span>}
+          {membership.failed > 0 && (
+            <button type="button" className="cursor-pointer font-semibold underline" onClick={reloadMembership}>
+              {PROJECT_TEXT.retry}
+            </button>
+          )}
+        </p>
+      )}
+      {showSummary && (summary.failed > 0 || summary.truncated) && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-[12px] text-warning">
+          <i className="ri-error-warning-line" aria-hidden="true" />
+          {summary.failed > 0 && <span>{formatLabel(PROJECT_DASHBOARD_TEXT.partialFailed, { count: summary.failed })}</span>}
+          {summary.truncated && <span>{formatLabel(PROJECT_DASHBOARD_TEXT.truncated, { count: SCHEDULE_PROJECT_MAX })}</span>}
+          {summary.failed > 0 && (
+            <button type="button" className="cursor-pointer font-semibold underline" onClick={summary.reload}>
+              {PROJECT_DASHBOARD_TEXT.retry}
+            </button>
+          )}
+        </p>
+      )}
+
+      {showSummary && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {cards.map((card) => (
+            <div key={card.key} className={`rounded-xl ${focus === card.key ? "ring-2 ring-primary-300" : ""}`}>
+              <StatCard
+                label={PROJECT_FOCUS_LABEL[card.key]}
+                value={card.value}
+                unit={card.key === "upcoming" ? PROJECT_DASHBOARD_TEXT.unitItems : COMMON_UI_TEXT.countUnit}
+                hint={card.hint}
+                tone={card.tone}
+                pressed={focus === card.key}
+                onClick={() => applyFocus(card.key)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {focus !== null && (
         <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground-600">
           <i className="ri-filter-3-line" />
-          <span className="rounded-full border border-primary-200 bg-primary-50 px-2 py-[2px] text-[10.5px] font-medium text-primary-700">
-            {FOCUS_LABEL[focus]}
-          </span>
+          <span className="rounded-full border border-primary-200 bg-primary-50 px-2 py-[2px] text-[10.5px] font-medium text-primary-700">{PROJECT_FOCUS_LABEL[focus]}</span>
           {PROJECT_LIST_TEXT.focusAppliedSuffix}
-          <button
-            type="button"
-            onClick={() => setFocus("all")}
-            className="cursor-pointer font-medium text-primary-600 hover:text-primary-700"
-          >
+          <button type="button" onClick={() => setFocus(null)} className="cursor-pointer font-medium text-primary-600 hover:text-primary-700">
             {BUTTON_TEXT.release}
           </button>
         </p>
       )}
 
-      <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-3">
-          <div className="relative min-w-[220px] flex-1">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-foreground-400" />
-            <input
-              className="field pl-8 text-[12.5px]"
-              placeholder={PROJECT_LIST_TEXT.searchPlaceholder}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <select className="field w-auto min-w-[104px] text-[12.5px]" value={status} onChange={(e) => setStatus(e.target.value as "all" | Health)}>
-            <option value="all">{PROJECT_LIST_TEXT.allStatuses}</option>
-            {statusOptions.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <select className="field w-auto min-w-[116px] text-[12.5px]" value={dept} onChange={(e) => setDept(e.target.value)}>
-            <option value="all">{PROJECT_LIST_TEXT.allDepartments}</option>
-            {depts.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-          <select className="field w-auto min-w-[110px] text-[12.5px]" value={pm} onChange={(e) => setPm(e.target.value)}>
-            <option value="all">{PROJECT_LIST_TEXT.allPms}</option>
-            {pmList.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name}
-              </option>
-            ))}
-          </select>
-          <select className="field w-auto min-w-[130px] text-[12.5px]" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.key} value={option.key}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {listState.phase === "loading" ? (
-          <p role="status" className="px-4 py-12 text-center text-sm text-foreground-500">
-            {PROJECT_TEXT.loading}
-          </p>
-        ) : listState.phase === "error" ? (
-          <div role="alert" className="px-4 py-12 text-center">
-            <p className="text-sm font-medium text-foreground-900">{PROJECT_TEXT.loadListFailed}</p>
-            <p className="mt-1 text-xs text-foreground-600">{listState.message}</p>
-            <button type="button" className="btn-outline mt-3" onClick={reloadList}>
-              {PROJECT_TEXT.retry}
-            </button>
-          </div>
-        ) : projects.length === 0 ? (
-          <EmptyState
-            icon="ri-folder-open-line"
-            title={PROJECT_LIST_TEXT.emptyTitle}
-            description={
-              isSystemAdmin(currentUser)
-                ? PROJECT_LIST_TEXT.emptyAdminDescription
-                : PROJECT_LIST_TEXT.emptyUserDescription
-            }
-          />
-        ) : rows.length === 0 ? (
-          <EmptyState
-            icon="ri-search-eye-line"
-            title={PROJECT_LIST_TEXT.noMatchTitle}
-            description={PROJECT_LIST_TEXT.noMatchDescription}
-            action={
-              <button type="button" className="btn-outline" onClick={resetFilters}>
-                {BUTTON_TEXT.resetFilters}
-              </button>
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1020px] border-collapse">
-              <thead>
-                <tr>
-                  <th className="th">{PROJECT_LIST_TEXT.colNameCode}</th>
-                  <th className="th w-[116px]">{PROJECT_LIST_TEXT.colDepartment}</th>
-                  <th className="th w-[102px]">{PROJECT_LIST_TEXT.colPm}</th>
-                  <th className="th w-[82px]">{PROJECT_LIST_TEXT.colStage}</th>
-                  <th className="th w-[184px]">{PROJECT_LIST_TEXT.colPeriod}</th>
-                  <th className="th w-[152px]">{PROJECT_LIST_TEXT.colProgress}</th>
-                  <th className="th w-[88px]">{PROJECT_LIST_TEXT.colStatus}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ project, progress, pmUser }) => (
-                  <tr
-                    key={project.id}
-                    onClick={() => navigate(`/projects/${project.id}`)}
-                    className="cursor-pointer border-b border-background-200 last:border-0 hover:bg-background-100"
-                  >
-                    <td className="td">
-                      <p className="font-medium text-foreground-950">{project.name}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-foreground-500">
-                        <span className="font-mono">{project.code}</span>
-                        {project.visibility === "members" && (
-                          <Badge className="border-background-300 bg-background-100 text-foreground-500">{VISIBILITY_LABEL.members}</Badge>
-                        )}
-                      </p>
-                    </td>
-                    <td className="td text-[12px]">{projectDepts(project).join(", ")}</td>
-                    <td className="td">
-                      <span className="flex items-center gap-1.5">
-                        <Avatar name={pmUser?.name || "?"} size="xs" />
-                        <span className="text-[12px]">{pmUser?.name}</span>
-                      </span>
-                    </td>
-                    <td className="td">
-                      {project.serverId !== undefined && !project.serverStageKnown ? (
-                        // 목록 API에는 단계 정보가 없어, 상세에서 단계를 받기 전에는 표시하지 않는다.
-                        <span className="text-[12px] text-foreground-400" title={PROJECT_LIST_TEXT.stageUnknownHint}>
-                          -
-                        </span>
-                      ) : stageLabelIn(project, project.stage) ? (
-                        <Badge className="border-primary-200 bg-primary-50 text-primary-700">{stageLabelIn(project, project.stage)}</Badge>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-                    <td className="td text-[11.5px] text-foreground-600">
-                      {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
-                    </td>
-                    <td className="td">
-                      <ProgressBar value={progress} showLabel />
-                    </td>
-                    <td className="td">
-                      <HealthBadge health={project.status} />
-                    </td>
-                  </tr>
+      {/* 넓은 화면(2xl)은 표 옆에, 그보다 좁으면 표 위에 옆 영역을 둔다(표가 넓어 2/3 칸에서는 잘린다) */}
+      <div className="grid grid-cols-1 gap-4 2xl:grid-cols-3">
+        <div ref={listRef} className="scroll-mt-4 2xl:col-span-2">
+          <section className="card overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-3">
+              <div className="relative min-w-[220px] flex-1">
+                <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-foreground-400" />
+                <input className="field pl-8 text-[12.5px]" placeholder={PROJECT_LIST_TEXT.searchPlaceholder} aria-label={PROJECT_LIST_TEXT.searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />
+              </div>
+              <select className="field w-auto min-w-[104px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allStatuses} value={status} onChange={(e) => setStatus(e.target.value as "all" | Health)}>
+                <option value="all">{PROJECT_LIST_TEXT.allStatuses}</option>
+                {statusOptions.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+              <select className="field w-auto min-w-[116px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allDepartments} value={dept} onChange={(e) => setDept(e.target.value)}>
+                <option value="all">{PROJECT_LIST_TEXT.allDepartments}</option>
+                {depts.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <select className="field w-auto min-w-[110px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allPms} value={pm} onChange={(e) => setPm(e.target.value)}>
+                <option value="all">{PROJECT_LIST_TEXT.allPms}</option>
+                {pmList.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name}
+                  </option>
+                ))}
+              </select>
+              <select className="field w-auto min-w-[130px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.sortLabel} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {table()}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11.5px] text-foreground-500">
+              <span>{formatLabel(PROJECT_LIST_TEXT.footerCount, { total: scoped.length, shown: rows.length })}</span>
+              <span>
+                {PROJECT_LIST_TEXT.progressFormulaNote} · {PROJECT_LIST_TEXT.footerRowHint}
+              </span>
+            </div>
+          </section>
+        </div>
+        {showSummary && (
+          <div className="order-first grid grid-cols-1 content-start gap-4 lg:grid-cols-2 2xl:order-none 2xl:grid-cols-1">
+            <ProjectSidePanels summary={summary} />
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11.5px] text-foreground-500">
-          <span>
-            {formatLabel(PROJECT_LIST_TEXT.footerCount, { total: projects.length, shown: rows.length })}
-          </span>
-          <span>{PROJECT_LIST_TEXT.footerRowHint}</span>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-type ProjectView = "list" | "status";
-
-/**
- * 프로젝트 목록. 보기 전환으로 목록과 현황(없앤 전체 현황의 프로젝트 현황, 본인 관련 프로젝트 요약)을 고른다.
- * 보기는 주소(?view=status)에 둬 새로 고쳐도 유지한다.
- */
-export default function ProjectsPage() {
-  const { currentUser } = useDemoStore();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const canStatus = canViewPortfolio(currentUser);
-  const view: ProjectView = canStatus && searchParams.get("view") === "status" ? "status" : "list";
-  const select = (next: string) =>
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        if (next === "status") params.set("view", "status");
-        else params.delete("view");
-        return params;
-      },
-      { replace: true },
-    );
-
-  return (
-    <div className="space-y-4">
-      {canStatus && (
-        <TabBar
-          items={[
-            { key: "list", label: DASHBOARD_TAB_TEXT.list, icon: "ri-list-check" },
-            { key: "status", label: DASHBOARD_TAB_TEXT.projects, icon: "ri-dashboard-line" },
-          ]}
-          activeKey={view}
-          onChange={select}
-          ariaLabel={DASHBOARD_TAB_TEXT.tabsLabel}
-        />
-      )}
-      {view === "status" ? <ProjectStatusPanel /> : <ProjectListView />}
+      </div>
     </div>
   );
 }

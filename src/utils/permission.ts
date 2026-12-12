@@ -116,7 +116,7 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
  * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
  * 보이는 프로젝트는 볼 수 있는 프로젝트 중 본인 관련 프로젝트(isRelatedProject)다.
  */
-/** 프로젝트 현황(프로젝트 목록 › 현황 탭)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
+/** 프로젝트 화면의 요약(배너·카드·옆 영역)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
 export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
 }
@@ -127,7 +127,7 @@ export function landingPathFor(): "/" {
 }
 
 /**
- * 전체 현황에 보일 본인 관련 프로젝트(2026-12-07 결정). 볼 수 있는 프로젝트(canViewProject) 중
+ * 프로젝트 화면 '내 프로젝트' 범위에 들 본인 관련 프로젝트(2026-12-07 결정, 2026-12-12 목록·현황 통합). 볼 수 있는 프로젝트(canViewProject) 중
  * - 멤버(PM 포함)인 프로젝트
  * - 데모 프로젝트: 주관 부서 중 하나가 본인 부서, 경영진은 본인 부서·하위 부서(isInExecutiveScope)
  * - 서버 프로젝트: 로그인 응답에 부서가 없어 FE는 본인 부서를 모른다. 서버는 부서 공개·멤버 전용 프로젝트를

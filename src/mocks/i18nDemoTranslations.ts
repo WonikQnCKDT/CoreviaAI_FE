@@ -137,10 +137,10 @@ export const demoTranslations: DemoTranslation[] = [
     done: ["Done", "完成"],
   }),
   ...group("status.projectFocus", {
-    all: ["All projects", "全部專案"],
     ongoing: ["In progress", "進行中"],
-    late: ["Late", "延遲"],
+    risk: ["Schedule risk", "時程風險"],
     done: ["Done", "完成"],
+    upcoming: ["Upcoming", "即將到來"],
   }),
   ...group("notification.type", {
     assign: ["Assigned", "指派"],

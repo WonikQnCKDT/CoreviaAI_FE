@@ -4,7 +4,6 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { Link, useParams } from "react-router-dom";
 import ProjectCreatePage from "@/pages/project-create/page";
 import ProjectsPage from "@/pages/projects/page";
-import ProjectStatusPanel from "@/features/dashboard/components/ProjectStatusPanel";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
@@ -176,6 +175,9 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       "GET /api/projects": () => jsonOk({ items: [createdDetail("구매 발주 시스템")], nextCursor: null, hasNext: false }),
       // 목록 응답에는 진척률이 없어 목록 화면이 상세를 불러 채운다
       "GET /api/projects/77": () => jsonOk(createdDetail("구매 발주 시스템")),
+      // 목록 화면이 진행 중 프로젝트의 일정 위험·다가오는 일정을 모은다(목록·현황 통합)
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
+      "GET /api/projects/77/risk-overloads": () => jsonOk({ scope: "ASSIGNEES", thresholdPercent: 120, runDate: null, assignees: [], departments: null }),
       "GET /api/codes/RISK_LEVEL": () => jsonOk(RISK_LEVEL_CODES),
     });
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
@@ -296,6 +298,9 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       "GET /api/users/search": () => jsonOk([userSearchDto(11, "김철수", "개발팀", "백엔드"), userSearchDto(12, "김철민", null)]),
       "POST /api/projects": ({ body }) => jsonOk(createdDetail((body as { name: string }).name)),
       "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
+      // 목록 화면이 진행 중 프로젝트의 일정 위험·다가오는 일정을 모은다(목록·현황 통합)
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
+      "GET /api/projects/77/risk-overloads": () => jsonOk({ scope: "ASSIGNEES", thresholdPercent: 120, runDate: null, assignees: [], departments: null }),
       "GET /api/codes/RISK_LEVEL": () => jsonOk(RISK_LEVEL_CODES),
     });
     renderApp({ mode: "api", route: "/projects/new", routes: API_ROUTES });
@@ -555,7 +560,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
         { path: "/projects/new", element: <ProjectCreatePage /> },
         { path: "/projects/:projectId", element: <CreatedDemoProject /> },
         { path: "/projects", element: <><p>프로젝트 목록</p><Link to="/projects/new">새 프로젝트</Link></> },
-        { path: "/status", element: <ProjectStatusPanel /> },
+        { path: "/status", element: <ProjectsPage /> },
       ],
     });
   const next = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(DEMO_CREATE_TEXT.next) }));
@@ -714,7 +719,7 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     for (let step = 1; step < 5; step += 1) next();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${DEMO_CREATE_TEXT.create}`) }));
     expect(await screen.findByText(`주관 부서: ${JSON.stringify({ dept: "", depts: [] })}`)).toBeTruthy();
-    // 프로젝트 현황에서는 부서가 빈칸이 아니라 '-'로 보인다
+    // 프로젝트 화면(목록·현황 통합)에서는 부서가 빈칸이 아니라 '-'로 보인다
     fireEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
     // 주관 부서와 현재 단계(빈 템플릿은 단계가 없다)
