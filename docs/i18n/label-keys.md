@@ -1720,6 +1720,7 @@
 | `portfolio.tab.tabsLabel` | 프로젝트 보기 전환 | portfolio.tab |
 | `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
+| `project.action.calendarEdit` | 캘린더 일정 등록 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
 | `project.action.deliverableReview` | 산출물 승인·반려 | project.action |
 | `project.action.deliverableSubmit` | 산출물 제출 | project.action |

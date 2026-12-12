@@ -18,6 +18,7 @@ export const ACTION_FROM_DTO = {
   WBS_EDIT: "wbsEdit",
   MILESTONE_EDIT: "milestoneEdit",
   TASK_EDIT: "taskEdit",
+  CALENDAR_EDIT: "calendarEdit",
   ISSUE_WORKFLOW: "issueWorkflow",
   KANBAN_MOVE: "kanbanMove",
   COMMENT_WRITE: "commentWrite",
