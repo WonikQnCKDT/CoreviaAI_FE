@@ -1576,15 +1576,6 @@
 | `notification.unreadCount` | 읽지 않음 {count}건 | notification |
 | `notification.unreadNotice` | 확인하지 않은 알림 {count}건이 있습니다 | notification |
 | `notification.wbsScheduleChanged` | '{taskName}' 업무의 일정이 변경되었습니다. | notification |
-| `portfolio.allStages` | 단계 전체 | portfolio |
-| `portfolio.colDeadline` | 마감 | portfolio |
-| `portfolio.colStageShort` | 단계 | portfolio |
-| `portfolio.emptyProjectsDescription` | 멤버·PM이거나 소속 부서가 주관하는 프로젝트가 없습니다. | portfolio |
-| `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
-| `portfolio.ended` | 종료 | portfolio |
-| `portfolio.filteredCount` | {total}건 중 {shown}건 표시 | portfolio |
-| `portfolio.footerRowHint` | 행을 클릭하면 해당 프로젝트 상세로 이동합니다. | portfolio |
-| `portfolio.lateBadge` | 지연 | portfolio |
 | `portfolio.membershipChecking` | 참여한 프로젝트를 확인하고 있습니다 | portfolio |
 | `portfolio.membershipFailed` | 참여 여부를 확인하지 못한 프로젝트 {count}개는 빠져 있습니다. | portfolio |
 | `portfolio.membershipTruncated` | 프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다. | portfolio |
@@ -1644,78 +1635,29 @@
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
 | `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
 | `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |
-| `portfolio.noAccessDescription` | 시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다. | portfolio |
-| `portfolio.noAccessTitle` | 시스템 관리자는 전체 현황을 볼 수 없습니다 | portfolio |
-| `portfolio.noMatchDescription` | 상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요. | portfolio |
-| `portfolio.noMatchTitle` | 조건에 맞는 프로젝트가 없습니다 | portfolio |
-| `portfolio.overdueDays` | {days}일 경과 | portfolio |
-| `portfolio.project.bannerAction` | 해당 프로젝트 보기 | portfolio.project |
 | `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
 | `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |
 | `portfolio.project.bannerEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
+| `portfolio.project.bannerEndDetail` | {project}의 종료일이 {days}일 지났습니다. | portfolio.project |
+| `portfolio.project.bannerLabel` | 프로젝트 요약 | portfolio.project |
 | `portfolio.project.bannerOverdueDetail` | {project}의 {milestone} 목표일이 {days}일 지났습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
 | `portfolio.project.bannerRisk` | 진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다. | portfolio.project |
 | `portfolio.project.bannerSoonDetail` | {project}의 {milestone} 목표일이 {days}일 남았습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.cardOngoing` | 진행 중 프로젝트 | portfolio.project |
-| `portfolio.project.cardOngoingHint` | 주관 부서 {depts}곳 · 지연 일정 {delayed}건 | portfolio.project |
-| `portfolio.project.cardOverload` | 업무 편중 부서 | portfolio.project |
-| `portfolio.project.cardOverloadHint` | {name} · {count}개 프로젝트에서 기준 초과 | portfolio.project |
-| `portfolio.project.cardOverloadNone` | 기준을 넘은 부서가 없습니다. | portfolio.project |
-| `portfolio.project.cardOverloadUnavailable` | 부서 단위 집계는 경영진만 볼 수 있습니다. | portfolio.project |
-| `portfolio.project.cardRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.cardRiskHint` | 목표일 경과 {overdue} · 사전 확인 {soon} | portfolio.project |
-| `portfolio.project.cardUpcoming` | 다가오는 주요 일정 | portfolio.project |
 | `portfolio.project.cardUpcomingHint` | 향후 7일 · {from} ~ {to} | portfolio.project |
-| `portfolio.project.colAverage` | 평균 진척률 | portfolio.project |
-| `portfolio.project.colDelayed` | 지연 일정 | portfolio.project |
-| `portfolio.project.colDept` | 주관 부서 | portfolio.project |
-| `portfolio.project.colMilestone` | 주요 일정 | portfolio.project |
-| `portfolio.project.colOngoing` | 진행 중 | portfolio.project |
 | `portfolio.project.colOverloadCount` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
 | `portfolio.project.colOverloadDept` | 소속 부서 | portfolio.project |
-| `portfolio.project.colProject` | 프로젝트 / 주관 부서 | portfolio.project |
-| `portfolio.project.colReason` | 확인 사유 | portfolio.project |
-| `portfolio.project.colRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.colState` | 상태 | portfolio.project |
-| `portfolio.project.colTarget` | 목표일 | portfolio.project |
-| `portfolio.project.deptEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
-| `portfolio.project.deptTitle` | 부서별 프로젝트 현황 | portfolio.project |
-| `portfolio.project.linkAll` | 전체 목록 보기 | portfolio.project |
-| `portfolio.project.linkDept` | 부서별 현황 보기 | portfolio.project |
-| `portfolio.project.linkRisk` | 위험 프로젝트 보기 | portfolio.project |
-| `portfolio.project.linkUpcoming` | 전체 일정 보기 | portfolio.project |
 | `portfolio.project.loadingSchedules` | 프로젝트별 일정과 업무 편중을 계산하는 중입니다. | portfolio.project |
-| `portfolio.project.none` | 없음 | portfolio.project |
 | `portfolio.project.overloadEmpty` | 기준을 넘은 부서가 없습니다. | portfolio.project |
 | `portfolio.project.overloadNote` | 한 프로젝트에서 여러 명이 기준을 넘어도 1개로 집계합니다. | portfolio.project |
 | `portfolio.project.overloadTitle` | 부서별 업무 편중 | portfolio.project |
-| `portfolio.project.overloadUnavailable` | 부서 단위 업무 편중은 경영진에게만 보입니다. 프로젝트별 과부하는 각 프로젝트의 리스크 화면에서 확인하세요. | portfolio.project |
 | `portfolio.project.partialFailed` | {count}개 프로젝트의 일정·업무 편중을 받지 못해 계산에서 뺐습니다. | portfolio.project |
-| `portfolio.project.reasonDetail` | 연결 작업 {linked}건 중 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.reasonOverdue` | 목표일 경과 | portfolio.project |
-| `portfolio.project.reasonSoon` | 목표일 임박 | portfolio.project |
 | `portfolio.project.retry` | 다시 받기 | portfolio.project |
-| `portfolio.project.riskEmpty` | 확인이 필요한 주요 일정이 없습니다. | portfolio.project |
-| `portfolio.project.riskRule` | 판단 기준: 미완료 작업이 남은 마일스톤 중 목표일이 지났거나 7일 안에 도래하는 것 | portfolio.project |
-| `portfolio.project.riskTitle` | 주요 일정 위험 프로젝트 | portfolio.project |
-| `portfolio.project.stateOverdue` | {days}일 지연 | portfolio.project |
-| `portfolio.project.stateSoon` | D-{days} | portfolio.project |
-| `portfolio.project.stateToday` | 오늘 목표일 | portfolio.project |
-| `portfolio.project.tableTitle` | 프로젝트 목록 | portfolio.project |
 | `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
-| `portfolio.project.unitDepts` | 곳 | portfolio.project |
 | `portfolio.project.unitItems` | 건 | portfolio.project |
 | `portfolio.project.unitProjects` | 개 | portfolio.project |
 | `portfolio.project.upcomingEmpty` | 7일 안에 목표일인 주요 일정이 없습니다. | portfolio.project |
 | `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
 | `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
-| `portfolio.readOnly` | 읽기 전용 | portfolio |
-| `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
-| `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
-| `portfolio.tab.list` | 목록 | portfolio.tab |
-| `portfolio.tab.projects` | 현황 | portfolio.tab |
-| `portfolio.tab.tabsLabel` | 프로젝트 보기 전환 | portfolio.tab |
-| `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
 | `project.action.calendarEdit` | 캘린더 일정 등록 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
@@ -2055,22 +1997,30 @@
 | `project.list.colStage` | 현재 단계 | project.list |
 | `project.list.colStatus` | 상태 | project.list |
 | `project.list.emptyAdminDescription` | 시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요. | project.list |
+| `project.list.emptyMineDescription` | PM이거나 멤버인 프로젝트가 여기에 모입니다. 볼 수 있는 전체 프로젝트에서 찾아보세요. | project.list |
+| `project.list.emptyMineTitle` | 참여한 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
-| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. | project.list |
+| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
 | `project.list.focusAppliedSuffix` | 지표가 적용되었습니다. | project.list |
 | `project.list.footerCount` | 총 {total}건 중 {shown}건 표시 | project.list |
 | `project.list.footerRowHint` | 행을 클릭하면 프로젝트 개요로 이동합니다 | project.list |
-| `project.list.hintAll` | 진행·완료 포함 | project.list |
 | `project.list.hintDone` | 이행까지 종료된 프로젝트 | project.list |
-| `project.list.hintLate` | 완료 전 · 마감일 경과 | project.list |
-| `project.list.hintOngoing` | 완료 전 · 마감일 이내 | project.list |
+| `project.list.hintOngoing` | 완료 전 프로젝트 | project.list |
+| `project.list.hintRisk` | 마일스톤 목표일 경과·7일 안, 종료일 경과 | project.list |
 | `project.list.noMatchDescription` | 검색어나 필터 조건을 변경해 다시 시도해 주세요. | project.list |
 | `project.list.noMatchTitle` | 검색 결과가 없습니다 | project.list |
 | `project.list.progressFormulaNote` | 진척률은 WBS 최하위 업무의 예상 작업량 가중 평균입니다 | project.list |
+| `project.list.reasonEndOverdue` | 종료일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneOverdue` | {milestone} 목표일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneSoon` | {milestone} 목표일 {days}일 남음 | project.list |
+| `project.list.reasonMilestoneToday` | {milestone} 목표일 오늘 | project.list |
+| `project.list.scopeAll` | 볼 수 있는 전체 | project.list |
+| `project.list.scopeLabel` | 보는 범위 | project.list |
+| `project.list.scopeMine` | 내 프로젝트 | project.list |
 | `project.list.searchPlaceholder` | 프로젝트명, 코드, 부서로 검색 | project.list |
+| `project.list.showAll` | 볼 수 있는 전체 보기 | project.list |
+| `project.list.sortLabel` | 정렬 | project.list |
 | `project.list.stageUnknownHint` | 상세 화면에서 단계를 불러오면 표시됩니다 | project.list |
-| `project.list.visibleCountApi` | 볼 수 있는 프로젝트 {count}건 | project.list |
-| `project.list.visibleCountDemo` | 가상 프로젝트 {count}건 | project.list |
 | `project.load.loadDetailFailed` | 프로젝트를 불러오지 못했습니다 | project.load |
 | `project.load.loading` | 프로젝트를 불러오는 중입니다 | project.load |
 | `project.load.loadListFailed` | 프로젝트 목록을 불러오지 못했습니다 | project.load |
@@ -3057,10 +3007,10 @@
 | `status.priority.high` | 높음 | status.priority |
 | `status.priority.low` | 낮음 | status.priority |
 | `status.priority.normal` | 보통 | status.priority |
-| `status.projectFocus.all` | 전체 프로젝트 | status.projectFocus |
 | `status.projectFocus.done` | 완료 | status.projectFocus |
-| `status.projectFocus.late` | 지연 | status.projectFocus |
 | `status.projectFocus.ongoing` | 진행 중 | status.projectFocus |
+| `status.projectFocus.risk` | 일정 위험 | status.projectFocus |
+| `status.projectFocus.upcoming` | 다가오는 일정 | status.projectFocus |
 | `status.projectRole.biz` | 현업 담당자 | status.projectRole |
 | `status.projectRole.dev` | 개발자 | status.projectRole |
 | `status.projectRole.pm` | PM | status.projectRole |
@@ -3069,7 +3019,7 @@
 | `status.projectSort.name` | 프로젝트명 순 | status.projectSort |
 | `status.projectSort.progressAsc` | 진척률 낮은 순 | status.projectSort |
 | `status.projectSort.progressDesc` | 진척률 높은 순 | status.projectSort |
-| `status.projectSort.risk` | 위험 상태 순 | status.projectSort |
+| `status.projectSort.risk` | 일정 위험 순 | status.projectSort |
 | `status.record.active` | 활성 | status.record |
 | `status.record.inactive` | 비활성 | status.record |
 | `status.stage.analysis` | 분석 | status.stage |

@@ -157,14 +157,14 @@ export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
 
 /** 프로젝트 목록·전체 현황의 지표 필터 */
 export const PROJECT_FOCUS_LABEL = defineLabels("status.projectFocus", {
-  all: "전체 프로젝트",
   ongoing: "진행 중",
-  late: "지연",
+  risk: "일정 위험",
   done: "완료",
+  upcoming: "다가오는 일정",
 });
 
 export const PROJECT_SORT_LABEL = defineLabels("status.projectSort", {
-  risk: "위험 상태 순",
+  risk: "일정 위험 순",
   endDate: "종료일 임박 순",
   progressDesc: "진척률 높은 순",
   progressAsc: "진척률 낮은 순",

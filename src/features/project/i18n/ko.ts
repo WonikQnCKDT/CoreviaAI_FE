@@ -221,14 +221,22 @@ export const PROJECT_FEATURE_OFF_TEXT = defineLabels("project.featureOff", {
 
 /** 프로젝트 목록 화면 문구 */
 export const PROJECT_LIST_TEXT = defineLabels("project.list", {
-  visibleCountApi: "볼 수 있는 프로젝트 {count}건",
-  visibleCountDemo: "가상 프로젝트 {count}건",
   progressFormulaNote: "진척률은 WBS 최하위 업무의 예상 작업량 가중 평균입니다",
-  hintAll: "진행·완료 포함",
-  hintOngoing: "완료 전 · 마감일 이내",
-  hintLate: "완료 전 · 마감일 경과",
+  hintOngoing: "완료 전 프로젝트",
+  hintRisk: "마일스톤 목표일 경과·7일 안, 종료일 경과",
   hintDone: "이행까지 종료된 프로젝트",
   focusAppliedSuffix: "지표가 적용되었습니다.",
+  scopeLabel: "보는 범위",
+  scopeMine: "내 프로젝트",
+  scopeAll: "볼 수 있는 전체",
+  sortLabel: "정렬",
+  emptyMineTitle: "참여한 프로젝트가 없습니다",
+  emptyMineDescription: "PM이거나 멤버인 프로젝트가 여기에 모입니다. 볼 수 있는 전체 프로젝트에서 찾아보세요.",
+  showAll: "볼 수 있는 전체 보기",
+  reasonMilestoneOverdue: "{milestone} 목표일 {days}일 지남",
+  reasonMilestoneSoon: "{milestone} 목표일 {days}일 남음",
+  reasonMilestoneToday: "{milestone} 목표일 오늘",
+  reasonEndOverdue: "종료일 {days}일 지남",
   searchPlaceholder: "프로젝트명, 코드, 부서로 검색",
   allStatuses: "상태 전체",
   archiveOnly: "보관 프로젝트",
@@ -237,7 +245,7 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   emptyTitle: "볼 수 있는 프로젝트가 없습니다",
   emptyAdminDescription:
     "시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요.",
-  emptyUserDescription: "참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다.",
+  emptyUserDescription: "참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다.",
   noMatchTitle: "검색 결과가 없습니다",
   noMatchDescription: "검색어나 필터 조건을 변경해 다시 시도해 주세요.",
   colNameCode: "프로젝트명 · 코드",
@@ -252,29 +260,11 @@ export const PROJECT_LIST_TEXT = defineLabels("project.list", {
   footerRowHint: "행을 클릭하면 프로젝트 개요로 이동합니다",
 });
 
-/** 전체 현황(포트폴리오) 화면 문구 */
+/** 프로젝트 화면의 '내 프로젝트' 참여 확인 문구(예전 전체 현황에서 옮김) */
 export const PORTFOLIO_TEXT = defineLabels("portfolio", {
-  noAccessTitle: "시스템 관리자는 전체 현황을 볼 수 없습니다",
-  noAccessDescription: "시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다.",
-  requiredRole: "일반 사용자 또는 경영진",
-  readOnly: "읽기 전용",
-  scopeViewable: "볼 수 있는 프로젝트",
-  emptyProjectsTitle: "표시할 프로젝트가 없습니다",
-  emptyProjectsDescription: "멤버·PM이거나 소속 부서가 주관하는 프로젝트가 없습니다.",
   membershipChecking: "참여한 프로젝트를 확인하고 있습니다",
   membershipFailed: "참여 여부를 확인하지 못한 프로젝트 {count}개는 빠져 있습니다.",
   membershipTruncated: "프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다.",
-  lateBadge: "지연",
-  allStages: "단계 전체",
-  filteredCount: "{total}건 중 {shown}건 표시",
-  noMatchTitle: "조건에 맞는 프로젝트가 없습니다",
-  noMatchDescription: "상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요.",
-  colStageShort: "단계",
-  colDeadline: "마감",
-  ended: "종료",
-  overdueDays: "{days}일 경과",
-  footerRowHint: "행을 클릭하면 해당 프로젝트 상세로 이동합니다.",
-  viewSameInProjects: "프로젝트 목록에서 같은 조건으로 보기",
 });
 
 /** 프로젝트 캘린더(FR-PRJ-06). {year}·{month}·{date}·{count}·{max}는 FE가 값을 넣는 자리 */
