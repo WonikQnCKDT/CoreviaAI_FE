@@ -15,6 +15,7 @@ export const STYLE_TYPE: Record<ServerNotificationType, NotificationType> = {
   missingTask: "missing",
   riskUp: "risk",
   projectInactive: "risk",
+  wbsScheduleChanged: "status",
 };
 
 const FALLBACK: Record<ServerNotificationType, () => string> = {
@@ -26,6 +27,7 @@ const FALLBACK: Record<ServerNotificationType, () => string> = {
   missingTask: () => SERVER_NOTIFICATION_TEXT.fallbackMissingTask,
   riskUp: () => SERVER_NOTIFICATION_TEXT.fallbackRiskUp,
   projectInactive: () => SERVER_NOTIFICATION_TEXT.fallbackProjectInactive,
+  wbsScheduleChanged: () => SERVER_NOTIFICATION_TEXT.fallbackWbsScheduleChanged,
 };
 
 /** 알고 있는 messageKey와 쓰는 params. 모르는 키는 종류별 기본 문구로 보인다 */
@@ -33,6 +35,7 @@ const KNOWN_MESSAGES: Record<string, { template: () => string; params: string[] 
   "notification.assigned": { template: () => SERVER_NOTIFICATION_MESSAGE.assigned, params: ["taskName"] },
   "notification.statusChanged": { template: () => SERVER_NOTIFICATION_MESSAGE.statusChanged, params: ["taskName", "status"] },
   "notification.dueSoon": { template: () => SERVER_NOTIFICATION_MESSAGE.dueSoon, params: ["taskName", "endDate"] },
+  "notification.wbsScheduleChanged": { template: () => SERVER_NOTIFICATION_MESSAGE.wbsScheduleChanged, params: ["taskName"] },
   "notification.project.inactive.warning": { template: () => SERVER_PROJECT_INACTIVE_MESSAGE.warning, params: [] },
   "notification.project.inactive.preDelete": { template: () => SERVER_PROJECT_INACTIVE_MESSAGE.preDelete, params: ["daysRemaining"] },
 };
