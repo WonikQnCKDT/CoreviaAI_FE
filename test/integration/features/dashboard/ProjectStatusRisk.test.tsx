@@ -149,13 +149,17 @@ describe("프로젝트 목록의 현황 보기와 내 업무 현황 탭(전체 �
     expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).toBeNull();
   });
 
-  it("예전 현황 주소는 할 일 탭을 열고, 배너의 지연 업무 보기는 같은 화면 목록을 지연으로 거르며, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+  it("예전 현황 주소는 할 일 탭을 열고, 배너에는 버튼이 없으며, 지연 카드는 같은 화면 목록을 지연으로 거르고, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+    sessionStorage.setItem("corevia-mywork-task-filter", "all");
     renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
     expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.bannerAction }));
+    expect(within(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).queryAllByRole("button")).toHaveLength(0);
+    // 없앤 '전체' 필터가 저장돼 있어도 '진행 중'으로 열리고, '전체' 버튼은 없다
+    expect(screen.getAllByRole("button", { name: /^진행 중/, pressed: true }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole("button", { name: /^전체/ })).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole("button", { name: /^지연/ })[0]);
     // 요약 카드와 필터 버튼 모두 '지연'이 눌린 상태가 된다
-    expect(screen.getAllByRole("button", { name: /^지연/, pressed: true }).length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole("button", { name: /^전체/, pressed: true })).toHaveLength(0);
+    expect(screen.getAllByRole("button", { name: /^지연/, pressed: true }).length).toBeGreaterThan(1);
     // 프로젝트 현황 영역은 내 업무에 없다
     expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.weekCalendar }));

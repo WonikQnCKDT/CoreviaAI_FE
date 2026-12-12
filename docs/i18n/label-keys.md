@@ -1112,7 +1112,7 @@
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
 | `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
-| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
 | `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
@@ -1585,8 +1585,6 @@
 | `portfolio.mywork.agendaMore` | 나머지 {count}건 더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
-| `portfolio.mywork.bannerAction` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.bannerActionToday` | 오늘 마감 보기 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
 | `portfolio.mywork.bannerLabel` | 내 업무 요약 | portfolio.mywork |
@@ -3072,13 +3070,11 @@
 | `status.systemRole.admin` | 시스템 관리자 | status.systemRole |
 | `status.systemRole.exec` | 경영진 | status.systemRole |
 | `status.systemRole.user` | 일반 사용자 | status.systemRole |
-| `status.taskFilter.all` | 전체 | status.taskFilter |
 | `status.taskFilter.done` | 완료 | status.taskFilter |
 | `status.taskFilter.late` | 지연 | status.taskFilter |
 | `status.taskFilter.open` | 진행 중 | status.taskFilter |
 | `status.taskFilter.soon` | 마감 임박 | status.taskFilter |
 | `status.taskFilter.today` | 오늘 | status.taskFilter |
-| `status.taskFilterHint.all` | 완료 포함 전체 업무 | status.taskFilterHint |
 | `status.taskFilterHint.done` | 완료 처리한 업무 | status.taskFilterHint |
 | `status.taskFilterHint.late` | 마감일이 지난 미완료 업무 | status.taskFilterHint |
 | `status.taskFilterHint.open` | 완료되지 않은 업무 | status.taskFilterHint |

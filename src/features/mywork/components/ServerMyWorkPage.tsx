@@ -135,11 +135,10 @@ export default function ServerMyWorkPage() {
     soon: stats.soon,
     late: stats.late,
     done: stats.done,
-    all: all.length,
   };
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
-  /** 카드·배너는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
+  /** 카드는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
   const applyKpi = (next: TaskFilter) => {
     setFilter(next);
     listRef.current?.scrollIntoView?.({ block: "start" });
@@ -309,7 +308,7 @@ export default function ServerMyWorkPage() {
         </p>
       )}
 
-      {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} onShowLate={() => applyKpi("late")} onShowToday={() => applyKpi("today")} />}
+      {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} />}
       {tab === "todo" && kpiCards}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
