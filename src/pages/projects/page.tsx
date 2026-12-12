@@ -16,9 +16,9 @@ import { SCHEDULE_WINDOW_DAYS } from "@/features/dashboard/utils/projectDashboar
 import { useAuth } from "@/features/auth/authContext";
 import { addDays, formatDate, TODAY, today } from "@/utils/date";
 import { HEALTH_LABEL, HEALTH_SEVERITY } from "@/utils/ui";
-import { stageLabelIn } from "@/utils/stages";
+import { projectStages, stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { canCreateProject, canViewPortfolio, canViewProject, isRelatedProject, isSystemAdmin, projectDepts } from "@/utils/permission";
+import { canCreateProject, canViewPortfolio, canViewProject, isExecutive, isRelatedProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -98,6 +98,11 @@ export default function ProjectsPage() {
     [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
+  // 경영진의 '내 프로젝트'는 소속 범위(본인 부서·하위 부서) 프로젝트다(요구사항 3.1). 경영진은 만들 수 없다(3.3 PRJ-01 R)
+  const exec = isExecutive(currentUser);
+  const mineText = exec
+    ? { scope: PROJECT_LIST_TEXT.scopeMineExec, title: PROJECT_LIST_TEXT.emptyMineExecTitle, description: PROJECT_LIST_TEXT.emptyMineExecDescription }
+    : { scope: PROJECT_LIST_TEXT.scopeMine, title: PROJECT_LIST_TEXT.emptyMineTitle, description: PROJECT_LIST_TEXT.emptyMineDescription };
   // 배너·요약 칩·업무 편중은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
   const allowSummary = canViewPortfolio(currentUser);
 
@@ -284,8 +289,8 @@ export default function ProjectsPage() {
       return (
         <EmptyState
           icon="ri-user-search-line"
-          title={PROJECT_LIST_TEXT.emptyMineTitle}
-          description={PROJECT_LIST_TEXT.emptyMineDescription}
+          title={mineText.title}
+          description={mineText.description}
           action={
             <button type="button" className="btn-outline" onClick={() => changeScope("all")}>
               {PROJECT_LIST_TEXT.showAll}
@@ -351,6 +356,9 @@ export default function ProjectsPage() {
                     <span className="text-[12px] text-foreground-400" title={PROJECT_LIST_TEXT.stageUnknownHint}>
                       -
                     </span>
+                  ) : projectStages(project).length === 0 ? (
+                    // 단계를 쓰지 않는 프로젝트(빈 템플릿 등)는 '-'(모름)와 구분해 글로 적는다
+                    <span className="text-[12px] text-foreground-500">{PROJECT_LIST_TEXT.stageNone}</span>
                   ) : stageLabelIn(project, project.stage) ? (
                     <Badge className="border-primary-200 bg-primary-50 text-primary-700">{stageLabelIn(project, project.stage)}</Badge>
                   ) : (
@@ -400,11 +408,11 @@ export default function ProjectsPage() {
       {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
       {showSummary && <ProjectOverloadLine summary={summary} />}
       {unassigned && scope === "all" && (
-        <section aria-label={PROJECT_LIST_TEXT.emptyMineTitle} className="card">
+        <section aria-label={mineText.title} className="card">
           <EmptyState
             icon="ri-user-add-line"
-            title={PROJECT_LIST_TEXT.emptyMineTitle}
-            description={allowCreate ? PROJECT_LIST_TEXT.emptyMineCreateDescription : PROJECT_LIST_TEXT.emptyMineDescription}
+            title={mineText.title}
+            description={allowCreate ? PROJECT_LIST_TEXT.emptyMineCreateDescription : mineText.description}
             action={
               allowCreate ? (
                 <button type="button" className="btn-primary" onClick={() => navigate("/projects/new")}>
@@ -421,7 +429,7 @@ export default function ProjectsPage() {
         <div role="group" aria-label={PROJECT_LIST_TEXT.scopeLabel} className="flex items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
           {(
             [
-              { key: "mine", label: PROJECT_LIST_TEXT.scopeMine, count: membership.phase === "ready" ? mine.length : "…" },
+              { key: "mine", label: mineText.scope, count: membership.phase === "ready" ? mine.length : "…" },
               { key: "all", label: PROJECT_LIST_TEXT.scopeAll, count: visible.length },
             ] as const
           ).map((item) => (
@@ -448,15 +456,11 @@ export default function ProjectsPage() {
             <i className="ri-refresh-line" />
             {BUTTON_TEXT.resetFilters}
           </button>
-          {allowCreate ? (
+          {/* 만들 수 없는 사람(경영진·시스템 관리자)에게는 버튼을 두지 않는다 */}
+          {allowCreate && (
             <button type="button" className="btn-primary" onClick={() => navigate("/projects/new")}>
               <i className="ri-add-line" />
               {BUTTON_TEXT.createProject}
-            </button>
-          ) : (
-            <button type="button" className="btn-outline" disabled title={BUTTON_TEXT.hintCreateProjectUserOnly}>
-              <i className="ri-lock-line" />
-              {BUTTON_TEXT.noCreatePermission}
             </button>
           )}
         </div>

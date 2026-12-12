@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import ProjectCreatePage from "@/pages/project-create/page";
 import ProjectsPage from "@/pages/projects/page";
 import { useDemoStore } from "@/stores/DemoStore";
-import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
+import { PROJECT_CREATE_TEXT, PROJECT_FEATURE_LABEL, PROJECT_LIST_TEXT, PROJECT_TEMPLATE_DESC, PROJECT_TEMPLATE_LABEL } from "@/features/project/i18n/ko";
 import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission";
 import { createAdminTemplate, fetchAdminTemplates, updateAdminTemplate } from "@/features/admin/api/adminTemplateApi";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
@@ -722,8 +722,9 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     // 프로젝트 화면(목록·현황 통합)에서는 부서가 빈칸이 아니라 '-'로 보인다
     fireEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     const row = (await screen.findAllByRole("row")).find((item) => item.textContent?.includes("DEMO-NODEPT"));
-    // 주관 부서와 현재 단계(빈 템플릿은 단계가 없다)
-    expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(2);
+    // 주관 부서는 '-', 현재 단계는 빈 템플릿이라 '-'(모름)가 아니라 '단계 없음'
+    expect(within(row as HTMLElement).getAllByRole("cell", { name: "-" })).toHaveLength(1);
+    expect(within(row as HTMLElement).getByRole("cell", { name: PROJECT_LIST_TEXT.stageNone })).toBeTruthy();
   });
 
   it("[단계 설정]에서 정한 단계로 만들고 그 순서대로 넘긴다. 같은 이름은 적용할 수 없다(SCRUM-188)", async () => {
