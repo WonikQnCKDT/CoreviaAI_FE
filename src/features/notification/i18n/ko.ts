@@ -8,6 +8,7 @@ export const SERVER_NOTIFICATION_MESSAGE = defineLabels("notification", {
   assigned: "'{taskName}' 업무가 배정되었습니다.",
   statusChanged: "'{taskName}' 업무 상태가 '{status}'(으)로 바뀌었습니다.",
   dueSoon: "'{taskName}' 업무가 내일({endDate}) 마감입니다.",
+  wbsScheduleChanged: "'{taskName}' 업무의 일정이 변경되었습니다.",
 });
 
 export const SERVER_PROJECT_INACTIVE_MESSAGE = defineLabels("notification.project.inactive", {
@@ -30,6 +31,7 @@ export const SERVER_NOTIFICATION_TEXT = defineLabels("notification.server", {
   fallbackMissingTask: "누락이 의심되는 업무가 있습니다.",
   fallbackRiskUp: "프로젝트 위험 등급이 올라갔습니다.",
   fallbackProjectInactive: "프로젝트가 비활성 상태입니다.",
+  fallbackWbsScheduleChanged: "업무 일정이 바뀌었습니다.",
   markingAll: "읽음 처리 중",
   markAllFailed: "{count}건을 읽음 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   markAllRemaining: "한 번에 {limit}건까지 처리합니다. 남은 {count}건은 다시 눌러 주세요.",
