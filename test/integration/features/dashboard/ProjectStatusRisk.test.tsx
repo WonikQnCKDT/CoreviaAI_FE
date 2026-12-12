@@ -167,6 +167,27 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
   });
 
+  it("보관 보기에서는 보관된 프로젝트로 배너·요약 칩·업무 편중을 계산하지도 보이지도 않고, 돌아오면 다시 보인다", async () => {
+    const { calls } = stubFetch({
+      ...baseHandlers,
+      ...scheduleHandlers,
+      "GET /api/projects": ({ url }: { url: URL }) =>
+        jsonOk(listPage(url.searchParams.get("archived") === "true" ? [{ ...summaryDto(90, "지난 사업"), endDate: "2026-01-31" }] : [summaryDto(77, "구매 발주"), summaryDto(78, "인사 개편")])),
+      "GET /api/projects/90": () => jsonOk({ ...detailDto(90, "지난 사업", 100), endDate: "2026-01-31" }),
+    });
+    renderApi();
+    expect(await screen.findByRole("region", { name: T.bannerLabel })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: L.archiveOnly }));
+    expect((await screen.findAllByText("지난 사업")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: T.bannerLabel })).toBeNull();
+    expect(screen.queryByRole("group", { name: L.focusGroupLabel })).toBeNull();
+    expect(screen.queryByRole("region", { name: T.overloadTitle })).toBeNull();
+    expect(screen.queryByText(L.emptyMineTitle)).toBeNull();
+    expect(calls.some((c) => c.path.startsWith("/api/projects/90/wbs/milestones") || c.path.startsWith("/api/projects/90/risk-overloads"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: L.archiveOnly }));
+    expect(await screen.findByRole("region", { name: T.bannerLabel })).toBeTruthy();
+  });
+
   it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 사람 단위 응답뿐이면 부서 편중 줄을 두지 않는다", async () => {
     stubFetch({
       ...baseHandlers,

@@ -98,7 +98,7 @@ export default function ProjectsPage() {
     [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
-  // 경영진의 '내 프로젝트'는 소속 범위(본인 부서·하위 부서) 프로젝트다(요구사항 3.1). 경영진은 만들 수 없다(3.3 PRJ-01 R)
+  // 경영진의 '내 프로젝트'는 담당 부서(본인 부서·하위 부서) 프로젝트다(요구사항 3.1). 경영진은 만들 수 없다(3.3 PRJ-01 R, 서버 403)
   const exec = isExecutive(currentUser);
   const mineText = exec
     ? { scope: PROJECT_LIST_TEXT.scopeMineExec, title: PROJECT_LIST_TEXT.emptyMineExecTitle, description: PROJECT_LIST_TEXT.emptyMineExecDescription }
@@ -106,15 +106,15 @@ export default function ProjectsPage() {
   // 배너·요약 칩·업무 편중은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
   const allowSummary = canViewPortfolio(currentUser);
 
-  // 목록만으로 본인 관련인지 모르는 서버 프로젝트(전사 공개, PM 아님)는 멤버 API로 참여 여부를 확인한다
+  // 목록만으로 멤버인지 모르는 서버 프로젝트(전사·부서 공개이고 PM 아님)는 멤버 API로 확인한다. 경영진은 멤버가 될 수 없어 확인하지 않는다
   const membershipTargets = useMemo<MembershipTarget[]>(
     () =>
-      isApi
+      isApi && !exec
         ? visible
             .filter((project) => project.serverId !== undefined && !isRelatedProject(project, currentUser))
             .map((project) => ({ id: project.id, number: project.serverId as number }))
         : [],
-    [isApi, visible, currentUser],
+    [isApi, exec, visible, currentUser],
   );
   const { state: membership, reload: reloadMembership } = useProjectMemberships(membershipTargets, currentUser.serverUserId);
   const mine = useMemo(
@@ -131,6 +131,8 @@ export default function ProjectsPage() {
   const scoped = useMemo(() => (scope === "all" ? visible : scope === "mine" ? mine : []), [scope, visible, mine]);
   // 배정받은 프로젝트가 없는 사람: 남의 프로젝트 요약(배너·칩·업무 편중) 대신 안내를 크게 보이고, 표는 둘러보기로 둔다
   const unassigned = membership.phase === "ready" && mine.length === 0 && visible.length > 0;
+  // 보관 보기는 끝난 프로젝트를 찾아보는 용도라 요약(배너·칩·업무 편중)과 배정 안내를 계산하지도 보이지도 않는다
+  const summaryOff = unassigned || archivedOnly;
   const changeScope = (next: Scope) =>
     setSearchParams(
       (prev) => {
@@ -142,12 +144,12 @@ export default function ProjectsPage() {
       { replace: true },
     );
 
-  const summary = useProjectRiskSummary(allowSummary && !unassigned ? scoped : [], baseToday, mode);
+  const summary = useProjectRiskSummary(allowSummary && !summaryOff ? scoped : [], baseToday, mode);
 
   const [search, setSearch] = useState("");
   const [requestedFocus, setFocus] = useState<FocusKey | null>(() => readFocus(searchParams.get("focus")));
-  // 칩이 없으면(배정 전) 칩 거르기도 쓰지 않는다
-  const focus = unassigned ? null : requestedFocus;
+  // 칩이 없으면(배정 전·보관 보기) 칩 거르기도 쓰지 않는다
+  const focus = summaryOff ? null : requestedFocus;
   const [status, setStatus] = useState<"all" | Health>("all");
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
@@ -384,7 +386,7 @@ export default function ProjectsPage() {
     );
   };
 
-  const showSummary = allowSummary && scopeReady && scoped.length > 0 && !unassigned;
+  const showSummary = allowSummary && scopeReady && scoped.length > 0 && !summaryOff;
 
   return (
     <div className="space-y-4">
@@ -407,7 +409,7 @@ export default function ProjectsPage() {
 
       {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
       {showSummary && <ProjectOverloadLine summary={summary} />}
-      {unassigned && scope === "all" && (
+      {unassigned && !archivedOnly && scope === "all" && (
         <section aria-label={mineText.title} className="card">
           <EmptyState
             icon="ri-user-add-line"

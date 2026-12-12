@@ -112,10 +112,6 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
   return canEditProject(project, user);
 }
 
-/**
- * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
- * 보이는 프로젝트는 볼 수 있는 프로젝트 중 본인 관련 프로젝트(isRelatedProject)다.
- */
 /** 프로젝트 화면의 요약(배너·요약 칩·업무 편중)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
 export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
@@ -127,18 +123,16 @@ export function landingPathFor(): "/" {
 }
 
 /**
- * 프로젝트 화면 '내 프로젝트' 범위에 들 본인 관련 프로젝트(2026-12-07 결정, 2026-12-12 목록·현황 통합). 볼 수 있는 프로젝트(canViewProject) 중
- * - 멤버(PM 포함)인 프로젝트
- * - 데모 프로젝트: 주관 부서 중 하나가 본인 부서, 경영진은 본인 부서·하위 부서(isInExecutiveScope)
- * - 서버 프로젝트: 로그인 응답에 부서가 없어 FE는 본인 부서를 모른다. 서버는 부서 공개·멤버 전용 프로젝트를
- *   멤버나 본인 부서(경영진은 하위 부서 포함)에게만 내려 주므로, 전사 공개가 아니면 본인 관련으로 본다.
- *   전사 공개 서버 프로젝트는 PM이 아니면 여기서 false이고, 멤버 여부는 멤버 API로 따로 확인한다.
+ * 프로젝트 화면 '내 프로젝트' 범위(2026-12-12 멤버 기준으로 변경). api·데모가 같은 규칙을 쓴다. 볼 수 있는 프로젝트(canViewProject) 중
+ * - 일반 사용자: 멤버(PM 포함)인 프로젝트. 멤버 전용 프로젝트는 보인다는 것 자체가 멤버라는 뜻이다(03 API 공개 범위).
+ *   서버 목록에는 PM만 있어, 그 밖(전사·부서 공개)의 멤버 여부는 멤버 API로 따로 확인한다(useProjectMemberships).
+ * - 경영진(멤버가 될 수 없다): 담당 부서 프로젝트. 서버는 전사 공개가 아닌 프로젝트를 경영진에게 소속 범위(본인 부서·하위 부서)일 때만
+ *   내려 주므로 전사 공개가 아니면 담당 부서 프로젝트로 본다. 로그인 응답에 부서가 없어 범위 안 전사 공개 프로젝트는 가려낼 수 없다.
  */
 export function isRelatedProject(project: Project | undefined | null, user: User | undefined | null): boolean {
   if (!project || !user || !canViewProject(project, user)) return false;
-  if (isProjectMember(project, user.id)) return true;
-  if (project.serverId !== undefined) return project.visibility !== "company";
-  return projectDepts(project).includes(user.dept) || isInExecutiveScope(project, user);
+  if (isExecutive(user)) return project.visibility !== "company";
+  return isProjectMember(project, user.id) || project.visibility === "members";
 }
 
 /** 경영진에게는 개인 단위 업무량·일지·순위를 노출하지 않습니다. */
