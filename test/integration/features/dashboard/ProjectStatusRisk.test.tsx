@@ -56,6 +56,7 @@ const scheduleHandlers = {
   "GET /api/projects/78/risk-overloads": () => jsonOk(departments([["개발팀", 1]])),
 };
 
+/** 표 위 요약 필터 칩 */
 const card = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) });
 /** 표의 프로젝트 이름(행 순서대로) */
 const rowNames = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("link")[0].textContent);
@@ -71,7 +72,7 @@ afterEach(() => {
 });
 
 describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드)", () => {
-  it("목표일이 지난 일정은 배너와 표의 위험 사유에, 7일 안 일정은 다가오는 일정에, 부서 편중은 옆 영역에 보인다", async () => {
+  it("목표일이 지난 일정은 배너와 표의 위험 사유에, 7일 안 일정은 다가오는 일정 칩에, 부서 편중은 배너 아래 한 줄에 보인다", async () => {
     stubFetch({ ...baseHandlers, ...scheduleHandlers });
     renderApi();
     const banner = await screen.findByRole("region", { name: T.bannerLabel });
@@ -85,14 +86,13 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(screen.queryByText(formatLabel(L.reasonMilestoneSoon, { milestone: "요구사항 확정", days: 3 }))).toBeNull();
     expect(card(PROJECT_FOCUS_LABEL.risk).textContent).toContain("1");
 
-    const upcoming = screen.getByRole("region", { name: T.upcomingTitle });
-    expect(within(upcoming).getByText("요구사항 확정")).toBeTruthy();
-    expect(within(upcoming).getByText("D-3")).toBeTruthy();
-    expect(within(upcoming).queryByText("개발 완료")).toBeNull();
+    // 7일 안 일정(요구사항 확정)만 다가오는 일정으로 센다(28일 뒤 개발 완료는 빠진다)
+    expect(card(PROJECT_FOCUS_LABEL.upcoming).textContent).toContain("1");
 
+    // 부서 편중은 배너 아래 한 줄: 편중 프로젝트가 있는 부서만, 프로젝트 수와 함께
     const overload = screen.getByRole("region", { name: T.overloadTitle });
-    expect(within(overload).getByText("개발팀")).toBeTruthy();
-    expect(within(overload).queryByText("기획팀")).toBeNull();
+    expect(within(overload).getByText(/개발팀/).textContent).toContain(formatLabel(T.overloadCount, { count: 2 }));
+    expect(within(overload).queryByText(/기획팀/)).toBeNull();
   });
 
   it("기본 정렬은 일정 위험 순이라 위험 프로젝트가 맨 위에 온다", async () => {
@@ -107,7 +107,7 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(rowNames()).toEqual(["구매 발주", "인사 개편"]);
   });
 
-  it("카드를 누르면 같은 화면의 표를 거르고, 다시 누르면 푼다", async () => {
+  it("요약 칩을 누르면 표를 거르고, 다시 누르면 푼다", async () => {
     stubFetch({ ...baseHandlers, ...scheduleHandlers });
     renderApi();
     await screen.findByText(formatLabel(L.reasonMilestoneOverdue, { milestone: "설계 완료", days: 2 }));
@@ -167,7 +167,7 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
   });
 
-  it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 다가오는 일정·부서 편중이 없으면 일정 띠를 두지 않는다", async () => {
+  it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 사람 단위 응답뿐이면 부서 편중 줄을 두지 않는다", async () => {
     stubFetch({
       ...baseHandlers,
       "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
@@ -179,7 +179,6 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(await screen.findByText(formatLabel(T.bannerCalm, { total: 2 }))).toBeTruthy();
     expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
     expect(screen.queryByRole("region", { name: T.overloadTitle })).toBeNull();
-    expect(screen.queryByRole("region", { name: T.upcomingTitle })).toBeNull();
   });
 });
 
@@ -220,6 +219,7 @@ describe("프로젝트 화면과 내 업무 화면(전체 현황 통합)", () =>
   it("데모 프로젝트 화면에 시드 마일스톤 위험 사유와 다가오는 일정이 보인다", async () => {
     renderApp({ mode: "demo", route: "/projects?scope=all", routes: ROUTES });
     expect((await screen.findAllByText(/목표일 \d+일 지남|종료일 \d+일 지남/)).length).toBeGreaterThan(0);
-    expect(within(screen.getByRole("region", { name: T.upcomingTitle })).getByText("요구사항 확정")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${PROJECT_FOCUS_LABEL.upcoming}`) }));
+    expect(screen.getAllByRole("row").length).toBeGreaterThan(1);
   });
 });
