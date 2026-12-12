@@ -949,8 +949,7 @@
 | `menu.missing.unassigned` | 담당자·기한 미지정 | menu.missing |
 | `menu.mywork.approval` | 승인 요청 | menu.mywork |
 | `menu.mywork.journal` | 업무일지 | menu.mywork |
-| `menu.mywork.overview` | 현황 | menu.mywork |
-| `menu.mywork.todo` | TODO | menu.mywork |
+| `menu.mywork.todo` | 할 일 | menu.mywork |
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.calendar` | 캘린더 | menu.nav |
@@ -1114,6 +1113,7 @@
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
 | `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
 | `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
+| `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
@@ -1123,6 +1123,7 @@
 | `mywork.todo.kpiSoonHint` | 1~3일 안에 마감되는 항목입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.kpiToday` | 오늘 할 일 | mywork.todo |
 | `mywork.todo.kpiTodayHint` | 오늘 마감인 할 일과 배정 업무입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
+| `mywork.todo.listLabel` | 할 일 목록 | mywork.todo |
 | `mywork.todo.loadFailed` | 할 일을 불러오지 못했습니다. | mywork.todo |
 | `mywork.todo.loading` | 할 일을 불러오는 중입니다 | mywork.todo |
 | `mywork.todo.markDone` | 완료 처리 | mywork.todo |
@@ -1134,6 +1135,7 @@
 | `mywork.todo.overdue` | 지연 | mywork.todo |
 | `mywork.todo.refreshNote` | 1분마다 자동으로 새로 고칩니다. | mywork.todo |
 | `mywork.todo.reopened` | '{name}'의 완료를 해제했습니다. | mywork.todo |
+| `mywork.todo.restGroup` | 그 밖의 할 일 {count}건 | mywork.todo |
 | `mywork.todo.retry` | 다시 시도 | mywork.todo |
 | `mywork.todo.save` | 저장 | mywork.todo |
 | `mywork.todo.saving` | 저장 중 | mywork.todo |
@@ -1584,20 +1586,14 @@
 | `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
 | `portfolio.mywork.bannerAction` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.bannerActionCalm` | 내 업무 보기 | portfolio.mywork |
+| `portfolio.mywork.bannerActionToday` | 오늘 마감 보기 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
+| `portfolio.mywork.bannerLabel` | 내 업무 요약 | portfolio.mywork |
 | `portfolio.mywork.bannerLate` | {name}님, 밀린 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerLateDetail` | 오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요. | portfolio.mywork |
 | `portfolio.mywork.bannerToday` | {name}님, 오늘 마감인 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerTodayDetail` | 먼저 확인할 업무: {title} | portfolio.mywork |
-| `portfolio.mywork.cardLate` | 지연 업무 | portfolio.mywork |
-| `portfolio.mywork.cardLateHint` | 가장 늦은 업무: {title} ({date} 마감) | portfolio.mywork |
-| `portfolio.mywork.cardLateNone` | 마감이 지난 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardToday` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.cardTodayHint` | 오늘까지: {title} | portfolio.mywork |
-| `portfolio.mywork.cardTodayNone` | 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardWeek` | 이번 주 남은 업무 | portfolio.mywork |
 | `portfolio.mywork.cardWeekHint` | 이번 주 마감 {total}건 중 {done}건을 완료했어요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklog` | 오늘 업무일지 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogDone` | 작성함 | portfolio.mywork |
@@ -1605,26 +1601,7 @@
 | `portfolio.mywork.cardWorklogHintTodo` | 오늘 진행한 업무를 기록해 주세요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
-| `portfolio.mywork.colDue` | 마감일 | portfolio.mywork |
-| `portfolio.mywork.colLeft` | 남은 기간 | portfolio.mywork |
-| `portfolio.mywork.colProject` | 프로젝트 | portfolio.mywork |
-| `portfolio.mywork.colTask` | 업무명 | portfolio.mywork |
-| `portfolio.mywork.dDay` | D-Day | portfolio.mywork |
-| `portfolio.mywork.dLeft` | D-{days} | portfolio.mywork |
-| `portfolio.mywork.dueOn` | {date} 마감 | portfolio.mywork |
-| `portfolio.mywork.failed` | 내 업무를 불러오지 못했습니다. | portfolio.mywork |
-| `portfolio.mywork.firstEmpty` | 지연되었거나 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.firstOrder` | 오래 지연된 순 | portfolio.mywork |
-| `portfolio.mywork.firstTitle` | 오늘 먼저 할 일 | portfolio.mywork |
-| `portfolio.mywork.lateBadge` | {days}일 지연 | portfolio.mywork |
-| `portfolio.mywork.linkLate` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkToday` | 오늘 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkWeek` | 캘린더에서 이번 주 보기 | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
-| `portfolio.mywork.openTask` | 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.openTodo` | 할 일 보기 | portfolio.mywork |
-| `portfolio.mywork.personalTodo` | 개인 할 일 | portfolio.mywork |
-| `portfolio.mywork.projectFallback` | 프로젝트 {id} | portfolio.mywork |
 | `portfolio.mywork.projectsEmpty` | 배정된 업무가 있는 프로젝트가 없어요. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
@@ -1635,12 +1612,8 @@
 | `portfolio.mywork.statusOnTime` | 기한 내 미완료 | portfolio.mywork |
 | `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
 | `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
-| `portfolio.mywork.todayBadge` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.truncated` | 할 일이 많아 일부만 계산했어요. | portfolio.mywork |
+| `portfolio.mywork.todayTitle` | 오늘 | portfolio.mywork |
 | `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
-| `portfolio.mywork.upcomingEmpty` | 다가오는 마감이 없어요. | portfolio.mywork |
-| `portfolio.mywork.upcomingLink` | 내 업무 요약 보기 | portfolio.mywork |
-| `portfolio.mywork.upcomingTitle` | 다가오는 마감 | portfolio.mywork |
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |

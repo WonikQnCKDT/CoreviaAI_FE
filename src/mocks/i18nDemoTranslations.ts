@@ -45,8 +45,7 @@ export const demoTranslations: DemoTranslation[] = [
     settings: ["Members & settings", "成員與設定"],
   }),
   ...group("menu.mywork", {
-    todo: ["TODO", "待辦"],
-    overview: ["Overview", "總覽"],
+    todo: ["To-do", "待辦"],
     approval: ["Approval requests", "核准請求"],
     journal: ["Work journal", "工作日誌"],
   }),

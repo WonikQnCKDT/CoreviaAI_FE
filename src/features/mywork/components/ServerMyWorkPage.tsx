@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -9,7 +9,9 @@ import KpiCard from "@/features/mywork/components/KpiCard";
 import { useAuth } from "@/features/auth/authContext";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { useScrollMemory } from "@/hooks/useScrollMemory";
-import MyWorkDashboard from "@/features/dashboard/components/MyWorkDashboard";
+import MyWorkBanner from "@/features/dashboard/components/MyWorkBanner";
+import MyWorkSidePanels from "@/features/dashboard/components/MyWorkSidePanels";
+import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
@@ -19,7 +21,7 @@ import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
-import { matchesFilter, todoStats } from "@/features/mywork/utils/todoRules";
+import { isFirstTodo, matchesFilter, orderTodos, todoStats } from "@/features/mywork/utils/todoRules";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
@@ -28,18 +30,19 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 import { TODAY } from "@/utils/date";
 
-type TabKey = "overview" | "todo" | "approval" | "journal";
+type TabKey = "todo" | "approval" | "journal";
 
 const TAB_STORAGE_KEY = "corevia-mywork-tab";
-const isTabKey = (value: string | null): value is TabKey => value === "overview" || value === "todo" || value === "approval" || value === "journal";
+/** 예전 현황 탭(overview)은 할 일 탭으로 합쳤다(2026-12-12). 예전 주소·저장값은 할 일 탭으로 연다 */
+const tabOf = (value: string | null): TabKey | null =>
+  value === "todo" || value === "overview" ? "todo" : value === "approval" || value === "journal" ? value : null;
 
-/** 마지막으로 본 탭(다른 화면에서 돌아왔을 때 그대로 연다). 처음에는 현황(로그인 후 첫 화면) */
+/** 마지막으로 본 탭(다른 화면에서 돌아왔을 때 그대로 연다). 처음에는 할 일(로그인 후 첫 화면) */
 const loadTab = (): TabKey => {
   try {
-    const saved = sessionStorage.getItem(TAB_STORAGE_KEY);
-    return isTabKey(saved) ? saved : "overview";
+    return tabOf(sessionStorage.getItem(TAB_STORAGE_KEY)) ?? "todo";
   } catch {
-    return "overview";
+    return "todo";
   }
 };
 
@@ -49,9 +52,8 @@ const validDate = (value: string | null): string | undefined => {
   const parsed = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : undefined;
 };
-// 캘린더는 사이드바 메뉴(/calendar)로 옮겼다. 현황은 없앤 전체 현황의 '내 업무 현황'이다(2026-12-09)
+// 캘린더는 사이드바 메뉴(/calendar)로 옮겼다(2026-12-09). 현황은 할 일 탭에 합쳤다(2026-12-12)
 const TABS: { key: TabKey; icon: string; label: () => string }[] = [
-  { key: "overview", icon: "ri-dashboard-line", label: () => MYWORK_TAB_TEXT.overview },
   { key: "todo", icon: "ri-checkbox-multiple-line", label: () => MYWORK_TAB_TEXT.todo },
   { key: "approval", icon: "ri-shield-check-line", label: () => MYWORK_TAB_TEXT.approval },
   { key: "journal", icon: "ri-file-text-line", label: () => MYWORK_TAB_TEXT.journal },
@@ -72,12 +74,13 @@ const dueBadge = function (item: TodoItem) {
 
 /**
  * 내 업무(FR-PSN-01). 데모·api 모드가 같은 화면을 쓴다(데모 모드는 데모 API가 명세 형식으로 답한다).
- * 할 일 탭은 개인 TODO + 배정 업무 통합 목록을 그린다. 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다.
- * 현황 탭은 없앤 전체 현황의 내 업무 현황(MyWorkDashboard), 업무일지 탭은 06-2 API로 그린다. 캘린더는 /calendar로 옮겼다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
+ * 할 일 탭(현황 통합, 2026-12-12): 배너 → 요약 카드 → 개인 TODO + 배정 업무 통합 목록(먼저 할 순서) + 옆 영역(오늘·상태·이번 주·프로젝트).
+ * 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다. 업무일지 탭은 06-2 API로 그린다. 캘린더는 /calendar로 옮겼다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
  * 오늘은 api 모드는 실제 한국 날짜, 데모 모드는 데모 기준일이다.
  */
 export default function ServerMyWorkPage() {
-  const { projects } = useDemoStore();
+  const { projects, currentUser } = useDemoStore();
+  const listRef = useRef<HTMLDivElement | null>(null);
   const { mode } = useAuth();
   /** 데모 모드는 데모 데이터의 기준일, api 모드는 각 탭이 실제 한국 날짜를 쓴다 */
   const today = mode === "api" ? undefined : TODAY;
@@ -88,10 +91,7 @@ export default function ServerMyWorkPage() {
   useScrollMemory("/");
   const { state, reload } = useServerTodos();
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
-  const [tab, setTab] = useState<TabKey>(() => {
-    const requested = searchParams.get("tab");
-    return isTabKey(requested) ? requested : loadTab();
-  });
+  const [tab, setTab] = useState<TabKey>(() => tabOf(searchParams.get("tab")) ?? loadTab());
   useEffect(() => {
     try {
       sessionStorage.setItem(TAB_STORAGE_KEY, tab);
@@ -103,7 +103,7 @@ export default function ServerMyWorkPage() {
   const journalDate = searchParams.get("tab") === "journal" ? linkedDate : undefined;
   const navigate = useNavigate();
   const openCalendar = (date: string) => navigate(`/calendar?date=${date}`);
-  // 현황의 "지연 업무 보기" 등은 ?filter=로 목록 필터를 정해 연다
+  // 다른 화면의 "지연 업무 보기" 등은 ?filter=로 목록 필터를 정해 연다
   const [filter, setFilterState] = useState<TaskFilter>(() => {
     const requested = searchParams.get("filter");
     return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
@@ -124,7 +124,11 @@ export default function ServerMyWorkPage() {
   }, [tab, focusTodoKey, state.phase]);
   const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
-  const visible = all.filter((item) => matchesFilter(item, filter));
+  const visible = orderTodos(all.filter((item) => matchesFilter(item, filter)));
+  const firstItems = visible.filter(isFirstTodo);
+  const restItems = visible.filter((item) => !isFirstTodo(item));
+  const todayText = today ?? kstToday();
+  const summary = useMemo(() => (ready ? summarizeMyWork(ready.active, ready.done, todayText) : null), [ready, todayText]);
   const counts: Record<TaskFilter, number> = {
     open: stats.open,
     today: stats.today,
@@ -135,9 +139,10 @@ export default function ServerMyWorkPage() {
   };
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
+  /** 카드·배너는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
   const applyKpi = (next: TaskFilter) => {
     setFilter(next);
-    setTab("todo");
+    listRef.current?.scrollIntoView?.({ block: "start" });
   };
 
   const todoBody = () => {
@@ -179,8 +184,28 @@ export default function ServerMyWorkPage() {
         {visible.length === 0 ? (
           <EmptyState icon="ri-checkbox-circle-line" title={TODO_TEXT.empty} description={TODO_TEXT.emptyHint} />
         ) : (
+          <div className="space-y-3">
+            {/* 지연·오늘 마감이 있으면 '먼저 할 일'과 '그 밖의 할 일'로 나눠 보인다(따로 상자를 두지 않는다) */}
+            {[
+              { key: "first", items: firstItems, title: formatLabel(TODO_TEXT.firstGroup, { count: firstItems.length }) },
+              { key: "rest", items: restItems, title: formatLabel(TODO_TEXT.restGroup, { count: restItems.length }) },
+            ]
+              .filter((group) => group.items.length > 0)
+              .map((group, _index, groups) => (
+                <section key={group.key} aria-label={groups.length > 1 ? group.title : TODO_TEXT.listLabel}>
+                  {groups.length > 1 && <h3 className="mb-1.5 text-[12.5px] font-semibold text-foreground-700">{group.title}</h3>}
+                  {todoList(group.items)}
+                </section>
+              ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const todoList = (items: TodoItem[]) => (
           <ul className="card divide-y divide-background-200">
-            {visible.map((item) => (
+            {items.map((item) => (
               <li
                 key={item.key}
                 ref={item.key === focusTodoKey ? focusRowRef : undefined}
@@ -241,10 +266,7 @@ export default function ServerMyWorkPage() {
               </li>
             ))}
           </ul>
-        )}
-      </div>
-    );
-  };
+  );
 
   if (legacyCalendar) {
     const params = new URLSearchParams();
@@ -254,12 +276,12 @@ export default function ServerMyWorkPage() {
     return <Navigate replace to={`/calendar${params.size > 0 ? `?${params.toString()}` : ""}`} />;
   }
 
-  // 요약 카드는 할 일 탭에만 둔다(현황 탭의 카드와 겹치지 않게)
+  // 요약 카드는 목록 정렬과 같은 순서(지연 → 오늘 → 임박)로 둔다
   const kpiCards = (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard icon="ri-alarm-warning-line" label={TODO_TEXT.kpiLate} value={stats.late} hint={TODO_TEXT.kpiLateHint} tone="danger" active={filter === "late"} onClick={() => applyKpi("late")} />
         <KpiCard icon="ri-calendar-check-line" label={TODO_TEXT.kpiToday} value={stats.today} hint={TODO_TEXT.kpiTodayHint} tone="warning" active={filter === "today"} onClick={() => applyKpi("today")} />
         <KpiCard icon="ri-time-line" label={TODO_TEXT.kpiSoon} value={stats.soon} hint={TODO_TEXT.kpiSoonHint} tone="primary" active={filter === "soon"} onClick={() => applyKpi("soon")} />
-        <KpiCard icon="ri-alarm-warning-line" label={TODO_TEXT.kpiLate} value={stats.late} hint={TODO_TEXT.kpiLateHint} tone="danger" active={filter === "late"} onClick={() => applyKpi("late")} />
         <KpiCard icon="ri-checkbox-circle-line" label={TODO_TEXT.kpiDone} value={stats.done} hint={TODO_TEXT.kpiDoneHint} tone="success" active={filter === "done"} onClick={() => applyKpi("done")} />
       </div>
   );
@@ -287,9 +309,16 @@ export default function ServerMyWorkPage() {
         </p>
       )}
 
-      {tab === "overview" && <MyWorkDashboard today={today ?? kstToday()} />}
+      {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} onShowLate={() => applyKpi("late")} onShowToday={() => applyKpi("today")} />}
       {tab === "todo" && kpiCards}
-      {tab === "todo" && todoBody()}
+      {tab === "todo" && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div ref={listRef} className="scroll-mt-4 xl:col-span-2">
+            {todoBody()}
+          </div>
+          {summary && <MyWorkSidePanels summary={summary} today={todayText} onOpenJournal={() => setTab("journal")} />}
+        </div>
+      )}
       {tab === "approval" && mode !== "api" && <ApprovalTab />}
       {tab === "approval" && mode === "api" && (
         <ServerApprovalList
