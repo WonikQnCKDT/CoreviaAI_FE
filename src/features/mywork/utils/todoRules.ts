@@ -53,6 +53,24 @@ export const matchesFilter = function (item: TodoItem, filter: TaskFilter): bool
   return true;
 };
 
+/**
+ * 먼저 할 순서(2026-12-12 결정, SCRUM-111): 지연(오래된 순) → 오늘 마감 → 마감 임박 → 그 밖의 마감일 순 → 마감일 없음 → 완료.
+ * 같은 묶음 안에서는 마감일, 제목, 키 순이라 서버가 준 순서와 상관없이 늘 같다.
+ */
+export const todoRank = function (item: TodoItem): number {
+  if (item.done) return 5;
+  if (item.overdue) return 0;
+  if (item.urgency === 0) return 1;
+  if (item.urgency === 1) return 2;
+  return item.dueDate === null ? 4 : 3;
+};
+
+/** 지연·오늘 마감(먼저 할 일 묶음)인지 */
+export const isFirstTodo = (item: TodoItem) => todoRank(item) <= 1;
+
+export const orderTodos = (items: TodoItem[]): TodoItem[] =>
+  [...items].sort((a, b) => todoRank(a) - todoRank(b) || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || a.title.localeCompare(b.title, "ko") || a.key.localeCompare(b.key));
+
 export const todoStats = (active: TodoItem[], done: TodoItem[]) => ({
   today: active.filter((i) => i.urgency === 0).length,
   soon: active.filter((i) => i.urgency === 1).length,

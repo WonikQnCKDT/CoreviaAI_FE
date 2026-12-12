@@ -146,16 +146,19 @@ describe("프로젝트 목록의 현황 보기와 내 업무 현황 탭(전체 �
     expect(screen.getByRole("tab", { name: DASHBOARD_TAB_TEXT.projects }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("heading", { name: T.deptTitle })).toBeTruthy();
     // 내 업무 현황은 프로젝트 현황에 다시 보이지 않는다(중복 카드 없음)
-    expect(screen.queryByRole("heading", { name: MYWORK_DASHBOARD_TEXT.firstTitle })).toBeNull();
+    expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).toBeNull();
   });
 
-  it("내 업무 현황 탭에 지연 업무 카드는 지연 필터로, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+  it("예전 현황 주소는 할 일 탭을 열고, 배너의 지연 업무 보기는 같은 화면 목록을 지연으로 거르며, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
     renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
     expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: MYWORK_DASHBOARD_TEXT.linkLate }).getAttribute("href")).toBe("/?tab=todo&filter=late");
+    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.bannerAction }));
+    // 요약 카드와 필터 버튼 모두 '지연'이 눌린 상태가 된다
+    expect(screen.getAllByRole("button", { name: /^지연/, pressed: true }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole("button", { name: /^전체/, pressed: true })).toHaveLength(0);
     // 프로젝트 현황 영역은 내 업무에 없다
     expect(screen.queryByRole("heading", { name: T.deptTitle })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.linkWeek }));
+    fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.weekCalendar }));
     expect((await screen.findByTestId("calendar-probe")).textContent).toBe("?focus=week");
   });
 

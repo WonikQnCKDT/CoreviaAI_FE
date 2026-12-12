@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import MyWorkPage from "@/pages/mywork/page";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
 import { SCHEDULE_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
+import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
@@ -49,24 +51,57 @@ describe("api 모드 내 업무 — 데모 화면과 맞춘 상단 버튼", () =
   });
 });
 
-describe("내 업무 첫 탭(전체 현황 통합, 2026-12-09)", () => {
-  it("처음 들어오면 현황 탭을 열고, 할 일 KPI 카드는 할 일 탭에서만 보인다", async () => {
+describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
+  it("처음 들어오면 할 일 탭을 열고 배너·요약 카드·목록·옆 영역을 한 화면에 보인다", async () => {
     sessionStorage.clear();
     stubFetch({ ...todoHandlers });
     renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
-    const overview = await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.overview) });
-    expect(overview.getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByRole("button", { name: TODO_TEXT.filterGuide })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.todo) }));
+    const todoTab = await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.todo) });
+    expect(todoTab.getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
+    expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).toBeTruthy();
+    expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.statusTitle })).toBeTruthy();
   });
 
-  it("캘린더는 사이드바 메뉴로 옮겨 내 업무 탭 목록에 없다", async () => {
+  it("탭은 할 일·승인 요청·업무일지 셋이고, 예전 현황 저장값도 할 일 탭으로 연다", async () => {
+    sessionStorage.setItem("corevia-mywork-tab", "overview");
+    stubFetch({ ...todoHandlers });
+    renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    const todoTab = await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.todo) });
+    expect(todoTab.getAttribute("aria-selected")).toBe("true");
+    const names = screen.getAllByRole("tab").map((t) => t.textContent?.trim() ?? "");
+    expect(names).toHaveLength(3);
+    expect(names.some((name) => name.startsWith("현황") || name.startsWith("캘린더"))).toBe(false);
+  });
+
+  it("목록은 지연(오래된 순) → 오늘 → 임박 → 그 밖 순이고, 지연·오늘은 '먼저 할 일'로 묶는다", async () => {
+    sessionStorage.clear();
+    const row = (id: number, title: string, dueDate: string | null, urgency: number, overdue = false) =>
+      ({ id, source: "PERSONAL", title, dueDate, done: false, doneAt: null, projectId: null, taskStatus: null, urgency, overdue });
+    stubFetch({
+      // 완료 목록(done=true)은 비운다
+      "GET /api/me/todos": ({ url }) => jsonOk(page(url.searchParams.get("done") === "true" ? [] : [
+        row(1, "나중 일", "2030-01-10", 4),
+        row(2, "임박 일", "2029-12-30", 1),
+        row(3, "오늘 일", "2029-12-28", 0),
+        row(4, "최근 지연", "2029-12-20", 4, true),
+        row(5, "오래된 지연", "2029-12-01", 4, true),
+      ])),
+    });
+    renderApp({ mode: "api", route: "/?tab=todo&filter=open", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    const first = await screen.findByRole("region", { name: formatLabel(TODO_TEXT.firstGroup, { count: 3 }) });
+    const rest = screen.getByRole("region", { name: formatLabel(TODO_TEXT.restGroup, { count: 2 }) });
+    const titles = (region: HTMLElement) => within(region).getAllByRole("listitem").map((li) => li.querySelector("p")?.textContent);
+    expect(titles(first)).toEqual(["오래된 지연", "최근 지연", "오늘 일"]);
+    expect(titles(rest)).toEqual(["임박 일", "나중 일"]);
+  });
+
+  it("옆 영역의 업무일지 버튼은 같은 화면의 업무일지 탭을 연다", async () => {
     sessionStorage.clear();
     stubFetch({ ...todoHandlers });
     renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
-    await screen.findByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.overview) });
-    expect(screen.getAllByRole("tab").map((t) => t.textContent?.trim())).not.toContain("캘린더");
+    fireEvent.click(await screen.findByRole("button", { name: MYWORK_DASHBOARD_TEXT.writeWorklog }));
+    expect(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.journal) }).getAttribute("aria-selected")).toBe("true");
   });
 });
 
