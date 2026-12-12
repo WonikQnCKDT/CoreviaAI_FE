@@ -240,6 +240,16 @@ describe("04 선후행 관계", () => {
     expect(statusOf(await replaceTaskPredecessors({ projectId: P1, taskId: task("t1212"), predecessorTaskIds: [task("t1212")] }))).toBe(400);
     expect(must(await fetchTaskPredecessors({ projectId: P1, taskId: task("t1213") })).predecessors).toHaveLength(1);
   });
+
+  it("WBS 트리에 선행 작업 번호를 실어 간트 연결선을 그린다(SCRUM-117). 모두 지우면 빈 배열", async () => {
+    await replaceTaskPredecessors({ projectId: P1, taskId: task("t1213"), predecessorTaskIds: [task("t1212")] });
+    const tree = must(await fetchWbsTree({ projectId: P1 }));
+    expect(find(tree, task("t1213"))?.predecessorTaskIds).toEqual([task("t1212")]);
+    // 시드: t1212는 t1211 다음
+    expect(find(tree, task("t1212"))?.predecessorTaskIds).toEqual([task("t1211")]);
+    await replaceTaskPredecessors({ projectId: P1, taskId: task("t1213"), predecessorTaskIds: [] });
+    expect(find(must(await fetchWbsTree({ projectId: P1 })), task("t1213"))?.predecessorTaskIds).toEqual([]);
+  });
 });
 
 describe("04 마일스톤", () => {

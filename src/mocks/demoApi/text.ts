@@ -321,6 +321,8 @@ export const DEMO_TEXT = {
   noteFolderDefaultDelete: "기본 폴더(수신함)는 삭제할 수 없습니다",
   /** 409 NOTE_FOLDER_DEFAULT_MOVE_FORBIDDEN */
   noteFolderDefaultMove: "기본 폴더(수신함)는 옮길 수 없습니다",
+  /** 409 PROJECT_NOTE_ROOT_FOLDER_DELETE_FORBIDDEN */
+  projectNoteRootFolderDelete: "프로젝트 기본 폴더는 삭제할 수 없습니다",
   /** 409 NOTE_FOLDER_NOT_EMPTY */
   noteFolderNotEmpty: "하위 폴더나 노트가 있는 폴더는 삭제할 수 없습니다. 먼저 옮기거나 삭제해 주세요",
   /** 400 NOTE_FOLDER_CYCLE */
