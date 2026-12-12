@@ -396,6 +396,39 @@ export const createWbsTask = async function ({
   return mapResult(result, toChange);
 };
 
+/** POST /api/projects/{projectId}/calendar/tasks — WBS와 독립된 캘린더 업무 등록(단계·상위 업무 없음) */
+export const createCalendarTask = async function ({
+  projectId,
+  fields,
+  attributes,
+  signal,
+}: {
+  projectId: number;
+  fields: WbsTaskFields;
+  attributes?: WbsTaskCreateAttributes;
+  signal?: AbortSignal;
+}) {
+  const body = {
+    ...fieldsBody(fields),
+    parentTaskId: null,
+    phaseId: null,
+    ...(attributes
+      ? {
+          taskType: TASK_TYPE_TO_DTO[attributes.taskType],
+          priority: TASK_PRIORITY_TO_DTO[attributes.priority],
+          completionCriteria: attributes.completionCriteria.trim() || null,
+        }
+      : {}),
+  };
+  const result = await apiRequest<WbsTaskChangeDto>({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(String(projectId))}/calendar/tasks`,
+    body,
+    signal,
+  });
+  return mapResult(result, toChange);
+};
+
 /** PATCH /api/projects/{projectId}/wbs/tasks/{taskId} — 모든 필드를 덮어쓴다. 산출 기간이면 조회한 기간을 그대로 보낸다 */
 export const updateWbsTask = async function ({
   projectId,
