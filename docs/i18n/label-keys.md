@@ -1052,6 +1052,9 @@
 | `mywork.schedule.nextMonth` | 다음 달 | mywork.schedule |
 | `mywork.schedule.nextPeriod` | 다음 기간 | mywork.schedule |
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
+| `mywork.schedule.noteLinkAdd` | 노트 연결 | mywork.schedule |
+| `mywork.schedule.noteLinkPending` | 업무일지 말고 다른 노트를 날짜에 연결하는 기능은 서버 연동 후 사용할 수 있습니다. | mywork.schedule |
+| `mywork.schedule.noteLinkTitle` | 노트 | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
 | `mywork.schedule.openDay` | {date} 일정 보기 | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
@@ -1059,6 +1062,15 @@
 | `mywork.schedule.openTodo` | 할 일 보기 | mywork.schedule |
 | `mywork.schedule.periodInvalid` | 종료는 시작보다 뒤여야 합니다. | mywork.schedule |
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
+| `mywork.schedule.pickerChooseYear` | {year}년, 연도 선택 | mywork.schedule |
+| `mywork.schedule.pickerLabel` | 연·월 선택 | mywork.schedule |
+| `mywork.schedule.pickerMonth` | {month}월 | mywork.schedule |
+| `mywork.schedule.pickerNextYear` | 다음 해 | mywork.schedule |
+| `mywork.schedule.pickerNextYears` | 다음 12년 | mywork.schedule |
+| `mywork.schedule.pickerPrevYear` | 이전 해 | mywork.schedule |
+| `mywork.schedule.pickerPrevYears` | 이전 12년 | mywork.schedule |
+| `mywork.schedule.pickerYear` | {year}년 | mywork.schedule |
+| `mywork.schedule.pickerYearRange` | {from}–{to}년 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
 | `mywork.schedule.prevPeriod` | 이전 기간 | mywork.schedule |
 | `mywork.schedule.remove` | 삭제 | mywork.schedule |
