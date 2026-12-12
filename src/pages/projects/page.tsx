@@ -64,6 +64,7 @@ const reasonText = (reason: ProjectRiskReason) => {
 /**
  * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너 → 보는 범위 + 요약 카드 → 일정 띠(다가오는 일정·부서 편중) → 프로젝트 표.
  * 보는 범위(?scope=mine|all)에 따라 배너·카드·일정 띠·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
+ * 배정받은 프로젝트가 없으면 요약 대신 '참여 중인 프로젝트가 없습니다' 안내를 크게 보이고 표는 둘러보기로 둔다.
  * '일정 위험'은 예전 목록의 지연(종료일 경과)과 현황의 주요 일정 위험(마일스톤)을 합친 것이다. 예전 ?view=status 주소도 이 화면을 연다.
  */
 export default function ProjectsPage() {
@@ -125,6 +126,8 @@ export default function ProjectsPage() {
   // 주소로 내 프로젝트를 골랐어도 참여 확인이 끝나기 전에는 비어 있다고 하지 않는다
   const scopeReady = scope === "all" || (scope === "mine" && membership.phase === "ready");
   const scoped = useMemo(() => (scope === "all" ? visible : scope === "mine" ? mine : []), [scope, visible, mine]);
+  // 배정받은 프로젝트가 없는 사람: 남의 프로젝트 요약(배너·카드·일정 띠) 대신 안내를 크게 보이고, 표는 둘러보기로 둔다
+  const unassigned = membership.phase === "ready" && mine.length === 0 && visible.length > 0;
   const changeScope = (next: Scope) =>
     setSearchParams(
       (prev) => {
@@ -136,11 +139,13 @@ export default function ProjectsPage() {
       { replace: true },
     );
 
-  const summary = useProjectRiskSummary(allowSummary ? scoped : [], baseToday, mode);
+  const summary = useProjectRiskSummary(allowSummary && !unassigned ? scoped : [], baseToday, mode);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const [search, setSearch] = useState("");
-  const [focus, setFocus] = useState<FocusKey | null>(() => readFocus(searchParams.get("focus")));
+  const [requestedFocus, setFocus] = useState<FocusKey | null>(() => readFocus(searchParams.get("focus")));
+  // 카드가 없으면(배정 전) 카드 거르기도 쓰지 않는다
+  const focus = unassigned ? null : requestedFocus;
   const [status, setStatus] = useState<"all" | Health>("all");
   const [dept, setDept] = useState("all");
   const [pm, setPm] = useState("all");
@@ -374,7 +379,7 @@ export default function ProjectsPage() {
     );
   };
 
-  const showSummary = allowSummary && scopeReady && scoped.length > 0;
+  const showSummary = allowSummary && scopeReady && scoped.length > 0 && !unassigned;
 
   return (
     <div className="space-y-4">
@@ -396,6 +401,22 @@ export default function ProjectsPage() {
       )}
 
       {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
+      {unassigned && scope === "all" && (
+        <section aria-label={PROJECT_LIST_TEXT.emptyMineTitle} className="card">
+          <EmptyState
+            icon="ri-user-add-line"
+            title={PROJECT_LIST_TEXT.emptyMineTitle}
+            description={allowCreate ? PROJECT_LIST_TEXT.emptyMineCreateDescription : PROJECT_LIST_TEXT.emptyMineDescription}
+            action={
+              allowCreate ? (
+                <button type="button" className="btn-primary" onClick={() => navigate("/projects/new")}>
+                  <i className="ri-add-line" aria-hidden="true" /> {BUTTON_TEXT.createProject}
+                </button>
+              ) : undefined
+            }
+          />
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* 보는 범위: 배너·카드·일정 띠·표가 같이 바뀐다 */}

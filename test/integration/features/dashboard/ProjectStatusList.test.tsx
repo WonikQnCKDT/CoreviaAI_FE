@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ProjectsPage from "@/pages/projects/page";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { PORTFOLIO_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 import { PROJECT_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
+import { PROJECT_FOCUS_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import { projects as demoProjects } from "@/mocks/projects";
 import type { SystemRole } from "@/types";
@@ -154,24 +155,45 @@ describe("프로젝트 화면 › 보는 범위 (api 모드)", () => {
     expect(screen.queryByText(formatLabel(PORTFOLIO_TEXT.membershipFailed, { count: 1 }))).toBeNull();
   });
 
-  it("내 프로젝트가 없으면 볼 수 있는 전체로 열고, 주소로 내 프로젝트를 고르면 빈 안내와 전체 보기 버튼을 보인다", async () => {
+  it("배정받은 프로젝트가 없으면 요약 대신 안내를 크게 보이고 볼 수 있는 전체를 둘러보게 하며, 내 프로젝트를 고르면 빈 안내와 전체 보기 버튼을 보인다", async () => {
     const handlers = {
       "GET /api/projects": () => jsonOk(listPage([other(summaryDto(77, "구매 발주"))])),
       "GET /api/projects/77": () => jsonOk(other(detailDto(77, "구매 발주", 70))),
       "GET /api/projects/77/members": () => jsonOk(listPage([member(9)])),
     };
-    stubFetch(handlers);
+    const { calls } = stubFetch(handlers);
     renderApi();
     expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
     expect(scopeButton(PROJECT_LIST_TEXT.scopeAll).getAttribute("aria-pressed")).toBe("true");
+    // 배정 전: 남의 프로젝트 요약(배너·카드·일정 띠) 대신 안내를 보이고, 그 일정은 부르지 않는다
+    const guide = screen.getByRole("region", { name: PROJECT_LIST_TEXT.emptyMineTitle });
+    expect(within(guide).getByText(PROJECT_LIST_TEXT.emptyMineCreateDescription)).toBeTruthy();
+    expect(within(guide).getByRole("button", { name: new RegExp(BUTTON_TEXT.createProject) })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: PROJECT_DASHBOARD_TEXT.bannerLabel })).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`^${PROJECT_FOCUS_LABEL.risk}`) })).toBeNull();
+    expect(calls.some((c) => c.path.includes("/wbs/milestones"))).toBe(false);
     cleanup();
 
     stubFetch(handlers);
     renderApi("user", "/projects?scope=mine");
     expect(await screen.findByText(PROJECT_LIST_TEXT.emptyMineTitle)).toBeTruthy();
     expect(screen.queryByText("구매 발주")).toBeNull();
+    expect(screen.queryByRole("region", { name: PROJECT_LIST_TEXT.emptyMineTitle })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: PROJECT_LIST_TEXT.showAll }));
     expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: PROJECT_LIST_TEXT.emptyMineTitle })).toBeTruthy();
+  });
+
+  it("배정 전에는 예전 ?focus=late 주소로 들어와도 표를 거르지 않는다", async () => {
+    stubFetch({
+      "GET /api/projects": () => jsonOk(listPage([other(summaryDto(77, "구매 발주"))])),
+      "GET /api/projects/77": () => jsonOk(other(detailDto(77, "구매 발주", 70))),
+      "GET /api/projects/77/members": () => jsonOk(listPage([member(9)])),
+    });
+    renderApi("user", "/projects?focus=late");
+    expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
+    // 거르기 안내(해제 버튼)가 없고 표가 그대로 보인다
+    expect(screen.queryByRole("button", { name: BUTTON_TEXT.release })).toBeNull();
   });
 
   it("주소로 내 프로젝트를 골라도 참여 확인이 끝나기 전에는 빈 안내 대신 확인 중을 보인다", async () => {
