@@ -103,7 +103,7 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
     expect(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.journal) }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("탭은 할 일·승인 요청·업무일지 셋이고, 예전 현황 저장값도 할 일 탭으로 연다", async () => {
+  it("탭은 할 일 → 업무일지 → 승인 요청 순서의 셋이고, 예전 현황 저장값도 할 일 탭으로 연다", async () => {
     sessionStorage.setItem("corevia-mywork-tab", "overview");
     stubFetch({ ...todoHandlers });
     renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <MyWorkPage /> }] });
@@ -111,6 +111,8 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
     expect(todoTab.getAttribute("aria-selected")).toBe("true");
     const names = screen.getAllByRole("tab").map((t) => t.textContent?.trim() ?? "");
     expect(names).toHaveLength(3);
+    // 2026-12-12: 자주 쓰는 업무일지를 두 번째로 올렸다
+    expect(names.map((name) => [MYWORK_TAB_TEXT.todo, MYWORK_TAB_TEXT.journal, MYWORK_TAB_TEXT.approval].findIndex((label) => name.startsWith(label)))).toEqual([0, 1, 2]);
     expect(names.some((name) => name.startsWith("현황") || name.startsWith("캘린더"))).toBe(false);
   });
 

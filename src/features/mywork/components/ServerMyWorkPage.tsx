@@ -56,8 +56,8 @@ const validDate = (value: string | null): string | undefined => {
 // 캘린더는 사이드바 메뉴(/calendar)로 옮겼다(2026-12-09). 현황은 할 일 탭에 합쳤다(2026-12-12)
 const TABS: { key: TabKey; icon: string; label: () => string }[] = [
   { key: "todo", icon: "ri-checkbox-multiple-line", label: () => MYWORK_TAB_TEXT.todo },
-  { key: "approval", icon: "ri-shield-check-line", label: () => MYWORK_TAB_TEXT.approval },
   { key: "journal", icon: "ri-file-text-line", label: () => MYWORK_TAB_TEXT.journal },
+  { key: "approval", icon: "ri-shield-check-line", label: () => MYWORK_TAB_TEXT.approval },
 ];
 
 const dueBadge = function (item: TodoItem) {
