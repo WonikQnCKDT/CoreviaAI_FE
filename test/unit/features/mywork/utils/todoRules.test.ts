@@ -1,8 +1,9 @@
+import { isTaskFilter } from "@/features/mywork/utils/filters";
 import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { interpretTodoFailure, matchesFilter, newRequestId, requestIdFor, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
+import { interpretTodoFailure, isFirstTodo, matchesFilter, newRequestId, orderTodos, requestIdFor, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -48,14 +49,14 @@ describe("필터·집계 (서버 urgency·overdue 기준)", () => {
   ];
   const done = [todo({ key: "e", done: true })];
 
-  it("오늘·임박·지연·완료·전체", () => {
+  it("오늘·임박·지연·완료·진행 중(전체 필터는 없앰)", () => {
     const pick = (f: Parameters<typeof matchesFilter>[1]) => [...items, ...done].filter((i) => matchesFilter(i, f)).map((i) => i.key);
     expect(pick("today")).toEqual(["a"]);
     expect(pick("soon")).toEqual(["b"]);
     expect(pick("late")).toEqual(["c"]);
     expect(pick("done")).toEqual(["e"]);
     expect(pick("open")).toEqual(["a", "b", "c", "d"]);
-    expect(pick("all")).toHaveLength(5);
+    expect(isTaskFilter("all")).toBe(false);
   });
 
   it("KPI 수", () => {
@@ -78,5 +79,35 @@ describe("실패 해석", () => {
     expect(interpretTodoFailure("delete", http(404))).toEqual({ message: TODO_TEXT.notFound, reload: true, resetRequest: false });
     expect(interpretTodoFailure("update", http(409))).toEqual({ message: TODO_TEXT.concurrent, reload: true, resetRequest: false });
     expect(interpretTodoFailure("load", http(503)).message).toBe(TODO_TEXT.serverError);
+  });
+});
+
+describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마감일 없음 → 완료)", () => {
+  it("서버 순서와 상관없이 묶음 순서로, 지연은 오래된 마감부터", () => {
+    const items = [
+      todo({ key: "done", done: true, dueDate: "2026-11-01", overdue: true }),
+      todo({ key: "none", dueDate: null }),
+      todo({ key: "later", dueDate: "2026-12-30", urgency: 3 }),
+      todo({ key: "soon", dueDate: "2026-12-14", urgency: 1 }),
+      todo({ key: "today", dueDate: "2026-12-12", urgency: 0 }),
+      todo({ key: "late-new", dueDate: "2026-12-10", overdue: true }),
+      todo({ key: "late-old", dueDate: "2026-12-01", overdue: true }),
+    ];
+    expect(orderTodos(items).map((i) => i.key)).toEqual(["late-old", "late-new", "today", "soon", "later", "none", "done"]);
+    // 원래 배열은 바꾸지 않는다
+    expect(items[0].key).toBe("done");
+  });
+
+  it("같은 묶음·같은 마감일이면 제목, 그다음 키 순. 빈 목록은 빈 목록", () => {
+    const items = [todo({ key: "b", title: "가", urgency: 0 }), todo({ key: "a", title: "가", urgency: 0 }), todo({ key: "c", title: "나", urgency: 0 })];
+    expect(orderTodos(items).map((i) => i.key)).toEqual(["a", "b", "c"]);
+    expect(orderTodos([])).toEqual([]);
+  });
+
+  it("먼저 할 일은 지연·오늘 마감인 미완료만", () => {
+    expect(isFirstTodo(todo({ overdue: true }))).toBe(true);
+    expect(isFirstTodo(todo({ urgency: 0 }))).toBe(true);
+    expect(isFirstTodo(todo({ urgency: 1 }))).toBe(false);
+    expect(isFirstTodo(todo({ urgency: 0, done: true }))).toBe(false);
   });
 });
