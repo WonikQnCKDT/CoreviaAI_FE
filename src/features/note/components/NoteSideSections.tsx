@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledgeHubApi";
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
-import { createProjectNote, fetchProjectNoteFolders, fetchProjectNotes, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
+import { createProjectNote, deleteProjectNoteFolder, fetchProjectNoteFolders, fetchProjectNotes, renameProjectNoteFolder, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
+import Modal from "@/components/ui/Modal";
 import NotePanelSection from "@/features/note/components/NotePanelSection";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
-import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { groupByDepartment } from "@/features/note/utils/companyFolders";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
@@ -201,6 +202,7 @@ function ProjectTemplateGroups({ handlers }: { handlers: TemplateHandlers }) {
 }
 
 type ProjectNotesState = { status: "loading" } | { status: "failed" } | { status: "ready"; folders: ProjectNoteFolder[]; items: ProjectNoteSummary[] };
+type ProjectFolderDialog = { mode: "rename"; folder: ProjectNoteFolder; name: string } | { mode: "delete"; folder: ProjectNoteFolder } | null;
 
 /** 프로젝트 폴더와 그 안의 기본 분류·노트를 표시한다. */
 function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
@@ -209,6 +211,9 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
   const autoOpened = useRef(!focused);
   const [state, setState] = useState<ProjectNotesState>({ status: "loading" });
   const [creatingFolderId, setCreatingFolderId] = useState<number | null>(null);
+  const [folderDialog, setFolderDialog] = useState<ProjectFolderDialog>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [folderError, setFolderError] = useState("");
   const load = useCallback((signal?: AbortSignal) => {
     setState({ status: "loading" });
     void Promise.all([fetchProjectNoteFolders(projectId, signal), fetchProjectNotes(projectId, signal)]).then(([folders, notes]) => {
@@ -241,6 +246,31 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
     onCreated(result.data);
   };
 
+  const openFolderDialog = (dialog: ProjectFolderDialog) => {
+    setFolderError("");
+    setFolderDialog(dialog);
+  };
+
+  const submitFolderDialog = async () => {
+    if (!folderDialog || folderBusy) return;
+    if (folderDialog.mode === "rename") {
+      const name = folderDialog.name.trim();
+      if (!name) return setFolderError(NOTE_TEXT.folderNameEmpty);
+      if (name.length > 100) return setFolderError(NOTE_TEXT.folderNameTooLong);
+      setFolderBusy(true);
+      const result = await renameProjectNoteFolder(projectId, folderDialog.folder.id, name);
+      setFolderBusy(false);
+      if (result.ok === false) return notifyFailure(result.failure);
+    } else {
+      setFolderBusy(true);
+      const result = await deleteProjectNoteFolder(projectId, folderDialog.folder.id);
+      setFolderBusy(false);
+      if (result.ok === false) return notifyFailure(result.failure);
+    }
+    setFolderDialog(null);
+    load();
+  };
+
   if (state.status === "ready" && !state.folders.some((folder) => folder.parentId === null)) return null;
   const root = state.status === "ready" ? state.folders.find((folder) => folder.parentId === null) : null;
   const children = state.status === "ready" ? state.folders.filter((folder) => folder.parentId === (root?.id ?? -1)).sort((a, b) => a.sortOrder - b.sortOrder) : [];
@@ -260,6 +290,8 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
               <div className="flex items-center gap-0.5">
                 <span className={`${ROW} cursor-default`}><i className="ri-folder-3-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{folder.name}</span></span>
                 <button type="button" disabled={creatingFolderId !== null} onClick={() => void create(folder)} aria-label={formatLabel(S.newProjectNote, { name: folder.name })} title={formatLabel(S.newProjectNote, { name: folder.name })} className={ICON_BTN}><i className="ri-add-line text-[13px]" aria-hidden="true" /></button>
+                <button type="button" disabled={folderBusy} onClick={() => openFolderDialog({ mode: "rename", folder, name: folder.name })} aria-label={NOTE_TEXT.rename} title={NOTE_TEXT.rename} className={ICON_BTN}><i className="ri-edit-2-line text-[13px]" aria-hidden="true" /></button>
+                <button type="button" disabled={folderBusy} onClick={() => openFolderDialog({ mode: "delete", folder })} aria-label={NOTE_TEXT.delete} title={NOTE_TEXT.delete} className={ICON_BTN}><i className="ri-delete-bin-line text-[13px]" aria-hidden="true" /></button>
               </div>
               <ul className="pl-4">
                 {state.items.filter((note) => note.folderId === folder.id).map((note) => (
@@ -270,6 +302,40 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
           ))}
         </ul>
       )}
+      <Modal
+        open={folderDialog !== null}
+        title={folderDialog?.mode === "rename" ? NOTE_TEXT.dialogRenameFolder : NOTE_TEXT.dialogDeleteFolder}
+        onClose={() => { if (!folderBusy) setFolderDialog(null); }}
+        width="max-w-sm"
+        footer={(
+          <>
+            <button type="button" className="btn-outline" disabled={folderBusy} onClick={() => setFolderDialog(null)}>{NOTE_TEXT.cancel}</button>
+            <button type="button" className="btn-primary" disabled={folderBusy} onClick={() => void submitFolderDialog()}>
+              {folderDialog?.mode === "delete" ? NOTE_TEXT.confirmDelete : NOTE_TEXT.save}
+            </button>
+          </>
+        )}
+      >
+        {folderDialog?.mode === "rename" ? (
+          <div>
+            <label htmlFor={`project-folder-name-${folderDialog.folder.id}`} className="mb-1 block text-[11.5px] font-medium text-fg-muted">{NOTE_TEXT.folderName}</label>
+            <input
+              id={`project-folder-name-${folderDialog.folder.id}`}
+              autoFocus
+              className="field text-[12.5px]"
+              value={folderDialog.name}
+              maxLength={101}
+              aria-invalid={Boolean(folderError)}
+              aria-describedby={folderError ? "project-folder-error" : undefined}
+              onChange={(event) => { setFolderDialog({ ...folderDialog, name: event.target.value }); setFolderError(""); }}
+              onKeyDown={(event) => { if (event.key === "Enter") void submitFolderDialog(); }}
+            />
+            {folderError && <p id="project-folder-error" role="alert" className="mt-1 text-[11.5px] text-danger">{folderError}</p>}
+          </div>
+        ) : folderDialog?.mode === "delete" ? (
+          <p className="text-[12.5px] leading-6 text-fg-secondary">{formatLabel(NOTE_TEXT.deleteFolderBody, { name: folderDialog.folder.name })}</p>
+        ) : null}
+      </Modal>
     </li>
   );
 }
