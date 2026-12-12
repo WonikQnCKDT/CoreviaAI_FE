@@ -33,15 +33,15 @@ const durationText = (item: AgendaItem) => {
   return minutes === 0 ? formatLabel(T.agendaHours, { hours }) : formatLabel(T.agendaHoursMinutes, { hours, minutes });
 };
 
-/** 완료·기한 내·지연 비율 도넛. 숫자는 옆 범례와 화면 낭독기 이름으로도 알린다(색만으로 전하지 않는다) */
+/** 완료·기한 내·지연 비율 도넛. 색은 위 요약 카드와 맞춘다(완료 초록·지연 빨강). 숫자는 옆 범례와 화면 낭독기 이름으로도 알린다(색만으로 전하지 않는다) */
 function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: number; late: number; percent: number }) {
   const radius = (CHART.size - CHART.stroke) / 2;
   const length = 2 * Math.PI * radius;
   const total = done + onTime + late;
   let offset = 0;
   const arcs = [
-    { value: done, color: "stroke-action" },
-    { value: onTime, color: "stroke-info-line" },
+    { value: done, color: "stroke-success" },
+    { value: onTime, color: "stroke-action" },
     { value: late, color: "stroke-danger" },
   ].map((arc) => {
     const size = total === 0 ? 0 : (arc.value / total) * length;
@@ -80,12 +80,14 @@ function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: nu
 /**
  * 내 업무 › 할 일 탭의 옆 영역(2026-12-12 현황·할 일 통합). 목록에 없는 정보만 둔다:
  * 오늘 업무일지·일정, 내 업무 상태, 이번 주 마감, 참여 프로젝트. 좁은 화면에서는 목록 아래로 내려간다.
+ * 할 일이 하나도 없으면 그릴 것이 없는 상태·이번 주 마감은 숨기고, 이번 주 마감만 0건이면 7칸 대신 한 줄로 알린다.
  */
 export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Props) {
   const { mode } = useAuth();
   const navigate = useNavigate();
   const { projects, tasks } = useDemoStore();
   const agenda = useTodayAgenda(today);
+  const hasItems = summary.status.total > 0;
   const agendaItems = agenda.state.phase === "ready" ? agenda.state.items : [];
   const participating = summary.projectIds
     .map((id) => findProjectByNumber(projects, id, mode))
@@ -145,13 +147,14 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
         </div>
       </Panel>
 
+      {hasItems && (
       <Panel title={T.statusTitle} aside={<p className="text-[11.5px] text-fg-tertiary">{formatLabel(T.statusBasis, { count: summary.status.total })}</p>}>
         <div className="flex flex-wrap items-center gap-5">
           <StatusDonut done={summary.status.done} onTime={summary.status.onTime} late={summary.status.late} percent={summary.status.percent} />
           <dl className="min-w-[130px] flex-1 space-y-3 text-[13px]">
             {[
-              { label: T.statusDone, value: summary.status.done, dot: "bg-action", text: "text-fg-strong" },
-              { label: T.statusOnTime, value: summary.status.onTime, dot: "bg-info-line", text: "text-fg-strong" },
+              { label: T.statusDone, value: summary.status.done, dot: "bg-success", text: "text-fg-strong" },
+              { label: T.statusOnTime, value: summary.status.onTime, dot: "bg-action", text: "text-fg-strong" },
               { label: T.statusLate, value: summary.status.late, dot: "bg-danger", text: "text-danger" },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-3">
@@ -168,8 +171,14 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
           </dl>
         </div>
       </Panel>
+      )}
 
+      {hasItems && (
       <Panel title={T.weekTitle} aside={<MoreButton label={T.weekCalendar} onClick={() => navigate(WEEK_CALENDAR)} />}>
+        {summary.weekTotal === 0 ? (
+          <p className="text-[12px] text-fg-tertiary">{T.weekEmpty}</p>
+        ) : (
+        <>
         <p className="mb-2 text-[11.5px] text-fg-tertiary">
           {formatLabel(T.weekRange, { from: monthDayWeekday(weekFrom), to: monthDayWeekday(weekTo) })} · {formatLabel(T.cardWeekHint, { total: summary.weekTotal, done: summary.weekDone })}
         </p>
@@ -192,7 +201,10 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
             );
           })}
         </ol>
+        </>
+        )}
       </Panel>
+      )}
 
       <Panel title={T.projectsTitle}>
         {participating.length === 0 ? (

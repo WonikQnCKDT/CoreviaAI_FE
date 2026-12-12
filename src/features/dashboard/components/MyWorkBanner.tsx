@@ -11,12 +11,18 @@ interface Props {
 export default function MyWorkBanner({ name, summary }: Props) {
   const oldest = summary.overdue[0];
   const firstToday = summary.dueToday[0];
-  const title = oldest
+  // 할 일이 하나도 없으면(신입·미배정) '밀린 업무 없음' 대신 비어 있는 까닭을 알린다
+  const empty = summary.status.total === 0;
+  const title = empty
+    ? formatLabel(T.bannerEmpty, { name })
+    : oldest
     ? formatLabel(T.bannerLate, { name, count: summary.overdue.length })
     : firstToday
       ? formatLabel(T.bannerToday, { name, count: summary.dueToday.length })
       : formatLabel(T.bannerCalm, { name });
-  const detail = oldest
+  const detail = empty
+    ? T.bannerEmptyDetail
+    : oldest
     ? formatLabel(T.bannerLateDetail, { today: summary.dueToday.length, title: oldest.title })
     : firstToday
       ? formatLabel(T.bannerTodayDetail, { title: firstToday.title })
