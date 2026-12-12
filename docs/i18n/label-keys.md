@@ -1587,6 +1587,8 @@
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmpty` | {name}님, 아직 할 일이 없어요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmptyDetail` | 프로젝트에 배정되면 업무가 여기에 모여요. | portfolio.mywork |
 | `portfolio.mywork.bannerLabel` | 내 업무 요약 | portfolio.mywork |
 | `portfolio.mywork.bannerLate` | {name}님, 밀린 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerLateDetail` | 오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요. | portfolio.mywork |
@@ -1600,9 +1602,20 @@
 | `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
-| `portfolio.mywork.projectsEmpty` | 배정된 업무가 있는 프로젝트가 없어요. | portfolio.mywork |
+| `portfolio.mywork.projectsEmpty` | 아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
+| `portfolio.mywork.startHint` | 업무가 배정되기 전에 이것부터 해 보세요. | portfolio.mywork |
+| `portfolio.mywork.startProjects` | 프로젝트 둘러보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsAction` | 프로젝트 보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsHint` | 볼 수 있는 프로젝트와 진행 상황을 확인해요. | portfolio.mywork |
+| `portfolio.mywork.startTitle` | 시작하기 | portfolio.mywork |
+| `portfolio.mywork.startTodo` | 개인 할 일 적어 보기 | portfolio.mywork |
+| `portfolio.mywork.startTodoAction` | 할 일 적기 | portfolio.mywork |
+| `portfolio.mywork.startTodoHint` | 직접 적은 할 일도 마감일 순서대로 이 목록에 모여요. | portfolio.mywork |
+| `portfolio.mywork.startWorklog` | 오늘 업무일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogAction` | 일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogHint` | 오늘 한 일을 짧게 남겨 두세요. | portfolio.mywork |
 | `portfolio.mywork.statusBasis` | 전체 {count}건 기준 | portfolio.mywork |
 | `portfolio.mywork.statusChart` | 완료 {done}건, 기한 내 미완료 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
 | `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
@@ -1615,6 +1628,7 @@
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekEmpty` | 이번 주 마감인 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
 | `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
 | `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |

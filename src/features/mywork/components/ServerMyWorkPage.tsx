@@ -11,6 +11,7 @@ import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { useScrollMemory } from "@/hooks/useScrollMemory";
 import MyWorkBanner from "@/features/dashboard/components/MyWorkBanner";
 import MyWorkSidePanels from "@/features/dashboard/components/MyWorkSidePanels";
+import MyWorkStartCard from "@/features/dashboard/components/MyWorkStartCard";
 import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
@@ -129,6 +130,8 @@ export default function ServerMyWorkPage() {
   const restItems = visible.filter((item) => !isFirstTodo(item));
   const todayText = today ?? kstToday();
   const summary = useMemo(() => (ready ? summarizeMyWork(ready.active, ready.done, todayText) : null), [ready, todayText]);
+  /** 진행 중·완료가 모두 0건(신입·미배정)이면 0만 늘어선 카드·필터 대신 시작하기 안내를 보인다. 배너·옆 영역과 같은 기준(summary)을 쓴다 */
+  const nothingYet = summary !== null && summary.status.total === 0;
   const counts: Record<TaskFilter, number> = {
     open: stats.open,
     today: stats.today,
@@ -157,6 +160,7 @@ export default function ServerMyWorkPage() {
         />
       );
     }
+    if (nothingYet) return <MyWorkStartCard onAddTodo={() => openCreate()} onOpenJournal={() => setTab("journal")} />;
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -309,7 +313,7 @@ export default function ServerMyWorkPage() {
       )}
 
       {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} />}
-      {tab === "todo" && kpiCards}
+      {tab === "todo" && !nothingYet && kpiCards}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <div ref={listRef} className="scroll-mt-4 xl:col-span-2">
