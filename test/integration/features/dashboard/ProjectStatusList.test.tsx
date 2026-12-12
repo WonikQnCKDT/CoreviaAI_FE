@@ -122,18 +122,20 @@ describe("프로젝트 화면 › 보는 범위 (api 모드)", () => {
     expect((await screen.findAllByText("인사 개편")).length).toBeGreaterThan(0);
   });
 
-  it("부서 공개·멤버 전용 서버 프로젝트는 서버가 본인 부서·멤버에게만 주므로 멤버 확인 없이 내 프로젝트다", async () => {
+  it("부서 공개 서버 프로젝트는 멤버 API로 확인해 멤버가 아니면 빼고, 보이는 멤버 전용은 확인 없이 내 프로젝트다", async () => {
     const withVisibility = (dto: object, visibility: string) => ({ ...other(dto), visibility });
     const { calls } = stubFetch({
-      "GET /api/projects": () => jsonOk(listPage([withVisibility(summaryDto(77, "구매 발주"), "DEPARTMENT"), withVisibility(summaryDto(78, "인사 개편"), "MEMBERS")])),
+      "GET /api/projects": () => jsonOk(listPage([withVisibility(summaryDto(77, "구매 발주"), "DEPARTMENT"), withVisibility(summaryDto(78, "인사 개편"), "MEMBERS_ONLY")])),
       "GET /api/projects/77": () => jsonOk(withVisibility(detailDto(77, "구매 발주", 70), "DEPARTMENT")),
-      "GET /api/projects/78": () => jsonOk(withVisibility(detailDto(78, "인사 개편", 10), "MEMBERS")),
+      "GET /api/projects/78": () => jsonOk(withVisibility(detailDto(78, "인사 개편", 10), "MEMBERS_ONLY")),
+      "GET /api/projects/77/members": () => jsonOk(listPage([member(9)])),
     });
     renderApi();
-    expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("인사 개편").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("인사 개편")).length).toBeGreaterThan(0);
     expect(scopeButton(PROJECT_LIST_TEXT.scopeMine).getAttribute("aria-pressed")).toBe("true");
-    expect(calls.some((c) => c.path.includes("/members"))).toBe(false);
+    expect(screen.queryByText("구매 발주")).toBeNull();
+    expect(calls.some((c) => c.path.includes("/77/members"))).toBe(true);
+    expect(calls.some((c) => c.path.includes("/78/members"))).toBe(false);
   });
 
   it("멤버 확인이 실패한 프로젝트는 내 프로젝트에서 빼고 안내하며, 다시 시도해 확인되면 들어온다", async () => {
@@ -236,14 +238,16 @@ describe("프로젝트 화면 › 보는 범위 (데모 모드)", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("내 프로젝트는 멤버이거나 주관 부서가 본인 부서인 프로젝트이고, 남의 멤버 전용은 전체에도 없다", async () => {
-    // 서지혜(DX기획팀): p1은 멤버가 아니지만 주관 부서가 DX기획팀, p3는 남의 멤버 전용
+  it("주관 부서가 본인 부서여도 멤버가 아니면 내 프로젝트가 아니고(api와 같은 규칙), 남의 멤버 전용은 전체에도 없다", async () => {
+    // 서지혜(DX기획팀): p1은 주관 부서가 DX기획팀이지만 멤버가 아니다. p3는 남의 멤버 전용
     renderDemo("jihye.seo");
-    expect((await screen.findAllByText(demoName("p1"))).length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${PROJECT_LIST_TEXT.scopeMine}`) }));
+    expect(screen.queryByText(demoName("p1"))).toBeNull();
     const hidden = demoProjects.find((project) => project.id === "p3");
     expect(hidden?.visibility).toBe("members");
     expect(screen.queryByText(hidden?.name ?? "")).toBeNull();
     fireEvent.click(scopeButton(PROJECT_LIST_TEXT.scopeAll));
+    expect((await screen.findAllByText(demoName("p1"))).length).toBeGreaterThan(0);
     expect(screen.queryByText(hidden?.name ?? "")).toBeNull();
   });
 
@@ -258,13 +262,15 @@ describe("프로젝트 화면 › 보는 범위 (데모 모드)", () => {
     expect(screen.getAllByText(demoName("p4")).length).toBeGreaterThan(0);
   });
 
-  it("경영진의 담당 부서 프로젝트는 본인 부서·하위 부서 주관 프로젝트이고 범위 밖 전사 공개는 빠지며, 생성 버튼이 없다", async () => {
-    // 장민석(DX본부, 하위 DX기획팀·DX개발팀·DX품질팀): p1(DX기획팀)은 보이고 p4(재무팀 전사 공개)는 빠진다
+  it("경영진의 담당 부서 프로젝트는 전사 공개가 아닌 범위 안 프로젝트이고(api와 같은 규칙), 전사 공개는 전체에서 보며, 생성 버튼이 없다", async () => {
+    // 장민석(DX본부): 데모 프로젝트 중 범위 안(DX기획팀) 것은 전사 공개 p1뿐이라 담당 부서 프로젝트가 없다
     renderDemo("minseok.jang", "exec");
+    expect(await screen.findByText(PROJECT_LIST_TEXT.emptyMineExecTitle)).toBeTruthy();
+    expect(scopeButton(PROJECT_LIST_TEXT.scopeAll).getAttribute("aria-pressed")).toBe("true");
     expect((await screen.findAllByText(demoName("p1"))).length).toBeGreaterThan(0);
-    expect(screen.queryByText(demoName("p4"))).toBeNull();
+    fireEvent.click(scopeButton(PROJECT_LIST_TEXT.scopeMineExec));
+    expect(screen.queryByText(demoName("p1"))).toBeNull();
     // 경영진은 '담당 부서 프로젝트'로 부르고, 만들 수 없어 생성 버튼을 두지 않는다(요구사항 3.1·3.3)
-    expect(scopeButton(PROJECT_LIST_TEXT.scopeMineExec).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: new RegExp(`^${PROJECT_LIST_TEXT.scopeMine}`) })).toBeNull();
     expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.createProject) })).toBeNull();
   });
