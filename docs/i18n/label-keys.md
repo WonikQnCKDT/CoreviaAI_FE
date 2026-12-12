@@ -2795,51 +2795,68 @@
 | `screen.project.projectDetailMissing.pmJeoncheJohoe` | PM 전체 조회 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
-| `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.chamyeoInwon` | 참여 인원 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choegeun4juDeungrokGeonsu` | 최근 4주 등록 건수 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choehawiEopmuuiJincheokryuleulYesangJake` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyeAnChoehawiEopmuuiJincheokryuleulYe` | 단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 카드를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyebyeolJincheokryul` | 단계별 진척률 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyebyeolJincheokryulGyesanGijun` | 단계별 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.deungrokIsyu` | 등록 이슈 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.geon` | 건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.geon2` | 건 · | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gigan` | 기간 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gijunil` | 기준일 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gojeongGongji` | 고정 공지 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.hyeonjaeDangye` | 현재 단계 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.ibeonJu` | 이번 주 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.ilGyeonggwa` | 일 경과 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.inryeokPyeonjung` | 인력 편중 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.isyuChui` | 이슈 추이 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheBogi` | 전체 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheJincheokryulGyesanGijun` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jipyoreulNureumyeonGwanryeonHwamyeoneuro` | 지표를 누르면 관련 화면으로 이동합니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jiyeondoenJakeopiEopsseupnida` | 지연된 작업이 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jiyeonJakeop` | 지연 작업 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jugwanBuseo` | 주관 부서 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.magam` | 마감 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mailseutonMideungrok` | 마일스톤 미등록 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.membeoJeonyong` | 멤버 전용 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mihaegyeolIsyu` | 미해결 이슈 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mijijeong` | 미지정 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.miwanryoChoehawiEopmuGijun` | 미완료 최하위 업무 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.myeong` | 명 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.nurakiUisimdoeneunEopmugaEopsseupnida` | 누락이 의심되는 업무가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.nurakUisimEopmu` | 누락 의심 업무 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1DangyeWbsYeolgi` | {p1} 단계 WBS 열기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1Gae` | {p1}개 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1Geon` | {p1}건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1JuJeon` | {p1}주 전 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.riskStatus` | 리스크 현황 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.sijakilGyeonggwaJincheok0` | 시작일 경과 · 진척 0% | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.teukjeongDamdangjaegeEopmugaJipjungdoeeo` | 특정 담당자에게 업무가 집중되어 있습니다. WBS에서 담당자를 재분배해 보세요. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.wbseseoJasehiBogi` | WBS에서 자세히 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.wipHandoChogwaKeolreom` | WIP 한도 초과 컬럼 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.woninbyeolBogi` | 원인별 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.actionItem` | 회의 액션아이템 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.attentionTitle` | 주의할 업무 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.baseDate` | 기준일 {date} | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.behind` | {gap}%p 뒤처짐 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.countValue` | {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.daysLate` | {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.dept` | 주관 부서 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.elapsed` | 기간 {percent}% 경과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 서버 응답에 등록일이 없어 추이를 아직 보일 수 없습니다(서버 지원 전). | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendWeek` | {weeks}주 전 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTruncated` | 이슈가 많아 최근 일부만 셌습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.lateEmpty` | 지연된 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.loading` | 불러오는 중… | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.members` | 참여 인원 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.membersOnly` | 멤버 전용 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.membersValue` | {count}명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneDone` | 완료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneEmpty` | 마일스톤을 등록하면 일정 흐름이 이곳에 보입니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneEmptyAction` | WBS에서 마일스톤 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneHidden` | 외 {count}개 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneLate` | 미완료 업무 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestones` | 마일스톤 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.missingEmpty` | 누락이 의심되는 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.moreCount` | 외 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.moreCountAtLeast` | 외 {count}건 이상 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noPeriod` | 기간이 정해지지 않아 경과율을 계산하지 않습니다 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.onTrack` | 일정대로 진행 중 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overdueEnd` | 종료일 {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadCriteria` | 배정률 {threshold}% 초과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadDept` | {count}명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadForbidden` | 이 프로젝트의 인력 편중을 볼 수 있는 역할이 아닙니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadNone` | 배정률이 기준을 넘은 사람이 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadNotRun` | 아직 계산된 결과가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadOpenRisk` | 리스크에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadPerson` | {rate}% | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadTitle` | 인력 편중 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.period` | 기간 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.pinnedNotice` | 고정 공지 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progress` | 전체 진척률 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progressTip` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progressTipLabel` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.remaining` | D-{days} | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.retry` | 다시 시도 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.scheduleOpenWbs` | WBS에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.scheduleTitle` | 일정 흐름 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageCurrent` | 현재 단계 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageOpen` | {stage} 단계 WBS 열기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageTip` | 단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 단계를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageTipLabel` | 단계별 진척률 계산 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabLate` | 지연 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabMissing` | 누락 의심 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.unassigned` | 미지정 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.viewAllLate` | WBS에서 전체 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.viewAllMissing` | 누락 의심 전체 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.wbsOff` | WBS 기능을 쓰지 않는 프로젝트라 업무·마일스톤 정보가 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
