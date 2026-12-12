@@ -1,4 +1,5 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { everyOrNull, fail, isRecord, nextId, ok, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
@@ -9,7 +10,8 @@ import type { DemoState, Project } from "@/types";
 /**
  * 데모 프로젝트 캘린더 API(FR-PRJ-06) — BE ProjectCalendarController·ProjectCalendarService와 같은 규칙.
  * - GET  /projects/{id}/calendar?from&to: [from, to)와 겹치는 직접 등록 일정(EVENT)과 업무 기간(TASK, 한국 날짜 종일)
- * - POST /projects/{id}/calendar/events: 볼 수 있는 프로젝트면 등록(보관된 프로젝트는 409). 수정·삭제는 없다
+ * - POST /projects/{id}/calendar/events: CALENDAR_EDIT 권한이 있으면 등록(없으면 403, 보관된 프로젝트는 409). 수정·삭제는 없다
+ * - POST /projects/{id}/calendar/tasks(업무 등록)는 WBS 규칙을 함께 쓰므로 projects.ts가 처리한다
  * 볼 수 없는 프로젝트는 404 PROJECT_NOT_FOUND, 기능이 꺼지면 404 FEATURE_DISABLED(일정은 남긴다).
  */
 
@@ -92,6 +94,9 @@ export const createProjectCalendarHandler = function (context: DemoContext): Dem
   };
 
   const create = (state: DemoState, project: Project, body: Record<string, unknown> | null): DemoResult => {
+    // BE ProjectCalendarService: 프로젝트 권한 표의 CALENDAR_EDIT(기본 PM 전체, 현업 담당자 없음, 개발자·QA 본인)
+    const allowed = demoActionGate(context, { state, project, me: state.currentUserId }, "CALENDAR_EDIT");
+    if (allowed.pass === false) return allowed.result;
     if (project.archivedAt) return fail(409, DEMO_TEXT.projectArchivedReadOnly, "PROJECT_ARCHIVED_READ_ONLY");
     if (!body) return fail(400, DEMO_TEXT.invalidRequest);
     const { title, startAt, endAt, allDay } = body;

@@ -3,6 +3,7 @@ import { addNote, NOTE_TITLE_MAX, parseNotesState } from "@/features/note/utils/
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { everyOrNull, fail, isRecord, ok, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
@@ -17,20 +18,41 @@ import type { DemoState, Project } from "@/types";
  * - POST /projects/{projectId}/project-notes {folderId, title, content}: 지정한 프로젝트 기본 폴더에 노트를 저장하고 프로젝트에 공유한다.
  *   응답은 새 노트 ID(숫자). 프로젝트 멤버이고 노트 기능이 켜져 있어야 한다(아니면 403, 볼 수 없는 프로젝트는 404).
  * - GET /projects/{projectId}/note-folders: 프로젝트 기본 폴더 트리를 돌려준다.
+ * - PATCH /projects/{projectId}/note-folders/{folderId} {name}: 폴더 이름을 바꾼다(앞뒤 공백 제거, 1~100자).
+ * - DELETE /projects/{projectId}/note-folders/{folderId}: 비어 있는 하위 폴더만 지운다(루트 폴더·노트가 있는 폴더는 409).
+ *   두 요청 모두 BE NoteService처럼 볼 수 없는 프로젝트·노트 기능 꺼짐은 404, NOTE_EDIT 권한이 없으면 403이다.
  * - GET /projects/{projectId}/project-notes: 공유된 프로젝트 노트 목록을 돌려준다.
  *   볼 수 있는 프로젝트의 공유 노트 요약(최근 수정순)을 준다.
  * 공유한 노트는 다른 멤버가 GET /me/notes/{id}로 읽을 수 있고(readOnly), 고치기·지우기는 작성자만 한다.
  */
 
 export const DEMO_PROJECT_NOTE_STORAGE_KEY = "coreviaai-demo-api-project-notes-v1";
+/** 프로젝트 기본 폴더에서 바꾼 이름과 지운 폴더(데모 폴더 ID 기준) */
+export const DEMO_PROJECT_NOTE_FOLDER_STORAGE_KEY = "coreviaai-demo-api-project-note-folders-v1";
 const CONTENT_MAX = 50_000;
+/** BE NoteService.MAX_NAME_LENGTH */
+const FOLDER_NAME_MAX = 100;
+
+interface FolderChanges {
+  renamed: Record<string, string>;
+  deleted: string[];
+}
+
+const parseFolderChanges = (raw: unknown): FolderChanges | null => {
+  if (!isRecord(raw) || !isRecord(raw.renamed) || !Object.values(raw.renamed).every((name) => typeof name === "string")) return null;
+  const deleted = everyOrNull<string>(raw.deleted, (id) => typeof id === "string");
+  return deleted ? { renamed: raw.renamed as Record<string, string>, deleted } : null;
+};
 
 export interface ProjectNoteShare {
   noteId: string;
   projectId: string;
+  /** 만들 때 고른 프로젝트 폴더. 개인 노트 폴더와 따로 둬서 개인 노트 화면에 영향을 주지 않는다 */
+  folderId?: string;
 }
 
-const isShare = (value: unknown) => isRecord(value) && typeof value.noteId === "string" && typeof value.projectId === "string";
+const isShare = (value: unknown) =>
+  isRecord(value) && typeof value.noteId === "string" && typeof value.projectId === "string" && (value.folderId === undefined || typeof value.folderId === "string");
 
 /** 시드: 프로젝트 p1에 김서연(u1)의 프로젝트 노트 3건을 공유 */
 const seed = (): ProjectNoteShare[] => ["nt-project-1", "nt-project-2", "nt-project-3"].map((noteId) => ({ noteId, projectId: "p1" }));
@@ -40,7 +62,15 @@ export const projectNoteShares = (context: DemoContext) =>
 
 const noteFeatureOn = (project: Project) => effectiveFeatures(project).includes("note");
 
-const defaultProjectFolders = (project: Project) => {
+interface ProjectFolder {
+  id: string;
+  parentId: string | null;
+  name: string;
+  sortOrder: number;
+  defaultFolder: boolean;
+}
+
+const defaultProjectFolders = (project: Project): ProjectFolder[] => {
   const rootId = `nf-project-${project.id}`;
   return [
     { id: rootId, parentId: null, name: project.name, sortOrder: 0, defaultFolder: true },
@@ -64,6 +94,55 @@ export const canReadSharedNote = function (context: DemoContext, demo: DemoState
 export const createProjectNoteHandler = function (context: DemoContext): DemoHandler {
   const notesStore = storedData<NotesState>(context.storage, NOTES_STORAGE_KEY, parseNotesState, () => structuredClone(noteSeed));
   const shares = projectNoteShares(context);
+  const folderChanges = storedData<FolderChanges>(context.storage, DEMO_PROJECT_NOTE_FOLDER_STORAGE_KEY, parseFolderChanges, () => ({ renamed: {}, deleted: [] }));
+
+  /** 기본 폴더에 저장한 이름 변경·삭제를 반영한 현재 폴더 */
+  const currentFolders = (project: Project): ProjectFolder[] => {
+    const changes = folderChanges.read();
+    return defaultProjectFolders(project)
+      .filter((folder) => !changes.deleted.includes(folder.id))
+      .map((folder) => ({ ...folder, name: changes.renamed[folder.id] ?? folder.name }));
+  };
+  const folderDto = (folder: ProjectFolder) => ({
+    ...folder,
+    id: toDemoNumber("noteFolder", folder.id),
+    parentId: folder.parentId ? toDemoNumber("noteFolder", folder.parentId) : null,
+  });
+  /** 공유 노트가 보이는 폴더. 고른 폴더가 없거나 지워졌으면 첫 하위 폴더에 보인다 */
+  const shownFolderOf = (folders: ProjectFolder[], folderId: string) =>
+    (folders.find((folder) => folder.id === folderId && folder.parentId !== null) ?? folders.find((folder) => folder.parentId !== null))?.id ?? null;
+
+  const folderNumberOf = (id: string | null) => (id ? toDemoNumber("noteFolder", id) : null);
+
+  /** 이 프로젝트에 공유한 노트 ID → 만들 때 고른 프로젝트 폴더 */
+  const projectShares = (project: Project) =>
+    new Map(shares.read().filter((share) => share.projectId === project.id).map((share) => [share.noteId, share.folderId] as const));
+
+  const editFolder = (me: string, demo: DemoState, project: Project, method: string, rawFolderId: string, body: Record<string, unknown> | null): DemoResult => {
+    if (method !== "PATCH" && method !== "DELETE") return fail(404, DEMO_TEXT.notFound);
+    const allowed = demoActionGate(context, { state: demo, project, me }, "NOTE_EDIT");
+    if (allowed.pass === false) return allowed.result;
+    const folderNumber = parsePositiveInt(rawFolderId);
+    const folderId = folderNumber === null ? null : fromDemoNumber("noteFolder", folderNumber);
+    const folders = currentFolders(project);
+    const folder = folders.find((item) => item.id === folderId);
+    if (!folder) return fail(404, DEMO_TEXT.noteFolderNotFound, "NOTE_FOLDER_NOT_FOUND");
+    const changes = folderChanges.read();
+    if (method === "PATCH") {
+      const name = typeof body?.name === "string" ? body.name.trim() : "";
+      if (!name || name.length > FOLDER_NAME_MAX) return fail(400, DEMO_TEXT.noteFolderNameRequired, "NOTE_FOLDER_NAME_REQUIRED");
+      if (name === folder.name) return ok(folderDto(folder));
+      if (!folderChanges.write({ ...changes, renamed: { ...changes.renamed, [folder.id]: name } })) return fail(500, DEMO_TEXT.storageFailed);
+      return ok(folderDto({ ...folder, name }));
+    }
+    if (folder.parentId === null) return fail(409, DEMO_TEXT.projectNoteRootFolderDelete, "PROJECT_NOTE_ROOT_FOLDER_DELETE_FORBIDDEN");
+    const shared = projectShares(project);
+    const hasChild = folders.some((item) => item.parentId === folder.id);
+    const hasNote = notesStore.read().notes.some((note) => shared.has(note.id) && shownFolderOf(folders, shared.get(note.id) ?? note.folderId ?? "") === folder.id);
+    if (hasChild || hasNote) return fail(409, DEMO_TEXT.noteFolderNotEmpty, "NOTE_FOLDER_NOT_EMPTY");
+    if (!folderChanges.write({ ...changes, deleted: [...changes.deleted, folder.id] })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(null);
+  };
 
   const route = (me: string, demo: DemoState, method: string, rawProjectId: string, body: Record<string, unknown> | null, foldersOnly = false): DemoResult => {
     const number = parsePositiveInt(rawProjectId);
@@ -71,24 +150,20 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
     const project = demo.projects.find((item) => item.id === projectId);
     if (!project || !canSeeDemoProject(context, demo, project, me)) return fail(404, DEMO_TEXT.projectNoteProjectNotFound);
     if (!noteFeatureOn(project)) return fail(403, DEMO_TEXT.projectNoteForbidden);
-    const projectFolders = defaultProjectFolders(project);
+    const projectFolders = currentFolders(project);
     if (foldersOnly) {
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
-      return ok(projectFolders.map((folder) => ({
-        ...folder,
-        id: toDemoNumber("noteFolder", folder.id),
-        parentId: folder.parentId ? toDemoNumber("noteFolder", folder.parentId) : null,
-      })));
+      return ok(projectFolders.map(folderDto));
     }
     const state = notesStore.read();
     if (method === "GET") {
-      const ids = new Set(shares.read().filter((share) => share.projectId === project.id).map((share) => share.noteId));
+      const shared = projectShares(project);
       const list = state.notes
-        .filter((note) => ids.has(note.id))
+        .filter((note) => shared.has(note.id))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map((note) => ({
           id: toDemoNumber("note", note.id),
-          folderId: toDemoNumber("noteFolder", projectFolders.find((folder) => folder.id === note.folderId && folder.parentId !== null)?.id ?? projectFolders[1].id),
+          folderId: folderNumberOf(shownFolderOf(projectFolders, shared.get(note.id) ?? note.folderId ?? "")),
           title: note.title,
           updatedAt: note.updatedAt,
           authorUserId: toDemoNumber("user", note.ownerId),
@@ -117,18 +192,28 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
     const now = context.now().toISOString();
     const next = addNote(withInbox, { id, ownerId: me, folderId: targetProjectFolder?.id ?? inbox, now, title, markdown: content });
     if (!notesStore.write(next)) return fail(500, DEMO_TEXT.storageFailed);
-    if (!shares.write([...shares.read(), { noteId: id, projectId: project.id }])) return fail(500, DEMO_TEXT.storageFailed);
+    if (!shares.write([...shares.read(), { noteId: id, projectId: project.id, ...(targetProjectFolder ? { folderId: targetProjectFolder.id } : {}) }])) return fail(500, DEMO_TEXT.storageFailed);
     return ok(toDemoNumber("note", id));
   };
 
   return ({ method, url, body }) => {
     const folderMatch = /^\/projects\/([^/]+)\/note-folders$/.exec(url.pathname);
     const noteMatch = /^\/projects\/([^/]+)\/project-notes$/.exec(url.pathname);
-    const match = folderMatch ?? noteMatch;
+    const oneFolderMatch = /^\/projects\/([^/]+)\/note-folders\/([^/]+)$/.exec(url.pathname);
+    const match = folderMatch ?? noteMatch ?? oneFolderMatch;
     if (!match) return null;
     const bridge = demoStoreBridge();
     if (!bridge) return fail(503, DEMO_TEXT.demoStoreUnavailable);
     const demo = bridge.read();
+    if (oneFolderMatch) {
+      // BE requireProjectNoteFolderEditor: 볼 수 없는 프로젝트와 노트 기능 꺼짐은 모두 404 PROJECT_NOT_FOUND
+      const number = parsePositiveInt(oneFolderMatch[1]);
+      const project = number === null ? undefined : demo.projects.find((item) => item.id === fromDemoNumber("project", number));
+      if (!project || !canSeeDemoProject(context, demo, project, demo.currentUserId) || !noteFeatureOn(project)) {
+        return fail(404, DEMO_TEXT.projectNoteProjectNotFound, "PROJECT_NOT_FOUND");
+      }
+      return editFolder(demo.currentUserId, demo, project, method, oneFolderMatch[2], body);
+    }
     return route(demo.currentUserId, demo, method, match[1], body, Boolean(folderMatch));
   };
 };
