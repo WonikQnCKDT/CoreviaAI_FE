@@ -1996,8 +1996,9 @@
 | `project.list.colStage` | 현재 단계 | project.list |
 | `project.list.colStatus` | 상태 | project.list |
 | `project.list.emptyAdminDescription` | 시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요. | project.list |
-| `project.list.emptyMineDescription` | PM이거나 멤버인 프로젝트가 여기에 모입니다. 볼 수 있는 전체 프로젝트에서 찾아보세요. | project.list |
-| `project.list.emptyMineTitle` | 참여한 프로젝트가 없습니다 | project.list |
+| `project.list.emptyMineCreateDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
+| `project.list.emptyMineDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineTitle` | 참여 중인 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
 | `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
 | `project.list.focusAppliedSuffix` | 지표가 적용되었습니다. | project.list |
