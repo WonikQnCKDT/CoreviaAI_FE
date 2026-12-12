@@ -1,455 +1,142 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
-import ProgressBar from "@/components/ui/ProgressBar";
-import Avatar from "@/components/ui/Avatar";
-import { Badge, HealthBadge, PriorityBadge, StatusBadge } from "@/components/ui/Badge";
-import InfoTip from "@/components/ui/InfoTip";
-import { addDays, ddayLabel, diffDays, formatDate, formatShort, referenceToday } from "@/utils/date";
-import { projectStages, stageLabelIn } from "@/utils/stages";
-import { displayProjectProgress, isLateTask, isMissingTask, leafTasks, stageProgress } from "@/features/task/utils/taskTree";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
-import { formatLabel } from "@/shared/i18n/store";
-import { projectDepts } from "@/utils/permission";
+import OverviewHeader from "@/features/project/components/overview/OverviewHeader";
+import OverviewSchedule from "@/features/project/components/overview/OverviewSchedule";
+import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
+import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
+import OverviewOverloadCard from "@/features/project/components/overview/OverviewOverloadCard";
+import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
+import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
+import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
+import { assigneeNames, lateTasks, taskNames, weeklyTrend, type LateTask } from "@/features/project/utils/overviewRules";
+import { missingTargetPath } from "@/features/task/api/missingTaskApi";
+import { displayProjectProgress } from "@/features/task/utils/taskTree";
+import { collectMissing, MISSING_LABEL } from "@/utils/business";
+import { referenceToday } from "@/utils/date";
+import { isProjectPm } from "@/utils/permission";
+import type { Project } from "@/types";
 
+/** 기능이 켜져 있는지. 예전 데모 데이터처럼 기능 목록이 없으면 모두 켠 것으로 본다 */
+const featureOn = (project: Project, key: NonNullable<Project["features"]>[number]) => !project.features || project.features.includes(key);
 
+/**
+ * 프로젝트 개요(FR-DSH-01, SCRUM-155). 머리(진척률·기간 경과) → 일정 흐름(단계·마일스톤) → 주의할 업무(지연·누락 의심) + 이슈·인력 편중.
+ * 단계가 없는 프로젝트도 일정 흐름 자리에 마일스톤을 보인다. 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
+ */
 export default function ProjectOverviewPage() {
   const { projectId } = useParams();
-  const navigate = useNavigate();
   const { mode } = useAuth();
-  const { projects, tasks, issues, users, openTask } = useDemoStore();
-  const [codeCopied, setCodeCopied] = useState(false);
-  const baseToday = referenceToday(mode);
-
+  const { projects } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
+  const projectNumber = project ? projectNumberOf(project, mode) : undefined;
+  if (!project || projectNumber === undefined) return null;
+  return <Overview key={projectNumber} project={project} projectNumber={projectNumber} />;
+}
 
-  const derived = useMemo(() => {
-    if (!project) {
+function Overview({ project, projectNumber }: { project: Project; projectNumber: number }) {
+  const { mode } = useAuth();
+  const { tasks, issues, users, meetings, journals, currentUser } = useDemoStore();
+  const isApi = mode === "api";
+  const today = referenceToday(mode);
+  const wbsOn = featureOn(project, "wbs");
+  const issueOn = featureOn(project, "issue");
+  const data = useProjectOverviewData({ projectNumber, isApi, wbsOn, issueOn });
+
+  const late = useMemo<SectionState<LateTask[]>>(
+    () => (data.tree.state.phase === "ready" ? { phase: "ready", data: lateTasks(data.tree.state.data, today) } : data.tree.state),
+    [data.tree.state, today],
+  );
+
+  /** api 모드 누락 의심은 첫 페이지만 받으므로 더 있으면 탭 숫자에 +를 붙인다 */
+  const missingHasMore = isApi && data.missing.state.phase === "ready" && data.missing.state.data.hasNext;
+  const missing = useMemo<SectionState<MissingRow[]>>(() => {
+    if (!isApi) {
+      const items = collectMissing(project, tasks, meetings, journals, currentUser, isProjectPm(project, currentUser.id));
       return {
-        projectTasks: [],
-        progress: 0,
-        late: [],
-        missing: [],
-        openIssues: [],
-        trend: [],
-        workload: [],
-        topShare: 0,
+        phase: "ready",
+        data: items.map((item) => ({
+          key: item.key,
+          title: item.title,
+          reason: MISSING_LABEL[item.type],
+          assignee: users.find((u) => u.id === item.assigneeId)?.name ?? null,
+          dueDate: item.dueDate || null,
+          to: `/projects/${project.id}/missing`,
+        })),
       };
     }
-    const projectTasks = tasks.filter((t) => t.projectId === project.id);
-    const leaves = leafTasks(projectTasks);
-    const late = leaves.filter((t) => isLateTask(t, baseToday));
-    const missing = leaves.filter((t) => isMissingTask(t, baseToday));
-    const openIssues = issues.filter((i) => i.projectId === project.id && i.status !== "closed");
-
-    const buckets = [3, 2, 1, 0].map((offset) => {
-      const start = addDays(baseToday, -7 * (offset + 1));
-      const end = addDays(baseToday, -7 * offset);
-      const count = issues.filter(
-        (i) => i.projectId === project.id && i.createdAt >= start && i.createdAt < end,
-      ).length;
-      const label = offset === 0 ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.ibeonJu : formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1JuJeon, { p1: offset + 1 });
-      return { label, count };
-    });
-
-    const assigneeMap = new Map<string, number>();
-    leaves
-      .filter((t) => t.status !== "done")
-      .forEach((t) => {
-        const key = t.assigneeId || "none";
-        assigneeMap.set(key, (assigneeMap.get(key) || 0) + 1);
-      });
-    const totalOpen = Array.from(assigneeMap.values()).reduce((a, b) => a + b, 0);
-    const workload = Array.from(assigneeMap.entries())
-      .map(([userId, count]) => ({
-        userId,
-        name: users.find((u) => u.id === userId)?.name || PROJECT_PROJECTDETAILOVERVIEW_TEXT.mijijeong,
-        count,
-        share: totalOpen ? Math.round((count / totalOpen) * 100) : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-
+    const state = data.missing.state;
+    if (state.phase !== "ready") return state;
+    const tree = data.tree.state.phase === "ready" ? data.tree.state.data : [];
+    const names = taskNames(tree);
+    const people = assigneeNames(tree);
     return {
-      projectTasks,
-      progress: displayProjectProgress(tasks, project),
-      late,
-      missing,
-      openIssues,
-      trend: buckets,
-      workload,
-      topShare: workload[0]?.share || 0,
+      phase: "ready",
+      data: state.data.items.map((finding) => ({
+        key: String(finding.id),
+        title: finding.targetType === "TASK" ? names.get(finding.targetId) ?? `#${finding.targetId}` : T.actionItem,
+        reason: MISSING_REASON_LABEL[finding.reason],
+        assignee: finding.assigneeUserId !== null ? people.get(finding.assigneeUserId) ?? null : null,
+        dueDate: null,
+        to: missingTargetPath(project.id, finding),
+      })),
     };
-  }, [project, tasks, issues, users, baseToday]);
+  }, [isApi, project, tasks, meetings, journals, currentUser, users, data.missing.state, data.tree.state]);
 
-  if (!project) return null;
-  const stages = projectStages(project);
-
-  const pm = users.find((u) => u.id === project.pmId);
-  const maxTrend = Math.max(1, ...derived.trend.map((t) => t.count));
-  const wipExceeded = (["todo", "progress", "review"] as const).filter((key) => {
-    const count = derived.projectTasks.filter((t) => t.status === key).length;
-    return count > project.kanbanWip[key];
-  });
-
-  const evidence = [
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeonJakeop, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.late.length }), ok: derived.late.length === 0 },
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakUisimEopmu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.missing.length }), ok: derived.missing.length === 0 },
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.mihaegyeolIsyu, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Geon, { p1: derived.openIssues.length }), ok: derived.openIssues.length === 0 },
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.wipHandoChogwaKeolreom, value: formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1Gae, { p1: wipExceeded.length }), ok: wipExceeded.length === 0 },
-  ];
-
-  const copyProjectCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCodeCopied(true);
-      window.setTimeout(() => setCodeCopied(false), 1600);
-    } catch {
-      setCodeCopied(false);
+  const issueSummary = useMemo<SectionState<IssueSummary>>(() => {
+    if (!issueOn) return { phase: "off" };
+    if (!isApi) {
+      const mine = issues.filter((issue) => issue.projectId === project.id);
+      return {
+        phase: "ready",
+        data: {
+          open: mine.filter((issue) => issue.status !== "closed").length,
+          trend: weeklyTrend(mine.map((issue) => issue.createdAt.slice(0, 10)), today),
+          truncated: false,
+        },
+      };
     }
-  };
-
-  const metaItems = [
-    { label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.jugwanBuseo, node: <span className="font-medium text-foreground-900">{projectDepts(project).join(", ")}</span> },
-    {
-      label: "PM",
-      node: (
-        <span className="flex items-center gap-1.5 font-medium text-foreground-900">
-          <Avatar name={pm?.name || "?"} size="xs" />
-          {pm?.name || PROJECT_PROJECTDETAILOVERVIEW_TEXT.mijijeong}
-        </span>
-      ),
-    },
-    {
-      label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.gigan,
-      node: (
-        <span className="font-medium text-foreground-900">
-          {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
-        </span>
-      ),
-    },
-    {
-      label: PROJECT_PROJECTDETAILOVERVIEW_TEXT.chamyeoInwon,
-      node: (
-        <span className="flex items-center gap-1.5 font-medium text-foreground-900">
-          {project.members.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.myeong}<span className="flex -space-x-1">
-            {project.members.slice(0, 4).map((member) => {
-              const user = users.find((u) => u.id === member.userId);
-              return <Avatar key={member.userId} name={user?.name || "?"} size="xs" className="ring-2 ring-background-50" />;
-            })}
-          </span>
-        </span>
-      ),
-    },
-  ];
+    const state = data.issues.state;
+    if (state.phase !== "ready") return state;
+    // 서버 이슈 응답에는 등록일이 없어 추이는 보이지 않는다(서버 지원 전)
+    return { phase: "ready", data: { open: state.data.issues.filter((issue) => issue.status !== "CLOSED").length, trend: null, truncated: state.data.truncated } };
+  }, [issueOn, isApi, issues, project.id, today, data.issues.state]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-        <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded bg-amber-100 text-amber-700">
-          <i className="ri-pushpin-2-line text-[12px]" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-semibold text-amber-900">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.gojeongGongji}</p>
-          <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800">{project.notice}</p>
-        </div>
-      </div>
-
-      <section className="card px-4 py-3.5 md:px-5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="flex items-center gap-1 rounded border border-background-200 bg-background-100 px-1.5 py-[1px]">
-            <i className="ri-price-tag-3-line text-[11px] text-foreground-400" aria-hidden="true" />
-            <span className="font-mono text-[11px] text-foreground-600">{project.code}</span>
-            <button
-              type="button"
-              onClick={() => copyProjectCode(project.code)}
-              aria-label={BUTTON_TEXT.copyProjectCode}
-              title={codeCopied ? BUTTON_TEXT.copiedDone : BUTTON_TEXT.copyProjectCode}
-              className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-foreground-400 hover:text-primary-600"
-            >
-              <i className={codeCopied ? "ri-check-line text-[11px] text-emerald-600" : "ri-file-copy-line text-[11px]"} aria-hidden="true" />
-            </button>
+      {project.notice.trim() && (
+        <div className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
+          <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded bg-amber-100 text-amber-700" aria-hidden="true">
+            <i className="ri-pushpin-2-line text-[12px]" />
           </span>
-          <HealthBadge health={project.status} />
-          {project.visibility === "members" && (
-            <Badge className="border-background-300 bg-background-100 text-foreground-600">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.membeoJeonyong}</Badge>
-          )}
-          <span className="ml-auto text-[10.5px] text-foreground-500">
-            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.gijunil}{formatDate(baseToday)}
-          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11.5px] font-semibold text-amber-900">{T.pinnedNotice}</p>
+            <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800">{project.notice}</p>
+          </div>
         </div>
+      )}
 
-        <p className="mt-2 w-full min-w-0 whitespace-normal text-[12.5px] leading-6 text-foreground-700 [overflow-wrap:anywhere] [word-break:keep-all]">
-          {project.description}
-        </p>
+      <OverviewHeader project={project} users={users} progress={displayProjectProgress(tasks, project)} today={today} />
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-background-200 pt-3 text-[12px] sm:grid-cols-3 lg:grid-cols-5">
-          {metaItems.map((item) => (
-            <div key={item.label} className="min-w-0">
-              <dt className="text-[10.5px] text-foreground-500">{item.label}</dt>
-              <dd className="mt-0.5 truncate">{item.node}</dd>
-            </div>
-          ))}
-        </dl>
+      <OverviewSchedule project={project} tasks={tasks} today={today} milestones={data.milestones.state} onRetry={data.milestones.reload} />
 
-        <div className="mt-3.5 border-t border-background-200 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1 text-[11.5px] text-foreground-600">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheJincheokryul}<InfoTip
-                label={PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheJincheokryulGyesanGijun}
-                text={PROJECT_PROJECTDETAILOVERVIEW_TEXT.choehawiEopmuuiJincheokryuleulYesangJake}
-              />
-            </span>
-            <span className="text-[16px] font-semibold tabular-nums leading-none text-primary-700">{derived.progress === null ? "-" : `${derived.progress}%`}</span>
-          </div>
-          <ProgressBar value={derived.progress} size="md" color="bg-primary-500" className="mt-2" />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <OverviewAttention
+            projectId={project.id}
+            late={late}
+            missing={missing}
+            missingHasMore={missingHasMore}
+            onRetryLate={data.tree.reload}
+            onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
+          />
         </div>
-      </section>
-
-      {stages.length > 0 && <section>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground-950">
-            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyebyeolJincheokryul}<InfoTip
-              label={PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyebyeolJincheokryulGyesanGijun}
-              text={PROJECT_PROJECTDETAILOVERVIEW_TEXT.dangyeAnChoehawiEopmuuiJincheokryuleulYe}
-            />
-          </h3>
-          <Link to={`/projects/${project.id}/wbs`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-            {PROJECT_PROJECTDETAILOVERVIEW_TEXT.wbseseoJasehiBogi}<i className="ri-arrow-right-s-line" />
-          </Link>
+        <div className="space-y-4">
+          <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
+          <OverviewOverloadCard projectId={project.id} state={data.overload.state} onRetry={data.overload.reload} />
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {stages.map((stage, index) => {
-            // 서버 프로젝트는 서버가 계산한 단계 진척률을 쓴다(데모 업무가 없어 계산하면 0%가 된다)
-            const value = project.serverId !== undefined ? project.serverStageProgress?.[stage.key] ?? 0 : stageProgress(tasks, project.id, stage.key);
-            const milestone = project.milestones.find((m) => m.stage === stage.key);
-            const isCurrent = project.stage === stage.key;
-            const isDone = value >= 100;
-            return (
-              <Link
-                key={stage.key}
-                to={`/projects/${project.id}/wbs?stage=${encodeURIComponent(stage.key)}`}
-                title={formatLabel(PROJECT_PROJECTDETAILOVERVIEW_TEXT.p1DangyeWbsYeolgi, { p1: stage.label })}
-                className={`card px-3 py-2.5 transition hover:border-primary-300 ${
-                  isCurrent ? "border-primary-300 bg-primary-50/50" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold ${
-                        isDone
-                          ? "bg-emerald-500 text-background-50"
-                          : isCurrent
-                            ? "bg-primary-500 text-background-50"
-                            : "bg-background-200 text-foreground-500"
-                      }`}
-                    >
-                      {isDone ? <i className="ri-check-line" /> : index + 1}
-                    </span>
-                    <span className={`truncate text-[12px] font-medium ${isCurrent ? "text-primary-800" : "text-foreground-900"}`}>
-                      {stage.label}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-800">{value}%</span>
-                </div>
-                <ProgressBar
-                  value={value}
-                  color={isDone ? "bg-emerald-500" : "bg-primary-500"}
-                  className="mt-2"
-                />
-                <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] text-foreground-500">
-                  <span className="truncate">
-                    {milestone ? (
-                      <>
-                        <i className="ri-flag-2-line mr-0.5 text-amber-500" />
-                        {milestone.name}
-                      </>
-                    ) : (
-                      PROJECT_PROJECTDETAILOVERVIEW_TEXT.mailseutonMideungrok
-                    )}
-                  </span>
-                  <span className={`shrink-0 whitespace-nowrap ${isCurrent ? "font-medium text-primary-700" : ""}`}>
-                    {isCurrent ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.hyeonjaeDangye : milestone ? ddayLabel(milestone.date, baseToday) : formatShort(project.startDate)}
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>}
-
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <section className="card">
-          <div className="border-b border-background-200 px-4 py-3">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.riskStatus}</h3>
-            <p className="mt-0.5 text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jipyoreulNureumyeonGwanryeonHwamyeoneuro}</p>
-          </div>
-          <div className="px-4 py-3">
-            <ul className="space-y-1.5">
-              {evidence.map((item) => (
-                <li key={item.label}>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/projects/${project.id}/risk`)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-background-200 bg-background-50 px-2.5 py-2 text-left hover:border-primary-300"
-                  >
-                    <span className="flex items-center gap-1.5 text-[11.5px] text-foreground-700">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
-                      {item.label}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold text-foreground-900">
-                      {item.value}
-                      <i className="ri-arrow-right-s-line text-foreground-400" />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="flex items-center justify-between border-b border-background-200 px-4 py-3">
-            <h3 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground-950">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeonJakeop}<span className="text-[11px] font-normal text-foreground-500">{derived.late.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon}</span>
-            </h3>
-            <Link to={`/projects/${project.id}/wbs`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.jeoncheBogi}</Link>
-          </div>
-          {derived.late.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.jiyeondoenJakeopiEopsseupnida}</p>
-          ) : (
-            <ul className="divide-y divide-background-200">
-              {derived.late.slice(0, 5).map((task) => {
-                const assignee = users.find((u) => u.id === task.assigneeId);
-                return (
-                  <li key={task.id}>
-                    <button
-                      type="button"
-                      onClick={() => openTask(task.id)}
-                      className="flex w-full cursor-pointer items-start gap-2.5 px-4 py-2.5 text-left hover:bg-background-100"
-                    >
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-50 text-[10px] text-rose-600">
-                        <i className="ri-alarm-warning-line" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
-                        <span className="mt-0.5 block text-[10.5px] text-foreground-500">
-                          {stageLabelIn(project, task.stage) && `${stageLabelIn(project, task.stage)} · `}
-                          <span className="font-medium text-rose-600">{Math.abs(diffDays(baseToday, task.endDate))}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.ilGyeonggwa}</span>
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {assignee && <Avatar name={assignee.name} size="xs" />}
-                        <StatusBadge status={task.status} />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="card">
-          <div className="flex items-center justify-between border-b border-background-200 px-4 py-3">
-            <h3 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground-950">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakUisimEopmu}<span className="text-[11px] font-normal text-foreground-500">{derived.missing.length}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon}</span>
-            </h3>
-            <Link to={`/projects/${project.id}/missing`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.woninbyeolBogi}</Link>
-          </div>
-          {derived.missing.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.nurakiUisimdoeneunEopmugaEopsseupnida}</p>
-          ) : (
-            <ul className="divide-y divide-background-200">
-              {derived.missing.slice(0, 5).map((task) => (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    onClick={() => openTask(task.id)}
-                    className="flex w-full cursor-pointer items-start gap-2.5 px-4 py-2.5 text-left hover:bg-background-100"
-                  >
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[10px] text-amber-600">
-                      <i className="ri-question-mark" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
-                      <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">
-                        {task.assigneeId ? PROJECT_PROJECTDETAILOVERVIEW_TEXT.sijakilGyeonggwaJincheok0 : PROJECT_PROJECTDETAILOVERVIEW_TEXT.damdangjaMijijeong} · {formatShort(task.endDate)} {PROJECT_PROJECTDETAILOVERVIEW_TEXT.magam}</span>
-                    </span>
-                    <PriorityBadge priority={task.priority} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <section className="card px-4 py-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.isyuChui}</h3>
-            <span className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.choegeun4juDeungrokGeonsu}</span>
-          </div>
-          <div className="mt-4 flex items-end justify-between gap-3 px-1">
-            {derived.trend.map((bucket) => (
-              <div key={bucket.label} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="text-[11.5px] font-semibold tabular-nums text-foreground-800">{bucket.count}</span>
-                <div className="flex h-[104px] w-full items-end">
-                  <div
-                    className={`w-full rounded-t-md ${bucket.count > 0 ? "bg-primary-400" : "bg-background-200"}`}
-                    style={{ height: `${Math.max((bucket.count / maxTrend) * 100, 4)}%` }}
-                  />
-                </div>
-                <span className="text-[10.5px] text-foreground-500">{bucket.label}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-background-200 pt-2.5 text-[11px] text-foreground-600">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-primary-400" /> {PROJECT_PROJECTDETAILOVERVIEW_TEXT.deungrokIsyu}</span>
-            <button
-              type="button"
-              className="ml-auto cursor-pointer font-medium text-primary-600 hover:text-primary-700"
-              onClick={() => navigate(`/projects/${project.id}/issues`)}
-            >
-              {BUTTON_TEXT.openIssues} <i className="ri-arrow-right-s-line" />
-            </button>
-          </div>
-        </section>
-
-        <section className="card px-4 py-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[13.5px] font-semibold text-foreground-950">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.inryeokPyeonjung}</h3>
-            <span className="text-[11px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.miwanryoChoehawiEopmuGijun}</span>
-          </div>
-          <ul className="mt-3 space-y-2">
-            {derived.workload.length === 0 && <li className="text-[12px] text-foreground-500">{PROJECT_PROJECTDETAILOVERVIEW_TEXT.baejeongdoenMiwanryoEopmugaEopsseupnida}</li>}
-            {derived.workload.slice(0, 5).map((item) => (
-              <li key={item.userId} className="flex items-center gap-2.5">
-                <Avatar name={item.name} size="xs" />
-                <span className="w-[52px] shrink-0 truncate text-[11.5px] text-foreground-800">{item.name}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-background-300">
-                  <div
-                    className={`h-1.5 rounded-full ${item.share > 40 ? "bg-amber-500" : "bg-primary-400"}`}
-                    style={{ width: `${Math.min(item.share, 100)}%` }}
-                  />
-                </div>
-                <span className="w-[68px] shrink-0 text-right text-[11px] tabular-nums text-foreground-600">
-                  {item.count}{PROJECT_PROJECTDETAILOVERVIEW_TEXT.geon2}{item.share}%
-                </span>
-              </li>
-            ))}
-          </ul>
-          {derived.topShare > 40 && (
-            <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-4 text-amber-800">
-              {PROJECT_PROJECTDETAILOVERVIEW_TEXT.teukjeongDamdangjaegeEopmugaJipjungdoeeo}</p>
-          )}
-        </section>
       </div>
     </div>
   );

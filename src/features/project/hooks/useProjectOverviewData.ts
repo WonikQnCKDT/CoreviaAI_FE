@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ApiFailure, ApiResult } from "@/shared/api/client";
+import { commonFailureMessage } from "@/features/auth/utils/authFailure";
+import { fetchWbsTree, type WbsItem } from "@/features/wbs/api/wbsApi";
+import { fetchMilestones, type Milestone } from "@/features/wbs/api/milestoneApi";
+import { fetchProjectOverload, type ProjectOverload } from "@/features/risk/api/overloadApi";
+import { interpretOverloadFailure } from "@/features/risk/utils/overloadRules";
+import { fetchMissingTasks, type MissingFindingPage } from "@/features/task/api/missingTaskApi";
+import { fetchIssues, type ServerIssue } from "@/features/issue/api/issueApi";
+
+/** 한 영역의 불러오기 상태. off = 그 기능을 쓰지 않는 프로젝트라 부르지 않음 */
+export type SectionState<T> =
+  | { phase: "off" }
+  | { phase: "loading" }
+  | { phase: "forbidden" }
+  | { phase: "error"; message: string }
+  | { phase: "ready"; data: T };
+
+/** 개요 이슈 카드에 쓰려고 받는 이슈 페이지 상한. 넘으면 일부만 센다(truncated) */
+export const OVERVIEW_ISSUE_PAGE_MAX = 5;
+/** 누락 의심은 첫 페이지만 받는다(개요에는 몇 건만 보이고 전체는 누락 의심 화면에서 본다) */
+export const OVERVIEW_MISSING_SIZE = 20;
+
+const failureMessage = (failure: ApiFailure) => commonFailureMessage(failure);
+
+const toState = function <T>(result: ApiResult<T>): SectionState<T> {
+  if (result.ok === true) return { phase: "ready", data: result.data };
+  if (result.failure.kind === "http" && result.failure.status === 403) return { phase: "forbidden" };
+  return { phase: "error", message: failureMessage(result.failure) };
+};
+
+/** 영역 하나를 불러온다. enabled가 false면 부르지 않고 off로 둔다. 다시 시도는 reload */
+const useSection = function <T>(load: ((signal: AbortSignal) => Promise<SectionState<T>>) | null, key: string) {
+  const [state, setState] = useState<SectionState<T>>(load ? { phase: "loading" } : { phase: "off" });
+  const [attempt, setAttempt] = useState(0);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const enabled = load !== null;
+
+  useEffect(() => {
+    const current = loadRef.current;
+    if (!current) {
+      setState({ phase: "off" });
+      return;
+    }
+    const controller = new AbortController();
+    setState({ phase: "loading" });
+    void current(controller.signal).then((next) => {
+      if (!controller.signal.aborted) setState(next);
+    });
+    return () => controller.abort();
+  }, [key, attempt, enabled]);
+
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  return { state, reload };
+};
+
+export interface OverviewIssues {
+  issues: ServerIssue[];
+  /** 상한까지만 받아 일부만 셌는지 */
+  truncated: boolean;
+}
+
+interface Options {
+  /** API 프로젝트 번호(api: 서버 ID, 데모: 데모 API 번호) */
+  projectNumber: number;
+  /** api 모드인지. 누락 의심·이슈는 데모 API가 없어 데모 모드에서는 화면 데이터로 계산한다 */
+  isApi: boolean;
+  wbsOn: boolean;
+  issueOn: boolean;
+}
+
+/**
+ * 프로젝트 개요(FR-DSH-01)에 필요한 서버 데이터. 영역마다 따로 불러와 하나가 실패해도 다른 영역은 보인다.
+ * - WBS 업무 트리·마일스톤·인력 편중: 두 모드 모두 API(데모는 데모 API가 같은 형식으로 답한다)
+ * - 누락 의심·이슈: api 모드만 API. 데모 API에 없어 데모 모드는 off로 두고 화면이 데모 데이터로 계산한다
+ */
+export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, issueOn }: Options) {
+  const base = `${projectNumber}`;
+
+  const tree = useSection<WbsItem[]>(
+    wbsOn ? async (signal) => toState(await fetchWbsTree({ projectId: projectNumber, signal })) : null,
+    `${base}#tree`,
+  );
+  const milestones = useSection<Milestone[]>(
+    wbsOn ? async (signal) => toState(await fetchMilestones({ projectId: projectNumber, signal })) : null,
+    `${base}#milestones`,
+  );
+  const overload = useSection<ProjectOverload>(async (signal) => {
+    const result = await fetchProjectOverload({ projectId: projectNumber, signal });
+    if (result.ok === true) return { phase: "ready", data: result.data };
+    const failure = interpretOverloadFailure(result.failure);
+    return failure.kind === "forbidden" ? { phase: "forbidden" } : { phase: "error", message: failure.message };
+  }, `${base}#overload`);
+  const missing = useSection<MissingFindingPage>(
+    isApi
+      ? async (signal) => {
+          const result: ApiResult<MissingFindingPage> = await fetchMissingTasks({ projectId: projectNumber, size: OVERVIEW_MISSING_SIZE, signal });
+          return toState(result);
+        }
+      : null,
+    `${base}#missing`,
+  );
+  const issues = useSection<OverviewIssues>(
+    isApi && issueOn
+      ? async (signal) => {
+          const collected: ServerIssue[] = [];
+          let cursor: string | null = null;
+          for (let page = 0; page < OVERVIEW_ISSUE_PAGE_MAX; page += 1) {
+            const result = await fetchIssues({ projectId: projectNumber, cursor, signal });
+            if (result.ok !== true) return toState(result);
+            collected.push(...result.data.items);
+            if (!result.data.hasNext || !result.data.nextCursor) return { phase: "ready", data: { issues: collected, truncated: false } };
+            cursor = result.data.nextCursor;
+          }
+          return { phase: "ready", data: { issues: collected, truncated: true } };
+        }
+      : null,
+    `${base}#issues`,
+  );
+
+  return { tree, milestones, overload, missing, issues };
+};
