@@ -7,8 +7,6 @@ interface StatCardProps {
   hint?: string;
   tone?: "default" | "primary" | "warning" | "danger" | "success";
   onClick?: () => void;
-  /** 누르면 목록을 거르는 카드에서, 지금 그 조건이 걸려 있는지(aria-pressed) */
-  pressed?: boolean;
 }
 
 const TONE = {
@@ -19,11 +17,11 @@ const TONE = {
   success: "text-emerald-600",
 };
 
-export default function StatCard({ label, value, unit, hint, tone = "default", onClick, pressed }: StatCardProps) {
+export default function StatCard({ label, value, unit, hint, tone = "default", onClick }: StatCardProps) {
   const Wrapper = onClick ? "button" : "div";
   return (
     <Wrapper
-      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": pressed } : {})}
+      {...(onClick ? { type: "button" as const, onClick } : {})}
       className={`card w-full px-4 py-3.5 text-left ${onClick ? "cursor-pointer transition hover:border-primary-300 hover:shadow-card" : ""}`}
     >
       <p className="text-[12px] font-medium text-foreground-600">{label}</p>

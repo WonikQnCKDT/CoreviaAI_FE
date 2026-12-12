@@ -1644,19 +1644,15 @@
 | `portfolio.project.bannerRisk` | 진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다. | portfolio.project |
 | `portfolio.project.bannerSoonDetail` | {project}의 {milestone} 목표일이 {days}일 남았습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
 | `portfolio.project.cardUpcomingHint` | 향후 7일 · {from} ~ {to} | portfolio.project |
-| `portfolio.project.colOverloadCount` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
-| `portfolio.project.colOverloadDept` | 소속 부서 | portfolio.project |
 | `portfolio.project.loadingSchedules` | 프로젝트별 일정과 업무 편중을 계산하는 중입니다. | portfolio.project |
+| `portfolio.project.overloadCount` | {count}개 | portfolio.project |
+| `portfolio.project.overloadCriteria` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
 | `portfolio.project.overloadEmpty` | 기준을 넘은 부서가 없습니다. | portfolio.project |
 | `portfolio.project.overloadNote` | 한 프로젝트에서 여러 명이 기준을 넘어도 1개로 집계합니다. | portfolio.project |
 | `portfolio.project.overloadTitle` | 부서별 업무 편중 | portfolio.project |
 | `portfolio.project.partialFailed` | {count}개 프로젝트의 일정·업무 편중을 받지 못해 계산에서 뺐습니다. | portfolio.project |
 | `portfolio.project.retry` | 다시 받기 | portfolio.project |
 | `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
-| `portfolio.project.unitItems` | 건 | portfolio.project |
-| `portfolio.project.unitProjects` | 개 | portfolio.project |
-| `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
-| `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
 | `project.action.boardPost` | 게시글 작성 | project.action |
 | `project.action.calendarEdit` | 캘린더 일정 등록 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
@@ -2001,7 +1997,7 @@
 | `project.list.emptyMineTitle` | 참여 중인 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
 | `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
-| `project.list.focusAppliedSuffix` | 지표가 적용되었습니다. | project.list |
+| `project.list.focusGroupLabel` | 요약 필터 | project.list |
 | `project.list.footerCount` | 총 {total}건 중 {shown}건 표시 | project.list |
 | `project.list.footerRowHint` | 행을 클릭하면 프로젝트 개요로 이동합니다 | project.list |
 | `project.list.hintDone` | 이행까지 종료된 프로젝트 | project.list |

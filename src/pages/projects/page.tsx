@@ -1,13 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDemoStore } from "@/stores/DemoStore";
 import { Badge, HealthBadge } from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
 import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
-import StatCard from "@/components/ui/StatCard";
 import ProjectBanner from "@/features/dashboard/components/ProjectBanner";
-import ProjectScheduleStrip from "@/features/dashboard/components/ProjectScheduleStrip";
+import ProjectOverloadLine from "@/features/dashboard/components/ProjectOverloadLine";
 import { useProjectMemberships, type MembershipTarget } from "@/features/dashboard/hooks/useProjectMemberships";
 import { useProjectRiskSummary, type ProjectRiskReason } from "@/features/dashboard/hooks/useProjectRiskSummary";
 import { SCHEDULE_PROJECT_MAX } from "@/features/dashboard/hooks/useProjectSchedules";
@@ -27,7 +26,6 @@ import { PROJECT_SORT_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_FOCUS_LABEL } from "@/shared/i18n/catalog/status";
 import type { ProjectCreatedState } from "@/features/project/components/create/ServerProjectCreateWizard";
 import { PORTFOLIO_TEXT, PROJECT_CREATE_TEXT, PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
-import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 import { VISIBILITY_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
@@ -62,8 +60,8 @@ const reasonText = (reason: ProjectRiskReason) => {
 };
 
 /**
- * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너 → 보는 범위 + 요약 카드 → 일정 띠(다가오는 일정·부서 편중) → 프로젝트 표.
- * 보는 범위(?scope=mine|all)에 따라 배너·카드·일정 띠·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
+ * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너(+ 경영진 업무 편중 한 줄) → 보는 범위 → 프로젝트 표(위에 요약 필터 칩).
+ * 보는 범위(?scope=mine|all)에 따라 배너·칩·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
  * 배정받은 프로젝트가 없으면 요약 대신 '참여 중인 프로젝트가 없습니다' 안내를 크게 보이고 표는 둘러보기로 둔다.
  * '일정 위험'은 예전 목록의 지연(종료일 경과)과 현황의 주요 일정 위험(마일스톤)을 합친 것이다. 예전 ?view=status 주소도 이 화면을 연다.
  */
@@ -100,7 +98,7 @@ export default function ProjectsPage() {
     [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
-  // 배너·요약 카드·일정 띠은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
+  // 배너·요약 칩·업무 편중은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
   const allowSummary = canViewPortfolio(currentUser);
 
   // 목록만으로 본인 관련인지 모르는 서버 프로젝트(전사 공개, PM 아님)는 멤버 API로 참여 여부를 확인한다
@@ -126,7 +124,7 @@ export default function ProjectsPage() {
   // 주소로 내 프로젝트를 골랐어도 참여 확인이 끝나기 전에는 비어 있다고 하지 않는다
   const scopeReady = scope === "all" || (scope === "mine" && membership.phase === "ready");
   const scoped = useMemo(() => (scope === "all" ? visible : scope === "mine" ? mine : []), [scope, visible, mine]);
-  // 배정받은 프로젝트가 없는 사람: 남의 프로젝트 요약(배너·카드·일정 띠) 대신 안내를 크게 보이고, 표는 둘러보기로 둔다
+  // 배정받은 프로젝트가 없는 사람: 남의 프로젝트 요약(배너·칩·업무 편중) 대신 안내를 크게 보이고, 표는 둘러보기로 둔다
   const unassigned = membership.phase === "ready" && mine.length === 0 && visible.length > 0;
   const changeScope = (next: Scope) =>
     setSearchParams(
@@ -140,11 +138,10 @@ export default function ProjectsPage() {
     );
 
   const summary = useProjectRiskSummary(allowSummary && !unassigned ? scoped : [], baseToday, mode);
-  const listRef = useRef<HTMLDivElement | null>(null);
 
   const [search, setSearch] = useState("");
   const [requestedFocus, setFocus] = useState<FocusKey | null>(() => readFocus(searchParams.get("focus")));
-  // 카드가 없으면(배정 전) 카드 거르기도 쓰지 않는다
+  // 칩이 없으면(배정 전) 칩 거르기도 쓰지 않는다
   const focus = unassigned ? null : requestedFocus;
   const [status, setStatus] = useState<"all" | Health>("all");
   const [dept, setDept] = useState("all");
@@ -211,10 +208,9 @@ export default function ProjectsPage() {
     upcoming: summary.upcoming.length,
   };
 
-  /** 카드는 같은 화면의 표를 거르고 표로 스크롤한다. 이미 걸린 카드를 다시 누르면 푼다 */
+  /** 칩은 표를 거른다. 이미 걸린 칩을 다시 누르면 푼다 */
   const applyFocus = (next: FocusKey) => {
     setFocus((current) => (current === next ? null : next));
-    listRef.current?.scrollIntoView?.({ block: "start" });
   };
 
   const resetFilters = () => {
@@ -228,16 +224,17 @@ export default function ProjectsPage() {
   };
 
   const pending = summary.loading ? "…" : undefined;
-  const cards: { key: FocusKey; value: number | string; hint: string; tone: "primary" | "danger" | "success" | "warning" }[] = [
-    { key: "ongoing", value: counts.ongoing, hint: PROJECT_LIST_TEXT.hintOngoing, tone: "primary" },
+  // 요약 필터 칩. 큰 숫자 카드 대신 표 위에 작게 두어 표가 화면의 중심이 되게 한다(요약 문장은 배너가 맡는다)
+  const chips: { key: FocusKey; value: number | string; hint: string; alert: boolean }[] = [
+    { key: "ongoing", value: counts.ongoing, hint: PROJECT_LIST_TEXT.hintOngoing, alert: false },
     // 종료일 경과는 바로 알지만 마일스톤 위험은 일정을 받아야 알아 받는 동안은 '…'
-    { key: "risk", value: pending ?? counts.risk, hint: PROJECT_LIST_TEXT.hintRisk, tone: "danger" },
-    { key: "done", value: counts.done, hint: PROJECT_LIST_TEXT.hintDone, tone: "success" },
+    { key: "risk", value: pending ?? counts.risk, hint: PROJECT_LIST_TEXT.hintRisk, alert: !pending && counts.risk > 0 },
+    { key: "done", value: counts.done, hint: PROJECT_LIST_TEXT.hintDone, alert: false },
     {
       key: "upcoming",
       value: pending ?? counts.upcoming,
       hint: formatLabel(PROJECT_DASHBOARD_TEXT.cardUpcomingHint, { from: monthDay(baseToday), to: monthDay(addDays(baseToday, SCHEDULE_WINDOW_DAYS)) }),
-      tone: "warning",
+      alert: false,
     },
   ];
 
@@ -401,6 +398,7 @@ export default function ProjectsPage() {
       )}
 
       {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
+      {showSummary && <ProjectOverloadLine summary={summary} />}
       {unassigned && scope === "all" && (
         <section aria-label={PROJECT_LIST_TEXT.emptyMineTitle} className="card">
           <EmptyState
@@ -419,7 +417,7 @@ export default function ProjectsPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* 보는 범위: 배너·카드·일정 띠·표가 같이 바뀐다 */}
+        {/* 보는 범위: 배너·칩·표가 같이 바뀐다 */}
         <div role="group" aria-label={PROJECT_LIST_TEXT.scopeLabel} className="flex items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
           {(
             [
@@ -489,39 +487,29 @@ export default function ProjectsPage() {
         </p>
       )}
 
-      {showSummary && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {cards.map((card) => (
-            <div key={card.key} className={`rounded-xl ${focus === card.key ? "ring-2 ring-primary-300" : ""}`}>
-              <StatCard
-                label={PROJECT_FOCUS_LABEL[card.key]}
-                value={card.value}
-                unit={card.key === "upcoming" ? PROJECT_DASHBOARD_TEXT.unitItems : COMMON_UI_TEXT.countUnit}
-                hint={card.hint}
-                tone={card.tone}
-                pressed={focus === card.key}
-                onClick={() => applyFocus(card.key)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-      {focus !== null && (
-        <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground-600">
-          <i className="ri-filter-3-line" />
-          <span className="rounded-full border border-primary-200 bg-primary-50 px-2 py-[2px] text-[10.5px] font-medium text-primary-700">{PROJECT_FOCUS_LABEL[focus]}</span>
-          {PROJECT_LIST_TEXT.focusAppliedSuffix}
-          <button type="button" onClick={() => setFocus(null)} className="cursor-pointer font-medium text-primary-600 hover:text-primary-700">
-            {BUTTON_TEXT.release}
-          </button>
-        </p>
-      )}
-
-      {/* 다가오는 일정·업무 편중은 표 옆 칸 대신 카드 아래 띠에 둔다(표 길이에 따라 옆 칸이 비거나 넘치지 않게) */}
-      {showSummary && <ProjectScheduleStrip summary={summary} />}
-
-      <div ref={listRef} className="scroll-mt-4">
+      <div>
         <section className="card overflow-hidden">
+          {showSummary && (
+            // 누르면 표를 거르고, 이미 눌린 칩을 다시 누르면 푼다
+            <div role="group" aria-label={PROJECT_LIST_TEXT.focusGroupLabel} className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 pt-3 pb-2.5">
+              {chips.map((chip) => {
+                const pressed = focus === chip.key;
+                return (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    aria-pressed={pressed}
+                    title={chip.hint}
+                    onClick={() => applyFocus(chip.key)}
+                    className={`flex min-h-[28px] items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium ${pressed ? "border-primary-500 bg-primary-500 text-background-50" : "border-background-300 bg-background-50 text-foreground-700 hover:border-primary-300"}`}
+                  >
+                    {PROJECT_FOCUS_LABEL[chip.key]}
+                    <span className={`tabular-nums font-semibold ${!pressed && chip.alert ? "text-danger" : ""}`}>{chip.value}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-3">
             <div className="relative min-w-[220px] flex-1">
               <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-foreground-400" />
