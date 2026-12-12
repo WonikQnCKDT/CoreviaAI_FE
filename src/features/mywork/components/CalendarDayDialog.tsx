@@ -55,7 +55,8 @@ interface Props {
 /**
  * 캘린더에서 고른 날의 항목 창(2026-12-09 결정).
  * 위에 일정·할 일 추가(그 날짜 기본값), 할 일·개인 일정은 수정·삭제, 담당 업무는 프로젝트로 이동만 둔다.
- * 맨 아래 업무일지: 쓴 날은 미리보기와 열기, 안 쓴 날은 작성하기. 일반 노트는 연결하지 않는다(작성·수정일을 일정 날짜로 쓰지 않는다).
+ * 아래 업무일지: 쓴 날은 미리보기와 열기, 안 쓴 날은 작성하기. 일반 노트 연결은 서버 API가 생길 때까지 비활성으로 안내만 한다
+ * (작성·수정일을 일정 날짜로 쓰지 않는다).
  */
 export default function CalendarDayDialog({ date, items, hasWorklog, busy, canDeleteEvent, projectName, onClose, onAddEvent, onAddTodo, onEditEvent, onDeleteEvent, onEditTodo, onDeleteTodo, onOpenWorklog }: Props) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
@@ -157,6 +158,18 @@ export default function CalendarDayDialog({ date, items, hasWorklog, busy, canDe
           </span>
           <button type="button" className="btn-outline px-2.5 py-1 text-[12px]" onClick={() => onOpenWorklog(date)}>
             {hasWorklog ? SCHEDULE_TEXT.worklogOpen : SCHEDULE_TEXT.worklogWrite}
+          </button>
+        </section>
+
+        {/* 일반 노트 연결(FR-PSN-02): 노트에 날짜를 저장하는 서버 API가 없어 두 모드 모두 비활성 + 안내 */}
+        <section aria-label={SCHEDULE_TEXT.noteLinkTitle} className="flex flex-wrap items-center gap-2 text-[12.5px]">
+          <i className="ri-file-text-line text-foreground-500" aria-hidden="true" />
+          <span className="font-semibold text-foreground-900">{SCHEDULE_TEXT.noteLinkTitle}</span>
+          <span id="calendar-note-link-pending" className="min-w-0 flex-1 text-foreground-600">
+            {SCHEDULE_TEXT.noteLinkPending}
+          </span>
+          <button type="button" className="btn-outline px-2.5 py-1 text-[12px]" disabled aria-describedby="calendar-note-link-pending">
+            <i className="ri-link" aria-hidden="true" /> {SCHEDULE_TEXT.noteLinkAdd}
           </button>
         </section>
       </div>
