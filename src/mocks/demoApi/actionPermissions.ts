@@ -21,6 +21,7 @@ const ACTIONS = [
   { action: "WBS_EDIT", feature: "WBS", pmRequired: true, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
   { action: "MILESTONE_EDIT", feature: "WBS", pmRequired: true, pmOnly: false, software: ["NONE", "NONE", "NONE"] },
   { action: "TASK_EDIT", feature: "WBS", pmRequired: true, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
+  { action: "CALENDAR_EDIT", feature: "CALENDAR", pmRequired: true, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
   { action: "ISSUE_WORKFLOW", feature: "ISSUE", pmRequired: true, pmOnly: false, software: ["NONE", "OWN", "ALL"] },
   { action: "KANBAN_MOVE", feature: "KANBAN", pmRequired: false, pmOnly: false, software: ["NONE", "OWN", "OWN"] },
   { action: "COMMENT_WRITE", feature: "KANBAN", pmRequired: false, pmOnly: false, software: ["ALL", "ALL", "ALL"] },

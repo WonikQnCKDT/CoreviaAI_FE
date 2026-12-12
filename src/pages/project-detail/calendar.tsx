@@ -4,6 +4,8 @@ import { useAuth } from "@/features/auth/authContext";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ProjectCalendarView from "@/features/project/components/ProjectCalendarView";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
+import { useActionScopes } from "@/features/project/hooks/useActionScopes";
+import { canDo } from "@/features/project/utils/actionScopes";
 import { projectNumberOf } from "@/features/project/utils/projectRef";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -18,6 +20,7 @@ export default function ProjectCalendarPage() {
   const { projectId } = useParams();
   const { projects } = useDemoStore();
   const project = projects.find((p) => p.id === projectId);
+  const access = useActionScopes(project);
   if (!project) return null;
   const serverId = projectNumberOf(project, mode);
   const today = mode === "api" ? kstToday() : TODAY;
@@ -28,7 +31,7 @@ export default function ProjectCalendarPage() {
       {serverId === undefined ? (
         <EmptyState icon="ri-calendar-line" title={PROJECT_CALENDAR_TEXT.serverOnly} />
       ) : (
-        <ProjectCalendarView key={serverId} projectId={serverId} today={today} canAdd={!project.archivedAt} />
+        <ProjectCalendarView key={serverId} projectId={serverId} today={today} canAdd={!project.archivedAt && canDo(access.scopes, "calendarEdit")} />
       )}
     </div>
   );
