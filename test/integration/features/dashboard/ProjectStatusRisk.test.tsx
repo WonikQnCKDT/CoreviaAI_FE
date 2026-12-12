@@ -167,7 +167,7 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
   });
 
-  it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 사람 단위 응답뿐이면 부서 편중 영역을 두지 않는다", async () => {
+  it("권한이 없는 프로젝트(403)는 실패로 세지 않고, 다가오는 일정·부서 편중이 없으면 일정 띠를 두지 않는다", async () => {
     stubFetch({
       ...baseHandlers,
       "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
@@ -179,6 +179,7 @@ describe("프로젝트 화면 › 일정 위험·다가오는 일정 (api 모드
     expect(await screen.findByText(formatLabel(T.bannerCalm, { total: 2 }))).toBeTruthy();
     expect(screen.queryByText(formatLabel(T.partialFailed, { count: 1 }))).toBeNull();
     expect(screen.queryByRole("region", { name: T.overloadTitle })).toBeNull();
+    expect(screen.queryByRole("region", { name: T.upcomingTitle })).toBeNull();
   });
 });
 

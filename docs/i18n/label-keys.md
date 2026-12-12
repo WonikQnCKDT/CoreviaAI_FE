@@ -1655,7 +1655,6 @@
 | `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
 | `portfolio.project.unitItems` | 건 | portfolio.project |
 | `portfolio.project.unitProjects` | 개 | portfolio.project |
-| `portfolio.project.upcomingEmpty` | 7일 안에 목표일인 주요 일정이 없습니다. | portfolio.project |
 | `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
 | `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
 | `project.action.boardPost` | 게시글 작성 | project.action |

@@ -116,7 +116,7 @@ export function canTransitionStage(project: Project | undefined | null, user: Us
  * 전체 현황(2026-12-03 변경): 시스템 관리자를 뺀 활성 사용자 모두.
  * 보이는 프로젝트는 볼 수 있는 프로젝트 중 본인 관련 프로젝트(isRelatedProject)다.
  */
-/** 프로젝트 화면의 요약(배너·카드·옆 영역)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
+/** 프로젝트 화면의 요약(배너·카드·일정 띠)을 볼 수 있는지. 시스템 관리자는 프로젝트 데이터를 볼 수 없다 */
 export function canViewPortfolio(user: User | undefined | null): boolean {
   return isActive(user) && !isSystemAdmin(user);
 }

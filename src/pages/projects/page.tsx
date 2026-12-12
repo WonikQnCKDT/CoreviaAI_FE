@@ -7,7 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
 import StatCard from "@/components/ui/StatCard";
 import ProjectBanner from "@/features/dashboard/components/ProjectBanner";
-import ProjectSidePanels from "@/features/dashboard/components/ProjectSidePanels";
+import ProjectScheduleStrip from "@/features/dashboard/components/ProjectScheduleStrip";
 import { useProjectMemberships, type MembershipTarget } from "@/features/dashboard/hooks/useProjectMemberships";
 import { useProjectRiskSummary, type ProjectRiskReason } from "@/features/dashboard/hooks/useProjectRiskSummary";
 import { SCHEDULE_PROJECT_MAX } from "@/features/dashboard/hooks/useProjectSchedules";
@@ -62,8 +62,8 @@ const reasonText = (reason: ProjectRiskReason) => {
 };
 
 /**
- * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너 → 보는 범위 + 요약 카드 → 프로젝트 표 + 옆 영역(다가오는 일정·부서 편중).
- * 보는 범위(?scope=mine|all)에 따라 배너·카드·옆 영역·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
+ * 프로젝트(2026-12-12 목록·현황 통합, SCRUM-185). 탭 없이 한 화면: 배너 → 보는 범위 + 요약 카드 → 일정 띠(다가오는 일정·부서 편중) → 프로젝트 표.
+ * 보는 범위(?scope=mine|all)에 따라 배너·카드·일정 띠·표가 같이 바뀐다. 처음에는 내 프로젝트가 있으면 내 프로젝트, 없으면 볼 수 있는 전체로 연다.
  * '일정 위험'은 예전 목록의 지연(종료일 경과)과 현황의 주요 일정 위험(마일스톤)을 합친 것이다. 예전 ?view=status 주소도 이 화면을 연다.
  */
 export default function ProjectsPage() {
@@ -99,7 +99,7 @@ export default function ProjectsPage() {
     [isApi, allProjects, currentUser],
   );
   const allowCreate = canCreateProject(currentUser);
-  // 배너·요약 카드·옆 영역은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
+  // 배너·요약 카드·일정 띠은 예전 현황 탭과 같은 권한(시스템 관리자 제외)
   const allowSummary = canViewPortfolio(currentUser);
 
   // 목록만으로 본인 관련인지 모르는 서버 프로젝트(전사 공개, PM 아님)는 멤버 API로 참여 여부를 확인한다
@@ -398,7 +398,7 @@ export default function ProjectsPage() {
       {showSummary && <ProjectBanner ongoing={ongoing} summary={summary} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* 보는 범위: 배너·카드·옆 영역·표가 같이 바뀐다 */}
+        {/* 보는 범위: 배너·카드·일정 띠·표가 같이 바뀐다 */}
         <div role="group" aria-label={PROJECT_LIST_TEXT.scopeLabel} className="flex items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
           {(
             [
@@ -496,61 +496,56 @@ export default function ProjectsPage() {
         </p>
       )}
 
-      {/* 넓은 화면(2xl)은 표 옆에, 그보다 좁으면 표 위에 옆 영역을 둔다(표가 넓어 2/3 칸에서는 잘린다) */}
-      <div className="grid grid-cols-1 gap-4 2xl:grid-cols-3">
-        <div ref={listRef} className="scroll-mt-4 2xl:col-span-2">
-          <section className="card overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-3">
-              <div className="relative min-w-[220px] flex-1">
-                <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-foreground-400" />
-                <input className="field pl-8 text-[12.5px]" placeholder={PROJECT_LIST_TEXT.searchPlaceholder} aria-label={PROJECT_LIST_TEXT.searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />
-              </div>
-              <select className="field w-auto min-w-[104px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allStatuses} value={status} onChange={(e) => setStatus(e.target.value as "all" | Health)}>
-                <option value="all">{PROJECT_LIST_TEXT.allStatuses}</option>
-                {statusOptions.map(({ key, label }) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <select className="field w-auto min-w-[116px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allDepartments} value={dept} onChange={(e) => setDept(e.target.value)}>
-                <option value="all">{PROJECT_LIST_TEXT.allDepartments}</option>
-                {depts.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              <select className="field w-auto min-w-[110px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allPms} value={pm} onChange={(e) => setPm(e.target.value)}>
-                <option value="all">{PROJECT_LIST_TEXT.allPms}</option>
-                {pmList.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-              <select className="field w-auto min-w-[130px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.sortLabel} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.key} value={option.key}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+      {/* 다가오는 일정·업무 편중은 표 옆 칸 대신 카드 아래 띠에 둔다(표 길이에 따라 옆 칸이 비거나 넘치지 않게) */}
+      {showSummary && <ProjectScheduleStrip summary={summary} />}
+
+      <div ref={listRef} className="scroll-mt-4">
+        <section className="card overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 border-b border-background-200 px-4 py-3">
+            <div className="relative min-w-[220px] flex-1">
+              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-foreground-400" />
+              <input className="field pl-8 text-[12.5px]" placeholder={PROJECT_LIST_TEXT.searchPlaceholder} aria-label={PROJECT_LIST_TEXT.searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
-            {table()}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11.5px] text-foreground-500">
-              <span>{formatLabel(PROJECT_LIST_TEXT.footerCount, { total: scoped.length, shown: rows.length })}</span>
-              <span>
-                {PROJECT_LIST_TEXT.progressFormulaNote} · {PROJECT_LIST_TEXT.footerRowHint}
-              </span>
-            </div>
-          </section>
-        </div>
-        {showSummary && (
-          <div className="order-first grid grid-cols-1 content-start gap-4 lg:grid-cols-2 2xl:order-none 2xl:grid-cols-1">
-            <ProjectSidePanels summary={summary} />
+            <select className="field w-auto min-w-[104px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allStatuses} value={status} onChange={(e) => setStatus(e.target.value as "all" | Health)}>
+              <option value="all">{PROJECT_LIST_TEXT.allStatuses}</option>
+              {statusOptions.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select className="field w-auto min-w-[116px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allDepartments} value={dept} onChange={(e) => setDept(e.target.value)}>
+              <option value="all">{PROJECT_LIST_TEXT.allDepartments}</option>
+              {depts.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+            <select className="field w-auto min-w-[110px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.allPms} value={pm} onChange={(e) => setPm(e.target.value)}>
+              <option value="all">{PROJECT_LIST_TEXT.allPms}</option>
+              {pmList.map((user) => (
+                <option key={user.id} value={user.id}>
+                  {user.name}
+                </option>
+              ))}
+            </select>
+            <select className="field w-auto min-w-[130px] text-[12.5px]" aria-label={PROJECT_LIST_TEXT.sortLabel} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
+          {table()}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-background-200 bg-background-100 px-4 py-2.5 text-[11.5px] text-foreground-500">
+            <span>{formatLabel(PROJECT_LIST_TEXT.footerCount, { total: scoped.length, shown: rows.length })}</span>
+            <span>
+              {PROJECT_LIST_TEXT.progressFormulaNote} · {PROJECT_LIST_TEXT.footerRowHint}
+            </span>
+          </div>
+        </section>
       </div>
     </div>
   );
