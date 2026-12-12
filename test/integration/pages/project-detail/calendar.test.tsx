@@ -25,11 +25,17 @@ const detail: ServerProjectDetail = {
   createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["wbs", "kanban", "calendar"], progress: 0, version: 0,
 };
 
+/** 화면을 보는 사람(홍길동, 서버 5번)은 PM이라 캘린더 등록 권한(CALENDAR_EDIT ALL)을 가진다 */
+const ME = 5;
+const MEMBERS = [{ userId: ME, name: "홍길동", actor: "pm" as const, actors: ["pm" as const], assignedTaskCount: 0 }];
+const PERMISSIONS = [{ actor: "PM", action: "CALENDAR_EDIT", feature: "CALENDAR", pmRequired: true, pmOnly: false, scope: "ALL" }];
+
 const SeedServerProject = ({ children }: { children: ReactNode }) => {
-  const { syncServerProjectDetail } = useDemoStore();
+  const { syncServerProjectDetail, updateUser, currentUser } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    syncServerProjectDetail({ detail, phases: [], members: [] });
+    updateUser(currentUser.id, { serverUserId: ME });
+    syncServerProjectDetail({ detail, phases: [], members: MEMBERS });
     setReady(true);
     // 처음 한 번만 넣는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,7 +51,7 @@ const ITEMS = [
 ];
 
 const render = (h: Parameters<typeof stubFetch>[0]) => {
-  const stub = stubFetch(h);
+  const stub = stubFetch({ "GET /api/projects/77/action-permissions": () => jsonOk(PERMISSIONS), ...h });
   renderApp({
     mode: "api",
     route: "/projects/77/calendar",
@@ -102,11 +108,11 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
   it("다음 달로 가면 그 달 범위로 다시 받는다", async () => {
     const { calls } = render({ [`GET ${CALENDAR}`]: () => jsonOk([]) });
     await screen.findByText("2026년 12월");
-    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith(CALENDAR))).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: SCHEDULE_TEXT.nextMonth }));
     expect(await screen.findByText("2027년 1월")).toBeTruthy();
     // 2027-01: 2026-12-28(월) ~ 2027-02-07
-    await waitFor(() => expect(calls.at(-1)?.path).toBe(`${CALENDAR}?from=${encodeURIComponent("2026-12-27T15:00:00.000Z")}&to=${encodeURIComponent("2027-02-07T15:00:00.000Z")}`));
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith(CALENDAR)).at(-1)?.path).toBe(`${CALENDAR}?from=${encodeURIComponent("2026-12-27T15:00:00.000Z")}&to=${encodeURIComponent("2027-02-07T15:00:00.000Z")}`));
   });
 
   it("날짜를 누르면 그날 항목이 보이고, 일정을 추가하면 한국 시각을 UTC로 보내고 다시 받는다", async () => {

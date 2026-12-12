@@ -44,6 +44,7 @@ export const PROJECT_ACTION_LABEL: Record<ProjectAction, string> = defineLabels(
   wbsEdit: "WBS 편집",
   milestoneEdit: "마일스톤 편집",
   taskEdit: "업무 편집",
+  calendarEdit: "캘린더 일정 등록",
   issueWorkflow: "이슈 상태 처리",
   kanbanMove: "칸반 카드 이동",
   commentWrite: "코멘트 작성",

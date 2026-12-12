@@ -30,6 +30,7 @@ const DEFINITIONS: Definition[] = [
   row("wbsEdit", "wbs", ["none", "own", "own"], { pmRequired: true }),
   row("milestoneEdit", "wbs", ["none", "none", "none"], { pmRequired: true }),
   row("taskEdit", "wbs", ["none", "own", "own"], { pmRequired: true }),
+  row("calendarEdit", "calendar", ["none", "own", "own"], { pmRequired: true }),
   row("issueWorkflow", "issue", ["none", "own", "all"], { pmRequired: true }),
   row("kanbanMove", "kanban", ["none", "own", "own"]),
   row("commentWrite", "kanban", ["all", "all", "all"]),
