@@ -7,8 +7,9 @@ import ReportPage from "@/pages/project-detail/report";
 import ProjectsPage from "@/pages/projects/page";
 import { PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT } from "@/features/project/i18n/literal/projectDetailOverview";
-import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
-import { HEALTH_LABEL } from "@/utils/ui";
+import { METHODOLOGY_LABEL, PROJECT_SORT_LABEL } from "@/shared/i18n/catalog/status";
+import { HEALTH_LABEL, HEALTH_SEVERITY } from "@/utils/ui";
+import type { Health } from "@/types";
 import { renderApp, stubFetch } from "@test/support/appHarness";
 
 /**
@@ -54,17 +55,26 @@ describe("리스크 점수를 보이지 않는다", () => {
 });
 
 describe("프로젝트 목록은 상태로 정렬·필터한다", () => {
-  it("기본 정렬 '위험 상태 순'은 위험 → 주의 → 정상 → 완료이고, 상태와 겹치던 리스크 필터는 없다", async () => {
-    renderApp({ mode: "demo", route: "/projects", routes: [{ path: "/projects", element: <ProjectsPage /> }] });
+  it("기본 정렬 '일정 위험 순'은 일정 위험 사유가 있는 프로젝트 먼저, 그다음 위험 → 주의 → 정상 → 완료이고, 상태와 겹치던 리스크 필터는 없다", async () => {
+    renderApp({ mode: "demo", route: "/projects?scope=all", routes: [{ path: "/projects", element: <ProjectsPage /> }] });
     const table = await screen.findByRole("table");
     const rows = within(table).getAllByRole("row").slice(1);
-    const order = ["사내 업무포털 고도화", "설비 점검 이력 시스템", "협력사 계약 관리 자동화"].map((name) => rows.findIndex((row) => row.textContent?.includes(name)));
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(rows[0].textContent).toContain(HEALTH_LABEL.danger);
+    // 상태 칸: 상태 배지 + (일정 위험이면) 사유 한 줄
+    const statusCell = (row: HTMLElement) => within(row).getAllByRole("cell").at(-1) as HTMLElement;
+    const hasReason = rows.map((row) => statusCell(row).querySelector("p") !== null);
+    const firstPlain = hasReason.indexOf(false);
+    expect(hasReason.slice(firstPlain === -1 ? rows.length : firstPlain).every((value) => !value)).toBe(true);
+    const severityOf = (row: HTMLElement) => {
+      const label = statusCell(row).firstElementChild?.textContent ?? "";
+      const health = (Object.keys(HEALTH_LABEL) as Health[]).find((key) => HEALTH_LABEL[key] === label);
+      if (!health) throw new Error(`상태 배지 없음: ${label}`);
+      return HEALTH_SEVERITY[health];
+    };
+    const plain = rows.filter((_, index) => !hasReason[index]).map(severityOf);
+    expect(plain).toEqual([...plain].sort((a, b) => a - b));
     expect(table.textContent).not.toMatch(SCORE);
     expect(screen.queryByRole("option", { name: "리스크 전체" })).toBeNull();
-    expect(screen.getByRole("option", { name: "위험 상태 순" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: PROJECT_SORT_LABEL.risk })).toBeTruthy();
     expect(screen.getByRole("option", { name: PROJECT_LIST_TEXT.allStatuses })).toBeTruthy();
   });
 });

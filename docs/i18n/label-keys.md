@@ -660,7 +660,6 @@
 | `button.hintCalendarTime` | 빈 시간대를 클릭하면 그 날짜·시간으로 일정이 열립니다. 등록된 일정을 누르면 수정할 수 있습니다. | button |
 | `button.hintChildDepartmentBlocked` | 비활성 부서에는 하위 부서를 만들 수 없습니다. | button |
 | `button.hintClickToChangeStatus` | 클릭하면 상태가 변경됩니다 | button |
-| `button.hintCreateProjectUserOnly` | 프로젝트는 일반 사용자만 만들 수 있습니다 | button |
 | `button.hintGoBack` | 이전 화면으로 | button |
 | `button.hintPinToolbar` | 툴바를 상단에 다시 고정합니다 | button |
 | `button.hintResetToolbar` | 툴바 위치를 기본 위치로 되돌립니다 | button |
@@ -684,7 +683,6 @@
 | `button.nextStep` | 다음 단계 | button |
 | `button.no` | 아니요 | button |
 | `button.noApprover` | 승인자 미지정 | button |
-| `button.noCreatePermission` | 생성 권한 없음 | button |
 | `button.notifications` | 알림 | button |
 | `button.openChatHistory` | 대화 기록 열기 | button |
 | `button.openDayView` | 이 날짜의 일간 보기 | button |
@@ -949,8 +947,7 @@
 | `menu.missing.unassigned` | 담당자·기한 미지정 | menu.missing |
 | `menu.mywork.approval` | 승인 요청 | menu.mywork |
 | `menu.mywork.journal` | 업무일지 | menu.mywork |
-| `menu.mywork.overview` | 현황 | menu.mywork |
-| `menu.mywork.todo` | TODO | menu.mywork |
+| `menu.mywork.todo` | 할 일 | menu.mywork |
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.calendar` | 캘린더 | menu.nav |
@@ -1125,7 +1122,8 @@
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
 | `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
-| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
+| `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
@@ -1135,6 +1133,7 @@
 | `mywork.todo.kpiSoonHint` | 1~3일 안에 마감되는 항목입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.kpiToday` | 오늘 할 일 | mywork.todo |
 | `mywork.todo.kpiTodayHint` | 오늘 마감인 할 일과 배정 업무입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
+| `mywork.todo.listLabel` | 할 일 목록 | mywork.todo |
 | `mywork.todo.loadFailed` | 할 일을 불러오지 못했습니다. | mywork.todo |
 | `mywork.todo.loading` | 할 일을 불러오는 중입니다 | mywork.todo |
 | `mywork.todo.markDone` | 완료 처리 | mywork.todo |
@@ -1146,6 +1145,7 @@
 | `mywork.todo.overdue` | 지연 | mywork.todo |
 | `mywork.todo.refreshNote` | 1분마다 자동으로 새로 고칩니다. | mywork.todo |
 | `mywork.todo.reopened` | '{name}'의 완료를 해제했습니다. | mywork.todo |
+| `mywork.todo.restGroup` | 그 밖의 할 일 {count}건 | mywork.todo |
 | `mywork.todo.retry` | 다시 시도 | mywork.todo |
 | `mywork.todo.save` | 저장 | mywork.todo |
 | `mywork.todo.saving` | 저장 중 | mywork.todo |
@@ -1574,15 +1574,6 @@
 | `notification.unreadCount` | 읽지 않음 {count}건 | notification |
 | `notification.unreadNotice` | 확인하지 않은 알림 {count}건이 있습니다 | notification |
 | `notification.wbsScheduleChanged` | '{taskName}' 업무의 일정이 변경되었습니다. | notification |
-| `portfolio.allStages` | 단계 전체 | portfolio |
-| `portfolio.colDeadline` | 마감 | portfolio |
-| `portfolio.colStageShort` | 단계 | portfolio |
-| `portfolio.emptyProjectsDescription` | 멤버·PM이거나 소속 부서가 주관하는 프로젝트가 없습니다. | portfolio |
-| `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
-| `portfolio.ended` | 종료 | portfolio |
-| `portfolio.filteredCount` | {total}건 중 {shown}건 표시 | portfolio |
-| `portfolio.footerRowHint` | 행을 클릭하면 해당 프로젝트 상세로 이동합니다. | portfolio |
-| `portfolio.lateBadge` | 지연 | portfolio |
 | `portfolio.membershipChecking` | 참여한 프로젝트를 확인하고 있습니다 | portfolio |
 | `portfolio.membershipFailed` | 참여 여부를 확인하지 못한 프로젝트 {count}개는 빠져 있습니다. | portfolio |
 | `portfolio.membershipTruncated` | 프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다. | portfolio |
@@ -1595,21 +1586,15 @@
 | `portfolio.mywork.agendaMore` | 나머지 {count}건 더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
-| `portfolio.mywork.bannerAction` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.bannerActionCalm` | 내 업무 보기 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmpty` | {name}님, 아직 할 일이 없어요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmptyDetail` | 프로젝트에 배정되면 업무가 여기에 모여요. | portfolio.mywork |
+| `portfolio.mywork.bannerLabel` | 내 업무 요약 | portfolio.mywork |
 | `portfolio.mywork.bannerLate` | {name}님, 밀린 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerLateDetail` | 오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요. | portfolio.mywork |
 | `portfolio.mywork.bannerToday` | {name}님, 오늘 마감인 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerTodayDetail` | 먼저 확인할 업무: {title} | portfolio.mywork |
-| `portfolio.mywork.cardLate` | 지연 업무 | portfolio.mywork |
-| `portfolio.mywork.cardLateHint` | 가장 늦은 업무: {title} ({date} 마감) | portfolio.mywork |
-| `portfolio.mywork.cardLateNone` | 마감이 지난 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardToday` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.cardTodayHint` | 오늘까지: {title} | portfolio.mywork |
-| `portfolio.mywork.cardTodayNone` | 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardWeek` | 이번 주 남은 업무 | portfolio.mywork |
 | `portfolio.mywork.cardWeekHint` | 이번 주 마감 {total}건 중 {done}건을 완료했어요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklog` | 오늘 업무일지 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogDone` | 작성함 | portfolio.mywork |
@@ -1617,29 +1602,21 @@
 | `portfolio.mywork.cardWorklogHintTodo` | 오늘 진행한 업무를 기록해 주세요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
-| `portfolio.mywork.colDue` | 마감일 | portfolio.mywork |
-| `portfolio.mywork.colLeft` | 남은 기간 | portfolio.mywork |
-| `portfolio.mywork.colProject` | 프로젝트 | portfolio.mywork |
-| `portfolio.mywork.colTask` | 업무명 | portfolio.mywork |
-| `portfolio.mywork.dDay` | D-Day | portfolio.mywork |
-| `portfolio.mywork.dLeft` | D-{days} | portfolio.mywork |
-| `portfolio.mywork.dueOn` | {date} 마감 | portfolio.mywork |
-| `portfolio.mywork.failed` | 내 업무를 불러오지 못했습니다. | portfolio.mywork |
-| `portfolio.mywork.firstEmpty` | 지연되었거나 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.firstOrder` | 오래 지연된 순 | portfolio.mywork |
-| `portfolio.mywork.firstTitle` | 오늘 먼저 할 일 | portfolio.mywork |
-| `portfolio.mywork.lateBadge` | {days}일 지연 | portfolio.mywork |
-| `portfolio.mywork.linkLate` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkToday` | 오늘 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkWeek` | 캘린더에서 이번 주 보기 | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
-| `portfolio.mywork.openTask` | 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.openTodo` | 할 일 보기 | portfolio.mywork |
-| `portfolio.mywork.personalTodo` | 개인 할 일 | portfolio.mywork |
-| `portfolio.mywork.projectFallback` | 프로젝트 {id} | portfolio.mywork |
-| `portfolio.mywork.projectsEmpty` | 배정된 업무가 있는 프로젝트가 없어요. | portfolio.mywork |
+| `portfolio.mywork.projectsEmpty` | 아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
+| `portfolio.mywork.startHint` | 업무가 배정되기 전에 이것부터 해 보세요. | portfolio.mywork |
+| `portfolio.mywork.startProjects` | 프로젝트 둘러보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsAction` | 프로젝트 보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsHint` | 볼 수 있는 프로젝트와 진행 상황을 확인해요. | portfolio.mywork |
+| `portfolio.mywork.startTitle` | 시작하기 | portfolio.mywork |
+| `portfolio.mywork.startTodo` | 개인 할 일 적어 보기 | portfolio.mywork |
+| `portfolio.mywork.startTodoAction` | 할 일 적기 | portfolio.mywork |
+| `portfolio.mywork.startTodoHint` | 직접 적은 할 일도 마감일 순서대로 이 목록에 모여요. | portfolio.mywork |
+| `portfolio.mywork.startWorklog` | 오늘 업무일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogAction` | 일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogHint` | 오늘 한 일을 짧게 남겨 두세요. | portfolio.mywork |
 | `portfolio.mywork.statusBasis` | 전체 {count}건 기준 | portfolio.mywork |
 | `portfolio.mywork.statusChart` | 완료 {done}건, 기한 내 미완료 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
 | `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
@@ -1647,90 +1624,33 @@
 | `portfolio.mywork.statusOnTime` | 기한 내 미완료 | portfolio.mywork |
 | `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
 | `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
-| `portfolio.mywork.todayBadge` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.truncated` | 할 일이 많아 일부만 계산했어요. | portfolio.mywork |
+| `portfolio.mywork.todayTitle` | 오늘 | portfolio.mywork |
 | `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
-| `portfolio.mywork.upcomingEmpty` | 다가오는 마감이 없어요. | portfolio.mywork |
-| `portfolio.mywork.upcomingLink` | 내 업무 요약 보기 | portfolio.mywork |
-| `portfolio.mywork.upcomingTitle` | 다가오는 마감 | portfolio.mywork |
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekEmpty` | 이번 주 마감인 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
 | `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
 | `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |
-| `portfolio.noAccessDescription` | 시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다. | portfolio |
-| `portfolio.noAccessTitle` | 시스템 관리자는 전체 현황을 볼 수 없습니다 | portfolio |
-| `portfolio.noMatchDescription` | 상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요. | portfolio |
-| `portfolio.noMatchTitle` | 조건에 맞는 프로젝트가 없습니다 | portfolio |
-| `portfolio.overdueDays` | {days}일 경과 | portfolio |
-| `portfolio.project.bannerAction` | 해당 프로젝트 보기 | portfolio.project |
 | `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
 | `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |
 | `portfolio.project.bannerEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
+| `portfolio.project.bannerEndDetail` | {project}의 종료일이 {days}일 지났습니다. | portfolio.project |
+| `portfolio.project.bannerLabel` | 프로젝트 요약 | portfolio.project |
 | `portfolio.project.bannerOverdueDetail` | {project}의 {milestone} 목표일이 {days}일 지났습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
 | `portfolio.project.bannerRisk` | 진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다. | portfolio.project |
 | `portfolio.project.bannerSoonDetail` | {project}의 {milestone} 목표일이 {days}일 남았습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.cardOngoing` | 진행 중 프로젝트 | portfolio.project |
-| `portfolio.project.cardOngoingHint` | 주관 부서 {depts}곳 · 지연 일정 {delayed}건 | portfolio.project |
-| `portfolio.project.cardOverload` | 업무 편중 부서 | portfolio.project |
-| `portfolio.project.cardOverloadHint` | {name} · {count}개 프로젝트에서 기준 초과 | portfolio.project |
-| `portfolio.project.cardOverloadNone` | 기준을 넘은 부서가 없습니다. | portfolio.project |
-| `portfolio.project.cardOverloadUnavailable` | 부서 단위 집계는 경영진만 볼 수 있습니다. | portfolio.project |
-| `portfolio.project.cardRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.cardRiskHint` | 목표일 경과 {overdue} · 사전 확인 {soon} | portfolio.project |
-| `portfolio.project.cardUpcoming` | 다가오는 주요 일정 | portfolio.project |
 | `portfolio.project.cardUpcomingHint` | 향후 7일 · {from} ~ {to} | portfolio.project |
-| `portfolio.project.colAverage` | 평균 진척률 | portfolio.project |
-| `portfolio.project.colDelayed` | 지연 일정 | portfolio.project |
-| `portfolio.project.colDept` | 주관 부서 | portfolio.project |
-| `portfolio.project.colMilestone` | 주요 일정 | portfolio.project |
-| `portfolio.project.colOngoing` | 진행 중 | portfolio.project |
-| `portfolio.project.colOverloadCount` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
-| `portfolio.project.colOverloadDept` | 소속 부서 | portfolio.project |
-| `portfolio.project.colProject` | 프로젝트 / 주관 부서 | portfolio.project |
-| `portfolio.project.colReason` | 확인 사유 | portfolio.project |
-| `portfolio.project.colRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.colState` | 상태 | portfolio.project |
-| `portfolio.project.colTarget` | 목표일 | portfolio.project |
-| `portfolio.project.deptEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
-| `portfolio.project.deptTitle` | 부서별 프로젝트 현황 | portfolio.project |
-| `portfolio.project.linkAll` | 전체 목록 보기 | portfolio.project |
-| `portfolio.project.linkDept` | 부서별 현황 보기 | portfolio.project |
-| `portfolio.project.linkRisk` | 위험 프로젝트 보기 | portfolio.project |
-| `portfolio.project.linkUpcoming` | 전체 일정 보기 | portfolio.project |
 | `portfolio.project.loadingSchedules` | 프로젝트별 일정과 업무 편중을 계산하는 중입니다. | portfolio.project |
-| `portfolio.project.none` | 없음 | portfolio.project |
+| `portfolio.project.overloadCount` | {count}개 | portfolio.project |
+| `portfolio.project.overloadCriteria` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
 | `portfolio.project.overloadEmpty` | 기준을 넘은 부서가 없습니다. | portfolio.project |
 | `portfolio.project.overloadNote` | 한 프로젝트에서 여러 명이 기준을 넘어도 1개로 집계합니다. | portfolio.project |
 | `portfolio.project.overloadTitle` | 부서별 업무 편중 | portfolio.project |
-| `portfolio.project.overloadUnavailable` | 부서 단위 업무 편중은 경영진에게만 보입니다. 프로젝트별 과부하는 각 프로젝트의 리스크 화면에서 확인하세요. | portfolio.project |
 | `portfolio.project.partialFailed` | {count}개 프로젝트의 일정·업무 편중을 받지 못해 계산에서 뺐습니다. | portfolio.project |
-| `portfolio.project.reasonDetail` | 연결 작업 {linked}건 중 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.reasonOverdue` | 목표일 경과 | portfolio.project |
-| `portfolio.project.reasonSoon` | 목표일 임박 | portfolio.project |
 | `portfolio.project.retry` | 다시 받기 | portfolio.project |
-| `portfolio.project.riskEmpty` | 확인이 필요한 주요 일정이 없습니다. | portfolio.project |
-| `portfolio.project.riskRule` | 판단 기준: 미완료 작업이 남은 마일스톤 중 목표일이 지났거나 7일 안에 도래하는 것 | portfolio.project |
-| `portfolio.project.riskTitle` | 주요 일정 위험 프로젝트 | portfolio.project |
-| `portfolio.project.stateOverdue` | {days}일 지연 | portfolio.project |
-| `portfolio.project.stateSoon` | D-{days} | portfolio.project |
-| `portfolio.project.stateToday` | 오늘 목표일 | portfolio.project |
-| `portfolio.project.tableTitle` | 프로젝트 목록 | portfolio.project |
 | `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
-| `portfolio.project.unitDepts` | 곳 | portfolio.project |
-| `portfolio.project.unitItems` | 건 | portfolio.project |
-| `portfolio.project.unitProjects` | 개 | portfolio.project |
-| `portfolio.project.upcomingEmpty` | 7일 안에 목표일인 주요 일정이 없습니다. | portfolio.project |
-| `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
-| `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
-| `portfolio.readOnly` | 읽기 전용 | portfolio |
-| `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
-| `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
-| `portfolio.tab.list` | 목록 | portfolio.tab |
-| `portfolio.tab.projects` | 현황 | portfolio.tab |
-| `portfolio.tab.tabsLabel` | 프로젝트 보기 전환 | portfolio.tab |
-| `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
 | `project.action.calendarEdit` | 캘린더 일정 등록 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
@@ -2070,22 +1990,35 @@
 | `project.list.colStage` | 현재 단계 | project.list |
 | `project.list.colStatus` | 상태 | project.list |
 | `project.list.emptyAdminDescription` | 시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요. | project.list |
+| `project.list.emptyMineCreateDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
+| `project.list.emptyMineDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecDescription` | 본인 부서와 하위 부서가 주관하는 프로젝트가 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecTitle` | 담당 부서의 프로젝트가 없습니다 | project.list |
+| `project.list.emptyMineTitle` | 참여 중인 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
-| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. | project.list |
-| `project.list.focusAppliedSuffix` | 지표가 적용되었습니다. | project.list |
+| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
+| `project.list.focusGroupLabel` | 요약 필터 | project.list |
 | `project.list.footerCount` | 총 {total}건 중 {shown}건 표시 | project.list |
 | `project.list.footerRowHint` | 행을 클릭하면 프로젝트 개요로 이동합니다 | project.list |
-| `project.list.hintAll` | 진행·완료 포함 | project.list |
 | `project.list.hintDone` | 이행까지 종료된 프로젝트 | project.list |
-| `project.list.hintLate` | 완료 전 · 마감일 경과 | project.list |
-| `project.list.hintOngoing` | 완료 전 · 마감일 이내 | project.list |
+| `project.list.hintOngoing` | 완료 전 프로젝트 | project.list |
+| `project.list.hintRisk` | 마일스톤 목표일 경과·7일 안, 종료일 경과 | project.list |
 | `project.list.noMatchDescription` | 검색어나 필터 조건을 변경해 다시 시도해 주세요. | project.list |
 | `project.list.noMatchTitle` | 검색 결과가 없습니다 | project.list |
 | `project.list.progressFormulaNote` | 진척률은 WBS 최하위 업무의 예상 작업량 가중 평균입니다 | project.list |
+| `project.list.reasonEndOverdue` | 종료일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneOverdue` | {milestone} 목표일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneSoon` | {milestone} 목표일 {days}일 남음 | project.list |
+| `project.list.reasonMilestoneToday` | {milestone} 목표일 오늘 | project.list |
+| `project.list.scopeAll` | 볼 수 있는 전체 | project.list |
+| `project.list.scopeLabel` | 보는 범위 | project.list |
+| `project.list.scopeMine` | 내 프로젝트 | project.list |
+| `project.list.scopeMineExec` | 담당 부서 프로젝트 | project.list |
 | `project.list.searchPlaceholder` | 프로젝트명, 코드, 부서로 검색 | project.list |
+| `project.list.showAll` | 볼 수 있는 전체 보기 | project.list |
+| `project.list.sortLabel` | 정렬 | project.list |
+| `project.list.stageNone` | 단계 없음 | project.list |
 | `project.list.stageUnknownHint` | 상세 화면에서 단계를 불러오면 표시됩니다 | project.list |
-| `project.list.visibleCountApi` | 볼 수 있는 프로젝트 {count}건 | project.list |
-| `project.list.visibleCountDemo` | 가상 프로젝트 {count}건 | project.list |
 | `project.load.loadDetailFailed` | 프로젝트를 불러오지 못했습니다 | project.load |
 | `project.load.loading` | 프로젝트를 불러오는 중입니다 | project.load |
 | `project.load.loadListFailed` | 프로젝트 목록을 불러오지 못했습니다 | project.load |
@@ -2576,25 +2509,9 @@
 | `screen.knowledge.knowledgeDocs.yeongyeolEopseum` | 연결 없음 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.page.demoDocNotice` | 회의록·이슈에서 저장한 데모 지식 문서입니다. 지식 허브는 노트 화면에서 봅니다. | screen.knowledge.page |
 | `screen.knowledge.page.goNotes` | 노트의 지식 허브로 가기 | screen.knowledge.page |
-| `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteuSeunginYocheong` | 게이트 승인 요청 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegi` | 검수 대기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegiSeunginYocheong` | 검수 대기 승인 요청 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geomsuhagi` | 검수하기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geon` | 건 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.naegaGeiteuSeunginjaroJijeongdoenSanchul` | 내가 게이트 승인 역할을 맡은 프로젝트의 산출물만 표시됩니다. 업무 담당자 배정과는 별개입니다. | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.naegeJijeongdoenSeunginYocheongiEopsseup` | 나에게 온 승인 요청이 없습니다 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.peurojekteu` | 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.peurojekteuPmiGeiteuSeunginjaroJijeongha` | 게이트 승인 역할을 맡은 프로젝트에 산출물이 제출되면 이곳에 표시됩니다. 본인이 제출한 산출물은 나오지 않습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.pilsu` | 필수 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sanchulmul` | 산출물 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sangtae` | 상태 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheonggwaEopmuDamdangjaneunSeor` | 승인 요청과 업무 담당자는 서로 다른 개념입니다. 승인 역할을 맡아도 해당 업무가 내 업무 목록에 자동으로 추가되지는 않습니다. 승인 역할 미지정 상태는 자동 승인으로 처리되지 않으며, PM이 승인 역할을 지정해야 검수를 진행할 수 있습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
 | `screen.project.inactivity.approachingArchive` | 프로젝트가 비활동 상태입니다. 계속 사용할 경우 사용 유지 처리를 해 주세요. | screen.project.inactivity |
 | `screen.project.inactivity.archived` | 보관된 프로젝트입니다. 복원 전까지 읽기 전용입니다. | screen.project.inactivity |
 | `screen.project.inactivity.keepActive` | 사용 유지 | screen.project.inactivity |
@@ -3088,10 +3005,10 @@
 | `status.priority.high` | 높음 | status.priority |
 | `status.priority.low` | 낮음 | status.priority |
 | `status.priority.normal` | 보통 | status.priority |
-| `status.projectFocus.all` | 전체 프로젝트 | status.projectFocus |
 | `status.projectFocus.done` | 완료 | status.projectFocus |
-| `status.projectFocus.late` | 지연 | status.projectFocus |
 | `status.projectFocus.ongoing` | 진행 중 | status.projectFocus |
+| `status.projectFocus.risk` | 일정 위험 | status.projectFocus |
+| `status.projectFocus.upcoming` | 다가오는 일정 | status.projectFocus |
 | `status.projectRole.biz` | 현업 담당자 | status.projectRole |
 | `status.projectRole.dev` | 개발자 | status.projectRole |
 | `status.projectRole.pm` | PM | status.projectRole |
@@ -3100,7 +3017,7 @@
 | `status.projectSort.name` | 프로젝트명 순 | status.projectSort |
 | `status.projectSort.progressAsc` | 진척률 낮은 순 | status.projectSort |
 | `status.projectSort.progressDesc` | 진척률 높은 순 | status.projectSort |
-| `status.projectSort.risk` | 위험 상태 순 | status.projectSort |
+| `status.projectSort.risk` | 일정 위험 순 | status.projectSort |
 | `status.record.active` | 활성 | status.record |
 | `status.record.inactive` | 비활성 | status.record |
 | `status.stage.analysis` | 분석 | status.stage |
@@ -3111,13 +3028,11 @@
 | `status.systemRole.admin` | 시스템 관리자 | status.systemRole |
 | `status.systemRole.exec` | 경영진 | status.systemRole |
 | `status.systemRole.user` | 일반 사용자 | status.systemRole |
-| `status.taskFilter.all` | 전체 | status.taskFilter |
 | `status.taskFilter.done` | 완료 | status.taskFilter |
 | `status.taskFilter.late` | 지연 | status.taskFilter |
 | `status.taskFilter.open` | 진행 중 | status.taskFilter |
 | `status.taskFilter.soon` | 마감 임박 | status.taskFilter |
 | `status.taskFilter.today` | 오늘 | status.taskFilter |
-| `status.taskFilterHint.all` | 완료 포함 전체 업무 | status.taskFilterHint |
 | `status.taskFilterHint.done` | 완료 처리한 업무 | status.taskFilterHint |
 | `status.taskFilterHint.late` | 마감일이 지난 미완료 업무 | status.taskFilterHint |
 | `status.taskFilterHint.open` | 완료되지 않은 업무 | status.taskFilterHint |

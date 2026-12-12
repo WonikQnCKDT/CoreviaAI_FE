@@ -45,8 +45,7 @@ export const demoTranslations: DemoTranslation[] = [
     settings: ["Members & settings", "成員與設定"],
   }),
   ...group("menu.mywork", {
-    todo: ["TODO", "待辦"],
-    overview: ["Overview", "總覽"],
+    todo: ["To-do", "待辦"],
     approval: ["Approval requests", "核准請求"],
     journal: ["Work journal", "工作日誌"],
   }),
@@ -136,13 +135,12 @@ export const demoTranslations: DemoTranslation[] = [
     soon: ["Due soon", "即將到期"],
     late: ["Late", "延遲"],
     done: ["Done", "完成"],
-    all: ["All", "全部"],
   }),
   ...group("status.projectFocus", {
-    all: ["All projects", "全部專案"],
     ongoing: ["In progress", "進行中"],
-    late: ["Late", "延遲"],
+    risk: ["Schedule risk", "時程風險"],
     done: ["Done", "完成"],
+    upcoming: ["Upcoming", "即將到來"],
   }),
   ...group("notification.type", {
     assign: ["Assigned", "指派"],

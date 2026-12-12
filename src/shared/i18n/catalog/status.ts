@@ -145,7 +145,6 @@ export const TASK_FILTER_LABEL = defineLabels("status.taskFilter", {
   soon: "마감 임박",
   late: "지연",
   done: "완료",
-  all: "전체",
 });
 
 export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
@@ -154,19 +153,18 @@ export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
   soon: "3일 이내 마감 예정",
   late: "마감일이 지난 미완료 업무",
   done: "완료 처리한 업무",
-  all: "완료 포함 전체 업무",
 });
 
 /** 프로젝트 목록·전체 현황의 지표 필터 */
 export const PROJECT_FOCUS_LABEL = defineLabels("status.projectFocus", {
-  all: "전체 프로젝트",
   ongoing: "진행 중",
-  late: "지연",
+  risk: "일정 위험",
   done: "완료",
+  upcoming: "다가오는 일정",
 });
 
 export const PROJECT_SORT_LABEL = defineLabels("status.projectSort", {
-  risk: "위험 상태 순",
+  risk: "일정 위험 순",
   endDate: "종료일 임박 순",
   progressDesc: "진척률 높은 순",
   progressAsc: "진척률 낮은 순",

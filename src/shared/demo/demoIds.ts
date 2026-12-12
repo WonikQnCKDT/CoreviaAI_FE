@@ -22,7 +22,8 @@ export type DemoIdKind =
   | "note"
   | "noteFolder"
   | "noteLink"
-  | "comment";
+  | "comment"
+  | "deliverable";
 
 const PREFIX: Record<DemoIdKind, string> = {
   project: "p",
@@ -40,6 +41,7 @@ const PREFIX: Record<DemoIdKind, string> = {
   noteFolder: "nf",
   noteLink: "nl",
   comment: "c",
+  deliverable: "d",
 };
 
 /** 시드 ID(접두어 + 숫자)로 쓰는 범위의 끝. 그 위는 대응표 번호 */
