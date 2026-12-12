@@ -1,6 +1,6 @@
 import { defineLabels } from "@/shared/i18n/defineLabels";
 
-/** 프로젝트 화면의 배너·옆 영역(목록·현황 통합, 2026-12-12, FR-DSH-02) */
+/** 프로젝트 화면의 배너·일정 띠(목록·현황 통합, 2026-12-12, FR-DSH-02) */
 export const PROJECT_DASHBOARD_TEXT = defineLabels("portfolio.project", {
   bannerRisk: "진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다.",
   bannerCalm: "진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다.",
@@ -19,7 +19,6 @@ export const PROJECT_DASHBOARD_TEXT = defineLabels("portfolio.project", {
   unitItems: "건",
   upcomingTitle: "다가오는 주요 일정",
   upcomingRange: "향후 7일",
-  upcomingEmpty: "7일 안에 목표일인 주요 일정이 없습니다.",
   overloadTitle: "부서별 업무 편중",
   colOverloadDept: "소속 부서",
   colOverloadCount: "배정 {threshold}% 초과 인원이 있는 프로젝트 수",
