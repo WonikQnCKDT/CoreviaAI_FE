@@ -660,7 +660,6 @@
 | `button.hintCalendarTime` | 빈 시간대를 클릭하면 그 날짜·시간으로 일정이 열립니다. 등록된 일정을 누르면 수정할 수 있습니다. | button |
 | `button.hintChildDepartmentBlocked` | 비활성 부서에는 하위 부서를 만들 수 없습니다. | button |
 | `button.hintClickToChangeStatus` | 클릭하면 상태가 변경됩니다 | button |
-| `button.hintCreateProjectUserOnly` | 프로젝트는 일반 사용자만 만들 수 있습니다 | button |
 | `button.hintGoBack` | 이전 화면으로 | button |
 | `button.hintPinToolbar` | 툴바를 상단에 다시 고정합니다 | button |
 | `button.hintResetToolbar` | 툴바 위치를 기본 위치로 되돌립니다 | button |
@@ -684,7 +683,6 @@
 | `button.nextStep` | 다음 단계 | button |
 | `button.no` | 아니요 | button |
 | `button.noApprover` | 승인자 미지정 | button |
-| `button.noCreatePermission` | 생성 권한 없음 | button |
 | `button.notifications` | 알림 | button |
 | `button.openChatHistory` | 대화 기록 열기 | button |
 | `button.openDayView` | 이 날짜의 일간 보기 | button |
@@ -1994,6 +1992,8 @@
 | `project.list.emptyAdminDescription` | 시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요. | project.list |
 | `project.list.emptyMineCreateDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
 | `project.list.emptyMineDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecDescription` | 본인 부서와 하위 부서가 주관하는 프로젝트가 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecTitle` | 담당 부서의 프로젝트가 없습니다 | project.list |
 | `project.list.emptyMineTitle` | 참여 중인 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
 | `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
@@ -2013,9 +2013,11 @@
 | `project.list.scopeAll` | 볼 수 있는 전체 | project.list |
 | `project.list.scopeLabel` | 보는 범위 | project.list |
 | `project.list.scopeMine` | 내 프로젝트 | project.list |
+| `project.list.scopeMineExec` | 담당 부서 프로젝트 | project.list |
 | `project.list.searchPlaceholder` | 프로젝트명, 코드, 부서로 검색 | project.list |
 | `project.list.showAll` | 볼 수 있는 전체 보기 | project.list |
 | `project.list.sortLabel` | 정렬 | project.list |
+| `project.list.stageNone` | 단계 없음 | project.list |
 | `project.list.stageUnknownHint` | 상세 화면에서 단계를 불러오면 표시됩니다 | project.list |
 | `project.load.loadDetailFailed` | 프로젝트를 불러오지 못했습니다 | project.load |
 | `project.load.loading` | 프로젝트를 불러오는 중입니다 | project.load |

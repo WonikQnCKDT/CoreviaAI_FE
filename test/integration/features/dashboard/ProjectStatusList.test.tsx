@@ -258,10 +258,14 @@ describe("프로젝트 화면 › 보는 범위 (데모 모드)", () => {
     expect(screen.getAllByText(demoName("p4")).length).toBeGreaterThan(0);
   });
 
-  it("경영진의 내 프로젝트는 본인 부서·하위 부서 주관 프로젝트이고 범위 밖 전사 공개는 빠진다", async () => {
+  it("경영진의 담당 부서 프로젝트는 본인 부서·하위 부서 주관 프로젝트이고 범위 밖 전사 공개는 빠지며, 생성 버튼이 없다", async () => {
     // 장민석(DX본부, 하위 DX기획팀·DX개발팀·DX품질팀): p1(DX기획팀)은 보이고 p4(재무팀 전사 공개)는 빠진다
     renderDemo("minseok.jang", "exec");
     expect((await screen.findAllByText(demoName("p1"))).length).toBeGreaterThan(0);
     expect(screen.queryByText(demoName("p4"))).toBeNull();
+    // 경영진은 '담당 부서 프로젝트'로 부르고, 만들 수 없어 생성 버튼을 두지 않는다(요구사항 3.1·3.3)
+    expect(scopeButton(PROJECT_LIST_TEXT.scopeMineExec).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: new RegExp(`^${PROJECT_LIST_TEXT.scopeMine}`) })).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(BUTTON_TEXT.createProject) })).toBeNull();
   });
 });
