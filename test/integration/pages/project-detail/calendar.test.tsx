@@ -7,6 +7,7 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { TASK_DETAIL_TEXT } from "@/features/board/i18n/ko";
 import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
+import { WBS_FORM_TEXT } from "@/features/wbs/i18n/ko";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
@@ -30,12 +31,12 @@ const ME = 5;
 const MEMBERS = [{ userId: ME, name: "홍길동", actor: "pm" as const, actors: ["pm" as const], assignedTaskCount: 0 }];
 const PERMISSIONS = [{ actor: "PM", action: "CALENDAR_EDIT", feature: "CALENDAR", pmRequired: true, pmOnly: false, scope: "ALL" }];
 
-const SeedServerProject = ({ children }: { children: ReactNode }) => {
+const SeedServerProject = ({ children, project = detail }: { children: ReactNode; project?: ServerProjectDetail }) => {
   const { syncServerProjectDetail, updateUser, currentUser } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     updateUser(currentUser.id, { serverUserId: ME });
-    syncServerProjectDetail({ detail, phases: [], members: MEMBERS });
+    syncServerProjectDetail({ detail: project, phases: [], members: MEMBERS });
     setReady(true);
     // 처음 한 번만 넣는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,13 +51,13 @@ const ITEMS = [
   item("EVENT", 7, "중간보고 <img src=x onerror=alert(1)>", "2026-12-09T15:00:00.000Z", "2026-12-10T15:00:00.000Z"),
 ];
 
-const render = (h: Parameters<typeof stubFetch>[0]) => {
+const render = (h: Parameters<typeof stubFetch>[0], project: ServerProjectDetail = detail) => {
   const stub = stubFetch({ "GET /api/projects/77/action-permissions": () => jsonOk(PERMISSIONS), ...h });
   renderApp({
     mode: "api",
     route: "/projects/77/calendar",
     routes: [{ path: "/projects/:projectId/calendar", element: <ProjectCalendarPage /> }],
-    wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject>,
+    wrap: (tree) => <SeedServerProject project={project}>{tree}</SeedServerProject>,
   });
   return stub;
 };
@@ -138,6 +139,26 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     expect(await screen.findByText(PROJECT_CALENDAR_TEXT.created)).toBeTruthy();
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ title: "킥오프", startAt: "2026-12-10T00:00:00.000Z", endAt: "2026-12-10T01:00:00.000Z", allDay: false });
     await waitFor(() => expect(lists).toBe(2));
+  });
+
+  it("WBS 없이 캘린더에서 업무를 만들고 선택한 날짜와 함께 저장한다", async () => {
+    const { calls } = render({
+      [`GET ${CALENDAR}`]: () => jsonOk([]),
+      "GET /api/projects/77/members": () => jsonOk({ items: [{ userId: 5, name: "홍길동", actor: "PM", assignedTaskCount: 0 }], nextCursor: null, hasNext: false }),
+      "POST /api/projects/77/calendar/tasks": ({ body }) => jsonOk({ taskId: 91, tasks: [{ id: 91, name: (body as { name: string }).name, phaseId: null }] }),
+    }, { ...detail, features: ["calendar"] });
+    fireEvent.click(await screen.findByRole("button", { name: "2026-12-10 일정 보기" }));
+    const dayDialog = await screen.findByRole("dialog", { name: "2026-12-10 일정" });
+    fireEvent.click(within(dayDialog).getByRole("button", { name: "업무 추가" }));
+    const form = await screen.findByRole("dialog", { name: WBS_FORM_TEXT.createTitle });
+    expect((within(form).getByLabelText(WBS_FORM_TEXT.startDate) as HTMLInputElement).value).toBe("2026-12-10");
+    expect((within(form).getByLabelText(WBS_FORM_TEXT.endDate) as HTMLInputElement).value).toBe("2026-12-10");
+    fireEvent.change(within(form).getByLabelText(WBS_FORM_TEXT.name), { target: { value: "캘린더 업무" } });
+    fireEvent.click(within(form).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+    await screen.findByText("업무를 추가했습니다.");
+    expect(calls.find((call) => call.path === "/api/projects/77/calendar/tasks")?.body).toMatchObject({
+      name: "캘린더 업무", phaseId: null, parentTaskId: null, startDate: "2026-12-10", endDate: "2026-12-10",
+    });
   });
 
   it("종료가 시작보다 앞이거나 제목이 비면 보내지 않는다", async () => {

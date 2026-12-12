@@ -43,6 +43,7 @@ function DemoGantt({ project }: { project: Project }) {
         late: isLateTask(task, today),
         done: task.status === "done",
         linked: task.predecessors.length > 0,
+        predecessorKeys: task.predecessors,
         onOpen: () => openTask(task.id),
       };
     };

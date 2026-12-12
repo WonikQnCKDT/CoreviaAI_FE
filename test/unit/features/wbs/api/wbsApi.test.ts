@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AI_DRAFT_TIMEOUT_MS,
   applyWbsDraft,
+  createCalendarTask,
   createWbsTask,
   deleteWbsTask,
   fetchWbsTree,
@@ -33,6 +34,7 @@ const taskDto = (overrides: Record<string, unknown> = {}) => ({
   status: "TODO",
   source: "MANUAL",
   version: 0,
+  predecessorTaskIds: [],
   subtasks: [],
   ...overrides,
 });
@@ -53,7 +55,8 @@ describe("fetchWbsTree", () => {
               estimatedEffort: "4.0",
               status: "IN_PROGRESS",
               source: "AI_DRAFT",
-              subtasks: [taskDto({ id: 102, parentTaskId: 101, assignee: null, estimatedEffort: null, status: "DONE", progress: 100 })],
+              predecessorTaskIds: [201, 201, "bad", 0, -1],
+              subtasks: [taskDto({ id: 102, parentTaskId: 101, assignee: null, estimatedEffort: null, status: "DONE", progress: 100, predecessorTaskIds: [101] })],
             }),
           ],
         }),
@@ -63,7 +66,8 @@ describe("fetchWbsTree", () => {
     if (result.ok !== true) return;
     const [task] = result.data;
     expect(task).toMatchObject({ id: 101, status: "progress", source: "aiDraft", scheduleDerived: true, estimatedEffort: 4, description: "" });
-    expect(task.subtasks[0]).toMatchObject({ id: 102, assignee: null, estimatedEffort: null, status: "done", progress: 100 });
+    expect(task.subtasks[0]).toMatchObject({ id: 102, assignee: null, estimatedEffort: null, status: "done", progress: 100, predecessorTaskIds: [101] });
+    expect(task.predecessorTaskIds).toEqual([201]);
   });
 
   it("담당자 여러 명(assignees)은 중복·잘못된 ID를 빼고, 없으면 assignee 한 명으로 채운다", async () => {
@@ -190,6 +194,21 @@ describe("변경 요청 본문", () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 201, tasks: [] }) });
     await createWbsTask({ projectId: 7, parentTaskId: 101, phaseId: 3, fields: FIELDS });
     expect(calls[0].body).toMatchObject({ parentTaskId: 101, phaseId: null });
+  });
+
+  it("캘린더 업무 등록은 WBS 경로를 쓰지 않고 단계 없는 최상위 업무를 보낸다", async () => {
+    const { calls } = stubFetch({ "POST /api/projects/7/calendar/tasks": () => jsonOk({ taskId: 204, tasks: [taskDto({ phaseId: null, name: "설계" })] }) });
+    const result = await createCalendarTask({
+      projectId: 7,
+      fields: FIELDS,
+      attributes: { taskType: "task", priority: "medium", completionCriteria: "완료" },
+    });
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      path: "/api/projects/7/calendar/tasks",
+      body: { parentTaskId: null, phaseId: null, taskType: "TASK", priority: "MEDIUM" },
+    });
+    expect(result).toMatchObject({ ok: true, data: { taskId: 204, tasks: [{ phaseId: null, name: "설계" }] } });
   });
 
   it("수정은 version과 phaseId를 함께 보낸다", async () => {

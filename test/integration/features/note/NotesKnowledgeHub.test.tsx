@@ -223,6 +223,49 @@ describe("지식 허브 (api 모드)", () => {
     expect(unexpected).toEqual([]);
   });
 
+  it("프로젝트 노트 폴더 이름을 바꾸고 비어 있는 폴더를 삭제한다", async () => {
+    let folders = [
+      { id: 10, parentId: null, name: "노트 프로젝트", sortOrder: 0, defaultFolder: true },
+      { id: 11, parentId: 10, name: "업무일지", sortOrder: 0, defaultFolder: true },
+    ];
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/projects": () => jsonOk({
+        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
+        nextCursor: null,
+        hasNext: false,
+      }),
+      "GET /api/projects/77": () => jsonOk({ features: ["NOTE"] }),
+      "GET /api/projects/77/note-folders": () => jsonOk(folders),
+      "GET /api/projects/77/project-notes": () => jsonOk([]),
+      "PATCH /api/projects/77/note-folders/11": ({ body }) => {
+        folders = folders.map((folder) => folder.id === 11 ? { ...folder, name: (body as { name: string }).name } : folder);
+        return jsonOk(folders[1]);
+      },
+      "DELETE /api/projects/77/note-folders/11": () => {
+        folders = folders.filter((folder) => folder.id !== 11);
+        return jsonOk(null);
+      },
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) }));
+    await within(nav).findByText("업무일지");
+
+    fireEvent.click(within(nav).getByRole("button", { name: NOTE_TEXT.rename }));
+    const renameDialog = screen.getByRole("dialog", { name: NOTE_TEXT.dialogRenameFolder });
+    fireEvent.change(within(renameDialog).getByLabelText(NOTE_TEXT.folderName), { target: { value: "  주간 회의  " } });
+    fireEvent.click(within(renameDialog).getByRole("button", { name: NOTE_TEXT.save }));
+    expect(await within(nav).findByText("주간 회의")).toBeTruthy();
+    expect(calls.some((call) => call.method === "PATCH" && call.path === "/api/projects/77/note-folders/11" && (call.body as { name: string }).name === "주간 회의")).toBe(true);
+
+    fireEvent.click(within(nav).getByRole("button", { name: NOTE_TEXT.delete }));
+    const deleteDialog = screen.getByRole("dialog", { name: NOTE_TEXT.dialogDeleteFolder });
+    fireEvent.click(within(deleteDialog).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
+    await waitFor(() => expect(within(nav).queryByText("주간 회의")).toBeNull());
+    expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/projects/77/note-folders/11")).toBe(true);
+    expect(unexpected).toEqual([]);
+  });
+
   it("예전 주소(?project=)로 와도 프로젝트 노트는 선택되지 않는다", async () => {
     const { calls, unexpected } = apiHandlers();
     renderApp({ mode: "api", route: "/notes?project=77", routes });
@@ -326,6 +369,7 @@ describe("지식 허브 (api 모드)", () => {
     expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
 
     const selection = window.getSelection()!;
+    selection.removeAllRanges();
     const range = document.createRange();
     range.setStart(cell.firstChild!, 0);
     range.setEnd(cell.firstChild!, "뉴스 검색".length);

@@ -33,7 +33,8 @@ export type ServerNotificationType =
   | "approvalRequested"
   | "missingTask"
   | "riskUp"
-  | "projectInactive";
+  | "projectInactive"
+  | "wbsScheduleChanged";
 
 export interface ServerNotification {
   id: number;
@@ -57,6 +58,7 @@ const TYPE_FROM_DTO: Record<string, ServerNotificationType> = {
   MISSING_TASK: "missingTask",
   RISK_UP: "riskUp",
   PROJECT_INACTIVE: "projectInactive",
+  WBS_SCHEDULE_CHANGED: "wbsScheduleChanged",
 };
 
 const MAX_PARAM = 200;

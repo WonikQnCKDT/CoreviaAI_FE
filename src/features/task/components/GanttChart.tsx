@@ -23,6 +23,7 @@ export interface GanttChartRow {
   late?: boolean;
   done?: boolean;
   linked?: boolean;
+  predecessorKeys?: string[];
   onOpen?: () => void;
 }
 
@@ -129,6 +130,32 @@ export default function GanttChart({ rows, milestones, bounds, today, view }: Pr
 
   const todayLeft = diffDays(rangeStart, today) * dayWidth;
 
+  const taskRowsByKey = new Map<string, GanttChartRow>(rows.filter((row) => row.type === "task").map((row): [string, GanttChartRow] => [row.key, row]));
+  const rowCenterByKey = new Map<string, number>();
+  let rowTop = 0;
+  rows.forEach((row) => {
+    const height = row.type === "stage" ? STAGE_ROW_HEIGHT : ROW_HEIGHT;
+    if (row.type === "task") rowCenterByKey.set(row.key, rowTop + height / 2);
+    rowTop += height;
+  });
+  const dependencyLines = rows.flatMap((successor) => {
+    if (successor.type !== "task" || !isDay(successor.start) || !isDay(successor.end)) return [];
+    const successorCenter = rowCenterByKey.get(successor.key);
+    if (successorCenter === undefined) return [];
+    return (successor.predecessorKeys ?? []).flatMap((predecessorKey) => {
+      const predecessor = taskRowsByKey.get(predecessorKey);
+      const predecessorCenter = rowCenterByKey.get(predecessorKey);
+      if (!predecessor || predecessorCenter === undefined || !isDay(predecessor.start) || !isDay(predecessor.end)) return [];
+      const fromX = position(predecessor.start, predecessor.end).left + position(predecessor.start, predecessor.end).width;
+      const toX = position(successor.start, successor.end).left;
+      const handle = Math.max(12, Math.min(64, Math.abs(toX - fromX) / 2));
+      return [{
+        key: `${predecessorKey}->${successor.key}`,
+        path: `M ${fromX} ${predecessorCenter} C ${fromX + handle} ${predecessorCenter}, ${toX - handle} ${successorCenter}, ${toX} ${successorCenter}`,
+      }];
+    });
+  });
+
   return (
     <div className="overflow-hidden rounded-lg border border-background-300 bg-background-50">
       <div ref={scrollRef} className="max-h-[calc(100vh-300px)] overflow-auto">
@@ -166,6 +193,29 @@ export default function GanttChart({ rows, milestones, bounds, today, view }: Pr
             })}
             <div className="min-w-0 flex-1" />
           </div>
+
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute z-[5] overflow-visible text-foreground-400"
+            style={{ left: NAME_COL_WIDTH, top: HEADER_HEIGHT, width: chartWidth, height: bodyHeight }}
+          >
+            <defs>
+              <marker id="gantt-dependency-arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M 0 0 L 6 3 L 0 6 z" fill="currentColor" />
+              </marker>
+            </defs>
+            {dependencyLines.map((line) => (
+              <path
+                key={line.key}
+                data-testid="gantt-dependency"
+                d={line.path}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                markerEnd="url(#gantt-dependency-arrowhead)"
+              />
+            ))}
+          </svg>
 
           {rows.map((row) => {
             if (row.type === "stage") {

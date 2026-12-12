@@ -26,11 +26,13 @@ interface Props {
   error: string;
   onClose: () => void;
   onSubmit: (input: { phaseId: number | null; fields: WbsTaskFields; attributes: WbsTaskCreateAttributes }) => void;
+  /** 캘린더에서 업무를 만들 때 선택한 날짜를 기본 기간으로 사용한다 */
+  initialDates?: { startDate: string; endDate: string };
   /** 담당자 여러 명이 저장되는지(데모 API). false면(api 모드) 첫 담당자만 저장된다고 안내한다 */
   multiAssigneeSaved?: boolean;
 }
 
-const initialValues = function (target: WbsFormTarget): WbsFormValues {
+const initialValues = function (target: WbsFormTarget, initialDates?: Props["initialDates"]): WbsFormValues {
   if (target.kind === "edit") {
     const { item } = target;
     return {
@@ -53,8 +55,8 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
     phaseId: target.kind === "createTask" ? target.phaseId : (base?.phaseId ?? null),
     assigneeUserIds: [],
     // 하위작업은 상위 작업 기간을 기본값으로 둔다
-    startDate: base?.startDate ?? "",
-    endDate: base?.endDate ?? "",
+    startDate: base?.startDate ?? initialDates?.startDate ?? "",
+    endDate: base?.endDate ?? initialDates?.endDate ?? "",
     effort: "",
     taskType: "task",
     priority: "medium",
@@ -67,8 +69,8 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
  * - PM: 누구나 배정
  * - 개발자·QA: 하위작업 등록 때 비우거나 본인만, 수정 때는 담당자를 바꿀 수 없다(서버 403 PROJECT_PM_ONLY)
  */
-export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, multiAssigneeSaved = false }: Props) {
-  const [values, setValues] = useState<WbsFormValues>(() => initialValues(target));
+export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, initialDates, multiAssigneeSaved = false }: Props) {
+  const [values, setValues] = useState<WbsFormValues>(() => initialValues(target, initialDates));
   const [localError, setLocalError] = useState("");
   const pm = isWbsPm(viewer);
   const isTopLevel = target.kind === "createTask" || (target.kind === "edit" && target.item.parentTaskId === null);
