@@ -6,6 +6,7 @@ import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDia
 import { SCHEDULE_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
+import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
@@ -136,6 +137,14 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
     const titles = (region: HTMLElement) => within(region).getAllByRole("listitem").map((li) => li.querySelector("p")?.textContent);
     expect(titles(first)).toEqual(["오래된 지연", "최근 지연", "오늘 일"]);
     expect(titles(rest)).toEqual(["임박 일", "나중 일"]);
+  });
+
+  it("승인 요청 탭은 데모 모드도 api 모드와 같은 목록(내 TODO의 승인 요청 항목)을 쓴다", async () => {
+    sessionStorage.clear();
+    renderApp({ mode: "demo", route: "/?tab=approval", routes: [{ path: "/", element: <MyWorkPage /> }] });
+    expect(await screen.findByText(MYWORK_APPROVALTAB_TEXT.naegeJijeongdoenSeunginYocheongiEopsseup)).toBeTruthy();
+    // 예전 데모 전용 표(요청자·요청일 열)는 없다
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("옆 영역의 업무일지 버튼은 같은 화면의 업무일지 탭을 연다", async () => {

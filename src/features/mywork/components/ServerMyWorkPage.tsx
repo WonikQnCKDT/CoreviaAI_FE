@@ -4,7 +4,6 @@ import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import InfoTip from "@/components/ui/InfoTip";
 import TabBar from "@/components/ui/TabBar";
-import ApprovalTab from "@/features/mywork/components/ApprovalTab";
 import KpiCard from "@/features/mywork/components/KpiCard";
 import { useAuth } from "@/features/auth/authContext";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
@@ -76,7 +75,7 @@ const dueBadge = function (item: TodoItem) {
 /**
  * 내 업무(FR-PSN-01). 데모·api 모드가 같은 화면을 쓴다(데모 모드는 데모 API가 명세 형식으로 답한다).
  * 할 일 탭(현황 통합, 2026-12-12): 배너 → 요약 카드 → 개인 TODO + 배정 업무 통합 목록(먼저 할 순서) + 옆 영역(오늘·상태·이번 주·프로젝트).
- * 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다. 업무일지 탭은 06-2 API로 그린다. 캘린더는 /calendar로 옮겼다. 산출물 승인 요청은 내 TODO에 함께 오고, api 모드 검수 탭도 그 항목만 보여 준다.
+ * 변경은 성공 응답 뒤에 목록을 다시 받아 반영한다. 배정 업무는 이 화면에서 상태를 바꾸지 않는다. 업무일지 탭은 06-2 API로 그린다. 캘린더는 /calendar로 옮겼다. 산출물 승인 요청은 내 TODO에 함께 오고, 승인 요청 탭은 두 모드 모두 그 항목만 보여 준다(2026-12-12).
  * 오늘은 api 모드는 실제 한국 날짜, 데모 모드는 데모 기준일이다.
  */
 export default function ServerMyWorkPage() {
@@ -322,8 +321,7 @@ export default function ServerMyWorkPage() {
           {summary && <MyWorkSidePanels summary={summary} today={todayText} onOpenJournal={() => setTab("journal")} />}
         </div>
       )}
-      {tab === "approval" && mode !== "api" && <ApprovalTab />}
-      {tab === "approval" && mode === "api" && (
+      {tab === "approval" && (
         <ServerApprovalList
           items={ready ? ready.active.filter((item) => item.source === "deliverableApproval") : []}
           loading={state.phase === "loading"}

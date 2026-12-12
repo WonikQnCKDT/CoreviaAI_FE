@@ -2549,25 +2549,9 @@
 | `screen.knowledge.knowledgeDocs.yeongyeolEopseum` | 연결 없음 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.page.demoDocNotice` | 회의록·이슈에서 저장한 데모 지식 문서입니다. 지식 허브는 노트 화면에서 봅니다. | screen.knowledge.page |
 | `screen.knowledge.page.goNotes` | 노트의 지식 허브로 가기 | screen.knowledge.page |
-| `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteuSeunginYocheong` | 게이트 승인 요청 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegi` | 검수 대기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegiSeunginYocheong` | 검수 대기 승인 요청 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geomsuhagi` | 검수하기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geon` | 건 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.naegaGeiteuSeunginjaroJijeongdoenSanchul` | 내가 게이트 승인 역할을 맡은 프로젝트의 산출물만 표시됩니다. 업무 담당자 배정과는 별개입니다. | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.naegeJijeongdoenSeunginYocheongiEopsseup` | 나에게 온 승인 요청이 없습니다 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.peurojekteu` | 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.peurojekteuPmiGeiteuSeunginjaroJijeongha` | 게이트 승인 역할을 맡은 프로젝트에 산출물이 제출되면 이곳에 표시됩니다. 본인이 제출한 산출물은 나오지 않습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.pilsu` | 필수 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sanchulmul` | 산출물 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sangtae` | 상태 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheonggwaEopmuDamdangjaneunSeor` | 승인 요청과 업무 담당자는 서로 다른 개념입니다. 승인 역할을 맡아도 해당 업무가 내 업무 목록에 자동으로 추가되지는 않습니다. 승인 역할 미지정 상태는 자동 승인으로 처리되지 않으며, PM이 승인 역할을 지정해야 검수를 진행할 수 있습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
 | `screen.project.inactivity.approachingArchive` | 프로젝트가 비활동 상태입니다. 계속 사용할 경우 사용 유지 처리를 해 주세요. | screen.project.inactivity |
 | `screen.project.inactivity.archived` | 보관된 프로젝트입니다. 복원 전까지 읽기 전용입니다. | screen.project.inactivity |
 | `screen.project.inactivity.keepActive` | 사용 유지 | screen.project.inactivity |
