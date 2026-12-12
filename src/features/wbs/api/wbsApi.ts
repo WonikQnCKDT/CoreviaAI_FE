@@ -33,6 +33,7 @@ interface WbsTaskDto {
   status: string;
   source: string;
   version: number;
+  predecessorTaskIds?: number[] | null;
   subtasks: WbsTaskDto[] | null;
 }
 
@@ -136,6 +137,7 @@ export interface WbsItem {
   /** 직접 등록(MANUAL)·AI 초안(AI_DRAFT) */
   source: "manual" | "aiDraft";
   version: number;
+  predecessorTaskIds?: number[];
   subtasks: WbsItem[];
 }
 
@@ -208,6 +210,7 @@ const FEASIBILITY_FROM_DTO: Record<string, Feasibility> = {
 
 /** 서버 목록이 비정상적으로 커도 화면이 멈추지 않도록 자르는 상한(서버 상한: 항목 2,000·초안 작업 200·하위작업 50) */
 const MAX_TREE_ITEMS = 2000;
+const MAX_PREDECESSOR_IDS = 200;
 const MAX_DRAFT_TASKS = 200;
 const MAX_DRAFT_SUBTASKS = 50;
 const MAX_DRAFT_MILESTONES = 50;
@@ -218,6 +221,10 @@ const isoDate = (value: unknown) => (typeof value === "string" && /^\d{4}-\d{2}-
 const positiveId = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null);
 const strings = (value: unknown, limit = MAX_NOTES) =>
   (Array.isArray(value) ? value : []).filter((v): v is string => typeof v === "string").slice(0, limit);
+const positiveIds = (value: unknown) =>
+  Array.isArray(value)
+    ? [...new Set(value.map(positiveId).filter((id): id is number => id !== null))].slice(0, MAX_PREDECESSOR_IDS)
+    : [];
 
 /** BigDecimal은 숫자나 문자열로 올 수 있다. 0 이하·숫자가 아니면 없음 */
 export const toEffort = function (value: unknown): number | null {
@@ -262,6 +269,7 @@ const toItem = function (dto: WbsTaskDto, depth: number): WbsItem {
     status: toStatus(dto.status),
     source: dto.source === "AI_DRAFT" ? "aiDraft" : "manual",
     version: typeof dto.version === "number" ? dto.version : 0,
+    predecessorTaskIds: positiveIds(dto.predecessorTaskIds),
     // 2단계(작업 > 하위작업)만 있다. 서버가 더 깊게 보내도 하위작업 아래는 버린다.
     subtasks: depth === 0 ? toItems(dto.subtasks, 1) : [],
   };
@@ -393,6 +401,39 @@ export const createWbsTask = async function ({
       : {}),
   };
   const result = await apiRequest<WbsTaskChangeDto>({ method: "POST", path: `${wbsPath(projectId)}/tasks`, body, signal });
+  return mapResult(result, toChange);
+};
+
+/** POST /api/projects/{projectId}/calendar/tasks — WBS와 독립된 캘린더 업무 등록(단계·상위 업무 없음) */
+export const createCalendarTask = async function ({
+  projectId,
+  fields,
+  attributes,
+  signal,
+}: {
+  projectId: number;
+  fields: WbsTaskFields;
+  attributes?: WbsTaskCreateAttributes;
+  signal?: AbortSignal;
+}) {
+  const body = {
+    ...fieldsBody(fields),
+    parentTaskId: null,
+    phaseId: null,
+    ...(attributes
+      ? {
+          taskType: TASK_TYPE_TO_DTO[attributes.taskType],
+          priority: TASK_PRIORITY_TO_DTO[attributes.priority],
+          completionCriteria: attributes.completionCriteria.trim() || null,
+        }
+      : {}),
+  };
+  const result = await apiRequest<WbsTaskChangeDto>({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(String(projectId))}/calendar/tasks`,
+    body,
+    signal,
+  });
   return mapResult(result, toChange);
 };
 

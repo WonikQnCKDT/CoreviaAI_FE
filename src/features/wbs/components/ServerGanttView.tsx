@@ -63,6 +63,8 @@ export default function ServerGanttView({ project }: { project: Project & { serv
       indent,
       subLabel: assigneeNamesOf(item).join(", "),
       done,
+      linked: item.predecessorTaskIds.length > 0,
+      predecessorKeys: item.predecessorTaskIds.map((id) => `task-${id}`),
       late: !done && item.endDate !== "" && item.endDate < today,
       onOpen: () => setDetailTaskId(item.id),
     };
