@@ -9,7 +9,8 @@ import type { DemoState, Project } from "@/types";
 
 /**
  * 데모 프로젝트 캘린더 API(FR-PRJ-06, BE ProjectCalendarService와 같은 규칙·오류 코드).
- * p1: PM u1, 개발 u2, 현업 u4. u11 경영진(읽기 전용이지만 BE처럼 볼 수 있으면 등록 가능), 시스템 관리자는 못 본다.
+ * p1: PM u1, 개발 u2, 현업 u4. u11 경영진(볼 수 있지만 멤버가 아니다), 시스템 관리자는 못 본다.
+ * 일정 등록은 CALENDAR_EDIT 권한 표(SCRUM-202), 업무 등록은 BE createFromCalendar 규칙을 따른다.
  */
 const P1 = 1;
 const FROM = "2026-11-29T15:00:00.000Z";
@@ -108,9 +109,61 @@ describe("등록", () => {
     expect((await list()).ok).toBe(true);
   });
 
-  it("BE와 같이 프로젝트를 볼 수 있으면 멤버가 아니어도(경영진) 등록할 수 있다", async () => {
-    as("u11");
+  it("CALENDAR_EDIT 권한 표를 따른다: 개발자(본인 범위)는 등록, 현업 담당자·멤버가 아닌 경영진은 403", async () => {
+    as("u2");
     expect((await add()).ok).toBe(true);
+    as("u4");
+    expect(failureOf(await add())).toEqual([403, "PROJECT_ACTION_FORBIDDEN"]);
+    as("u11");
+    expect(failureOf(await add())).toEqual([403, "PROJECT_ACTION_FORBIDDEN"]);
+  });
+});
+
+describe("업무 등록(POST /calendar/tasks)", () => {
+  const userNo = (id: string) => toDemoNumber("user", id);
+  const addTask = (body: Record<string, unknown> = {}) =>
+    apiRequest<{ taskId: number; tasks: { id: number; phaseId: number | null; parentTaskId: number | null; name: string; assignee: { id: number } | null }[] }>({
+      method: "POST",
+      path: `/projects/${P1}/calendar/tasks`,
+      body: { name: "고객 보고 준비", description: null, assigneeUserId: null, startDate: "2026-12-10", endDate: "2026-12-11", estimatedEffort: null, parentTaskId: null, phaseId: null, ...body },
+    });
+
+  it("단계 없는 최상위 작업으로 만들고 WBS 트리와 캘린더 목록에 보인다", async () => {
+    const change = valueOf(await addTask({ name: "  고객 보고 준비  ", assigneeUserId: userNo("u2") }));
+    const created = change.tasks.find((t) => t.id === change.taskId);
+    expect(created).toMatchObject({ name: "고객 보고 준비", phaseId: null, parentTaskId: null, assignee: { id: userNo("u2") } });
+    expect(valueOf(await list()).some((i) => i.source === "task" && i.id === change.taskId)).toBe(true);
+  });
+
+  it("단계나 상위 작업을 보내면 400 INVALID_WBS_PHASE", async () => {
+    expect(failureOf(await addTask({ phaseId: 1 }))).toEqual([400, "INVALID_WBS_PHASE"]);
+    const parent = state.tasks.find((t) => t.projectId === "p1" && !t.parentId && !t.personal);
+    if (!parent) throw new Error("p1 시드 업무 없음");
+    expect(failureOf(await addTask({ parentTaskId: toDemoNumber("task", parent.id) }))).toEqual([400, "INVALID_WBS_PHASE"]);
+  });
+
+  it("PM이 아니면 담당자는 비우거나 본인만: 다른 사람을 지정하면 403", async () => {
+    as("u2");
+    expect((await addTask()).ok).toBe(true);
+    expect((await addTask({ assigneeUserId: userNo("u2") })).ok).toBe(true);
+    expect(failureOf(await addTask({ assigneeUserId: userNo("u1") }))?.[0]).toBe(403);
+  });
+
+  it("빈 이름·종료일이 시작일보다 앞서면 400, 멤버가 아닌 담당자는 400", async () => {
+    expect(failureOf(await addTask({ name: "  " }))?.[0]).toBe(400);
+    expect(failureOf(await addTask({ startDate: "2026-12-11", endDate: "2026-12-10" }))?.[0]).toBe(400);
+    expect(failureOf(await addTask({ assigneeUserId: userNo("u11") }))?.[0]).toBe(400);
+  });
+
+  it("보관된 프로젝트는 409, 캘린더 기능이 꺼지면 404 FEATURE_DISABLED, 볼 수 없으면 404", async () => {
+    patchP1({ archivedAt: "2026-12-01T00:00:00Z" });
+    expect(failureOf(await addTask())).toEqual([409, "PROJECT_ARCHIVED_READ_ONLY"]);
+    patchP1({ archivedAt: null, features: ["wbs", "kanban"] });
+    expect(failureOf(await addTask())).toEqual([404, "FEATURE_DISABLED"]);
+    const admin = state.users.find((u) => u.systemRole === "admin");
+    if (!admin) throw new Error("시드 관리자 없음");
+    as(admin.id);
+    expect(failureOf(await addTask())?.[0]).toBe(404);
   });
 });
 
