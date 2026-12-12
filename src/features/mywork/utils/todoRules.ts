@@ -49,8 +49,7 @@ export const matchesFilter = function (item: TodoItem, filter: TaskFilter): bool
   if (filter === "soon") return !item.done && item.urgency === 1;
   if (filter === "late") return !item.done && item.overdue;
   if (filter === "done") return item.done;
-  if (filter === "open") return !item.done;
-  return true;
+  return !item.done;
 };
 
 /**

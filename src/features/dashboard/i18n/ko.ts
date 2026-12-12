@@ -79,8 +79,6 @@ export const MYWORK_DASHBOARD_TEXT = defineLabels("portfolio.mywork", {
   bannerLateDetail: "오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요.",
   bannerTodayDetail: "먼저 확인할 업무: {title}",
   bannerCalmDetail: "이번 주 남은 업무는 {count}건이에요.",
-  bannerAction: "지연 업무 보기",
-  bannerActionToday: "오늘 마감 보기",
   bannerLabel: "내 업무 요약",
   todayTitle: "오늘",
   loading: "내 업무를 불러오는 중입니다.",

@@ -1,3 +1,4 @@
+import { isTaskFilter } from "@/features/mywork/utils/filters";
 import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
@@ -48,14 +49,14 @@ describe("필터·집계 (서버 urgency·overdue 기준)", () => {
   ];
   const done = [todo({ key: "e", done: true })];
 
-  it("오늘·임박·지연·완료·전체", () => {
+  it("오늘·임박·지연·완료·진행 중(전체 필터는 없앰)", () => {
     const pick = (f: Parameters<typeof matchesFilter>[1]) => [...items, ...done].filter((i) => matchesFilter(i, f)).map((i) => i.key);
     expect(pick("today")).toEqual(["a"]);
     expect(pick("soon")).toEqual(["b"]);
     expect(pick("late")).toEqual(["c"]);
     expect(pick("done")).toEqual(["e"]);
     expect(pick("open")).toEqual(["a", "b", "c", "d"]);
-    expect(pick("all")).toHaveLength(5);
+    expect(isTaskFilter("all")).toBe(false);
   });
 
   it("KPI 수", () => {

@@ -135,7 +135,6 @@ export const demoTranslations: DemoTranslation[] = [
     soon: ["Due soon", "即將到期"],
     late: ["Late", "延遲"],
     done: ["Done", "完成"],
-    all: ["All", "全部"],
   }),
   ...group("status.projectFocus", {
     all: ["All projects", "全部專案"],

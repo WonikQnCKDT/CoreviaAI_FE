@@ -42,7 +42,7 @@ export const TODO_TEXT = defineLabels("mywork.todo", {
   markDone: "완료 처리",
   markOpen: "완료 취소",
   filterGuide: "필터 기준 보기",
-  filterHelp: "진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목",
+  filterHelp: "진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음)",
   confirmDelete: "'{name}'을(를) 삭제할까요?",
   created: "'{name}'을(를) 추가했습니다.",
   updated: "'{name}'을(를) 수정했습니다.",
