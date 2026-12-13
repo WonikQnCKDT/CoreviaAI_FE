@@ -3,14 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import GanttChart, { type GanttChartRow } from "@/features/task/components/GanttChart";
 import { PROJECT_PROJECTDETAILGANTT_TEXT as T } from "@/features/project/i18n/literal/projectDetailGantt";
 import { VIEW_MODE_TEXT } from "@/shared/i18n/catalog/menu";
-import { taskColorOf } from "@/features/task/utils/taskColor";
 import { formatLabel } from "@/shared/i18n/store";
 
 const stage: GanttChartRow = { key: "stage-1", type: "stage", label: "설계", progress: 45 };
 const rows: GanttChartRow[] = [
   stage,
-  { key: "task-1", type: "task", label: "요구사항", progress: 40, start: "2026-12-01", end: "2026-12-03", stageKey: "stage-1", colorId: 1 },
-  { key: "task-2", type: "task", label: "화면 설계", progress: 0, start: "2026-12-04", end: "2026-12-08", predecessorKeys: ["task-1"], stageKey: "stage-1", colorId: 2 },
+  { key: "task-1", type: "task", label: "요구사항", progress: 40, start: "2026-12-01", end: "2026-12-03", stageKey: "stage-1" },
+  { key: "task-2", type: "task", label: "화면 설계", progress: 0, start: "2026-12-04", end: "2026-12-08", predecessorKeys: ["task-1"], stageKey: "stage-1" },
 ];
 
 const renderChart = (props: Partial<Parameters<typeof GanttChart>[0]> = {}) => {
@@ -35,31 +34,41 @@ describe("GanttChart 선행 관계", () => {
   });
 });
 
-describe("GanttChart 업무 색·상태 표시", () => {
-  it("막대와 이름 앞 표시를 업무마다 고정된 색(캘린더와 같은 규칙)으로 칠한다", () => {
+describe("GanttChart 상태 색(진행·완료·지연 세 가지)", () => {
+  const barOf = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} ·`) });
+
+  it("진행 중 업무는 파랑, 완료는 초록, 지연은 빨강 막대이고 그 밖의 색은 쓰지 않는다", () => {
+    renderChart({
+      rows: [
+        { key: "task-1", type: "task", label: "진행 업무", progress: 40, start: "2026-12-01", end: "2026-12-09" },
+        { key: "task-2", type: "task", label: "완료 업무", progress: 100, start: "2026-12-01", end: "2026-12-02", done: true },
+        { key: "task-3", type: "task", label: "지연 업무", progress: 20, start: "2026-12-01", end: "2026-12-02", late: true },
+      ],
+    });
+    expect(barOf("진행 업무").className).toContain("bg-primary-100");
+    expect(barOf("완료 업무").className).toContain("bg-emerald-100");
+    expect(barOf("지연 업무").className).toContain("bg-rose-100");
+    const used = [barOf("진행 업무"), barOf("완료 업무"), barOf("지연 업무")].map((bar) => bar.className + bar.innerHTML).join(" ");
+    expect(used).not.toMatch(/-(violet|amber|fuchsia|lime|slate|accent)-/);
+  });
+
+  it("막대는 이름 칸과 같은 동작이라 Tab 순서에서 빠지고, 이름 칸 버튼만 Tab으로 간다", () => {
     renderChart();
-    const bar = screen.getByRole("button", { name: formatLabel(T.barLabel, { name: "요구사항", start: "2026-12-01", end: "2026-12-03", progress: 40 }) });
-    expect(bar.className).toContain(taskColorOf(1).track.split(" ")[0]);
-    // 막대는 이름 칸과 같은 동작이라 Tab 순서에서 빠지고, 이름 칸 버튼만 Tab으로 간다
-    expect(bar.getAttribute("tabindex")).toBe("-1");
+    expect(barOf("요구사항").getAttribute("tabindex")).toBe("-1");
     expect(nameButton("요구사항").getAttribute("tabindex")).toBeNull();
-    expect(nameButton("요구사항").querySelector(`.${taskColorOf(1).swatch}`)).not.toBeNull();
   });
 
-  it("지연 업무는 업무 색을 유지하고, 종료일부터 오늘까지 빗금 꼬리와 지난 일수를 붙인다", () => {
-    const late: GanttChartRow = { key: "task-9", type: "task", label: "API 정의", progress: 20, start: "2026-12-01", end: "2026-12-05", late: true, colorId: 9 };
-    const { container } = renderChart({ rows: [late], today: "2026-12-08" });
-    expect(container.querySelector('[data-testid="gantt-late-tail"]')).not.toBeNull();
-    expect(screen.getByText(formatLabel(T.daysLate, { days: 3 }))).toBeTruthy();
+  it("지연 업무는 이름 앞 경고(화면 낭독용 '지연')와 막대 끝에 지난 일수를 붙인다", () => {
+    const late: GanttChartRow = { key: "task-9", type: "task", label: "API 정의", progress: 20, start: "2026-12-01", end: "2026-12-05", late: true };
+    renderChart({ rows: [late], today: "2026-12-08" });
+    expect(screen.getByText(formatLabel(T.daysLateLong, { days: 3 }))).toBeTruthy();
     expect(within(nameButton("API 정의")).getByText(`(${T.late})`)).toBeTruthy();
-    const bar = screen.getByRole("button", { name: new RegExp(`^API 정의 ·`) });
-    expect(bar.className).toContain(taskColorOf(9).track.split(" ")[0]);
   });
 
-  it("종료일 당일은 아직 지연 꼬리를 그리지 않는다(경계)", () => {
+  it("종료일 당일은 아직 지난 일수를 붙이지 않는다(경계)", () => {
     const dueToday: GanttChartRow = { key: "task-9", type: "task", label: "API 정의", progress: 20, start: "2026-12-01", end: "2026-12-08", late: true };
     const { container } = renderChart({ rows: [dueToday], today: "2026-12-08" });
-    expect(container.querySelector('[data-testid="gantt-late-tail"]')).toBeNull();
+    expect(container.querySelector('[data-testid="gantt-late-days"]')).toBeNull();
   });
 
   it("완료 업무는 체크 표시를 하고, 날짜 없는 업무는 막대 대신 '일정 없음'을 보인다", () => {

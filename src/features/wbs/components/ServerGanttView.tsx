@@ -60,7 +60,6 @@ export default function ServerGanttView({ project }: { project: Project & { serv
       end: item.endDate,
       indent,
       stageKey,
-      colorId: item.id,
       subLabel: assigneeNamesOf(item).join(", "),
       done,
       predecessorKeys: item.predecessorTaskIds.map((id) => `task-${id}`),

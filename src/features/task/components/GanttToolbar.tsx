@@ -9,9 +9,6 @@ const VIEW_OPTIONS: { key: GanttViewMode; label: () => string }[] = [
   { key: "month", label: () => VIEW_MODE_TEXT.month },
 ];
 
-/** 지연 꼬리 빗금. 범례와 차트가 같은 모양을 쓴다 */
-export const LATE_HATCH = "bg-[repeating-linear-gradient(135deg,var(--color-danger-text)_0_3px,transparent_3px_6px)]";
-
 interface Props {
   view: GanttViewMode;
   onChangeView: (view: GanttViewMode) => void;
@@ -43,20 +40,18 @@ export default function GanttToolbar({ view, onChangeView, onScrollToday }: Prop
 
       <ul aria-label={T.legend} className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-foreground-600">
         <li className="flex items-center gap-1.5">
-          <span className="h-2.5 w-5 rounded-sm border border-primary-300 bg-primary-100" aria-hidden="true" />
-          {T.legendPlan}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="h-2.5 w-5 rounded-sm bg-primary-500" aria-hidden="true" />
+          <span className="flex h-2.5 w-5 overflow-hidden rounded-sm border border-primary-300 bg-primary-100" aria-hidden="true">
+            <span className="w-1/2 bg-primary-500" />
+          </span>
           {T.legendProgress}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className={`h-2.5 w-5 rounded-sm ${LATE_HATCH}`} aria-hidden="true" />
-          {T.legendLate}
+          <span className="h-2.5 w-5 rounded-sm bg-emerald-500" aria-hidden="true" />
+          {T.legendDone}
         </li>
         <li className="flex items-center gap-1.5">
-          <i className="ri-checkbox-circle-fill text-[12px] text-success" aria-hidden="true" />
-          {T.legendDone}
+          <span className="h-2.5 w-5 rounded-sm bg-rose-500" aria-hidden="true" />
+          {T.legendLate}
         </li>
         <li className="flex items-center gap-1.5">
           <i className="ri-flag-2-fill text-[12px] text-amber-500" aria-hidden="true" />

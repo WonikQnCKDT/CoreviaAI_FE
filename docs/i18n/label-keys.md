@@ -2596,19 +2596,17 @@
 | `screen.project.projectDetailDeliverables.silje` | · 실제 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailGantt.barLabel` | {name} · 계획 {start} ~ {end} · 진척 {progress}% | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.collapseStage` | {stage} 접기 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.daysLate` | {days}일 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.daysLateLong` | 종료일 {days}일 지남 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.done` | 완료 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.expandStage` | {stage} 펼치기 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.footnote` | 업무 이름이나 막대를 누르면 업무 상세가 열립니다. 막대 색은 업무마다 정해져 프로젝트 캘린더와 같습니다. 일정을 바꾸려면 WBS에서 수정하세요. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.footnote` | 업무 이름이나 막대를 누르면 업무 상세가 열립니다. 막대 길이는 WBS 일정, 진한 부분은 진척률입니다. 일정을 바꾸려면 WBS에서 수정하세요. | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.late` | 지연 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legend` | 범례 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendDependency` | 선행 관계 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendDone` | 완료 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendLate` | 지연(종료일 지남) | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendMilestone` | 마일스톤 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.legendPlan` | 계획 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.legendProgress` | 진척 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendProgress` | 진행(진한 부분이 진척) | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendToday` | 오늘 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.month` | {month}월 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.nameColumn` | 단계 · 업무 | screen.project.projectDetailGantt |
