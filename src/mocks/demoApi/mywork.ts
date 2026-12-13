@@ -1,3 +1,4 @@
+import { approvalRequestsForUser } from "@/features/gate/utils/gate";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { classifyJournal, condense } from "@/features/mywork/utils/journalSummary";
 import { demoActionGate } from "@/mocks/demoApi/actionGate";
@@ -160,6 +161,8 @@ const urgencyOf = (due: string | null, today: string) => {
 };
 
 const dueOf = (task: Task) => (isDate(task.endDate) ? task.endDate : null);
+/** 같은 긴급도·마감일 안의 순서(BE source_order와 같다) */
+const SOURCE_ORDER = { PERSONAL: 0, TASK: 1, DELIVERABLE_APPROVAL: 2 } as const;
 
 const personalTodoDto = (task: Task) => ({
   id: taskNumber(task),
@@ -267,7 +270,23 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
             ...personalTodos(state, me).filter((t) => t.status !== "done").map((t) => ({ task: t, source: "PERSONAL" as const })),
             ...assignedTasks(state, me).filter((t) => t.status !== "done").map((t) => ({ task: t, source: "TASK" as const })),
           ];
-    const items = rows
+    // 산출물 승인 요청(BE와 같이 진행 중 목록에만, 마감일 없음). 데모에는 승인 요청 번호가 없어 산출물 번호를 쓴다
+    const approvals =
+      done === "true"
+        ? []
+        : approvalRequestsForUser(state.projects, state.deliverables, state.users.find((user) => user.id === me)).map(({ deliverable, project }) => ({
+            id: toDemoNumber("deliverable", deliverable.id),
+            source: "DELIVERABLE_APPROVAL" as const,
+            title: deliverable.name,
+            dueDate: null,
+            done: false,
+            doneAt: null,
+            projectId: projectNumber(project.id),
+            taskStatus: null,
+            deliverableId: toDemoNumber("deliverable", deliverable.id),
+            ...urgencyOf(null, TODAY),
+          }));
+    const items = [...rows
       .map(({ task, source }) => {
         const due = dueOf(task);
         return {
@@ -281,8 +300,8 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
           taskStatus: source === "TASK" ? STATUS_TO_DTO[task.status] : null,
           ...urgencyOf(due, TODAY),
         };
-      })
-      .sort((a, b) => a.urgency - b.urgency || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || (a.source === b.source ? 0 : a.source === "PERSONAL" ? -1 : 1) || a.id - b.id);
+      }), ...approvals]
+      .sort((a, b) => a.urgency - b.urgency || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || SOURCE_ORDER[a.source] - SOURCE_ORDER[b.source] || a.id - b.id);
     const shown = items.slice(offset, offset + size);
     const hasNext = items.length > offset + size;
     return ok({ items: shown, nextCursor: hasNext ? encodeCursor(offset + size) : null, hasNext });
