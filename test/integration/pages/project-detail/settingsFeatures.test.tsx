@@ -57,6 +57,14 @@ describe("데모 멤버·설정 사용 기능 카드 (데모 API)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("캘린더는 WBS·간트 바로 다음 칸에 있다(프로젝트 메뉴 순서와 같다)", async () => {
+    renderSettings();
+    const region = await card();
+    await waitFor(() => expect(within(region).getAllByRole("checkbox").length).toBeGreaterThanOrEqual(2));
+    const names = within(region).getAllByRole("checkbox").map((box) => box.getAttribute("aria-describedby"));
+    expect(names.slice(0, 2)).toEqual(["project-feature-wbs-desc", "project-feature-calendar-desc"]);
+  });
+
   it("이슈를 끄면 상단 메뉴에서 사라지고, 다시 켜면 돌아온다", async () => {
     renderSettings();
     await card();

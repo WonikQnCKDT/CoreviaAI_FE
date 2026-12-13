@@ -163,8 +163,10 @@ const feature = (key: FeatureKey, icon: string, extra: Pick<FeatureMeta, "waterf
   get tip() { return PROJECT_FEATURE_DESC[key]; },
 });
 
+/** 화면에 보이는 순서. 캘린더는 프로젝트 메뉴처럼 WBS·간트 바로 다음에 둔다 */
 export const FEATURES: FeatureMeta[] = [
   feature("wbs", "ri-node-tree"),
+  feature("calendar", "ri-calendar-line"),
   feature("kanban", "ri-layout-column-line"),
   feature("board", "ri-megaphone-line"),
   feature("meeting", "ri-group-line"),
@@ -172,7 +174,6 @@ export const FEATURES: FeatureMeta[] = [
   feature("issue", "ri-bug-line"),
   feature("file", "ri-folder-3-line"),
   feature("note", "ri-sticky-note-line"),
-  feature("calendar", "ri-calendar-line"),
   feature("git", "ri-git-branch-line", { locked: true }),
 ];
 
