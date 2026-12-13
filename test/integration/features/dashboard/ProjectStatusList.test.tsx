@@ -199,7 +199,8 @@ describe("프로젝트 화면 › 보는 범위 (api 모드)", () => {
   });
 
   it("주소로 내 프로젝트를 골라도 참여 확인이 끝나기 전에는 빈 안내 대신 확인 중을 보인다", async () => {
-    let answer: (response: Response) => void = () => undefined;
+    // 멤버 요청이 실제로 나간 뒤에만 응답한다. 확인 중 문구가 요청보다 먼저 뜰 수 있어(느린 CI) 그 전에 응답하면 버려진다
+    let answer: ((response: Response) => void) | null = null;
     stubFetch({
       "GET /api/projects": () => jsonOk(listPage([other(summaryDto(77, "구매 발주"))])),
       "GET /api/projects/77": () => jsonOk(other(detailDto(77, "구매 발주", 70))),
@@ -208,7 +209,8 @@ describe("프로젝트 화면 › 보는 범위 (api 모드)", () => {
     renderApi("user", "/projects?scope=mine");
     expect(await screen.findByText(PORTFOLIO_TEXT.membershipChecking)).toBeTruthy();
     expect(screen.queryByText(PROJECT_LIST_TEXT.emptyMineTitle)).toBeNull();
-    answer(jsonOk(listPage([member(5)])));
+    await waitFor(() => expect(answer).not.toBeNull());
+    answer!(jsonOk(listPage([member(5)])));
     expect((await screen.findAllByText("구매 발주")).length).toBeGreaterThan(0);
   });
 
