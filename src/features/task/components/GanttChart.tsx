@@ -8,7 +8,7 @@ import { ganttRange, headerRows, isDay, lateDays, stageSpans, visibleRows, type 
 /**
  * 간트 차트(FR-WBS-02, 보기 전용). 데이터는 화면(서버·데모 WBS)이 줄로 만들어 넘긴다.
  * - 막대 색은 상태 세 가지(진행 파랑·완료 초록·지연 빨강)만 쓴다. 색이 많으면 눈이 피로해서 업무별 색은 쓰지 않는다.
- *   색만으로 알리지 않도록 이름 앞에 지연 경고·완료 체크를 함께 두고, 지연 막대 끝에 지난 일수를 적는다.
+ *   색만으로 알리지 않도록 지연은 이름 앞 경고와 막대 끝 지난 일수를, 완료는 흐린 이름(화면 낭독용 '완료')을 함께 쓴다.
  * - 단계 줄은 그 단계 업무 전체 기간을 얇은 막대로 보이고, 눌러서 접고 편다.
  * - 날짜가 없는 업무는 막대 대신 '일정 없음'을 보인다.
  */
@@ -83,7 +83,10 @@ interface Props {
 
 export default function GanttChart({ rows, milestones, bounds, today, view, onChangeView }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  // 처음에는 끝난 단계(100%)를 접어 둔다. 지나간 업무 막대는 화면 왼쪽 밖이라 빈 줄만 길게 보여서
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(rows.filter((row) => row.type === "stage" && row.progress >= 100).map((row) => row.key)));
+  // 선행 관계 선은 여러 줄을 가로질러 산만해서 기본은 숨기고, 도구 모음에서 켠다
+  const [showDependencies, setShowDependencies] = useState(false);
 
   const range = useMemo(
     () => ganttRange([...bounds, ...rows.flatMap((row) => [row.start, row.end]), ...milestones.map((m) => m.date)], today),
@@ -122,7 +125,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
     top += height;
   });
   const byKey = new Map(shown.map((row) => [row.key, row]));
-  const dependencies = shown.flatMap((to) => {
+  const dependencies = !showDependencies ? [] : shown.flatMap((to) => {
     const toY = centers.get(to.key);
     if (to.type !== "task" || toY === undefined || !isDay(to.start) || !isDay(to.end)) return [];
     return (to.predecessorKeys ?? []).flatMap((fromKey) => {
@@ -132,8 +135,13 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
       const fromBar = bar(from.start, from.end);
       const fromX = fromBar.left + fromBar.width;
       const toX = bar(to.start, to.end).left;
-      const handle = Math.max(12, Math.min(64, Math.abs(toX - fromX) / 2));
-      return [{ key: `${fromKey}->${to.key}`, path: `M ${fromX} ${fromY} C ${fromX + handle} ${fromY}, ${toX - handle} ${toY}, ${toX - 2} ${toY}` }];
+      // 사선 대신 꺾인 직각선: 앞 업무 줄을 따라 가다 뒤 업무 바로 앞에서 내려간다. 뒤 업무가 더 앞에서 시작하면 줄 사이로 돌아간다
+      const gap = 8;
+      const path =
+        toX - gap >= fromX + gap
+          ? `M ${fromX} ${fromY} H ${toX - gap} V ${toY} H ${toX - 2}`
+          : `M ${fromX} ${fromY} H ${fromX + gap} V ${toY - Math.sign(toY - fromY) * (ROW_HEIGHT / 2)} H ${toX - gap} V ${toY} H ${toX - 2}`;
+      return [{ key: `${fromKey}->${to.key}`, path }];
     });
   });
 
@@ -141,7 +149,13 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
 
   return (
     <div className="space-y-2.5">
-      <GanttToolbar view={view} onChangeView={onChangeView} onScrollToday={scrollToToday} />
+      <GanttToolbar
+        view={view}
+        onChangeView={onChangeView}
+        onScrollToday={scrollToToday}
+        showDependencies={showDependencies}
+        onToggleDependencies={() => setShowDependencies((value) => !value)}
+      />
 
       <div className="overflow-hidden rounded-lg border border-background-300 bg-background-50">
         <div ref={scrollRef} className="max-h-[calc(100vh-280px)] overflow-auto">
@@ -250,7 +264,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
           aria-expanded={open}
           aria-label={formatLabel(open ? T.collapseStage : T.expandStage, { stage: row.label })}
           onClick={() => toggleStage(row.key)}
-          className="sticky left-0 z-[40] flex shrink-0 items-center gap-1.5 border-r border-background-200 bg-background-100 px-2 text-left hover:bg-background-200/70"
+          className="sticky left-0 z-[40] -mb-px flex shrink-0 items-center gap-1.5 border-b border-r border-background-200 bg-background-100 px-2 text-left hover:bg-background-200/70"
           style={{ width: NAME_COL_WIDTH }}
         >
           <i className={`text-[14px] text-foreground-500 ${open ? "ri-arrow-down-s-line" : "ri-arrow-right-s-line"}`} aria-hidden="true" />
@@ -283,14 +297,13 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
         <button
           type="button"
           onClick={row.onOpen}
-          className="sticky left-0 z-[40] flex shrink-0 items-center gap-2 border-r border-background-200 bg-background-50 px-3 text-left hover:bg-background-100"
+          className="sticky left-0 z-[40] -mb-px flex shrink-0 items-center gap-2 border-b border-r border-background-200 bg-background-50 px-3 text-left hover:bg-background-100"
           style={{ width: NAME_COL_WIDTH }}
         >
           <span className={`flex min-w-0 flex-1 items-center gap-2 ${row.indent ? "pl-4" : "pl-1"}`}>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1">
                 {row.late && <i className="ri-error-warning-fill shrink-0 text-[12px] text-danger" aria-hidden="true" />}
-                {row.done && !row.late && <i className="ri-checkbox-circle-fill shrink-0 text-[12px] text-success" aria-hidden="true" />}
                 <span className={`truncate text-[12px] ${row.indent ? "text-foreground-700" : "font-medium text-foreground-900"} ${row.done ? "text-foreground-500" : ""}`}>
                   {row.label}
                 </span>
@@ -320,7 +333,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
               {overdue > 0 && (
                 <span
                   data-testid="gantt-late-days"
-                  className="absolute top-1/2 z-[9] -translate-y-1/2 whitespace-nowrap pl-1.5 text-[10.5px] font-semibold text-danger"
+                  className="absolute top-1/2 z-[9] ml-1 -translate-y-1/2 whitespace-nowrap rounded bg-background-50 px-1 text-[10.5px] font-semibold text-danger"
                   style={{ left: position.left + position.width }}
                   title={formatLabel(T.daysLateLong, { days: overdue })}
                 >
