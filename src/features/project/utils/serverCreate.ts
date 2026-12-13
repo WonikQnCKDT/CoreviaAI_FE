@@ -1,5 +1,6 @@
 import type { ApiFailure } from "@/shared/api/client";
 import { normalizeFeatures } from "@/features/project/utils/featureDependencies";
+import { FEATURES } from "@/features/project/components/create/demo/wizardModel";
 import {
   PROJECT_CODE_PATTERN,
   type CreationOptions,
@@ -86,9 +87,16 @@ export const hasPhases = (form: Pick<ServerCreateForm, "template" | "methodology
 /** 기능을 고를 수 없는 이유. disabled: 서버가 아직 열지 않은 기능(예: Git 연동), needsPhases: 단계가 있어야 하는 기능 */
 export type FeatureBlock = "disabled" | "needsPhases" | "needsWbs" | null;
 
+/** 화면 순서(데모·설정 화면과 같은 FEATURES 순서). 서버가 주는 순서와 상관없이 두 모드를 같게 보이게 한다. 모르는 기능은 맨 뒤 */
+const featureRank = (value: ProjectFeature) => {
+  const index = FEATURES.findIndex((item) => item.key === value);
+  return index === -1 ? FEATURES.length : index;
+};
+
 /** 기능 선택지 전체와 고를 수 있는지(BE ProjectFeature.selectableFor와 같은 규칙: enabled && (!requiresPhases || 단계 있음)) */
 export const featureChoices = function (options: CreationOptions, withPhases: boolean, selected: readonly ProjectFeature[] = ["wbs"]): { value: ProjectFeature; block: FeatureBlock }[] {
-  return options.features.map(({ value, enabled, requiresPhases }) => {
+  const ordered = [...options.features].sort((a, b) => featureRank(a.value) - featureRank(b.value));
+  return ordered.map(({ value, enabled, requiresPhases }) => {
     let block: FeatureBlock = null;
     if (!enabled) block = "disabled";
     else if (requiresPhases && !withPhases) block = "needsPhases";
