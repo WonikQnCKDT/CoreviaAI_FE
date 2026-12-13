@@ -9,6 +9,7 @@ import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
 import { WBS_FORM_TEXT } from "@/features/wbs/i18n/ko";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { taskColorOf } from "@/features/task/utils/taskColor";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
@@ -94,16 +95,19 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     expect(screen.getByRole("tab", { name: PROJECT_MENU_TEXT.calendar }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("같은 날의 다른 업무는 번호가 8 차이 나도 서로 다른 색으로 보인다", async () => {
+  it("업무 색은 업무 번호로 고정돼 걸친 날마다 같고 간트와 같은 색이며, 이웃 번호 업무는 다른 색이다", async () => {
     render({
       [`GET ${CALENDAR}`]: () =>
         jsonOk([
           item("TASK", 103, "API 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
-          item("TASK", 111, "화면 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
+          item("TASK", 104, "화면 설계", "2026-11-30T15:00:00.000Z", "2026-12-05T15:00:00.000Z"),
         ]),
     });
     await waitFor(() => expect(within(day("2026-12-02")).getByText("화면 설계")).toBeTruthy());
-    expect(within(day("2026-12-02")).getByText("API 설계").className).not.toBe(within(day("2026-12-02")).getByText("화면 설계").className);
+    expect(within(day("2026-12-02")).getByText("API 설계").className).toContain(taskColorOf(103).stripe);
+    expect(within(day("2026-12-04")).getByText("API 설계").className).toContain(taskColorOf(103).stripe);
+    expect(within(day("2026-12-02")).getByText("화면 설계").className).toContain(taskColorOf(104).stripe);
+    expect(taskColorOf(103).stripe).not.toBe(taskColorOf(104).stripe);
   });
 
   it("다음 달로 가면 그 달 범위로 다시 받는다", async () => {

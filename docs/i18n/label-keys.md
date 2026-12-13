@@ -594,7 +594,6 @@
 | `button.addWork` | 작업 추가 | button |
 | `button.advanceStage` | 다음 단계로 전환 | button |
 | `button.aiOrganize` | AI 정리 | button |
-| `button.allowMove` | 이동 허용 | button |
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
 | `button.approve` | 승인 | button |
@@ -655,13 +654,11 @@
 | `button.hintActivateParentFirst` | 상위 부서를 먼저 활성화해야 합니다. | button |
 | `button.hintAddScheduleAtTime` | 클릭하면 이 시간에 일정을 추가합니다 | button |
 | `button.hintAddScheduleOnDate` | 클릭하면 이 날짜로 일정을 추가합니다 | button |
-| `button.hintAllowToolbarMove` | 툴바 이동을 허용합니다 | button |
 | `button.hintCalendarMonth` | 날짜 칸을 클릭하면 그 날짜로 일정이 열립니다. 날짜 숫자를 누르면 일간 보기로 이동합니다. | button |
 | `button.hintCalendarTime` | 빈 시간대를 클릭하면 그 날짜·시간으로 일정이 열립니다. 등록된 일정을 누르면 수정할 수 있습니다. | button |
 | `button.hintChildDepartmentBlocked` | 비활성 부서에는 하위 부서를 만들 수 없습니다. | button |
 | `button.hintClickToChangeStatus` | 클릭하면 상태가 변경됩니다 | button |
 | `button.hintGoBack` | 이전 화면으로 | button |
-| `button.hintPinToolbar` | 툴바를 상단에 다시 고정합니다 | button |
 | `button.hintResetToolbar` | 툴바 위치를 기본 위치로 되돌립니다 | button |
 | `button.hintSetWipLimit` | 컬럼별 WIP 한도 설정 | button |
 | `button.hintWipPmOnly` | PM만 WIP 한도를 설정할 수 있습니다 | button |
@@ -2597,18 +2594,35 @@
 | `screen.project.projectDetailDeliverables.seungin` | 승인 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.seunginTtoneunBanryeowaHamkkeGeomsuUigye` | 승인 또는 반려와 함께 검수 의견을 필수로 입력해 주세요. | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.silje` | · 실제 | screen.project.projectDetailDeliverables |
-| `screen.project.projectDetailGantt.dangyeEopmu` | 단계 · 업무 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.gyehoek` | 계획 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.jincheok` | 진척 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.jiyeon` | 지연 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.johoeJeonyongIljeongSujeongeunWbseseoSuh` | 조회 전용 · 일정 수정은 WBS에서 수행합니다 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.mailseuton` | 마일스톤 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.makdaereulKeulrikhamyeonGongtongEopmuSan` | 막대를 클릭하면 공통 업무 상세 패널이 열립니다. 계획 막대는 WBS 일정, 진척 막대는 업무 진척률을 의미합니다. 일정 변경은 WBS에서 수행하면 간트와 개인 캘린더에 함께 반영됩니다. | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.mijijeong` | 미지정 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.oneul` | 오늘 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.p1GyehoekP2P3JincheokP4` | {p1} 계획 {p2} ~ {p3} 진척 {p4}% | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.p1Wol` | {p1}월 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.seonhaengGwangye` | 선행 관계 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.barLabel` | {name} · 계획 {start} ~ {end} · 진척 {progress}% | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.collapseStage` | {stage} 접기 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.daysLate` | {days}일 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.daysLateLong` | 종료일 {days}일 지남 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.done` | 완료 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.expandStage` | {stage} 펼치기 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.footnote` | 업무 이름이나 막대를 누르면 업무 상세가 열립니다. 막대 색은 업무마다 정해져 프로젝트 캘린더와 같습니다. 일정을 바꾸려면 WBS에서 수정하세요. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.late` | 지연 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legend` | 범례 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendDependency` | 선행 관계 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendDone` | 완료 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendLate` | 지연(종료일 지남) | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendMilestone` | 마일스톤 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendPlan` | 계획 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendProgress` | 진척 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendToday` | 오늘 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.month` | {month}월 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.nameColumn` | 단계 · 업무 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.noSchedule` | 일정 없음 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.progressColumn` | 진척 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.readOnly` | 조회 전용 · 일정 수정은 WBS에서 합니다 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.scrollToday` | 오늘로 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.today` | 오늘 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.toolbar` | 간트 보기 설정 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.unassigned` | 미지정 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.viewMode` | 보기 단위 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.weekRange` | {start}~{end} | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.year` | {year}년 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.yearMonth` | {year}년 {month}월 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailIssues.balsaengHwangyeong` | 발생 환경 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.botong` | 보통 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.cheoriSangtae` | 처리 상태 | screen.project.projectDetailIssues |
@@ -2889,14 +2903,6 @@
 | `screen.task.effort.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1 MD는 1명이 하루 동안 수행하는 작업량입니다. 여러 명이 나누어 수행하면 달력상 소요기간은 달라질 수 있습니다. | screen.task.effort |
 | `screen.task.effort.m1myeongGijunP1IlBunryang` | 1명 기준 {p1}일 분량 | screen.task.effort |
 | `screen.task.effort.p1Inil` | {p1} MD | screen.task.effort |
-| `screen.task.ganttToolbar.deuraegeuhayeoTulbaIdong` | 드래그하여 툴바 이동 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.ganteuDogu` | 간트 도구 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.ganteuDoguMoeum` | 간트 도구 모음 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.haendeuleulJapgoIdong` | 핸들을 잡고 이동 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.mobaileseoneunTulbagaSangdaneGojeongdoep` | 모바일에서는 툴바가 상단에 고정됩니다 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.sangdanGojeong` | 상단 고정 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.tulbagaSangdaneGojeongdoeeoIssseupnida` | 툴바가 상단에 고정되어 있습니다 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.tulbaIdongHaendeul` | 툴바 이동 핸들 | screen.task.ganttToolbar |
 | `screen.task.predecessorModal.daesangEopmu` | 대상 업무: | screen.task.predecessorModal |
 | `screen.task.predecessorModal.seonhaengjakeopSeoljeong` | 선행작업 설정 | screen.task.predecessorModal |
 | `screen.task.predecessorModal.seontaekhalSuIssneunSeonhaengjakeopiEops` | 선택할 수 있는 선행작업이 없습니다. | screen.task.predecessorModal |
