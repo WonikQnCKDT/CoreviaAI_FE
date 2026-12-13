@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { diffDays, formatShort } from "@/utils/date";
 import { PROJECT_PROJECTDETAILGANTT_TEXT as T } from "@/features/project/i18n/literal/projectDetailGantt";
 import { formatLabel } from "@/shared/i18n/store";
@@ -53,6 +53,11 @@ const HEADER_LINE = 22;
 const MARK_LINE = 22;
 const HEADER_HEIGHT = HEADER_LINE * 2 + MARK_LINE;
 const NAME_COL_WIDTH = 300;
+/** 마일스톤 이름 최대 폭, 이보다 좁으면 이름을 숨긴다(깃발만) */
+const MILESTONE_LABEL_MAX = 140;
+const MILESTONE_LABEL_MIN = 28;
+/** 업무가 없을 때 빈 차트 몸통 높이 */
+const EMPTY_HEIGHT = 220;
 /** 오늘로 옮길 때 오늘 선 왼쪽에 남길 폭 */
 const TODAY_LEAD = 160;
 
@@ -79,18 +84,29 @@ interface Props {
   today: string;
   view: GanttViewMode;
   onChangeView: (view: GanttViewMode) => void;
+  /** 업무 줄이 하나도 없을 때 안내 아래 둘 동작(예: WBS로 가기) */
+  emptyAction?: ReactNode;
 }
 
-export default function GanttChart({ rows, milestones, bounds, today, view, onChangeView }: Props) {
+export default function GanttChart({ rows, milestones, bounds, today, view, onChangeView, emptyAction }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // 차트 칸 폭(이름 칸 제외). 범위가 짧아도 화면 폭을 채워 오른쪽이 비지 않게 한다
+  const [viewportWidth, setViewportWidth] = useState(0);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setViewportWidth(Math.max(el.clientWidth - NAME_COL_WIDTH, 0)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // 처음에는 끝난 단계(100%)를 접어 둔다. 지나간 업무 막대는 화면 왼쪽 밖이라 빈 줄만 길게 보여서
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(rows.filter((row) => row.type === "stage" && row.progress >= 100).map((row) => row.key)));
   // 선행 관계 선은 여러 줄을 가로질러 산만해서 기본은 숨기고, 도구 모음에서 켠다
   const [showDependencies, setShowDependencies] = useState(false);
 
   const range = useMemo(
-    () => ganttRange([...bounds, ...rows.flatMap((row) => [row.start, row.end]), ...milestones.map((m) => m.date)], today),
-    [bounds, rows, milestones, today],
+    () => ganttRange([...bounds, ...rows.flatMap((row) => [row.start, row.end]), ...milestones.map((m) => m.date)], today, view, viewportWidth / DAY_WIDTH[view]),
+    [bounds, rows, milestones, today, view, viewportWidth],
   );
   const header = useMemo(() => headerRows(range, view), [range, view]);
   const spans = useMemo(() => stageSpans(rows), [rows]);
@@ -101,7 +117,8 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
   const x = (date: string) => diffDays(range.start, date) * dayWidth;
   const bar = (start: string, end: string) => ({ left: x(start), width: Math.max((diffDays(start, end) + 1) * dayWidth, 6) });
   const todayX = x(today) + dayWidth / 2;
-  const bodyHeight = shown.reduce((sum, row) => sum + (row.type === "stage" ? STAGE_ROW_HEIGHT : ROW_HEIGHT), 0);
+  const empty = shown.length === 0;
+  const bodyHeight = empty ? EMPTY_HEIGHT : shown.reduce((sum, row) => sum + (row.type === "stage" ? STAGE_ROW_HEIGHT : ROW_HEIGHT), 0);
 
   const scrollToToday = useCallback(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = Math.max(todayX - TODAY_LEAD, 0);
@@ -145,7 +162,13 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
     });
   });
 
-  const datedMilestones = milestones.filter((milestone) => isDay(milestone.date));
+  const datedMilestones = milestones.filter((milestone) => isDay(milestone.date)).sort((a, b) => a.date.localeCompare(b.date));
+  // 이름 폭: 다음 마일스톤까지의 간격만큼만(최대 140px). 너무 가까우면 깃발만 두고 이름은 마우스를 올리면 보인다
+  const milestoneLabelWidth = (index: number) => {
+    const next = datedMilestones[index + 1];
+    const room = next ? x(next.date) - x(datedMilestones[index].date) - 18 : MILESTONE_LABEL_MAX;
+    return Math.min(room, MILESTONE_LABEL_MAX);
+  };
 
   return (
     <div className="space-y-2.5">
@@ -202,17 +225,23 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                   </div>
                 ))}
                 <div className="absolute inset-x-0 border-t border-background-200" style={{ top: HEADER_LINE * 2, height: MARK_LINE }}>
-                  {datedMilestones.map((milestone) => (
-                    <span
-                      key={milestone.id}
-                      className="absolute top-1/2 flex max-w-[140px] -translate-y-1/2 items-center gap-0.5 whitespace-nowrap text-[10px] font-medium text-amber-700"
-                      style={{ left: x(milestone.date) + dayWidth / 2 - 6 }}
-                      title={`${milestone.name} · ${formatShort(milestone.date)}`}
-                    >
-                      <i className="ri-flag-2-fill text-[12px] text-amber-500" aria-hidden="true" />
-                      <span className="truncate">{milestone.name}</span>
-                    </span>
-                  ))}
+                  {datedMilestones.map((milestone, index) => {
+                    const labelWidth = milestoneLabelWidth(index);
+                    const showName = labelWidth >= MILESTONE_LABEL_MIN;
+                    return (
+                      <span
+                        key={milestone.id}
+                        className="absolute top-1/2 flex -translate-y-1/2 items-center gap-0.5 whitespace-nowrap text-[10px] font-medium text-amber-700"
+                        style={{ left: x(milestone.date) + dayWidth / 2 - 6 }}
+                        title={`${milestone.name} · ${formatShort(milestone.date)}`}
+                      >
+                        <i className="ri-flag-2-fill text-[12px] text-amber-500" aria-hidden="true" />
+                        <span className={showName ? "truncate" : "sr-only"} style={showName ? { maxWidth: labelWidth } : undefined}>
+                          {milestone.name}
+                        </span>
+                      </span>
+                    );
+                  })}
                   <span
                     className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-danger px-1.5 py-px text-[9.5px] font-semibold text-fg-on-action"
                     style={{ left: todayX }}
@@ -246,7 +275,27 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
               ))}
             </svg>
 
-            {shown.map((row) => (row.type === "stage" ? renderStage(row) : renderTask(row)))}
+            {empty ? (
+              <div className="relative flex" style={{ height: EMPTY_HEIGHT }}>
+                <div className="sticky left-0 z-[40] shrink-0 border-r border-background-200 bg-background-50" style={{ width: NAME_COL_WIDTH }} />
+                <div className="relative shrink-0" style={{ width: chartWidth }}>
+                  <div
+                    role="status"
+                    className="sticky top-0 z-[8] flex h-full flex-col items-center justify-center gap-2 px-6 text-center"
+                    style={{ left: NAME_COL_WIDTH, width: Math.min(viewportWidth || chartWidth, chartWidth) }}
+                  >
+                    <div className="flex max-w-[460px] flex-col items-center gap-2 rounded-lg border border-background-300 bg-background-50 px-6 py-5 shadow-sm">
+                      <i className="ri-bar-chart-horizontal-line text-[22px] text-foreground-400" aria-hidden="true" />
+                      <p className="text-[13px] font-semibold text-foreground-800">{T.emptyTitle}</p>
+                      <p className="text-[12px] leading-5 text-foreground-500">{T.emptyBody}</p>
+                      {emptyAction}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              shown.map((row) => (row.type === "stage" ? renderStage(row) : renderTask(row)))
+            )}
           </div>
         </div>
       </div>
@@ -310,7 +359,11 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                 {row.late && <span className="sr-only">({T.late})</span>}
                 {row.done && !row.late && <span className="sr-only">({T.done})</span>}
               </span>
-              <span className="block truncate text-[10.5px] text-foreground-500">{row.subLabel || T.unassigned}</span>
+              {row.subLabel ? (
+                <span className="block truncate text-[10.5px] text-foreground-500">{row.subLabel}</span>
+              ) : (
+                <span className="block truncate text-[10.5px] font-medium text-amber-700">{T.unassigned}</span>
+              )}
             </span>
           </span>
           <span className={`w-[44px] shrink-0 text-right text-[11px] tabular-nums ${row.late ? "font-semibold text-danger" : "text-foreground-600"}`}>{row.progress}%</span>

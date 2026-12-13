@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/authContext";
 import { assigneeNamesOf } from "@/features/board/utils/boardRules";
@@ -13,6 +14,7 @@ import { WBS_TEXT } from "@/features/wbs/i18n/ko";
 import { deriveDisplayStatus } from "@/features/wbs/utils/wbsRules";
 import type { Project } from "@/types";
 import { referenceToday } from "@/utils/date";
+import { PROJECT_PROJECTDETAILGANTT_TEXT } from "@/features/project/i18n/literal/projectDetailGantt";
 
 /**
  * 간트(FR-WBS-02, 보기 전용)를 WBS와 같은 API(04. WBS·일정)로 그린다. 데모 모드는 데모 API가 같은 형식으로 답한다.
@@ -22,7 +24,9 @@ export default function ServerGanttView({ project }: { project: Project & { serv
   const projectId = project.serverId;
   const { mode } = useAuth();
   const { state, reload, viewer } = useServerWbs(projectId);
-  const { state: milestoneState } = useServerMilestones(projectId);
+  const { state: milestoneState, reload: reloadMilestones } = useServerMilestones(projectId);
+  // 마일스톤 훅은 스스로 불러오지 않는다(WBS 패널과 같은 방식). 간트가 열릴 때 받는다
+  useEffect(() => reloadMilestones(), [reloadMilestones]);
   const refreshProjectProgress = useServerProgressRefresh();
   const [view, setView] = useState<GanttViewMode>("week");
   const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
@@ -82,11 +86,19 @@ export default function ServerGanttView({ project }: { project: Project & { serv
 
   return (
     <>
-      {rows.length === 0 ? (
-        <EmptyState icon="ri-bar-chart-horizontal-line" title={WBS_TEXT.empty} />
-      ) : (
-        <GanttChart rows={rows} milestones={milestones} bounds={[project.startDate, project.endDate]} today={today} view={view} onChangeView={setView} />
-      )}
+      <GanttChart
+        rows={rows}
+        milestones={milestones}
+        bounds={[project.startDate, project.endDate]}
+        today={today}
+        view={view}
+        onChangeView={setView}
+        emptyAction={
+          <Link to={`/projects/${project.id}/wbs`} className="btn-outline min-h-[30px] px-3 text-[12px]">
+            {PROJECT_PROJECTDETAILGANTT_TEXT.goWbs}
+          </Link>
+        }
+      />
       {detailTaskId !== null && (
         <ServerTaskDetailDialog
           projectId={projectId}

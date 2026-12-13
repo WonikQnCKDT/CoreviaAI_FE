@@ -2598,8 +2598,11 @@
 | `screen.project.projectDetailGantt.collapseStage` | {stage} 접기 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.daysLateLong` | 종료일 {days}일 지남 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.done` | 완료 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.emptyBody` | WBS에서 업무를 등록하고 기간을 정하면 여기에 일정 막대가 보입니다. 프로젝트 기간·마일스톤·오늘은 미리 볼 수 있습니다. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.emptyTitle` | 아직 등록된 업무가 없습니다 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.expandStage` | {stage} 펼치기 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.footnote` | 업무 이름이나 막대를 누르면 업무 상세가 열립니다. 막대 길이는 WBS 일정, 진한 부분은 진척률입니다. 일정을 바꾸려면 WBS에서 수정하세요. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.goWbs` | WBS로 가기 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.late` | 지연 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legend` | 범례 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.legendDependency` | 선행 관계 | screen.project.projectDetailGantt |
@@ -2616,7 +2619,7 @@
 | `screen.project.projectDetailGantt.scrollToday` | 오늘로 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.today` | 오늘 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.toolbar` | 간트 보기 설정 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.unassigned` | 미지정 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.unassigned` | 담당자 미지정 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.viewMode` | 보기 단위 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.weekRange` | {start}~{end} | screen.project.projectDetailGantt |
 | `screen.project.projectDetailGantt.year` | {year}년 | screen.project.projectDetailGantt |

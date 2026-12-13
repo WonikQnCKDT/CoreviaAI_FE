@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import { referenceToday } from "@/utils/date";
@@ -74,6 +74,11 @@ function DemoGantt({ project }: { project: Project }) {
       today={today}
       view={view}
       onChangeView={setView}
+      emptyAction={
+        <Link to={`/projects/${project.id}/wbs`} className="btn-outline min-h-[30px] px-3 text-[12px]">
+          {PROJECT_PROJECTDETAILGANTT_TEXT.goWbs}
+        </Link>
+      }
     />
   );
 }
