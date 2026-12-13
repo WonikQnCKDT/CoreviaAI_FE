@@ -40,7 +40,6 @@ function DemoGantt({ project }: { project: Project }) {
         end: value?.endDate || task.endDate,
         indent,
         stageKey,
-        colorId: task.id,
         subLabel: users.find((u) => u.id === task.assigneeId)?.name,
         late: isLateTask(task, today),
         done: task.status === "done",

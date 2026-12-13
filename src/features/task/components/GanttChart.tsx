@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { diffDays, formatShort } from "@/utils/date";
 import { PROJECT_PROJECTDETAILGANTT_TEXT as T } from "@/features/project/i18n/literal/projectDetailGantt";
 import { formatLabel } from "@/shared/i18n/store";
-import GanttToolbar, { LATE_HATCH, type GanttViewMode } from "@/features/task/components/GanttToolbar";
-import { taskColorOf } from "@/features/task/utils/taskColor";
+import GanttToolbar, { type GanttViewMode } from "@/features/task/components/GanttToolbar";
 import { ganttRange, headerRows, isDay, lateDays, stageSpans, visibleRows, type HeaderCell } from "@/features/task/utils/ganttLayout";
 
 /**
  * 간트 차트(FR-WBS-02, 보기 전용). 데이터는 화면(서버·데모 WBS)이 줄로 만들어 넘긴다.
- * - 막대 색은 업무마다 고정(taskColorOf, 프로젝트 캘린더와 같음). 상태는 색이 아니라 표시로 알린다:
- *   지연은 종료일부터 오늘까지 빨간 빗금 꼬리와 지난 일수, 완료는 흐린 막대와 체크.
+ * - 막대 색은 상태 세 가지(진행 파랑·완료 초록·지연 빨강)만 쓴다. 색이 많으면 눈이 피로해서 업무별 색은 쓰지 않는다.
+ *   색만으로 알리지 않도록 이름 앞에 지연 경고·완료 체크를 함께 두고, 지연 막대 끝에 지난 일수를 적는다.
  * - 단계 줄은 그 단계 업무 전체 기간을 얇은 막대로 보이고, 눌러서 접고 편다.
  * - 날짜가 없는 업무는 막대 대신 '일정 없음'을 보인다.
  */
@@ -29,8 +28,6 @@ export interface GanttChartRow {
   subLabel?: string;
   late?: boolean;
   done?: boolean;
-  /** 업무 색을 정할 업무 번호 */
-  colorId?: number | string;
   predecessorKeys?: string[];
   onOpen?: () => void;
 }
@@ -40,6 +37,13 @@ export interface GanttChartMilestone {
   name: string;
   date: string;
 }
+
+/** 상태별 막대 색: 계획(연한 바탕·테두리)과 진척(진한 채움) */
+const STATUS_BAR = {
+  progress: { track: "border-primary-300 bg-primary-100", fill: "bg-primary-500" },
+  done: { track: "border-emerald-300 bg-emerald-100", fill: "bg-emerald-500" },
+  late: { track: "border-rose-300 bg-rose-100", fill: "bg-rose-500" },
+} as const;
 
 const DAY_WIDTH: Record<GanttViewMode, number> = { day: 32, week: 14, month: 4 };
 const ROW_HEIGHT = 40;
@@ -269,7 +273,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
   }
 
   function renderTask(row: GanttChartRow) {
-    const color = taskColorOf(row.colorId ?? row.key);
+    const color = STATUS_BAR[row.late ? "late" : row.done ? "done" : "progress"];
     const position = isDay(row.start) && isDay(row.end) ? bar(row.start, row.end) : null;
     const overdue = lateDays(row.end, today, row.late);
     const progress = Math.min(Math.max(row.progress, 0), 100);
@@ -283,7 +287,6 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
           style={{ width: NAME_COL_WIDTH }}
         >
           <span className={`flex min-w-0 flex-1 items-center gap-2 ${row.indent ? "pl-4" : "pl-1"}`}>
-            <span className={`h-6 w-1 shrink-0 rounded-full ${color.swatch} ${row.done ? "opacity-40" : ""}`} aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1">
                 {row.late && <i className="ri-error-warning-fill shrink-0 text-[12px] text-danger" aria-hidden="true" />}
@@ -309,27 +312,20 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                 onClick={row.onOpen}
                 aria-label={barLabel}
                 title={barLabel}
-                className={`absolute top-1/2 z-10 h-5 -translate-y-1/2 overflow-hidden rounded-md border ${color.track} ${row.done ? "opacity-45" : ""} hover:brightness-95`}
+                className={`absolute top-1/2 z-10 h-5 -translate-y-1/2 overflow-hidden rounded-md border ${color.track} hover:brightness-95`}
                 style={{ left: position.left, width: position.width }}
               >
                 <span className={`block h-full ${color.fill}`} style={{ width: `${progress}%` }} />
               </button>
               {overdue > 0 && (
-                <>
-                  <span
-                    data-testid="gantt-late-tail"
-                    className={`absolute top-1/2 z-[9] h-3 -translate-y-1/2 rounded-r-sm opacity-70 ${LATE_HATCH}`}
-                    style={{ left: position.left + position.width, width: overdue * dayWidth }}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className="absolute top-1/2 z-[9] -translate-y-1/2 whitespace-nowrap pl-1 text-[10.5px] font-semibold text-danger"
-                    style={{ left: position.left + position.width + overdue * dayWidth }}
-                    title={formatLabel(T.daysLateLong, { days: overdue })}
-                  >
-                    {formatLabel(T.daysLate, { days: overdue })}
-                  </span>
-                </>
+                <span
+                  data-testid="gantt-late-days"
+                  className="absolute top-1/2 z-[9] -translate-y-1/2 whitespace-nowrap pl-1.5 text-[10.5px] font-semibold text-danger"
+                  style={{ left: position.left + position.width }}
+                  title={formatLabel(T.daysLateLong, { days: overdue })}
+                >
+                  {formatLabel(T.daysLateLong, { days: overdue })}
+                </span>
               )}
             </>
           ) : (

@@ -11,8 +11,7 @@ import { createProjectCalendarEvent, fetchProjectCalendar, type ProjectCalendarI
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
-import { calendarGrid, interpretProjectCalendarFailure, itemsByDate } from "@/features/project/utils/projectCalendarRules";
-import { taskColorOf } from "@/features/task/utils/taskColor";
+import { calendarGrid, interpretProjectCalendarFailure, itemsByDate, taskColorIndexes } from "@/features/project/utils/projectCalendarRules";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import WbsTaskFormDialog from "@/features/wbs/components/WbsTaskFormDialog";
 import { createCalendarTask } from "@/features/wbs/api/wbsApi";
@@ -41,9 +40,20 @@ const EVENT_CHIP = "border border-emerald-500 bg-surface text-emerald-700";
 const TASK_CREATED = "업무를 추가했습니다.";
 /**
  * 업무는 연한 회색 칸 + 왼쪽 색 막대. 칸 전체를 색으로 채우면 달력이 온통 색이라 눈이 피로해서, 색은 막대에만 쓴다.
- * 막대 색은 업무마다 고정(taskColorOf)이라 달을 넘겨도, 간트에서 봐도 같은 업무는 같은 색이다.
+ * 같은 업무는 걸친 날마다 같은 막대 색이고, 어떤 색인지는 taskColorIndexes가 기간이 겹치는 업무끼리 다르게 정한다.
+ * 비슷해 보이는 색(노랑·주황, 파랑·하늘)은 함께 두지 않고, 초록은 프로젝트 일정(테두리)과 헷갈려 뺀다.
  */
 const TASK_CHIP = "border-l-[3px] bg-background-100 text-foreground-800";
+const TASK_BARS = [
+  "border-l-primary-500",
+  "border-l-amber-500",
+  "border-l-violet-500",
+  "border-l-rose-500",
+  "border-l-accent-500",
+  "border-l-lime-600",
+  "border-l-fuchsia-500",
+  "border-l-slate-500",
+] as const;
 
 const mondayFirst = function () {
   const labels = weekdayLabels();
@@ -226,7 +236,8 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
   }
 
   const byDate = list.phase === "ready" ? itemsByDate(list.items, grid.firstDate, grid.nextDate) : new Map<string, ProjectCalendarItem[]>();
-  const chipOf = (item: ProjectCalendarItem) => (item.source === "event" ? EVENT_CHIP : `${TASK_CHIP} ${taskColorOf(item.id).stripe}`);
+  const taskColors = list.phase === "ready" ? taskColorIndexes(list.items, TASK_BARS.length) : new Map<number, number>();
+  const chipOf = (item: ProjectCalendarItem) => (item.source === "event" ? EVENT_CHIP : `${TASK_CHIP} ${TASK_BARS[taskColors.get(item.id) ?? 0]}`);
   const inMonth = (date: string) => Number(date.slice(5, 7)) - 1 === cursor.month;
   const dayItems = openDay ? (byDate.get(openDay) ?? []) : [];
 
