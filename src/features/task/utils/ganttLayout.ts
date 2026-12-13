@@ -22,11 +22,24 @@ export interface GanttRange {
   totalDays: number;
 }
 
-/** 표시 범위: 넘긴 날짜 중 가장 이른 날 - 여백 ~ 가장 늦은 날 + 여백. 시작은 월요일로 맞춘다(주 칸이 월~일) */
-export const ganttRange = function (dates: (string | undefined | null)[], today: string): GanttRange {
+/** 그 달의 마지막 날 */
+const monthEndOf = function (date: string): string {
+  const d = parseDate(date);
+  return addDays(date, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate());
+};
+
+/**
+ * 표시 범위: 넘긴 날짜 중 가장 이른 날 - 여백 ~ 가장 늦은 날 + 여백. 시작은 월요일로 맞춘다(주 칸이 월~일).
+ * - minDays: 화면 폭을 채울 최소 일수. 날짜가 짧아도 차트 오른쪽이 비지 않고 다음 달·다음 해까지 이어 보인다
+ * - 끝은 보기 단위의 끝에 맞춘다(주 보기는 일요일, 월 보기는 그 달 마지막 날)
+ */
+export const ganttRange = function (dates: (string | undefined | null)[], today: string, view: GanttViewMode = "day", minDays = 0): GanttRange {
   const days = [today, ...dates].filter(isDay).sort();
   const start = mondayOf(addDays(days[0], -RANGE_PADDING_DAYS));
-  const end = addDays(days[days.length - 1], RANGE_PADDING_DAYS);
+  let end = addDays(days[days.length - 1], RANGE_PADDING_DAYS);
+  if (minDays > 0 && diffDays(start, end) + 1 < minDays) end = addDays(start, Math.ceil(minDays) - 1);
+  if (view === "week") end = addDays(mondayOf(end), 6);
+  if (view === "month") end = monthEndOf(end);
   return { start, end, totalDays: diffDays(start, end) + 1 };
 };
 

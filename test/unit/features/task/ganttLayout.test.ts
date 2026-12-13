@@ -17,6 +17,27 @@ describe("ganttRange", () => {
   });
 });
 
+describe("ganttRange 화면 채우기·단위 끝 맞춤", () => {
+  it("화면을 채울 최소 일수만큼 늘려, 12월에 끝나는 프로젝트도 월 보기에서 다음 해까지 이어진다", () => {
+    const range = ganttRange(["2026-08-10", "2026-12-18"], "2026-11-06", "month", 400);
+    expect(range.totalDays).toBeGreaterThanOrEqual(400);
+    expect(range.end > "2027-01-01").toBe(true);
+    expect(headerRows(range, "month").top.map((c) => c.year)).toEqual([2026, 2027]);
+  });
+
+  it("월 보기는 그 달 마지막 날, 주 보기는 일요일에서 끝난다(최소 일수가 없어도)", () => {
+    expect(ganttRange(["2026-12-10"], "2026-12-10", "month").end).toBe("2026-12-31");
+    expect(ganttRange(["2026-12-10"], "2026-12-10", "week").end).toBe("2026-12-20");
+    expect(ganttRange(["2026-12-10"], "2026-12-10", "day").end).toBe("2026-12-17");
+  });
+
+  it("날짜 범위가 이미 화면보다 길면 최소 일수는 영향이 없다", () => {
+    const wide = ganttRange(["2026-01-01", "2026-12-31"], "2026-06-01", "day", 10);
+    const plain = ganttRange(["2026-01-01", "2026-12-31"], "2026-06-01", "day");
+    expect(wide).toEqual(plain);
+  });
+});
+
 describe("mondayOf·isDay", () => {
   it("월요일은 그대로, 일요일은 6일 전 월요일", () => {
     expect(mondayOf("2026-12-07")).toBe("2026-12-07");

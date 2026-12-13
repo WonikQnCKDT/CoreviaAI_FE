@@ -19,8 +19,11 @@ export const PROJECT_PROJECTDETAILGANTT_TEXT = defineLabels("screen.project.proj
 
   nameColumn: "단계 · 업무",
   progressColumn: "진척",
-  unassigned: "미지정",
+  unassigned: "담당자 미지정",
   noSchedule: "일정 없음",
+  emptyTitle: "아직 등록된 업무가 없습니다",
+  emptyBody: "WBS에서 업무를 등록하고 기간을 정하면 여기에 일정 막대가 보입니다. 프로젝트 기간·마일스톤·오늘은 미리 볼 수 있습니다.",
+  goWbs: "WBS로 가기",
   late: "지연",
   done: "완료",
   daysLateLong: "종료일 {days}일 지남",
