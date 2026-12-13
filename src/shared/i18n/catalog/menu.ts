@@ -51,8 +51,7 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
 
 /** 내 업무 탭 */
 export const MYWORK_TAB_TEXT = defineLabels("menu.mywork", {
-  overview: "현황",
-  todo: "TODO",
+  todo: "할 일",
   approval: "승인 요청",
   journal: "업무일지",
   views: "내 업무 보기",

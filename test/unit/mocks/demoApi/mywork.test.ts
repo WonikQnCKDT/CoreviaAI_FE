@@ -15,6 +15,7 @@ import {
 import { summarizeWorklogs } from "@/features/mywork/api/worklogSummaryApi";
 import { fetchNotifications, fetchUnreadCount, markNotificationRead } from "@/features/notification/api/notificationApi";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
+import { approvalRequestsForUser } from "@/features/gate/utils/gate";
 import { createDemoApi } from "@/mocks/demoApi";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { installDemoTransport, type DemoTransport } from "@/shared/api/client";
@@ -108,6 +109,52 @@ describe("06 개인 TODO", () => {
     const others = state.tasks.find((t) => t.personal && t.assigneeId !== "u1");
     if (others) expect(messageOf(await updateTodo({ todoId: taskNo(others.id), input: { title: "x", dueDate: null }, done: false }))).toBe(DEMO_TEXT.todoNotFound);
     expect(statusOf(await deleteTodo({ todoId: 9_999_999 }))).toBe(404);
+  });
+
+  it("게이트 승인 역할인 산출물 승인 요청은 진행 중 목록 끝(마감 없음)에 DELIVERABLE_APPROVAL로 오고, 완료 목록에는 없다", async () => {
+    // 기본 사용자를 PM이 아닌 프로젝트의 게이트 승인 역할(qa)로 두고, 다른 사람이 제출한 산출물을 하나 만든다
+    const meId = state.currentUserId;
+    const target = state.projects.find((project) => project.pmId !== meId);
+    if (!target) throw new Error("시드에 다른 PM의 프로젝트가 필요하다");
+    state = {
+      ...state,
+      projects: state.projects.map((project) =>
+        project.id === target.id
+          ? { ...project, gateApproverRole: "qa", members: [...project.members.filter((member) => member.userId !== meId), { userId: meId, role: "qa" }] }
+          : project,
+      ),
+      deliverables: [
+        ...state.deliverables,
+        {
+          id: "d9001",
+          projectId: target.id,
+          stage: "analysis",
+          name: "승인 요청 테스트 산출물",
+          required: true,
+          plannedDate: "2026-11-01",
+          actualDate: null,
+          status: "submitted",
+          currentVersion: "v1",
+          versions: [{ id: "dv9001", version: "v1", submitterId: target.pmId, submittedAt: "2026-11-05", note: "", fileName: "a.pdf" }],
+          reviewComment: "",
+          reviewedBy: null,
+          reviewedAt: null,
+        },
+      ],
+    };
+    const me = state.users.find((user) => user.id === meId);
+    const expected = approvalRequestsForUser(state.projects, state.deliverables, me);
+    expect(expected.length).toBeGreaterThan(0);
+    const { items } = must(await fetchAllTodos({ done: false }));
+    const approvals = items.filter((i) => i.source === "deliverableApproval");
+    expect(approvals.map((i) => i.deliverableId).sort()).toEqual(expected.map(({ deliverable }) => toDemoNumber("deliverable", deliverable.id)).sort());
+    expect(approvals.every((i) => i.dueDate === null && i.urgency === 4 && !i.done && i.projectId !== null)).toBe(true);
+    expect(approvals[0]?.title).toBe(expected.find(({ deliverable }) => toDemoNumber("deliverable", deliverable.id) === approvals[0]?.deliverableId)?.deliverable.name);
+    // 마감 없음(4) 묶음 안에서는 개인 → 업무 → 승인 요청 순
+    const lastGroup = items.filter((i) => i.urgency === 4).map((i) => i.source);
+    expect(lastGroup.slice(lastGroup.indexOf("deliverableApproval")).every((source) => source === "deliverableApproval")).toBe(true);
+    const done = must(await fetchAllTodos({ done: true }));
+    expect(done.items.some((i) => i.source === "deliverableApproval")).toBe(false);
   });
 
   it("목록 크기는 1~100, 잘못된 커서는 400", async () => {
