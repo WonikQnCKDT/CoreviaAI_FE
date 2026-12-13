@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import MyWorkPage from "@/pages/mywork/page";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
+import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { TODO_REFRESH_MS } from "@/features/mywork/hooks/useServerTodos";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
@@ -85,7 +86,7 @@ describe("api 모드 내 TODO", () => {
       "POST /api/me/todos": () => jsonOk(personal()),
     });
     renderServer();
-    await screen.findByText(TODO_TEXT.empty);
+    await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle });
     openAdd();
     fillAndSave(" 새 할 일 ");
     expect(await screen.findByText("'새 할 일'을(를) 추가했습니다.")).toBeTruthy();
@@ -107,7 +108,7 @@ describe("api 모드 내 TODO", () => {
       },
     });
     renderServer();
-    await screen.findByText(TODO_TEXT.empty);
+    await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle });
     openAdd();
     const dialog = fillAndSave("새 할 일");
     expect(await within(dialog).findByText(TODO_TEXT.network)).toBeTruthy();
@@ -133,7 +134,7 @@ describe("api 모드 내 TODO", () => {
       },
     });
     renderServer();
-    await screen.findByText(TODO_TEXT.empty);
+    await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle });
     openAdd();
     const dialog = fillAndSave("새 할 일");
     expect(await within(dialog).findByText(TODO_TEXT.network)).toBeTruthy();
@@ -149,7 +150,7 @@ describe("api 모드 내 TODO", () => {
   it("제어 문자가 든 제목은 서버에 보내지 않는다", async () => {
     const { calls } = stubFetch(todos([]));
     renderServer();
-    await screen.findByText(TODO_TEXT.empty);
+    await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle });
     openAdd();
     const dialog = fillAndSave(`탭${String.fromCharCode(9)}제목`);
     expect(within(dialog).getByRole("alert").textContent).toBe(TODO_TEXT.titleControl);
@@ -198,7 +199,7 @@ describe("api 모드 내 TODO", () => {
       },
     });
     renderServer();
-    await screen.findByText(TODO_TEXT.empty);
+    await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(TODO_REFRESH_MS);
     });
@@ -226,7 +227,7 @@ describe("api 모드 내 TODO", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(TODO_REFRESH_MS);
     });
-    expect(await screen.findByText(TODO_TEXT.empty)).toBeTruthy();
+    expect(await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle })).toBeTruthy();
     expect(screen.queryByText("해제될 배정 업무")).toBeNull();
   });
 

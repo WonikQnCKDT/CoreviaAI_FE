@@ -145,7 +145,6 @@ export const TASK_FILTER_LABEL = defineLabels("status.taskFilter", {
   soon: "마감 임박",
   late: "지연",
   done: "완료",
-  all: "전체",
 });
 
 export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
@@ -154,7 +153,6 @@ export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
   soon: "3일 이내 마감 예정",
   late: "마감일이 지난 미완료 업무",
   done: "완료 처리한 업무",
-  all: "완료 포함 전체 업무",
 });
 
 /** 프로젝트 목록·전체 현황의 지표 필터 */
