@@ -4,8 +4,8 @@ import { useAuth } from "@/features/auth/authContext";
 import { assigneeNamesOf } from "@/features/board/utils/boardRules";
 import ServerTaskDetailDialog from "@/features/board/components/ServerTaskDetailDialog";
 import { useServerProgressRefresh } from "@/features/project/hooks/useServerProjects";
-import GanttChart, { GanttLegend, type GanttChartRow } from "@/features/task/components/GanttChart";
-import GanttToolbar, { type GanttViewMode } from "@/features/task/components/GanttToolbar";
+import GanttChart, { type GanttChartRow } from "@/features/task/components/GanttChart";
+import type { GanttViewMode } from "@/features/task/components/GanttToolbar";
 import type { WbsItem } from "@/features/wbs/api/wbsApi";
 import { useServerMilestones } from "@/features/wbs/hooks/useServerMilestones";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
@@ -28,8 +28,6 @@ export default function ServerGanttView({ project }: { project: Project & { serv
   const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
   const today = referenceToday(mode);
 
-  const toolbar = <GanttToolbar view={view} onChangeView={setView} storageKey={`corevia-gantt-toolbar:${project.id}`} />;
-
   if (state.phase === "loading") {
     return <p className="py-10 text-center text-[13px] text-foreground-500" role="status">{WBS_TEXT.loading}</p>;
   }
@@ -51,7 +49,7 @@ export default function ServerGanttView({ project }: { project: Project & { serv
   }
 
   const { tree, phases, members } = state;
-  const taskRow = (item: WbsItem, indent: 0 | 1): GanttChartRow => {
+  const taskRow = (item: WbsItem, indent: 0 | 1, stageKey: string | undefined): GanttChartRow => {
     const done = deriveDisplayStatus(item) === "done";
     return {
       key: `task-${item.id}`,
@@ -61,9 +59,10 @@ export default function ServerGanttView({ project }: { project: Project & { serv
       start: item.startDate,
       end: item.endDate,
       indent,
+      stageKey,
+      colorId: item.id,
       subLabel: assigneeNamesOf(item).join(", "),
       done,
-      linked: item.predecessorTaskIds.length > 0,
       predecessorKeys: item.predecessorTaskIds.map((id) => `task-${id}`),
       late: !done && item.endDate !== "" && item.endDate < today,
       onOpen: () => setDetailTaskId(item.id),
@@ -77,18 +76,17 @@ export default function ServerGanttView({ project }: { project: Project & { serv
   const rows = groups.flatMap((group): GanttChartRow[] => {
     if (group.items.length === 0) return [];
     const header: GanttChartRow[] = group.name === null ? [] : [{ key: group.key, type: "stage", label: group.name, progress: group.progress }];
-    return [...header, ...group.items.flatMap((item) => [taskRow(item, 0), ...item.subtasks.map((sub) => taskRow(sub, 1))])];
+    const stageKey = group.name === null ? undefined : group.key;
+    return [...header, ...group.items.flatMap((item) => [taskRow(item, 0, stageKey), ...item.subtasks.map((sub) => taskRow(sub, 1, stageKey))])];
   });
   const milestones = milestoneState.phase === "ready" ? milestoneState.milestones.map((m) => ({ id: `ms-${m.id}`, name: m.name, date: m.targetDate })) : [];
 
   return (
     <>
-      {toolbar}
-      <GanttLegend />
       {rows.length === 0 ? (
         <EmptyState icon="ri-bar-chart-horizontal-line" title={WBS_TEXT.empty} />
       ) : (
-        <GanttChart rows={rows} milestones={milestones} bounds={[project.startDate, project.endDate]} today={today} view={view} />
+        <GanttChart rows={rows} milestones={milestones} bounds={[project.startDate, project.endDate]} today={today} view={view} onChangeView={setView} />
       )}
       {detailTaskId !== null && (
         <ServerTaskDetailDialog
