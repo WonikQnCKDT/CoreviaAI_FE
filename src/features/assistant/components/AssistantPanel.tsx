@@ -196,7 +196,8 @@ export default function AssistantPanel() {
         }
       }}
       style={{ "--assistant-w": `${width}px` } as CSSProperties}
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-background-300 bg-background-50 shadow-panel sm:w-[var(--assistant-w)]"
+      // hidden 속성만으로는 display 클래스(flex)에 덮여 숨겨지지 않으므로 닫히면 hidden 클래스로 바꾼다
+      className={`fixed inset-y-0 right-0 z-40 w-full flex-col border-l border-background-300 bg-background-50 shadow-panel sm:w-[var(--assistant-w)] ${open ? "flex" : "hidden"}`}
     >
       {/* 폭 조절: 끌기, 화살표(←넓게 →좁게)·Home·End, 두 번 누르면 기본 폭. 화면을 다 덮는 좁은 화면에서는 숨긴다 */}
       <div

@@ -43,7 +43,14 @@ const renderPanel = (mode: "demo" | "api", withNote = false) =>
 
 const panel = () => screen.getByRole("complementary", { name: T.panelTitle });
 /** 닫힌(hidden) 패널은 접근성 트리에 없으므로 요소로 찾는다 */
-const isOpen = () => !(document.querySelector(`aside[aria-label="${T.panelTitle}"]`) as HTMLElement).hidden;
+const isOpen = () => {
+  const aside = document.querySelector(`aside[aria-label="${T.panelTitle}"]`) as HTMLElement;
+  const classes = aside.className.split(/\s+/);
+  // jsdom은 CSS를 계산하지 않으므로 화면에서 실제로 숨기는 클래스까지 함께 확인한다(display 클래스가 hidden 속성을 덮을 수 있다)
+  expect(aside.hidden).toBe(classes.includes("hidden"));
+  expect(classes.includes("flex")).toBe(!aside.hidden);
+  return !aside.hidden;
+};
 const openWithShortcut = () => fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 const location = () => screen.getByTestId("location").textContent;
 const askText = (text: string) => {
@@ -73,6 +80,10 @@ describe("AI 도우미 패널 (데모)", () => {
     expect(isOpen()).toBe(false);
     openWithShortcut();
     openWithShortcut();
+    expect(isOpen()).toBe(false);
+    // 닫기(X) 버튼으로도 닫는다
+    openWithShortcut();
+    fireEvent.click(within(panel()).getByRole("button", { name: T.close }));
     expect(isOpen()).toBe(false);
     // 다른 조합키는 무시한다
     fireEvent.keyDown(window, { key: "k", ctrlKey: true, shiftKey: true });
