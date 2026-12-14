@@ -4,17 +4,21 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import type { Editor } from "@tiptap/react";
 import NotesPage from "@/pages/notes/page";
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
-import { NOTE_ASSISTANT_TEXT as A, NOTE_HUB_TEXT as H, NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_HUB_TEXT as H, NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { toDemoNumber } from "@/shared/demo/demoIds";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { useLocation } from "react-router-dom";
+import { apiRequest } from "@/shared/api/client";
 
 /**
- * 노트에 합친 지식 허브(SCRUM-195, FR-KB-05): 왼쪽 패널 구역, 등록 신청·상태, 지식허브 관리, 규칙 기반 AI 질문·요약.
+ * 노트에 합친 지식 허브(SCRUM-195, FR-KB-05): 왼쪽 패널 구역, 등록 신청·상태, 지식허브 관리, AI 도우미 카드로 문서 열기.
  * 데모는 데모 API, api 모드는 서버 응답 흉내(stubFetch)로 확인한다.
  */
 
 const routes = [{ path: "/notes", element: <NotesPage /> }];
+/** 지금 주소의 쿼리를 보여 준다 */
+const LocationProbe = () => <output data-testid="location">{useLocation().search}</output>;
 const noteNo = (id: string) => toDemoNumber("note", id);
 const title = () => screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement;
 /** 편집 영역(왼쪽 패널의 상태 표시와 구분) */
@@ -71,14 +75,14 @@ describe("지식 허브 (데모)", () => {
     expect(within(nav).queryByRole("button", { name: "코드 리뷰 가이드" })).toBeNull();
   });
 
-  it("AI 근거로 부서 문서를 열면 그 부서 폴더를 펼친다", async () => {
+  it("AI 도우미 카드(?company=)로 부서 문서를 열면 그 부서 폴더를 펼친다", async () => {
     await renderDemo();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.ask) }));
-    const panel = screen.getByRole("complementary", { name: A.panelTitle });
-    fireEvent.change(within(panel).getByLabelText(A.placeholder), { target: { value: "법인카드 한도" } });
-    fireEvent.click(within(panel).getByRole("button", { name: A.send }));
-    fireEvent.click(await within(panel).findByRole("button", { name: "[경영지원팀] 법인카드 사용 기준" }));
-    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    const companies = await apiRequest<{ id: number; title: string }[]>({ path: "/knowledge-hub/company-notes" });
+    const card = companies.ok === true ? companies.data.find((note) => note.title === "[경영지원팀] 법인카드 사용 기준") : undefined;
+    if (!card) throw new Error("데모 부서 문서가 없다");
+    cleanup();
+    renderApp({ mode: "demo", route: `/notes?company=${card.id}`, routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     await waitFor(() => expect(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "경영지원팀" }) }).getAttribute("aria-expanded")).toBe("true"));
     expect(within(nav).getByRole("button", { name: "법인카드 사용 기준" }).getAttribute("aria-current")).toBe("page");
   });
@@ -115,31 +119,20 @@ describe("지식 허브 (데모)", () => {
     expect(screen.getAllByText(H.statusChanged).length).toBeGreaterThan(0);
   });
 
-  it("AI 질문은 규칙 기반 안내와 함께 지식 허브 근거를 찾아 주고, 근거를 누르면 연다", async () => {
+  it("노트 화면에는 AI 질문·요약 버튼이 없다(모든 화면의 AI 도우미로 옮김, SCRUM-203)", async () => {
     await renderDemo();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.ask) }));
-    const panel = screen.getByRole("complementary", { name: A.panelTitle });
-    expect(within(panel).getByText(A.ruleBased)).toBeTruthy();
-    fireEvent.click(await within(panel).findByRole("button", { name: A.example1 }));
-    expect(within(panel).getByText(A.answerIntro)).toBeTruthy();
-    fireEvent.click(within(panel).getByRole("button", { name: "출장·경비 정산 기준" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "출장·경비 정산 기준" })).toBeTruthy();
-
-    fireEvent.change(within(panel).getByLabelText(A.placeholder), { target: { value: "냉장고 청소 당번" } });
-    fireEvent.click(within(panel).getByRole("button", { name: A.send }));
-    expect(within(panel).getByText(A.noEvidence)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /AI 질문|AI 요약/ })).toBeNull();
   });
 
-  it("AI 요약은 지금 노트의 핵심 줄을 보이고 다시 요약할 수 있다", async () => {
-    await renderDemo("nt-project-2");
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.summarize) }));
-    const summary = await screen.findByRole("region", { name: A.summaryTitle });
-    expect(within(summary).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(within(summary).getByText(/한 화면에서 할 일은 하나로 정하고/)).toBeTruthy();
-    fireEvent.click(within(summary).getByRole("button", { name: new RegExp(A.again) }));
-    expect(screen.getByRole("region", { name: A.summaryTitle })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: A.close }));
-    expect(screen.queryByRole("complementary", { name: A.panelTitle })).toBeNull();
+  it("주소의 ?entry=로 지식 허브 문서를 열고, 연 뒤 주소에서 지운다(AI 도우미 카드)", async () => {
+    await renderDemo();
+    const entries = await apiRequest<{ items: { registrationId: number; title: string }[] }>({ path: "/knowledge-hub/entries?size=100" });
+    if (entries.ok !== true || !entries.data.items[0]) throw new Error("데모 지식 허브 문서가 없다");
+    const entry = entries.data.items[0];
+    cleanup();
+    renderApp({ mode: "demo", route: `/notes?entry=${entry.registrationId}`, routes: [{ path: "/notes", element: <><NotesPage /><LocationProbe /></> }] });
+    expect(await screen.findByRole("heading", { level: 2, name: entry.title })).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(""));
   });
 
   it("데모에서 프로젝트 구역을 펼쳐도 개인 노트 주소는 바뀌지 않는다", async () => {

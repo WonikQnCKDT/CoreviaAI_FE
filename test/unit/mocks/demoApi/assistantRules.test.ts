@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerQuestion, questionTerms, summarizeNote } from "@/features/note/utils/noteAssistant";
+import { answerQuestion, questionTerms, summarizeNote } from "@/mocks/demoApi/assistantRules";
 
 const docs = [
   { id: "a", title: "출장·경비 정산 기준", content: "# 출장·경비 정산 기준\n\n- 출장 신청은 출발 3일 전까지\n- 영수증은 귀임 후 5영업일 안에 올린다" },

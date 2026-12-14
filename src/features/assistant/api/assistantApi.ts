@@ -1,0 +1,132 @@
+import { apiRequest, type ApiResult } from "@/shared/api/client";
+
+/** SUMMARY: 현재 노트 요약, KB_ANSWER: 자료를 찾아 쓴 답, NO_EVIDENCE: 근거 없음(추측 답 없음) */
+export type AssistantMode = "SUMMARY" | "KB_ANSWER" | "NO_EVIDENCE";
+
+interface AssistantSourceDto {
+  registrationId: number;
+  versionNo: number;
+  title: string;
+}
+
+/**
+ * POST /ai/assistant 응답. steps·cards는 챗봇 공통 뼈대(SCRUM-203)에 맞춰 FE가 제안한 확장이다.
+ * 서버가 아직 보내지 않으면 없고, 그때는 답 글과 근거 문서(sources)만 보인다.
+ */
+interface AssistantAnswerDto {
+  mode: AssistantMode;
+  found: boolean;
+  answer: string;
+  aiGenerated: boolean;
+  sources: AssistantSourceDto[] | null;
+  steps?: unknown;
+  cards?: unknown;
+}
+
+/** 답 아래에 보이는 카드. 도구가 실제로 조회한 결과에서만 채운다(AI가 지어낸 값이 아니다) */
+export type AssistantCard =
+  | { type: "kb"; registrationId: number; versionNo: number | null; title: string; snippet: string | null }
+  | { type: "company"; companyNoteId: number; title: string; snippet: string | null }
+  | { type: "note"; noteId: number; title: string; snippet: string | null; updatedAt: string | null }
+  | { type: "file"; projectId: number; fileId: number; name: string; projectName: string | null; createdAt: string | null }
+  | { type: "event"; source: string; title: string; startAt: string; endAt: string; allDay: boolean; projectId: number | null };
+
+/** 답을 찾으려고 거친 단계(예: "캘린더 조회") */
+export interface AssistantStep {
+  label: string;
+  done: boolean;
+}
+
+export interface AssistantReply {
+  mode: AssistantMode;
+  found: boolean;
+  answer: string;
+  aiGenerated: boolean;
+  steps: AssistantStep[];
+  cards: AssistantCard[];
+}
+
+const MODES: readonly AssistantMode[] = ["SUMMARY", "KB_ANSWER", "NO_EVIDENCE"];
+const MAX_CARDS = 12;
+const MAX_STEPS = 6;
+const TEXT_MAX = 200;
+const SNIPPET_MAX = 300;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const positiveInt = (value: unknown): number | null => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null);
+const text = (value: unknown, max = TEXT_MAX): string | null => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null);
+const instant = (value: unknown): string | null => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null);
+
+/** 카드 하나를 확인해 화면 모델로 바꾼다. 모르는 종류이거나 필수 값이 빠지면 null(그 카드만 뺀다) */
+const toCard = function (raw: unknown): AssistantCard | null {
+  if (!isRecord(raw)) return null;
+  switch (raw.type) {
+    case "kb": {
+      const registrationId = positiveInt(raw.registrationId);
+      const title = text(raw.title);
+      return registrationId && title ? { type: "kb", registrationId, versionNo: positiveInt(raw.versionNo), title, snippet: text(raw.snippet, SNIPPET_MAX) } : null;
+    }
+    case "company": {
+      const companyNoteId = positiveInt(raw.companyNoteId);
+      const title = text(raw.title);
+      return companyNoteId && title ? { type: "company", companyNoteId, title, snippet: text(raw.snippet, SNIPPET_MAX) } : null;
+    }
+    case "note": {
+      const noteId = positiveInt(raw.noteId);
+      const title = text(raw.title);
+      return noteId && title ? { type: "note", noteId, title, snippet: text(raw.snippet, SNIPPET_MAX), updatedAt: instant(raw.updatedAt) } : null;
+    }
+    case "file": {
+      const projectId = positiveInt(raw.projectId);
+      const fileId = positiveInt(raw.fileId);
+      const name = text(raw.name);
+      return projectId && fileId && name ? { type: "file", projectId, fileId, name, projectName: text(raw.projectName), createdAt: instant(raw.createdAt) } : null;
+    }
+    case "event": {
+      const title = text(raw.title);
+      const startAt = instant(raw.startAt);
+      const endAt = instant(raw.endAt);
+      if (!title || !startAt || !endAt) return null;
+      return { type: "event", source: text(raw.source, 20) ?? "EVENT", title, startAt, endAt, allDay: raw.allDay === true, projectId: positiveInt(raw.projectId) };
+    }
+    default:
+      return null;
+  }
+};
+
+const toStep = (raw: unknown): AssistantStep | null => {
+  if (!isRecord(raw)) return null;
+  const label = text(raw.label, 80);
+  return label ? { label, done: raw.status !== "running" } : null;
+};
+
+/** 응답 확인과 변환. 필수 값(mode·answer)이 어긋나면 null */
+export const toAssistantReply = function (dto: unknown): AssistantReply | null {
+  if (!isRecord(dto) || !MODES.includes(dto.mode as AssistantMode) || typeof dto.answer !== "string") return null;
+  const data = dto as unknown as AssistantAnswerDto;
+  const cards = (Array.isArray(data.cards) ? data.cards : []).map(toCard).filter((card): card is AssistantCard => card !== null);
+  // 지금 서버는 근거 문서를 sources로만 준다. 카드에 없는 근거 문서는 지식 허브 카드로 더한다
+  for (const source of Array.isArray(data.sources) ? data.sources : []) {
+    const card = toCard({ ...(isRecord(source) ? source : {}), type: "kb" });
+    if (card?.type === "kb" && !cards.some((item) => item.type === "kb" && item.registrationId === card.registrationId)) cards.push(card);
+  }
+  return {
+    mode: data.mode,
+    found: data.found === true,
+    answer: data.answer,
+    aiGenerated: data.aiGenerated === true,
+    steps: (Array.isArray(data.steps) ? data.steps : []).map(toStep).filter((step): step is AssistantStep => step !== null).slice(0, MAX_STEPS),
+    cards: cards.slice(0, MAX_CARDS),
+  };
+};
+
+/**
+ * AI 도우미 질문(FR-KB-03). 서버가 질문으로 요약(현재 노트)인지 자료 검색인지 정한다.
+ * 서버 응답은 최대 28초 안에 오므로 제한 시간은 35초로 둔다. 데모 모드는 데모 API가 같은 경로로 답한다.
+ */
+export const askAssistant = async function (question: string, currentNoteId: number | null, signal?: AbortSignal): Promise<ApiResult<AssistantReply>> {
+  const result = await apiRequest<unknown>({ method: "POST", path: "/ai/assistant", body: { question, currentNoteId }, signal, timeoutMs: 35_000 });
+  if (result.ok === false) return result;
+  const reply = toAssistantReply(result.data);
+  return reply ? { ok: true, data: reply } : { ok: false, failure: { kind: "http", status: 502, code: null, message: null } };
+};
