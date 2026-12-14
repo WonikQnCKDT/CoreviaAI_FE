@@ -7,6 +7,8 @@ export const ASSISTANT_TEXT = defineLabels("assistant", {
   panelTitle: "Corevia AI",
   scope: "지식 허브 · 노트 · 파일 · 캘린더",
   close: "AI 패널 닫기",
+  resize: "AI 패널 폭 조절",
+  resizeHint: "끌어서 폭 조절 · 두 번 누르면 기본 폭",
   newChat: "새 대화",
   greeting: "무엇을 도와드릴까요?",
   greetingBody: "내가 볼 수 있는 노트, 지식 허브, 프로젝트 파일, 캘린더에서 찾아 답해요.",

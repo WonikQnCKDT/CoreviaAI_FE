@@ -492,6 +492,8 @@
 | `assistant.panelTitle` | Corevia AI | assistant |
 | `assistant.placeholder` | 궁금한 것을 물어보세요 | assistant |
 | `assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | assistant |
+| `assistant.resize` | AI 패널 폭 조절 | assistant |
+| `assistant.resizeHint` | 끌어서 폭 조절 · 두 번 누르면 기본 폭 | assistant |
 | `assistant.retry` | 다시 묻기 | assistant |
 | `assistant.ruleBased` | 자료에서 찾은 내용을 그대로 보여 드려요 | assistant |
 | `assistant.saved` | 내 노트에 저장했어요. | assistant |
