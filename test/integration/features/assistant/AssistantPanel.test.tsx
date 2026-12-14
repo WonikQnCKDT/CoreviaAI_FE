@@ -80,6 +80,38 @@ describe("AI 도우미 패널 (데모)", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("왼쪽 가장자리를 끌거나 화살표로 폭을 바꾸고, 두 번 누르면 기본 폭이 되며, 바꾼 폭을 기억한다", async () => {
+    vi.stubGlobal("innerWidth", 1440);
+    renderPanel("demo");
+    openWithShortcut();
+    const handle = within(panel()).getByRole("separator", { name: T.resize });
+    expect(handle.getAttribute("aria-valuenow")).toBe("420");
+    fireEvent.pointerDown(handle, { clientX: 1020 });
+    fireEvent.pointerMove(window, { clientX: 840 });
+    fireEvent.pointerUp(window);
+    expect(handle.getAttribute("aria-valuenow")).toBe("600");
+    expect(panel().style.getPropertyValue("--assistant-w")).toBe("600px");
+    // 끈 뒤에는 포인터를 움직여도 바뀌지 않는다
+    fireEvent.pointerMove(window, { clientX: 1000 });
+    expect(handle.getAttribute("aria-valuenow")).toBe("600");
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("624");
+    fireEvent.keyDown(handle, { key: "Home" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("360");
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("360");
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("800");
+    await waitFor(() => expect(localStorage.getItem("corevia-assistant-width")).toBe("800"));
+    fireEvent.doubleClick(handle);
+    expect(handle.getAttribute("aria-valuenow")).toBe("420");
+    // 창을 줄이면 본문이 남도록 줄인다
+    fireEvent.keyDown(handle, { key: "End" });
+    vi.stubGlobal("innerWidth", 1000);
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(handle.getAttribute("aria-valuenow")).toBe("520");
+  });
+
   it("추천 질문으로 파일을 찾으면 찾아본 곳과 파일 카드를 보이고, 카드를 누르면 그 프로젝트의 파일 화면으로 간다", async () => {
     renderPanel("demo");
     openWithShortcut();

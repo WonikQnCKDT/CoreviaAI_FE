@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAssistant, type AssistantReply } from "@/features/assistant/api/assistantApi";
-import { useAssistant } from "@/features/assistant/assistantContext";
+import { ASSISTANT_WIDTH_DEFAULT, ASSISTANT_WIDTH_MAX, ASSISTANT_WIDTH_MIN, useAssistant } from "@/features/assistant/assistantContext";
 import AssistantCards, { type CardTarget } from "@/features/assistant/components/AssistantCards";
 import { ASSISTANT_TEXT as T } from "@/features/assistant/i18n/ko";
 import { useAuth } from "@/features/auth/authContext";
@@ -14,6 +14,8 @@ import { useDemoStore } from "@/stores/DemoStore";
 const QUESTION_MAX = 500;
 /** 이 폭보다 좁으면 패널이 화면을 덮으므로, 카드로 다른 화면에 갈 때 패널을 닫는다 */
 const SIDE_BY_SIDE_MIN = 1024;
+/** 키보드로 폭을 바꿀 때 한 번에 움직이는 양(px) */
+const RESIZE_STEP = 24;
 
 type SaveState = { status: "saving" } | { status: "saved"; noteId: string } | { status: "failed" };
 
@@ -46,7 +48,7 @@ const SUGGESTIONS: Suggestion[] = [
  * 답 아래 카드는 서버가 준 cards·sources로만 그린다.
  */
 export default function AssistantPanel() {
-  const { open, setOpen, note } = useAssistant();
+  const { open, setOpen, note, width, setWidth } = useAssistant();
   const { mode } = useAuth();
   const { projects } = useDemoStore();
   const navigate = useNavigate();
@@ -165,6 +167,22 @@ export default function AssistantPanel() {
     }
   };
 
+  // 왼쪽 가장자리를 끌어 폭을 바꾼다. 패널은 오른쪽에 붙어 있으므로 폭 = 창 폭 - 포인터 위치
+  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+    const onMove = (move: PointerEvent) => setWidth(window.innerWidth - move.clientX);
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
   const suggestions = note ? [{ text: () => T.suggestSummary, tag: () => T.tagSummary, icon: "ri-sparkling-2-line" }, ...SUGGESTIONS] : SUGGESTIONS;
 
   return (
@@ -177,8 +195,31 @@ export default function AssistantPanel() {
           setOpen(false);
         }
       }}
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-background-300 bg-background-50 shadow-panel sm:w-[420px]"
+      style={{ "--assistant-w": `${width}px` } as CSSProperties}
+      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-background-300 bg-background-50 shadow-panel sm:w-[var(--assistant-w)]"
     >
+      {/* 폭 조절: 끌기, 화살표(←넓게 →좁게)·Home·End, 두 번 누르면 기본 폭. 화면을 다 덮는 좁은 화면에서는 숨긴다 */}
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-label={T.resize}
+        aria-orientation="vertical"
+        aria-valuemin={ASSISTANT_WIDTH_MIN}
+        aria-valuemax={ASSISTANT_WIDTH_MAX}
+        aria-valuenow={width}
+        title={T.resizeHint}
+        onPointerDown={startResize}
+        onDoubleClick={() => setWidth(ASSISTANT_WIDTH_DEFAULT)}
+        onKeyDown={(event) => {
+          const next = { ArrowLeft: width + RESIZE_STEP, ArrowRight: width - RESIZE_STEP, Home: ASSISTANT_WIDTH_MIN, End: ASSISTANT_WIDTH_MAX }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          setWidth(next);
+        }}
+        className="group absolute inset-y-0 -left-1.5 z-10 hidden w-3 cursor-col-resize justify-center focus-visible:outline-none sm:flex"
+      >
+        <span className="h-full w-0.5 bg-transparent transition-colors group-hover:bg-primary-400 group-focus-visible:bg-primary-500" />
+      </div>
       <header className="flex items-center gap-2 border-b border-background-200 px-4 py-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white">
           <i className="ri-sparkling-2-fill text-[15px]" aria-hidden="true" />
