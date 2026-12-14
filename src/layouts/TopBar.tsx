@@ -17,6 +17,8 @@ import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import LanguageMenu from "@/layouts/LanguageMenu";
 import { resolveAdminRoute } from "@/features/admin/adminSections";
+import { useAssistant } from "@/features/assistant/assistantContext";
+import { ASSISTANT_TEXT } from "@/features/assistant/i18n/ko";
 
 interface PageMeta {
   title: string;
@@ -42,6 +44,7 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const [userOpen, setUserOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const assistant = useAssistant();
 
   const meta = useMemo<PageMeta>(() => {
     const staticTitle = STATIC_TITLE[location.pathname];
@@ -154,6 +157,20 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* 모든 화면의 AI 도우미 입구. 단축키 Ctrl/⌘+K로도 연다 */}
+          <button
+            type="button"
+            onClick={() => assistant.setOpen((prev) => !prev)}
+            aria-expanded={assistant.open}
+            aria-keyshortcuts="Control+K Meta+K"
+            title={`${ASSISTANT_TEXT.open} (${ASSISTANT_TEXT.shortcut})`}
+            className={`flex h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-[12.5px] ${assistant.open ? "border-primary-300 bg-primary-50 text-primary-800" : "border-background-300 bg-background-50 text-foreground-700 hover:bg-background-100"}`}
+          >
+            <i className="ri-sparkling-2-fill text-[15px] text-primary-600" aria-hidden="true" />
+            <span className="hidden md:inline">{ASSISTANT_TEXT.open}</span>
+            <kbd className="hidden rounded border border-background-300 bg-background-100 px-1 font-sans text-[10.5px] text-foreground-500 lg:inline">{ASSISTANT_TEXT.shortcut}</kbd>
+            <span className="sr-only md:hidden">{ASSISTANT_TEXT.open}</span>
+          </button>
           {/* api 모드는 서버 알림(12. 알림 API), 데모 모드는 데모 알림 */}
           {/* 데모·api 모드가 같은 알림 화면을 쓴다(데모 모드는 데모 API가 답한다) */}
           <ServerNotificationBell />

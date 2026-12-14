@@ -332,40 +332,5 @@ export const NOTE_HUB_TEXT = defineLabels("note.hub", {
   projectShared: "프로젝트에 공유한 노트도 내 노트라 신청할 수 있습니다.",
 });
 
-/** AI 도우미(질문·요약). 두 모드 모두 규칙 기반이며 실제 AI 모델은 연결하지 않았다 */
-export const NOTE_ASSISTANT_TEXT = defineLabels("note.assistant", {
-  ask: "AI 질문",
-  summarize: "AI 요약",
-  panelTitle: "AI 도우미",
-  close: "AI 도우미 닫기",
-  ruleBased: "규칙 기반 · 실제 AI 모델 미연결",
-  tabAsk: "질문하기",
-  tabSummary: "현재 문서 요약",
-  aiDraftNotice: "AI 초안 · 열람 가능한 노트와 승인된 지식 허브 문서만 근거로 씁니다",
-  aiDraftBadge: "AI 초안",
-  thinking: "답을 찾고 있습니다…",
-  askFailed: "AI 답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  examples: "이런 질문을 해 보세요",
-  example1: "출장 경비 정산 기준",
-  example2: "신규 입사자가 첫 주에 할 일",
-  example3: "정보보안 지침",
-  placeholder: "궁금한 내용을 입력하세요",
-  send: "질문 보내기",
-  you: "나",
-  assistant: "도우미",
-  answerIntro: "찾은 문서에서 관련 내용을 골랐습니다.",
-  noEvidence: "관련 문서를 찾지 못했습니다. 다른 낱말로 물어보거나 범위를 바꿔 보세요.",
-  sources: "근거 문서",
-  questionTooLong: "질문은 500자 이하로 입력해 주세요.",
-  summaryTitle: "핵심 내용",
-  summaryEmpty: "요약할 내용이 없습니다. 노트에 내용을 적은 뒤 다시 요약해 주세요.",
-  summaryNoNote: "노트를 열면 요약할 수 있습니다.",
-  summaryMeta: "본문 {count}자 기준",
-  copy: "복사",
-  copied: "요약을 복사했습니다.",
-  copyFailed: "복사하지 못했습니다. 직접 선택해 복사해 주세요.",
-  again: "다시 요약",
-});
-
 /** 노트 고정 태그 표시 이름(코드는 noteRules의 NOTE_TAGS) */
 export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서" });
