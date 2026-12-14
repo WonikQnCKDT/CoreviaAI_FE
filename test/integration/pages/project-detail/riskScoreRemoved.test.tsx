@@ -35,11 +35,11 @@ describe("리스크 점수를 보이지 않는다", () => {
     expect(summary.textContent).not.toMatch(SCORE);
   });
 
-  it("개요는 주의할 업무 건수만 보이고, 점수·운영 방식이 없다", async () => {
+  it("개요는 막혀 있는 업무 건수만 보이고, 점수·운영 방식이 없다", async () => {
     renderApp({ mode: "demo", route: "/projects/p1", routes: [{ path: "/projects/:projectId", element: <OverviewPage /> }] });
     const heading = await screen.findByRole("heading", { name: PROJECT_PROJECTDETAILOVERVIEW_TEXT.attentionTitle });
     const card = heading.closest("section") as HTMLElement;
-    expect(within(card).getAllByRole("tab")).toHaveLength(2);
+    expect(within(card).getAllByRole("tab")).toHaveLength(4);
     expect(document.body.textContent).not.toMatch(SCORE);
     expect(screen.queryByText("수행 방식")).toBeNull();
     Object.values(METHODOLOGY_LABEL).forEach((label) => expect(screen.queryByText(label)).toBeNull());

@@ -3,7 +3,8 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import OverviewHeader from "@/features/project/components/overview/OverviewHeader";
-import OverviewSchedule from "@/features/project/components/overview/OverviewSchedule";
+import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTasks";
+import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
 import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
 import OverviewOverloadCard from "@/features/project/components/overview/OverviewOverloadCard";
@@ -11,20 +12,45 @@ import { useProjectOverviewData, type SectionState } from "@/features/project/ho
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
 import { projectNumberOf } from "@/features/project/utils/projectRef";
-import { assigneeNames, lateTasks, taskNames, weeklyTrend, type LateTask } from "@/features/project/utils/overviewRules";
+import {
+  assigneeNames,
+  lateTasks,
+  milestoneTimeline,
+  myTasks,
+  notStartedTasks,
+  taskNames,
+  toAgendaEvents,
+  unassignedTasks,
+  upcomingAgenda,
+  weeklyTrend,
+  type AgendaItem,
+  type LateTask,
+  type MyTask,
+  type NotStartedTask,
+  type PlainTask,
+} from "@/features/project/utils/overviewRules";
+import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import { missingTargetPath } from "@/features/task/api/missingTaskApi";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { collectMissing, MISSING_LABEL } from "@/utils/business";
 import { referenceToday } from "@/utils/date";
 import { isProjectPm } from "@/utils/permission";
 import type { Project } from "@/types";
+import type { WbsItem } from "@/features/wbs/api/wbsApi";
 
 /** 기능이 켜져 있는지. 예전 데모 데이터처럼 기능 목록이 없으면 모두 켠 것으로 본다 */
 const featureOn = (project: Project, key: NonNullable<Project["features"]>[number]) => !project.features || project.features.includes(key);
 
+/** WBS 업무 트리가 준비됐으면 계산하고, 아니면 트리의 불러오기 상태를 그대로 쓴다 */
+const fromTree = function <T>(state: SectionState<WbsItem[]>, compute: (items: WbsItem[]) => T): SectionState<T> {
+  return state.phase === "ready" ? { phase: "ready", data: compute(state.data) } : state;
+};
+
 /**
- * 프로젝트 개요(FR-DSH-01, SCRUM-155). 머리(진척률·기간 경과) → 일정 흐름(단계·마일스톤) → 주의할 업무(지연·누락 의심) + 이슈·인력 편중.
- * 단계가 없는 프로젝트도 일정 흐름 자리에 마일스톤을 보인다. 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
+ * 프로젝트 개요(FR-DSH-01, SCRUM-155). 여러 프로젝트를 오가는 사람이 "지금 신경 써야 하나"를 먼저 보게 한다(2026-12-14 개편).
+ * ① 지금 상태(정상·주의·위험 판정과 근거) → ② 내 할 일 · ③ 다가오는 것(단계·2주 안 마일스톤·캘린더 일정·마감)
+ * → ④ 막혀 있는 것(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·인력 편중).
+ * 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
  */
 export default function ProjectOverviewPage() {
   const { projectId } = useParams();
@@ -43,12 +69,42 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
   const today = referenceToday(mode);
   const wbsOn = featureOn(project, "wbs");
   const issueOn = featureOn(project, "issue");
-  const data = useProjectOverviewData({ projectNumber, isApi, wbsOn, issueOn });
+  const calendarOn = featureOn(project, "calendar");
+  const userId = useViewerUserId();
+  const data = useProjectOverviewData({ projectNumber, isApi, wbsOn, issueOn, calendarOn, today });
 
-  const late = useMemo<SectionState<LateTask[]>>(
-    () => (data.tree.state.phase === "ready" ? { phase: "ready", data: lateTasks(data.tree.state.data, today) } : data.tree.state),
-    [data.tree.state, today],
-  );
+  const tree = data.tree.state;
+  const late = useMemo<SectionState<LateTask[]>>(() => fromTree(tree, (items) => lateTasks(items, today)), [tree, today]);
+  const mine = useMemo<SectionState<MyTask[]>>(() => fromTree(tree, (items) => myTasks(items, userId, today)), [tree, userId, today]);
+  const unassigned = useMemo<SectionState<PlainTask[]>>(() => fromTree(tree, unassignedTasks), [tree]);
+  const notStarted = useMemo<SectionState<NotStartedTask[]>>(() => fromTree(tree, (items) => notStartedTasks(items, today)), [tree, today]);
+
+  /**
+   * 다가오는 것: 불러온 마일스톤·업무·캘린더를 합친다. WBS를 쓰지 않으면(off·볼 수 없음) 캘린더 일정만으로 보인다.
+   * 캘린더만 실패하면 나머지로 보이고 안내를 둔다. 셋 다 쓰지 않으면 off
+   */
+  const calendar = data.calendar.state;
+  const agenda = useMemo<SectionState<AgendaItem[]>>(() => {
+    const milestones = data.milestones.state;
+    const unused = (state: SectionState<unknown>) => state.phase === "off" || state.phase === "forbidden";
+    if (milestones.phase === "loading" || milestones.phase === "error") return milestones;
+    if (tree.phase === "loading" || tree.phase === "error") return tree;
+    if (calendar.phase === "loading") return calendar;
+    if (unused(milestones) && unused(tree) && calendar.phase !== "ready") return { phase: "off" };
+    return {
+      phase: "ready",
+      data: upcomingAgenda({
+        milestones: milestones.phase === "ready" ? milestoneTimeline(milestones.data, today) : [],
+        items: tree.phase === "ready" ? tree.data : [],
+        events: calendar.phase === "ready" ? toAgendaEvents(calendar.data) : [],
+        today,
+      }),
+    };
+  }, [data.milestones.state, tree, calendar, today]);
+  const retrySchedule = () => {
+    if (data.milestones.state.phase === "error") data.milestones.reload();
+    if (tree.phase === "error") data.tree.reload();
+  };
 
   /** api 모드 누락 의심은 첫 페이지만 받으므로 더 있으면 탭 숫자에 +를 붙인다 */
   const missingHasMore = isApi && data.missing.state.phase === "ready" && data.missing.state.data.hasNext;
@@ -118,26 +174,48 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         </div>
       )}
 
-      <OverviewHeader project={project} users={users} progress={displayProjectProgress(tasks, project)} today={today} />
+      <OverviewHeader
+        project={project}
+        users={users}
+        progress={displayProjectProgress(tasks, project)}
+        lateCount={late.phase === "ready" ? late.data.length : null}
+        today={today}
+      />
 
-      <OverviewSchedule project={project} tasks={tasks} today={today} milestones={data.milestones.state} onRetry={data.milestones.reload} />
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <OverviewMyTasks projectId={project.id} state={mine} onRetry={data.tree.reload} />
+        <OverviewUpcoming
+          project={project}
+          tasks={tasks}
+          today={today}
+          agenda={agenda}
+          calendarOn={calendarOn && calendar.phase !== "off"}
+          calendarError={calendar.phase === "error" ? calendar.message : null}
+          onRetry={retrySchedule}
+          onRetryCalendar={data.calendar.reload}
+        />
+      </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <OverviewAttention
-            projectId={project.id}
-            late={late}
-            missing={missing}
-            missingHasMore={missingHasMore}
-            onRetryLate={data.tree.reload}
-            onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
-          />
-        </div>
-        <div className="space-y-4">
+      <OverviewAttention
+        projectId={project.id}
+        late={late}
+        missing={missing}
+        unassigned={unassigned}
+        notStarted={notStarted}
+        missingHasMore={missingHasMore}
+        onRetryLate={data.tree.reload}
+        onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
+      />
+
+      <section aria-labelledby="overview-reference">
+        <h3 id="overview-reference" className="mb-2 text-[12px] font-semibold text-foreground-600">
+          {T.referenceTitle}
+        </h3>
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
           <OverviewOverloadCard projectId={project.id} state={data.overload.state} onRetry={data.overload.reload} />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

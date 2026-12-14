@@ -1,10 +1,10 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import OverviewSectionStatus from "@/features/project/components/overview/OverviewSectionStatus";
 import type { SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
-import type { LateTask } from "@/features/project/utils/overviewRules";
+import type { LateTask, NotStartedTask, PlainTask } from "@/features/project/utils/overviewRules";
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
@@ -22,8 +22,11 @@ interface Props {
   projectId: string;
   late: SectionState<LateTask[]>;
   missing: SectionState<MissingRow[]>;
+  unassigned: SectionState<PlainTask[]>;
+  notStarted: SectionState<NotStartedTask[]>;
   /** 누락 의심을 일부만 받아 실제로는 더 있는지(api 모드 첫 페이지 상한) */
   missingHasMore?: boolean;
+  /** 지연·담당자 없음·시작 안 됨(모두 WBS 업무 트리) 다시 시도 */
   onRetryLate: () => void;
   onRetryMissing: () => void;
 }
@@ -31,16 +34,21 @@ interface Props {
 /** 개요에 보일 줄 수. 나머지는 전체 보기로 */
 export const ATTENTION_ROWS = 5;
 
-type Tab = "late" | "missing";
+type Tab = "late" | "missing" | "unassigned" | "notStarted";
 
-/** 주의할 업무: 지연(종료일이 지난 미완료 최하위 업무)과 누락 의심을 탭으로. 담당자와 지난 일수를 보인다 */
-export default function OverviewAttention({ projectId, late, missing, missingHasMore = false, onRetryLate, onRetryMissing }: Props) {
+/**
+ * ④ 막혀 있는 것: 지연(종료일이 지난 미완료 최하위 업무)·누락 의심·담당자 없음·시작 안 됨(시작일이 지났는데 할 일·0%)을 탭으로.
+ * 담당자와 지난 일수를 보여 누구와 얘기해야 하는지 바로 보이게 한다.
+ */
+export default function OverviewAttention({ projectId, late, missing, unassigned, notStarted, missingHasMore = false, onRetryLate, onRetryMissing }: Props) {
   const [tab, setTab] = useState<Tab>("late");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const countOf = (state: SectionState<unknown[]>) => (state.phase === "ready" ? state.data.length : null);
   const tabs: { key: Tab; label: string; count: number | null; more: boolean }[] = [
     { key: "late", label: T.tabLate, count: countOf(late), more: false },
     { key: "missing", label: T.tabMissing, count: countOf(missing), more: missingHasMore },
+    { key: "unassigned", label: T.tabUnassigned, count: countOf(unassigned), more: false },
+    { key: "notStarted", label: T.tabNotStarted, count: countOf(notStarted), more: false },
   ];
   /** 탭 사이는 좌우 방향키·Home·End로 옮긴다(WAI-ARIA 탭 패턴) */
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -64,7 +72,7 @@ export default function OverviewAttention({ projectId, late, missing, missingHas
         <h3 id="overview-attention" className="text-[13.5px] font-semibold text-foreground-950">
           {T.attentionTitle}
         </h3>
-        <div role="tablist" aria-label={T.attentionTitle} className="flex items-center gap-1">
+        <div role="tablist" aria-label={T.attentionTitle} className="flex flex-wrap items-center gap-1">
           {tabs.map((item) => (
             <button
               key={item.key}
@@ -95,13 +103,77 @@ export default function OverviewAttention({ projectId, late, missing, missingHas
         </div>
       </div>
       <div role="tabpanel" id="overview-attention-panel" aria-labelledby={`overview-attention-tab-${tab}`}>
-        {tab === "late" ? (
-          <LateList projectId={projectId} state={late} onRetry={onRetryLate} />
-        ) : (
-          <MissingList projectId={projectId} state={missing} more={missingHasMore} onRetry={onRetryMissing} />
+        {tab === "late" && <LateList projectId={projectId} state={late} onRetry={onRetryLate} />}
+        {tab === "missing" && <MissingList projectId={projectId} state={missing} more={missingHasMore} onRetry={onRetryMissing} />}
+        {tab === "unassigned" && (
+          <TaskList
+            projectId={projectId}
+            state={unassigned}
+            empty={T.unassignedEmpty}
+            onRetry={onRetryLate}
+            icon="ri-user-unfollow-line bg-amber-50 text-amber-600"
+            detail={(task) => (task.endDate ? formatLabel(T.dueOn, { date: formatShort(task.endDate) }) : T.noDue)}
+            side={() => null}
+          />
+        )}
+        {tab === "notStarted" && (
+          <TaskList
+            projectId={projectId}
+            state={notStarted}
+            empty={T.notStartedEmpty}
+            onRetry={onRetryLate}
+            icon="ri-pause-circle-line bg-amber-50 text-amber-600"
+            detail={(task) => `${assigneeText(task.assignees)} · ${formatLabel(T.startOn, { date: formatShort(task.startDate) })}`}
+            side={(task) => <span className="shrink-0 text-[11.5px] font-semibold text-amber-700">{formatLabel(T.notStartedSince, { days: task.daysSinceStart })}</span>}
+          />
         )}
       </div>
     </section>
+  );
+}
+
+const assigneeText = (assignees: { name: string }[]) => (assignees.length > 0 ? assignees.map((person) => person.name).join(", ") : T.unassigned);
+
+/** 업무 목록(담당자 없음·시작 안 됨). 줄을 누르면 칸반에서 그 업무를 연다 */
+function TaskList<R extends PlainTask>({
+  projectId,
+  state,
+  empty,
+  onRetry,
+  icon,
+  detail,
+  side,
+}: {
+  projectId: string;
+  state: SectionState<R[]>;
+  empty: string;
+  onRetry: () => void;
+  icon: string;
+  detail: (task: R) => string;
+  side: (task: R) => ReactNode;
+}) {
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.wbsOff}</p>;
+  if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
+  if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
+  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{empty}</p>;
+  return (
+    <>
+      <ul className="divide-y divide-background-200">
+        {state.data.slice(0, ATTENTION_ROWS).map((task) => (
+          <li key={task.id}>
+            <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-start gap-2.5 px-4 py-2.5 hover:bg-background-100">
+              <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${icon}`} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
+                <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">{detail(task)}</span>
+              </span>
+              {side(task)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Footer to={`/projects/${projectId}/wbs`} label={T.viewAllLate} rest={state.data.length - ATTENTION_ROWS} />
+    </>
   );
 }
 
@@ -123,7 +195,7 @@ function LateList({ projectId, state, onRetry }: { projectId: string; state: Sec
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
                 <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">
-                  {task.assignees.length > 0 ? task.assignees.map((person) => person.name).join(", ") : T.unassigned}
+                  {assigneeText(task.assignees)}
                   {" · "}
                   {formatLabel(T.dueOn, { date: formatShort(task.endDate) })}
                 </span>

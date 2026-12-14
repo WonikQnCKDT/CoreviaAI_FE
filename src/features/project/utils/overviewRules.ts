@@ -1,5 +1,7 @@
 import type { WbsItem } from "@/features/wbs/api/wbsApi";
 import type { Milestone } from "@/features/wbs/api/milestoneApi";
+import type { ProjectCalendarItem } from "@/features/project/api/projectCalendarApi";
+import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import { addDays, diffDays } from "@/utils/date";
 
 /**
@@ -93,24 +95,6 @@ export const milestoneTimeline = function (milestones: Milestone[], today: strin
     });
 };
 
-/** 타임라인에 보일 마일스톤 수 */
-export const TIMELINE_MAX = 6;
-
-/**
- * 타임라인에 보일 마일스톤. 위험은 모두 남기고, 나머지는 다가오는 것 → 최근 지난 것 순으로 채워 목표일 순으로 돌려준다.
- * 가려진 수(hidden)도 돌려준다.
- */
-export const visibleTimeline = function (timeline: TimelineMilestone[], max = TIMELINE_MAX): { items: TimelineMilestone[]; hidden: number } {
-  if (timeline.length <= max) return { items: timeline, hidden: 0 };
-  const late = timeline.filter((m) => m.state === "late");
-  const upcoming = timeline.filter((m) => m.state === "upcoming");
-  const done = timeline.filter((m) => m.state === "done").reverse();
-  const picked = [...late, ...upcoming, ...done].slice(0, Math.max(max, late.length));
-  const ids = new Set(picked.map((m) => m.id));
-  const items = timeline.filter((m) => ids.has(m.id));
-  return { items, hidden: timeline.length - items.length };
-};
-
 export interface TrendBucket {
   /** 몇 주 전(0 = 이번 주, 기준일 포함 최근 7일) */
   weeksAgo: number;
@@ -124,4 +108,197 @@ export const weeklyTrend = function (dates: string[], today: string, weeks = 4):
     const start = addDays(end, -6);
     return { weeksAgo, count: dates.filter((date) => date >= start && date <= end).length };
   });
+};
+
+/** 진척률이 기간 경과율보다 이만큼(%p) 이상 뒤처지면 '위험'으로 본다(BEHIND_THRESHOLD 이상은 '주의') */
+export const RISK_THRESHOLD = 20;
+
+/** 개요 맨 위 판정. done = 완료된 프로젝트, unknown = 판정할 값이 없음 */
+export type VerdictLevel = "ok" | "caution" | "risk" | "done" | "unknown";
+
+export interface Verdict {
+  level: VerdictLevel;
+  /** 경과율 - 진척률(%p). 둘 중 하나를 모르면 null */
+  gap: number | null;
+  /** 종료일 - 기준일(지나면 음수). 종료일이 없으면 null */
+  daysLeft: number | null;
+}
+
+/**
+ * 프로젝트가 괜찮은지 한 줄 판정.
+ * - 위험: 경과율보다 진척률이 20%p 이상 뒤처짐, 또는 종료일이 지났는데 완료되지 않음
+ * - 주의: 10%p 이상 뒤처짐, 또는 지연 업무가 1건 이상
+ * - 정상: 그 밖. 진척률·경과율·지연 수를 모두 모르면 unknown
+ */
+export const projectVerdict = function ({
+  progress,
+  startDate,
+  endDate,
+  lateCount,
+  done,
+  today,
+}: {
+  progress: number | null;
+  startDate: string | null | undefined;
+  endDate: string | null | undefined;
+  /** 지연 업무 수. 아직 모르면 null */
+  lateCount: number | null;
+  done: boolean;
+  today: string;
+}): Verdict {
+  const elapsed = elapsedPercent(startDate, endDate, today);
+  const gap = progress !== null && elapsed !== null ? elapsed - progress : null;
+  const daysLeft = endDate ? diffDays(today, endDate) : null;
+  if (done) return { level: "done", gap, daysLeft };
+  if ((gap !== null && gap >= RISK_THRESHOLD) || (daysLeft !== null && daysLeft < 0)) return { level: "risk", gap, daysLeft };
+  if ((gap !== null && gap >= BEHIND_THRESHOLD) || (lateCount !== null && lateCount > 0)) return { level: "caution", gap, daysLeft };
+  if (gap === null && lateCount === null) return { level: "unknown", gap, daysLeft };
+  return { level: "ok", gap, daysLeft };
+};
+
+export type MyTaskTone = "late" | "today" | "upcoming" | "noDue";
+
+export interface MyTask {
+  id: number;
+  name: string;
+  endDate: string;
+  tone: MyTaskTone;
+  /** 종료일 - 기준일(지나면 음수). 종료일이 없으면 null */
+  dDay: number | null;
+}
+
+const TONE_ORDER: Record<MyTaskTone, number> = { late: 0, today: 1, upcoming: 2, noDue: 3 };
+
+/**
+ * 이 프로젝트에서 내가 맡은 미완료 최하위 업무. 지연(많이 지난 순) → 오늘 마감 → 마감 가까운 순 → 종료일 없음.
+ * 내 번호를 모르면 빈 목록이다.
+ */
+export const myTasks = function (items: WbsItem[], userId: number | null, today: string): MyTask[] {
+  if (userId === null) return [];
+  return leafItems(items)
+    .filter((item) => item.status !== "done" && (item.assignee?.id === userId || item.assignees.some((person) => person.id === userId)))
+    .map((item): MyTask => {
+      const dDay = item.endDate ? diffDays(today, item.endDate) : null;
+      const tone: MyTaskTone = dDay === null ? "noDue" : dDay < 0 ? "late" : dDay === 0 ? "today" : "upcoming";
+      return { id: item.id, name: item.name, endDate: item.endDate, tone, dDay };
+    })
+    .sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone] || (a.dDay ?? 0) - (b.dDay ?? 0) || a.id - b.id);
+};
+
+export interface PlainTask {
+  id: number;
+  name: string;
+  assignees: { id: number; name: string }[];
+  startDate: string;
+  endDate: string;
+}
+
+const plain = (item: WbsItem): PlainTask => ({ id: item.id, name: item.name, assignees: item.assignees, startDate: item.startDate, endDate: item.endDate });
+
+/** 담당자가 없는 미완료 최하위 업무. 종료일 가까운 순(종료일 없으면 뒤) */
+export const unassignedTasks = function (items: WbsItem[]): PlainTask[] {
+  return leafItems(items)
+    .filter((item) => item.status !== "done" && item.assignees.length === 0 && !item.assignee)
+    .map(plain)
+    .sort((a, b) => (a.endDate || "9999").localeCompare(b.endDate || "9999") || a.id - b.id);
+};
+
+export interface NotStartedTask extends PlainTask {
+  /** 시작일에서 지난 일수(1 이상) */
+  daysSinceStart: number;
+}
+
+/** 시작 안 됨: 시작일이 기준일보다 앞서는데 아직 할 일 상태이고 진척률이 0인 최하위 업무. 오래된 순 */
+export const notStartedTasks = function (items: WbsItem[], today: string): NotStartedTask[] {
+  return leafItems(items)
+    .filter((item) => item.status === "todo" && item.progress === 0 && item.startDate && item.startDate < today)
+    .map((item) => ({ ...plain(item), daysSinceStart: diffDays(item.startDate, today) }))
+    .sort((a, b) => b.daysSinceStart - a.daysSinceStart || a.id - b.id);
+};
+
+/** 다가오는 것에 보일 기간(기준일 포함 일수) */
+export const AGENDA_DAYS = 14;
+
+export type AgendaKind = "milestone" | "event" | "task";
+
+export interface AgendaItem {
+  key: string;
+  kind: AgendaKind;
+  /** 한국 날짜 */
+  date: string;
+  title: string;
+  /** 시간이 있는 일정의 시작 시각 HH:mm. 종일·업무·마일스톤은 null */
+  time: string | null;
+  /** 지난 마일스톤인데 미완료 업무가 남은 것 */
+  late: boolean;
+  /** 업무 번호(업무일 때) */
+  taskId: number | null;
+}
+
+/** 캘린더 일정 하나를 개요용으로: 한국 날짜 시작·마지막 날, 시간 일정이면 시작 시각 */
+export interface AgendaEvent {
+  id: number;
+  title: string;
+  startDate: string;
+  endDate: string;
+  time: string | null;
+}
+
+const KIND_ORDER: Record<AgendaKind, number> = { milestone: 0, event: 1, task: 2 };
+
+/**
+ * 앞으로 AGENDA_DAYS일(기준일 포함) 안의 마일스톤·캘린더 일정·업무 마감. 날짜 → 마일스톤·일정·업무 → 시각 순.
+ * - 마일스톤: 기간 안의 미완료 것과, 이미 지났지만 미완료 업무가 남은 것(맨 앞, late)
+ * - 일정: 기간과 겹치는 것. 이미 시작해 이어지는 일정은 기준일에 둔다
+ * - 업무: 기간 안에 끝나는 미완료 최하위 업무(지난 업무는 '막혀 있는 것'에서 본다)
+ */
+export const upcomingAgenda = function ({
+  milestones,
+  items,
+  events,
+  today,
+  days = AGENDA_DAYS,
+}: {
+  milestones: TimelineMilestone[];
+  items: WbsItem[];
+  events: AgendaEvent[];
+  today: string;
+  days?: number;
+}): AgendaItem[] {
+  const last = addDays(today, days - 1);
+  const inWindow = (date: string) => date >= today && date <= last;
+  const list: AgendaItem[] = [
+    ...milestones
+      .filter((m) => m.state === "late" || (m.state === "upcoming" && inWindow(m.targetDate)))
+      .map((m) => ({ key: `m${m.id}`, kind: "milestone" as const, date: m.targetDate, title: m.name, time: null, late: m.state === "late", taskId: null })),
+    ...events
+      .filter((event) => event.startDate <= last && event.endDate >= today)
+      .map((event) => ({
+        key: `e${event.id}`,
+        kind: "event" as const,
+        date: event.startDate < today ? today : event.startDate,
+        title: event.title,
+        time: event.startDate < today ? null : event.time,
+        late: false,
+        taskId: null,
+      })),
+    ...leafItems(items)
+      .filter((item) => item.status !== "done" && item.endDate && inWindow(item.endDate))
+      .map((item) => ({ key: `t${item.id}`, kind: "task" as const, date: item.endDate, title: item.name, time: null, late: false, taskId: item.id })),
+  ];
+  return list.sort(
+    (a, b) => a.date.localeCompare(b.date) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.time ?? "").localeCompare(b.time ?? "") || a.key.localeCompare(b.key),
+  );
+};
+
+/** 캘린더 응답 중 직접 등록한 일정만 개요용으로 바꾼다(업무 기간은 WBS 업무로 따로 본다). 종일 일정의 끝은 배타적이라 하루 당긴다 */
+export const toAgendaEvents = function (items: readonly ProjectCalendarItem[]): AgendaEvent[] {
+  return items
+    .filter((item) => item.source === "event")
+    .map((item) => {
+      const startDate = kstDateOf(item.startAt);
+      const lastMs = Date.parse(item.endAt) - (item.allDay ? 1 : 0);
+      const endDate = lastMs < Date.parse(item.startAt) ? startDate : kstDateOf(new Date(lastMs).toISOString());
+      return { id: item.id, title: item.title, startDate, endDate, time: item.allDay ? null : kstTimeOf(item.startAt) };
+    });
 };

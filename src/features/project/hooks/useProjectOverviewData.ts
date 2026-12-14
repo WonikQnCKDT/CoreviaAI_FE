@@ -7,6 +7,11 @@ import { fetchProjectOverload, type ProjectOverload } from "@/features/risk/api/
 import { interpretOverloadFailure } from "@/features/risk/utils/overloadRules";
 import { fetchMissingTasks, type MissingFindingPage } from "@/features/task/api/missingTaskApi";
 import { fetchIssues, type ServerIssue } from "@/features/issue/api/issueApi";
+import { fetchProjectCalendar, type ProjectCalendarItem } from "@/features/project/api/projectCalendarApi";
+import { interpretProjectCalendarFailure } from "@/features/project/utils/projectCalendarRules";
+import { AGENDA_DAYS } from "@/features/project/utils/overviewRules";
+import { kstDayStart } from "@/features/mywork/utils/scheduleRules";
+import { addDays } from "@/utils/date";
 
 /** 한 영역의 불러오기 상태. off = 그 기능을 쓰지 않는 프로젝트라 부르지 않음 */
 export type SectionState<T> =
@@ -68,14 +73,18 @@ interface Options {
   isApi: boolean;
   wbsOn: boolean;
   issueOn: boolean;
+  calendarOn: boolean;
+  /** 기준일(한국 날짜). 캘린더는 기준일부터 AGENDA_DAYS일을 받는다 */
+  today: string;
 }
 
 /**
  * 프로젝트 개요(FR-DSH-01)에 필요한 서버 데이터. 영역마다 따로 불러와 하나가 실패해도 다른 영역은 보인다.
  * - WBS 업무 트리·마일스톤·인력 편중: 두 모드 모두 API(데모는 데모 API가 같은 형식으로 답한다)
+ * - 프로젝트 캘린더(다가오는 일정): 두 모드 모두 API. 기능이 꺼졌으면(404 FEATURE_DISABLED) off
  * - 누락 의심·이슈: api 모드만 API. 데모 API에 없어 데모 모드는 off로 두고 화면이 데모 데이터로 계산한다
  */
-export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, issueOn }: Options) {
+export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, issueOn, calendarOn, today }: Options) {
   const base = `${projectNumber}`;
 
   const tree = useSection<WbsItem[]>(
@@ -119,5 +128,17 @@ export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, i
     `${base}#issues`,
   );
 
-  return { tree, milestones, overload, missing, issues };
+  const calendar = useSection<ProjectCalendarItem[]>(
+    calendarOn
+      ? async (signal) => {
+          const result = await fetchProjectCalendar({ projectId: projectNumber, from: kstDayStart(today), to: kstDayStart(addDays(today, AGENDA_DAYS)), signal });
+          if (result.ok === true) return { phase: "ready", data: result.data };
+          if (result.failure.kind === "http" && result.failure.status === 404 && result.failure.code === "FEATURE_DISABLED") return { phase: "off" };
+          return { phase: "error", message: interpretProjectCalendarFailure(result.failure)?.message ?? failureMessage(result.failure) };
+        }
+      : null,
+    `${base}#calendar#${today}`,
+  );
+
+  return { tree, milestones, overload, missing, issues, calendar };
 };

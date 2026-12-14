@@ -11,11 +11,11 @@ import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness
 import type { ServerProjectDetail, ServerProjectPhase } from "@/features/project/api/projectApi";
 
 /**
- * 프로젝트 개요(FR-DSH-01, SCRUM-155, 2026-12-12 개편)
- * - api 모드는 서버 값(WBS 업무·마일스톤·누락 의심·이슈·인력 편중)으로 보인다. 데모 업무로 계산한 0건을 보이지 않는다
- * - 단계가 없는 프로젝트도 일정 흐름 자리에 마일스톤 타임라인을 보인다
+ * 프로젝트 개요(FR-DSH-01, SCRUM-155, 2026-12-14 개편)
+ * ① 지금 상태(판정) ② 내 할 일 ③ 다가오는 것(단계·마일스톤·캘린더 일정·마감) ④ 막혀 있는 것(지연·누락 의심·담당자 없음·시작 안 됨) + 참고(이슈·인력 편중)
+ * - api 모드는 서버 값으로 보인다. 데모 업무로 계산한 0건을 보이지 않는다
  * - 영역마다 따로 불러와 하나가 실패해도 나머지는 보인다
- * 기준일 2026-12-12(한국 날짜)
+ * 기준일 2026-12-12(한국 날짜), 로그인한 사람은 서버 사용자 5번(홍길동)
  */
 
 const detail: ServerProjectDetail = {
@@ -73,6 +73,9 @@ const handlers = {
       tasks: [
         task(101, "요구사항 정리", "2026-12-10"),
         task(102, "화면 설계", "2026-12-20"),
+        task(106, "내 검토 업무", "2026-12-11", "IN_PROGRESS", [], { id: 5, name: "홍길동" }),
+        task(107, "내 오늘 업무", "2026-12-12", "REVIEW", [], { id: 5, name: "홍길동" }),
+        task(108, "내 다음 주 업무", "2026-12-18", "IN_PROGRESS", [], { id: 5, name: "홍길동" }),
         task(103, "상위 작업", "2026-12-05", "IN_PROGRESS", [task(104, "완료된 하위", "2026-12-05", "DONE"), task(105, "늦은 하위", "2026-12-11", "TODO", [], null)]),
       ],
     }),
@@ -91,7 +94,8 @@ const renderServer = (overrides: Record<string, Parameters<typeof stubFetch>[0][
   renderApp({ mode: "api", route: "/projects/77", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
   return stub;
 };
-const section = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
+/** 제목으로 영역을 찾는다. 제목 뒤에 건수·기간 같은 덧붙임이 있어도 앞부분으로 찾는다 */
+const section = (name: string) => screen.getByRole("heading", { name: new RegExp(`^${name}`) }).closest("section") as HTMLElement;
 
 beforeEach(() => {
   localStorage.clear();
@@ -107,38 +111,100 @@ afterEach(() => {
 });
 
 describe("프로젝트 개요 (api 모드)", () => {
-  it("단계가 없어도 일정 흐름에 마일스톤 타임라인을 보이고, 단계 띠는 없다", async () => {
+  it("① 판정: 기간보다 20%p 이상 뒤처지면 '위험'과 근거 문장, 지연 업무 수와 종료까지 남은 날을 보인다", async () => {
     renderServer();
-    const timeline = await screen.findByRole("list", { name: T.milestones });
-    const items = within(timeline).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      expect.stringContaining("킥오프"),
-      expect.stringContaining("설계 완료"),
-      expect.stringContaining("오픈"),
-    ]);
-    expect(items[0].textContent).toContain(T.milestoneDone);
-    expect(items[1].textContent).toContain(formatLabel(T.milestoneLate, { count: 1 }));
-    expect(items[2].textContent).toContain("D-9");
-    expect(screen.queryByRole("link", { name: /단계 WBS 열기/ })).toBeNull();
+    const status = (await screen.findByRole("heading", { name: new RegExp(T.statusTitle) })).closest("[role=group]") as HTMLElement;
+    // 12/01~12/21 중 12/12: 11/20 = 55% 경과, 진척 20% → 35%p 뒤처짐
+    expect(within(status).getByText(T.verdictRisk)).toBeTruthy();
+    expect(status.textContent).toContain(formatLabel(T.verdictBehind, { elapsed: 55, progress: 20, gap: 35 }));
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    // 지연: 요구사항 정리(12/10)·내 검토 업무(12/11)·늦은 하위(12/11) = 3건
+    expect(await within(header).findByText(formatLabel(T.countValue, { count: 3 }))).toBeTruthy();
+    expect(within(header).getByText(formatLabel(T.remaining, { days: 9 }))).toBeTruthy();
+    // 서버 프로젝트는 설명·고정 공지가 없어 빈 칸을 두지 않는다
+    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
   });
 
-  it("단계가 있으면 단계 띠와 서버 단계 진척률을 보이고, 마일스톤이 없으면 등록 안내를 둔다", async () => {
+  it("② 내 할 일은 내가 맡은 미완료 업무만 지연 → 오늘 → 다가오는 순으로 보인다", async () => {
+    renderServer();
+    const my = section(T.myTitle);
+    expect(await within(my).findByText("내 검토 업무")).toBeTruthy();
+    const rows = within(my).getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("kanban?task="));
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(formatLabel(T.myLate, { days: 1 })),
+      expect.stringContaining(T.myToday),
+      expect.stringContaining(formatLabel(T.myDue, { date: "12/18" })),
+    ]);
+    expect(within(my).queryByText("요구사항 정리")).toBeNull();
+  });
+
+  it("② 맡은 업무가 없으면 안내를 보인다", async () => {
+    renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(101, "요구사항 정리", "2026-12-10")] }) });
+    expect(await within(section(T.myTitle)).findByText(T.myEmpty)).toBeTruthy();
+  });
+
+  it("③ 다가오는 것: 지난 미완료 마일스톤을 맨 앞에, 2주 안의 마일스톤·마감을 날짜순으로. 완료된 지난 마일스톤은 뺀다", async () => {
+    renderServer();
+    const upcoming = section(T.upcomingTitle);
+    const list = await within(upcoming).findByRole("list", { name: T.upcomingTitle });
+    const rows = within(list).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual([
+      expect.stringContaining("설계 완료"),
+      expect.stringContaining("내 오늘 업무"),
+      expect.stringContaining("내 다음 주 업무"),
+      expect.stringContaining("화면 설계"),
+      expect.stringContaining("오픈"),
+    ]);
+    expect(rows[0]).toContain(T.milestoneLateText);
+    expect(rows[1]).toContain(T.upcomingToday);
+    expect(within(upcoming).queryByText("킥오프")).toBeNull();
+    // 캘린더를 쓰지 않는 프로젝트는 캘린더 API를 부르지 않는다
+    expect(within(upcoming).queryByRole("link", { name: T.upcomingOpenCalendar })).toBeNull();
+  });
+
+  it("③ 캘린더를 쓰면 2주 범위로 받아 일정도 시각과 함께 넣고, 캘린더만 실패하면 안내와 다시 시도를 둔다", async () => {
+    seed = { detail: { ...detail, features: ["wbs", "issue", "calendar"] }, phases: [] };
+    let fail = false;
+    const { calls } = renderServer({
+      "GET /api/projects/77/calendar": () =>
+        fail
+          ? jsonFail(500, "오류")
+          : jsonOk([
+              { source: "EVENT", id: 1, title: "주간회의", startAt: "2026-12-14T01:00:00Z", endAt: "2026-12-14T02:00:00Z", allDay: false },
+              { source: "TASK", id: 102, title: "화면 설계", startAt: "2026-12-01T00:00:00Z", endAt: "2026-12-20T15:00:00Z", allDay: true },
+            ]),
+    });
+    const upcoming = section(T.upcomingTitle);
+    const meeting = await within(upcoming).findByText("주간회의");
+    expect(meeting.closest("a")?.textContent).toContain("10:00");
+    expect(meeting.closest("a")?.getAttribute("href")).toBe("/projects/77/calendar");
+    // 업무 기간(TASK)은 WBS 마감으로만 한 번 보인다
+    expect(within(upcoming).getAllByText("화면 설계")).toHaveLength(1);
+    const call = calls.find((c) => c.path.startsWith("/api/projects/77/calendar"));
+    expect(decodeURIComponent(call?.path ?? "")).toContain("from=2026-12-11T15:00:00.000Z&to=2026-12-25T15:00:00.000Z");
+
+    cleanup();
+    fail = true;
+    renderServer({ "GET /api/projects/77/calendar": () => jsonFail(500, "오류") });
+    const again = section(T.upcomingTitle);
+    expect(await within(again).findByText(T.calendarError)).toBeTruthy();
+    expect(within(again).getByText("오픈")).toBeTruthy();
+  });
+
+  it("③ 단계가 있으면 한 줄 단계 띠에 서버 단계 진척률을 보인다", async () => {
     seed = { detail: { ...detail, methodology: "waterfall" }, phases: [phase(1, "분석", "analysis", 1, 100), phase(2, "설계", "design", 2, 40)] };
     renderServer({ "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }) });
-    expect(await screen.findByText(T.milestoneEmpty)).toBeTruthy();
-    const analysis = screen.getByRole("link", { name: formatLabel(T.stageOpen, { stage: "분석" }) });
+    const analysis = await screen.findByRole("link", { name: formatLabel(T.stageOpen, { stage: "분석" }) });
     expect(analysis.textContent).toContain("100%");
     expect(screen.getByRole("link", { name: formatLabel(T.stageOpen, { stage: "설계" }) }).textContent).toContain("40%");
   });
 
-  it("머리에 진척률과 기간 경과율을 나란히 보이고, 10%p 이상 뒤처지면 알린다", async () => {
-    renderServer();
-    // 12/01~12/21 중 12/12: 11/20 = 55% 경과, 진척 20% → 35%p 뒤처짐
-    expect(await screen.findByText(formatLabel(T.elapsed, { percent: 55 }))).toBeTruthy();
-    expect(screen.getByText(formatLabel(T.behind, { gap: 35 }), { exact: false })).toBeTruthy();
-    expect(screen.getByText(formatLabel(T.remaining, { days: 9 }))).toBeTruthy();
-    // 서버 프로젝트는 설명·고정 공지가 없어 빈 칸을 두지 않는다
-    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+  it("③ 2주 안에 아무것도 없으면 안내를 보인다", async () => {
+    renderServer({
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
+      "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(101, "요구사항 정리", "2026-12-10")] }),
+    });
+    expect(await within(section(T.upcomingTitle)).findByText(formatLabel(T.upcomingEmpty, { days: 14 }))).toBeTruthy();
   });
 
   it("지연은 완료되지 않은 최하위 업무 중 종료일이 지난 것만, 많이 지난 순으로 담당자와 함께 보인다", async () => {
@@ -146,7 +212,7 @@ describe("프로젝트 개요 (api 모드)", () => {
     const attention = section(T.attentionTitle);
     expect(await within(attention).findByText("요구사항 정리")).toBeTruthy();
     const rows = within(attention).getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("kanban?task="));
-    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("요구사항 정리"), expect.stringContaining("늦은 하위")]);
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("요구사항 정리"), expect.stringContaining("늦은 하위"), expect.stringContaining("내 검토 업무")]);
     expect(rows[0].textContent).toContain("이개발");
     expect(rows[0].textContent).toContain(formatLabel(T.daysLate, { days: 2 }));
     expect(rows[1].textContent).toContain(T.unassigned);
@@ -177,7 +243,21 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(await within(attention).findByText("외 1건 이상")).toBeTruthy();
   });
 
-  it("주의할 업무 탭은 좌우 방향키로 옮기고 선택한 탭만 Tab 순서에 둔다", async () => {
+  it("담당자 없음·시작 안 됨 탭은 업무 트리에서 찾아 보인다", async () => {
+    renderServer();
+    const attention = section(T.attentionTitle);
+    await within(attention).findByText("요구사항 정리");
+    fireEvent.click(within(attention).getByRole("tab", { name: new RegExp(T.tabUnassigned) }));
+    expect(within(attention).getByText("늦은 하위")).toBeTruthy();
+    expect(within(attention).queryByText("요구사항 정리")).toBeNull();
+    fireEvent.click(within(attention).getByRole("tab", { name: new RegExp(T.tabNotStarted) }));
+    // 늦은 하위: 할 일·0%이고 시작일 12/01이 지났다(11일)
+    expect(within(attention).getByText("늦은 하위")).toBeTruthy();
+    expect(within(attention).getByText(formatLabel(T.notStartedSince, { days: 11 }))).toBeTruthy();
+    expect(within(attention).queryByText("요구사항 정리")).toBeNull();
+  });
+
+  it("막혀 있는 것 탭은 좌우 방향키로 옮기고 선택한 탭만 Tab 순서에 둔다", async () => {
     renderServer();
     const attention = section(T.attentionTitle);
     await within(attention).findByText("요구사항 정리");
@@ -188,7 +268,9 @@ describe("프로젝트 개요 (api 모드)", () => {
     fireEvent.keyDown(lateTab, { key: "ArrowRight" });
     expect(missingTab.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(missingTab);
-    fireEvent.keyDown(missingTab, { key: "ArrowRight" });
+    fireEvent.keyDown(missingTab, { key: "End" });
+    expect(within(attention).getByRole("tab", { name: new RegExp(T.tabNotStarted) }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
     expect(lateTab.getAttribute("aria-selected")).toBe("true");
     expect(within(attention).getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(lateTab.id);
   });
@@ -206,12 +288,20 @@ describe("프로젝트 개요 (api 모드)", () => {
   it("한 영역이 실패해도 다른 영역은 보이고, 다시 시도하면 회복한다", async () => {
     let fail = true;
     renderServer({ "GET /api/projects/77/wbs/milestones": () => (fail ? jsonFail(500, "오류") : jsonOk({ milestones: [milestone(3, "오픈", "2026-12-21", 3)] })) });
-    const schedule = section(T.scheduleTitle);
+    const schedule = section(T.upcomingTitle);
     const retry = await within(schedule).findByRole("button", { name: T.retry });
     expect(await within(section(T.attentionTitle)).findByText("요구사항 정리")).toBeTruthy();
     fail = false;
     fireEvent.click(retry);
     expect(await within(schedule).findByText("오픈")).toBeTruthy();
+  });
+
+  it("WBS를 끄고 캘린더만 쓰는 프로젝트도 다가오는 것에 캘린더 일정을 보인다", async () => {
+    seed = { detail: { ...detail, features: ["calendar"] }, phases: [] };
+    renderServer({
+      "GET /api/projects/77/calendar": () => jsonOk([{ source: "EVENT", id: 1, title: "착수 보고", startAt: "2026-12-14T00:00:00Z", endAt: "2026-12-14T01:00:00Z", allDay: false }]),
+    });
+    expect(await within(section(T.upcomingTitle)).findByText("착수 보고")).toBeTruthy();
   });
 
   it("WBS를 끈 프로젝트는 업무·마일스톤 API를 부르지 않고 이유를 보인다", async () => {
@@ -224,11 +314,14 @@ describe("프로젝트 개요 (api 모드)", () => {
 });
 
 describe("프로젝트 개요 (데모 모드)", () => {
-  it("데모 API로 같은 화면을 보이고, 이슈 추이는 데모 등록일로 그린다", async () => {
+  it("데모 API로 같은 화면(내 할 일·다가오는 것·캘린더)을 보이고, 이슈 추이는 데모 등록일로 그린다", async () => {
     stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1", routes: ROUTES });
     expect(await screen.findByRole("heading", { name: T.attentionTitle })).toBeTruthy();
     expect(await screen.findByRole("list", { name: T.issuesTrend })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: T.scheduleTitle })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: new RegExp(T.upcomingTitle) })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: new RegExp(T.myTitle) })).toBeTruthy();
+    // 데모 API의 프로젝트 캘린더도 불러와 캘린더 링크를 둔다(일정 표시는 api 모드와 같은 코드)
+    expect(await within(section(T.upcomingTitle)).findByRole("link", { name: T.upcomingOpenCalendar })).toBeTruthy();
   });
 });
