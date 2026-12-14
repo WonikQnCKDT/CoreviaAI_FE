@@ -3,7 +3,7 @@ import { defineLabels } from "@/shared/i18n/defineLabels";
 /** 모든 화면에서 쓰는 AI 도우미(챗봇) 문구 (SCRUM-203, FR-KB-03) */
 export const ASSISTANT_TEXT = defineLabels("assistant", {
   open: "AI에게 물어보기",
-  shortcut: "Ctrl K",
+  button: "AI",
   panelTitle: "Corevia AI",
   scope: "지식 허브 · 노트 · 파일 · 캘린더",
   close: "AI 패널 닫기",
@@ -65,6 +65,5 @@ export const ASSISTANT_TEXT = defineLabels("assistant", {
   eventMilestone: "마일스톤",
   eventMeeting: "회의",
   eventOther: "일정",
-  footer: "답은 내가 볼 수 있는 자료에서만 찾아요",
   hint: "Enter 보내기 · Esc 닫기",
 });
