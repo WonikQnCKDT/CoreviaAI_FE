@@ -460,6 +460,7 @@
 | `assistant.askFailed` | 답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요. | assistant |
 | `assistant.askTimeout` | 답이 너무 늦어 멈췄어요. 다시 물어봐 주세요. | assistant |
 | `assistant.assistant` | Corevia AI | assistant |
+| `assistant.button` | AI | assistant |
 | `assistant.cardCompany` | 전사 문서 | assistant |
 | `assistant.cardFile` | 파일 | assistant |
 | `assistant.cardKb` | 지식 허브 | assistant |
@@ -478,7 +479,6 @@
 | `assistant.eventPersonal` | 개인 일정 | assistant |
 | `assistant.eventTask` | 업무 | assistant |
 | `assistant.eventUntil` | ~{date} | assistant |
-| `assistant.footer` | 답은 내가 볼 수 있는 자료에서만 찾아요 | assistant |
 | `assistant.greeting` | 무엇을 도와드릴까요? | assistant |
 | `assistant.greetingBody` | 내가 볼 수 있는 노트, 지식 허브, 프로젝트 파일, 캘린더에서 찾아 답해요. | assistant |
 | `assistant.hint` | Enter 보내기 · Esc 닫기 | assistant |
@@ -506,7 +506,6 @@
 | `assistant.saving` | 저장 중… | assistant |
 | `assistant.scope` | 지식 허브 · 노트 · 파일 · 캘린더 | assistant |
 | `assistant.send` | 질문 보내기 | assistant |
-| `assistant.shortcut` | Ctrl K | assistant |
 | `assistant.steps` | 찾아본 곳 | assistant |
 | `assistant.suggestFile` | 요구사항 파일 찾아줘 | assistant |
 | `assistant.suggestions` | 이렇게 물어보세요 | assistant |

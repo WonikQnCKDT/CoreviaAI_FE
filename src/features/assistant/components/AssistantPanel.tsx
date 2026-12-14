@@ -12,8 +12,8 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 
 const QUESTION_MAX = 500;
-/** 이 폭보다 좁으면 패널이 화면을 덮으므로, 카드로 다른 화면에 갈 때 패널을 닫는다 */
-const SIDE_BY_SIDE_MIN = 1024;
+/** 이 폭(Tailwind sm)보다 좁으면 패널이 화면을 덮으므로, 카드로 다른 화면에 갈 때 패널을 닫는다 */
+const SIDE_BY_SIDE_MIN = 640;
 /** 키보드로 폭을 바꿀 때 한 번에 움직이는 양(px) */
 const RESIZE_STEP = 24;
 
@@ -337,7 +337,7 @@ export default function AssistantPanel() {
             </button>
           </p>
         )}
-        <div className="flex items-end gap-2 rounded-xl border border-background-300 bg-background-50 px-3 py-2 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100">
+        <div className="flex items-center gap-2 rounded-xl border border-background-300 bg-background-50 px-3 py-2 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100">
           <textarea
             ref={inputRef}
             rows={1}
@@ -352,16 +352,13 @@ export default function AssistantPanel() {
                 void ask(input);
               }
             }}
-            className="max-h-32 min-h-6 flex-1 resize-none bg-transparent text-[13px] leading-6 text-foreground-950 outline-none placeholder:text-foreground-400"
+            className="block max-h-32 min-h-6 flex-1 resize-none bg-transparent py-1 text-[13px] leading-6 text-foreground-950 outline-none placeholder:text-foreground-400"
           />
           <button type="submit" disabled={!input.trim() || pending} aria-label={T.send} title={T.send} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:cursor-default disabled:bg-background-200 disabled:text-foreground-400">
             <i className="ri-arrow-up-line text-[16px]" aria-hidden="true" />
           </button>
         </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-foreground-400">
-          <span className="truncate">{T.footer}</span>
-          <span className="hidden shrink-0 sm:inline">{T.hint}</span>
-        </div>
+        <p className="mt-1.5 hidden text-right text-[10.5px] text-foreground-400 sm:block">{T.hint}</p>
         <p role="status" className="sr-only">
           {status}
         </p>
