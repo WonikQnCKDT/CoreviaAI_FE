@@ -159,6 +159,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
     expect(await screen.findByText("'DB 설계'을(를) 등록했습니다.")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "설계" })).getByText("DB 설계")).toBeTruthy();
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+      requestId: expect.any(String),
       name: "DB 설계",
       description: null,
       assigneeUserId: null,

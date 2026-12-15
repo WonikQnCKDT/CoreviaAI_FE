@@ -379,6 +379,7 @@ export const createWbsTask = async function ({
   phaseId,
   fields,
   attributes,
+  requestId,
   signal,
 }: {
   projectId: number;
@@ -386,9 +387,11 @@ export const createWbsTask = async function ({
   phaseId: number | null;
   fields: WbsTaskFields;
   attributes?: WbsTaskCreateAttributes;
+  requestId: string;
   signal?: AbortSignal;
 }) {
   const body = {
+    requestId,
     ...fieldsBody(fields),
     parentTaskId,
     phaseId: parentTaskId === null ? phaseId : null,
@@ -409,14 +412,17 @@ export const createCalendarTask = async function ({
   projectId,
   fields,
   attributes,
+  requestId,
   signal,
 }: {
   projectId: number;
   fields: WbsTaskFields;
   attributes?: WbsTaskCreateAttributes;
+  requestId: string;
   signal?: AbortSignal;
 }) {
   const body = {
+    requestId,
     ...fieldsBody(fields),
     parentTaskId: null,
     phaseId: null,

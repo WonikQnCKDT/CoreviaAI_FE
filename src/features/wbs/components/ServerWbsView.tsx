@@ -57,6 +57,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import type { Project } from "@/types";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type Notice = { tone: "success" | "error"; text: string } | null;
 type DropTarget = { taskId: number; position: WbsDropPosition };
@@ -81,6 +82,7 @@ const parseDraggedId = (dataTransfer: DataTransfer | null | undefined): number |
  * 버튼 노출은 역할에 따른 안내일 뿐이고 최종 판정은 서버가 한다.
  */
 export default function ServerWbsView({ project }: { project: Project & { serverId: number } }) {
+  const createKey = useRequestKey();
   // 캘린더의 마일스톤 항목에서 들어오면 그 마일스톤 행으로 이동한다
   const [searchParams] = useSearchParams();
   const focusMilestoneId = parseRouteId(searchParams.get("milestone"));
@@ -201,15 +203,20 @@ export default function ServerWbsView({ project }: { project: Project & { server
           )
         : await run(
             "create",
-            () =>
-              createWbsTask({
+            () => {
+              const parentTaskId = target.kind === "createSubtask" ? target.parent.id : null;
+              const taskPhaseId = target.kind === "createTask" ? phaseId : null;
+              return createWbsTask({
                 projectId,
-                parentTaskId: target.kind === "createSubtask" ? target.parent.id : null,
-                phaseId: target.kind === "createTask" ? phaseId : null,
+                parentTaskId,
+                phaseId: taskPhaseId,
                 fields,
                 attributes,
-              }),
+                requestId: createKey.keyFor(JSON.stringify({ projectId, parentTaskId, phaseId: taskPhaseId, fields, attributes })),
+              });
+            },
             (change) => {
+              createKey.done();
               replaceTree(change.tasks);
               return formatLabel(WBS_TEXT.created, { name: fields.name });
             },
