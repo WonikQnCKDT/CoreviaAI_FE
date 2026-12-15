@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAssistant, type AssistantReply } from "@/features/assistant/api/assistantApi";
-import { ASSISTANT_WIDTH_DEFAULT, ASSISTANT_WIDTH_MAX, ASSISTANT_WIDTH_MIN, useAssistant } from "@/features/assistant/assistantContext";
+import { ASSISTANT_SIDE_BY_SIDE_MIN, ASSISTANT_WIDTH_DEFAULT, ASSISTANT_WIDTH_MAX, ASSISTANT_WIDTH_MIN, useAssistant } from "@/features/assistant/assistantContext";
 import AssistantCards, { type CardTarget } from "@/features/assistant/components/AssistantCards";
 import { ASSISTANT_TEXT as T } from "@/features/assistant/i18n/ko";
 import { useAuth } from "@/features/auth/authContext";
@@ -12,8 +12,6 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 
 const QUESTION_MAX = 500;
-/** 이 폭(Tailwind sm)보다 좁으면 패널이 화면을 덮으므로, 카드로 다른 화면에 갈 때 패널을 닫는다 */
-const SIDE_BY_SIDE_MIN = 640;
 /** 키보드로 폭을 바꿀 때 한 번에 움직이는 양(px) */
 const RESIZE_STEP = 24;
 
@@ -117,18 +115,9 @@ export default function AssistantPanel() {
       asking.current = false;
     }
     if (result.ok === true) return patch(id, { status: "done", reply: result.data });
-    // 새 대화로 지웠거나 닫혀 멈춘 질문은 표시할 곳이 없다
+    // 화면을 떠나 멈춘 질문은 표시할 곳이 없다
     if (result.failure.kind === "aborted") return;
     patch(id, { status: result.failure.kind === "timeout" ? "timeout" : "failed" });
-  };
-
-  const newChat = () => {
-    controller.current?.abort();
-    controller.current = null;
-    asking.current = false;
-    setExchanges([]);
-    setStatus("");
-    inputRef.current?.focus();
   };
 
   const targetOf: CardTarget = useCallback(
@@ -146,7 +135,7 @@ export default function AssistantPanel() {
 
   const openPath = (path: string) => {
     navigate(path);
-    if (window.innerWidth < SIDE_BY_SIDE_MIN) setOpen(false);
+    if (window.innerWidth < ASSISTANT_SIDE_BY_SIDE_MIN) setOpen(false);
   };
 
   const saveAsNote = async (exchange: Exchange) => {
@@ -229,9 +218,6 @@ export default function AssistantPanel() {
           <h2 className="text-[14px] font-semibold leading-5 text-foreground-950">{T.panelTitle}</h2>
           <p className="truncate text-[11px] leading-4 text-foreground-500">{T.scope}</p>
         </div>
-        <button type="button" onClick={newChat} disabled={exchanges.length === 0} className="flex h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-[12px] text-foreground-600 hover:bg-background-100 disabled:cursor-default disabled:opacity-40">
-          <i className="ri-add-line" aria-hidden="true" /> {T.newChat}
-        </button>
         <button type="button" onClick={() => setOpen(false)} aria-label={T.close} title={T.close} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-foreground-500 hover:bg-background-100 hover:text-foreground-900">
           <i className="ri-close-line text-[16px]" aria-hidden="true" />
         </button>

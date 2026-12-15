@@ -153,13 +153,39 @@ describe("AI 도우미 패널 (데모)", () => {
     expect(location()).toMatch(/^\/notes\?note=\d+$/);
   });
 
-  it("새 대화는 대화를 지우고 추천 질문으로 돌아간다", async () => {
+  it("새 대화 버튼은 없고, 닫았다 다시 열어도 대화가 그대로 남는다", async () => {
     renderPanel("demo");
     openWithShortcut();
     askText("냉장고 청소 당번");
     expect(await within(panel()).findByText(/관련 자료를 찾지 못했어요/)).toBeTruthy();
-    fireEvent.click(within(panel()).getByRole("button", { name: new RegExp(T.newChat) }));
-    expect(within(panel()).getByText(T.greeting)).toBeTruthy();
+    expect(within(panel()).queryByRole("button", { name: /새 대화/ })).toBeNull();
+    fireEvent.click(within(panel()).getByRole("button", { name: T.close }));
+    openWithShortcut();
+    expect(within(panel()).getByText("냉장고 청소 당번")).toBeTruthy();
+  });
+
+  it("창을 640px 아래로 줄이면 패널을 닫아 보던 화면만 남기고, 그보다 넓으면 그대로 둔다", () => {
+    const original = window.innerWidth;
+    renderPanel("demo");
+    openWithShortcut();
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 900 });
+      fireEvent(window, new Event("resize"));
+      expect(isOpen()).toBe(true);
+      // 경계: 640은 나란히 둘 수 있는 폭, 639부터 닫는다
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 640 });
+      fireEvent(window, new Event("resize"));
+      expect(isOpen()).toBe(true);
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 639 });
+      fireEvent(window, new Event("resize"));
+      expect(isOpen()).toBe(false);
+      // 이미 좁은 화면에서 다시 연 뒤 오는 resize(휴대폰 키보드 등)로는 닫지 않는다
+      openWithShortcut();
+      fireEvent(window, new Event("resize"));
+      expect(isOpen()).toBe(true);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: original });
+    }
   });
 
   it("500자를 넘는 질문은 보내지 않고 안내한다. 빈 질문은 보내기 버튼이 꺼진다", () => {
