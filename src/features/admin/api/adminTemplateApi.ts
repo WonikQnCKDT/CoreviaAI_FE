@@ -8,8 +8,6 @@ import {
   FEATURE_TO_DTO,
   METHOD_FROM_DTO,
   METHOD_TO_DTO,
-  templateFromDto,
-  templateToDto,
   toActionPermissionDtos,
   type ActorDto,
   type DepartmentType,
@@ -19,7 +17,6 @@ import {
   type ProjectActor,
   type ProjectFeature,
   type ProjectTemplate,
-  type TemplateDto,
 } from "@/features/project/api/projectApi";
 import { ACTION_FROM_DTO, SCOPE_FROM_DTO, type ActionDto, type ScopeDto } from "@/features/project/api/actionScopeCodes";
 import type { ActionPermissionChange } from "@/features/project/api/actionPermissionApi";
@@ -37,7 +34,6 @@ interface RequiredDeliverableDto {
 
 interface ProjectTemplateDto {
   id: number;
-  templateKey: TemplateDto;
   name: string;
   methodology: MethodologyDto;
   departmentType: DepartmentTypeDto | null;
@@ -58,7 +54,6 @@ export interface RequiredDeliverable {
 
 export interface AdminProjectTemplate {
   id: number;
-  templateKey: ProjectTemplate;
   name: string;
   methodology: MethodKey;
   /** null = 부서 유형 없음(공통 액터만) */
@@ -90,10 +85,9 @@ const has = <K extends string>(map: Record<K, unknown>, key: unknown): key is K 
 const strings = (list: unknown) => (Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : []);
 
 export const toAdminTemplate = function (dto: ProjectTemplateDto): AdminProjectTemplate | null {
-  if (!dto || typeof dto.id !== "number" || typeof dto.templateKey !== "string" || !dto.templateKey || !has(METHOD_FROM_DTO, dto.methodology)) return null;
+  if (!dto || typeof dto.id !== "number" || !has(METHOD_FROM_DTO, dto.methodology)) return null;
   return {
     id: dto.id,
-    templateKey: templateFromDto(dto.templateKey),
     name: typeof dto.name === "string" ? dto.name : "",
     methodology: METHOD_FROM_DTO[dto.methodology],
     departmentType: has(DEPT_TYPE_FROM_DTO, dto.departmentType) ? DEPT_TYPE_FROM_DTO[dto.departmentType] : null,
@@ -144,45 +138,43 @@ const toSavedTemplate = function (result: ApiResult<ProjectTemplateDto>): ApiRes
 };
 
 /**
- * POST /api/admin/project-templates — 새 템플릿 등록(SCRUM-188). 키는 등록 후 바꿀 수 없다.
- * 400: 키 형식·수정과 같은 구성 검증, 409: 이미 있는 키(TEMPLATE_KEY_DUPLICATED)
+ * POST /api/admin/project-templates — 새 템플릿 등록(SCRUM-188). id는 서버가 부여한다.
+ * 400: 수정과 같은 구성 검증
  */
 export const createAdminTemplate = async function ({
-  templateKey,
   input,
   signal,
 }: {
-  templateKey: string;
   input: TemplateInput;
   signal?: AbortSignal;
 }): Promise<ApiResult<AdminProjectTemplate>> {
   const result = await apiRequest<ProjectTemplateDto>({
     method: "POST",
     path: "/admin/project-templates",
-    body: { templateKey: templateKey.trim(), ...templateBody(input) },
+    body: templateBody(input),
     signal,
   });
   return toSavedTemplate(result);
 };
 
 /**
- * PUT /api/admin/project-templates/{templateKey} — 템플릿 행 잠금 후 version 비교(다르면 409 CONCURRENT_MODIFICATION).
+ * PUT /api/admin/project-templates/{templateId} — 템플릿 행 잠금 후 version 비교(다르면 409 CONCURRENT_MODIFICATION).
  * 400: 입력 검증·METHODOLOGY/DEPARTMENT_TYPE/ACTOR/FEATURE_NOT_AVAILABLE·PM_ACTOR_REQUIRED·INVALID_TEMPLATE_CONFIG
  */
 export const updateAdminTemplate = async function ({
-  templateKey,
+  templateId,
   input,
   version,
   signal,
 }: {
-  templateKey: ProjectTemplate;
+  templateId: ProjectTemplate;
   input: TemplateInput;
   version: number;
   signal?: AbortSignal;
 }): Promise<ApiResult<AdminProjectTemplate>> {
   const result = await apiRequest<ProjectTemplateDto>({
     method: "PUT",
-    path: `/admin/project-templates/${encodeURIComponent(templateToDto(templateKey))}`,
+    path: `/admin/project-templates/${templateId}`,
     body: { version, ...templateBody(input) },
     signal,
   });

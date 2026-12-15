@@ -4,11 +4,11 @@ import { createAdminTemplate, updateAdminTemplate, type AdminProjectTemplate, ty
 import { toggleFeature as toggleFeatureSelection } from "@/features/project/utils/featureDependencies";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { ADMIN_TEMPLATE_TEXT, ADMIN_TEXT } from "@/features/admin/i18n/ko";
+import { adminErrorMessage } from "@/features/admin/utils/adminFormat";
 import {
   actorsFor,
   featureNeedsPhases,
   hasTemplateErrors,
-  interpretTemplateCreateFailure,
   interpretTemplateFailure,
   MAX_DELIVERABLES,
   MAX_PHASE_NAME,
@@ -16,7 +16,6 @@ import {
   MAX_TEMPLATE_PHASES,
   TEMPLATE_DEPARTMENT_TYPES,
   TEMPLATE_FEATURES,
-  generateTemplateKey,
   templateMethodologyFor,
   validateTemplate,
   type TemplateErrors,
@@ -27,7 +26,7 @@ import { ACTION_PERMISSION_TEXT } from "@/features/project/i18n/actionPermission
 import { templatePermissions } from "@/features/project/utils/actionPermissionDefaults";
 import { permissionKey } from "@/features/project/utils/actionPermissionRules";
 import type { ActionPermission, PermissionScope } from "@/features/project/api/actionPermissionApi";
-import type { DepartmentType, ProjectActor, ProjectFeature } from "@/features/project/api/projectApi";
+import { EMPTY_TEMPLATE_ID, type DepartmentType, type ProjectActor, type ProjectFeature } from "@/features/project/api/projectApi";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { ROLE_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
@@ -36,9 +35,6 @@ import type { RoleKey } from "@/types";
 type SubmitState = { phase: "idle" } | { phase: "submitting" } | { phase: "failed"; message: string };
 
 export type TemplateFormMode = { kind: "create" } | { kind: "edit"; template: AdminProjectTemplate };
-
-/** 자동으로 만든 키가 겹칠 때 다시 보내는 최대 횟수(첫 시도 포함) */
-const CREATE_KEY_ATTEMPTS = 3;
 
 /** 운영 방식은 화면에서 고르지 않고 보낼 때 기본 단계 유무로 정한다(templateMethodologyFor) */
 const inputOf = (template: AdminProjectTemplate | null): TemplateInput => ({
@@ -139,7 +135,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!mode || submitting) return;
-    const found: TemplateErrors = validateTemplate(input, template?.templateKey);
+    const found: TemplateErrors = validateTemplate(input, template?.id);
     setErrors(found);
     if (hasTemplateErrors(found)) return;
     // 뺀 역할·끈 기능의 칸은 서버가 거부하므로 보이는 칸만 보낸다
@@ -150,23 +146,17 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
     controllerRef.current = controller;
     setSubmit({ phase: "submitting" });
     if (mode.kind === "create") {
-      // 키는 자동으로 만든다. 드물게 겹치면(409) 새 키로 몇 번 더 보낸다
-      for (let attempt = 1; ; attempt += 1) {
-        const created = await createAdminTemplate({ templateKey: generateTemplateKey(), input: body, signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (created.ok === true) {
-          setSubmit({ phase: "idle" });
-          onSaved(created.data);
-          return;
-        }
-        const { message, keyTaken } = interpretTemplateCreateFailure(created.failure);
-        if (!keyTaken || attempt >= CREATE_KEY_ATTEMPTS) {
-          setSubmit({ phase: "failed", message });
-          return;
-        }
+      const created = await createAdminTemplate({ input: body, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (created.ok === true) {
+        setSubmit({ phase: "idle" });
+        onSaved(created.data);
+        return;
       }
+      setSubmit({ phase: "failed", message: adminErrorMessage(created.failure) });
+      return;
     }
-    const result = await updateAdminTemplate({ templateKey: mode.template.templateKey, input: body, version: mode.template.version, signal: controller.signal });
+    const result = await updateAdminTemplate({ templateId: mode.template.id, input: body, version: mode.template.version, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (result.ok === true) {
       setSubmit({ phase: "idle" });
@@ -282,7 +272,7 @@ export default function TemplateFormDialog({ mode, onClose, onSaved, onStale }: 
             );
           })}
           {alertText(errors.phases, "template-phases-error")}
-          <button type="button" className="btn-ghost py-1 text-xs" disabled={submitting || input.phases.length >= MAX_TEMPLATE_PHASES || template?.templateKey === "empty"}
+          <button type="button" className="btn-ghost py-1 text-xs" disabled={submitting || input.phases.length >= MAX_TEMPLATE_PHASES || template?.id === EMPTY_TEMPLATE_ID}
             onClick={() => update({ phases: [...input.phases, ""] })}>
             + {ADMIN_TEMPLATE_TEXT.addPhase}
           </button>

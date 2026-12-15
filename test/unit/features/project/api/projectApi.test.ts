@@ -34,7 +34,7 @@ const summaryDto = (overrides: Record<string, unknown> = {}) => ({
   code: "PUR-2026",
   name: "구매 발주 시스템 구축",
   status: "PLANNED",
-  template: "IT_PROJECT",
+  templateId: 2,
   methodology: "WATERFALL",
   visibility: "COMPANY",
   departments: [
@@ -97,7 +97,7 @@ describe("목록·상세", () => {
       code: "PUR-2026",
       name: "구매 발주 시스템 구축",
       status: "planned",
-      template: "itProject",
+      template: 2,
       methodology: "waterfall",
       visibility: "company",
       departments: [
@@ -122,12 +122,12 @@ describe("목록·상세", () => {
 
   it("단계 없음(NONE)·주관 부서 0개·PM 없음도 바꾼다", async () => {
     fetchMock.mockResolvedValue(
-      ok({ items: [summaryDto({ methodology: "NONE", template: "EMPTY", departments: [], pms: [], startDate: null })], nextCursor: null, hasNext: false }),
+      ok({ items: [summaryDto({ methodology: "NONE", templateId: 1, departments: [], pms: [], startDate: null })], nextCursor: null, hasNext: false }),
     );
     const result = await fetchProjects({});
     expect(result.ok === true && result.data.items[0]).toMatchObject({
       methodology: "none",
-      template: "empty",
+      template: 1,
       departments: [],
       pms: [],
       startDate: null,
@@ -216,7 +216,7 @@ describe("생성", () => {
     endDate: "",
     departmentIds: [2, 3, 2],
     visibility: "company",
-    template: "itProject",
+    template: 2,
     methodology: "waterfall",
     departmentType: "sw",
     actors: ["pm", "biz", "dev", "dev"],
@@ -238,7 +238,7 @@ describe("생성", () => {
       endDate: null,
       departmentIds: [2, 3],
       visibility: "COMPANY",
-      template: "IT_PROJECT",
+      templateId: 2,
       methodology: "WATERFALL",
       departmentType: "SW",
       actors: ["PM", "BUSINESS_OWNER", "DEVELOPER"],
@@ -283,9 +283,9 @@ describe("생성", () => {
     expect(lastRequest().url.pathname).toBe("/api/projects/creation-options");
     expect(result.ok === true && result.data).toEqual({
       templates: [
-        { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [], defaultPermissions: [] },
+        { value: 1, name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board", "meeting", "issue", "file", "note"], defaultPhases: [], defaultPermissions: [] },
         {
-          value: "itProject",
+          value: 2,
           name: "IT 프로젝트 템플릿",
           defaultMethodology: "waterfall",
           defaultActors: ["pm", "biz", "dev", "qa"],
@@ -346,17 +346,17 @@ describe("생성", () => {
     fetchMock.mockResolvedValue(
       ok({
         ...dto,
-        templates: [...dto.templates, { ...dto.templates[0], value: "AGILE_X", name: "애자일 표준" }, { ...dto.templates[0], value: "NO_NAME", name: "" }, { ...dto.templates[0], value: "" }],
+        templates: [...dto.templates, { ...dto.templates[0], id: 3, name: "애자일 표준" }, { ...dto.templates[0], id: 4, name: "" }, { ...dto.templates[0], id: "" as unknown as number }],
         methodologies: [...dto.methodologies, { value: "SCRUM", enabled: true }],
         features: [{ value: "AI_MAGIC", enabled: true, requiresPhases: false }, { value: "WBS", enabled: true }],
       }),
     );
     const result = await fetchCreationOptions();
     expect(result.ok === true && result.data.templates.map(({ value, name }) => [value, name])).toEqual([
-      ["empty", "빈 템플릿"],
-      ["itProject", "IT 프로젝트 템플릿"],
-      ["AGILE_X", "애자일 표준"],
-      ["NO_NAME", "NO_NAME"],
+      [1, "빈 템플릿"],
+      [2, "IT 프로젝트 템플릿"],
+      [3, "애자일 표준"],
+      [4, ""],
     ]);
     expect(result.ok === true && result.data.methodologies.map(({ value }) => value)).toEqual(["none", "waterfall", "agile"]);
     expect(result.ok === true && result.data.features).toEqual([{ value: "wbs", enabled: true, requiresPhases: true }]);

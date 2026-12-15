@@ -14,8 +14,8 @@ import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
  * ===================================================================== */
 
 type VisibilityDto = "COMPANY" | "DEPARTMENT" | "MEMBERS_ONLY";
-/** 관리자가 등록한 템플릿 키도 올 수 있어 정해진 목록이 아니다(FR-PRJ-09, SCRUM-188) */
-export type TemplateDto = string;
+/** 템플릿 id(정수). 내장 템플릿은 고정 id(EMPTY 1, IT_PROJECT 2), 관리자가 등록한 템플릿은 서버가 부여한 id다(FR-PRJ-09) */
+export type TemplateDto = number;
 export type MethodologyDto = "NONE" | "WATERFALL" | "AGILE";
 export type DepartmentTypeDto = "SW" | "MANUFACTURING";
 export type ActorDto = "PM" | "BUSINESS_OWNER" | "DEVELOPER" | "QA" | "DEPT_STAFF" | "CUSTOMER_LIAISON";
@@ -42,7 +42,7 @@ interface ProjectSummaryDto {
   code: string;
   name: string;
   status: ProjectStatusDto;
-  template: TemplateDto;
+  templateId: TemplateDto;
   methodology: MethodologyDto;
   visibility: VisibilityDto;
   departments: NamedRefDto[];
@@ -86,7 +86,7 @@ interface OptionDto<T extends string> {
  */
 interface CreationOptionsDto {
   templates: {
-    value: TemplateDto;
+    id: TemplateDto;
     name: string;
     defaultMethodology: MethodologyDto;
     defaultDepartmentType: DepartmentTypeDto | null;
@@ -139,9 +139,18 @@ interface OverloadDto {
  * ===================================================================== */
 
 export type ProjectStatus = "planned" | "inProgress" | "onHold" | "completed" | "cancelled";
-export type BuiltInTemplate = "empty" | "itProject";
-/** 기본 템플릿 둘은 화면 이름을, 관리자가 등록한 템플릿은 서버 키(영문 대문자)를 그대로 쓴다 */
-export type ProjectTemplate = BuiltInTemplate | (string & {});
+/** 템플릿 id. 내장 템플릿 둘은 고정 id를, 관리자가 등록한 템플릿은 서버가 부여한 id를 쓴다 */
+export type ProjectTemplate = number;
+/** 내장 템플릿 고정 id(BE ProjectTemplate.EMPTY_ID·IT_PROJECT_ID, V82). 화면 문구도 이 id로 고른다 */
+export const EMPTY_TEMPLATE_ID = 1;
+export const IT_PROJECT_TEMPLATE_ID = 2;
+export const isBuiltInTemplate = (template: ProjectTemplate): boolean => template === EMPTY_TEMPLATE_ID || template === IT_PROJECT_TEMPLATE_ID;
+/** 내장 템플릿의 화면 문구 키(PROJECT_TEMPLATE_LABEL·PROJECT_TEMPLATE_DESC). 관리자가 등록한 템플릿은 없다 */
+export type BuiltInTemplateTextKey = "empty" | "itProject";
+export const BUILT_IN_TEMPLATE_TEXT_KEY: Partial<Record<ProjectTemplate, BuiltInTemplateTextKey>> = {
+  [EMPTY_TEMPLATE_ID]: "empty",
+  [IT_PROJECT_TEMPLATE_ID]: "itProject",
+};
 export type PhaseStatus = "notStarted" | "inProgress" | "completed";
 export type GateStatus = "pending" | "passed" | "rejected";
 export type DepartmentType = "sw" | "manufacturing";
@@ -276,11 +285,6 @@ export interface RiskOverloads {
 
 const VISIBILITY_FROM_DTO: Record<VisibilityDto, Visibility> = { COMPANY: "company", DEPARTMENT: "department", MEMBERS_ONLY: "members" };
 const VISIBILITY_TO_DTO: Record<Visibility, VisibilityDto> = { company: "COMPANY", department: "DEPARTMENT", members: "MEMBERS_ONLY" };
-const TEMPLATE_FROM_DTO: Record<string, BuiltInTemplate> = { EMPTY: "empty", IT_PROJECT: "itProject" };
-const TEMPLATE_TO_DTO: Record<BuiltInTemplate, TemplateDto> = { empty: "EMPTY", itProject: "IT_PROJECT" };
-export const isBuiltInTemplate = (template: ProjectTemplate): template is BuiltInTemplate => Object.hasOwn(TEMPLATE_TO_DTO, template);
-export const templateFromDto = (key: TemplateDto): ProjectTemplate => (Object.hasOwn(TEMPLATE_FROM_DTO, key) ? TEMPLATE_FROM_DTO[key] : key);
-export const templateToDto = (template: ProjectTemplate): TemplateDto => (isBuiltInTemplate(template) ? TEMPLATE_TO_DTO[template] : template);
 export const METHOD_FROM_DTO: Record<MethodologyDto, MethodKey> = { NONE: "none", WATERFALL: "waterfall", AGILE: "agile" };
 export const METHOD_TO_DTO: Record<MethodKey, MethodologyDto> = { none: "NONE", waterfall: "WATERFALL", agile: "AGILE" };
 export const DEPT_TYPE_FROM_DTO: Record<DepartmentTypeDto, DepartmentType> = { SW: "sw", MANUFACTURING: "manufacturing" };
@@ -372,13 +376,13 @@ const toFeatures = (features: FeatureDto[] | null | undefined) =>
 const toRefs = (refs: NamedRefDto[] | null | undefined): NamedRef[] => (refs ?? []).map(({ id, name }) => ({ id, name }));
 
 const toSummary = function (dto: ProjectSummaryDto): ServerProjectSummary {
-  const { id, code, name, status, template, methodology, visibility, departments, pms, startDate, endDate, createdAt } = dto;
+  const { id, code, name, status, templateId, methodology, visibility, departments, pms, startDate, endDate, createdAt } = dto;
   return {
     id,
     code,
     name,
     status: has(STATUS_FROM_DTO, status) ? STATUS_FROM_DTO[status] : "planned",
-    template: template ? templateFromDto(template) : "empty",
+    template: typeof templateId === "number" ? templateId : EMPTY_TEMPLATE_ID,
     // 모르는 운영 방식은 단계 없음으로 본다(단계·게이트를 가정하지 않는 쪽이 안전하다).
     methodology: has(METHOD_FROM_DTO, methodology) ? METHOD_FROM_DTO[methodology] : "none",
     // 모르는 공개 범위는 가장 좁은 범위로 본다.
@@ -473,10 +477,10 @@ const toHistory = function (dto: MemberHistoryDto): MemberHistory {
 const toCreationOptions = function ({ templates, methodologies, departmentTypes, features }: CreationOptionsDto): CreationOptions {
   return {
     templates: (templates ?? [])
-      .filter(({ value }) => typeof value === "string" && value !== "")
-      .map(({ value, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases, defaultPermissions }) => ({
-        value: templateFromDto(value),
-        name: name || value,
+      .filter(({ id }) => typeof id === "number")
+      .map(({ id, name, defaultMethodology, defaultActors, defaultFeatures, defaultPhases, defaultPermissions }) => ({
+        value: id,
+        name: name || "",
         defaultMethodology: has(METHOD_FROM_DTO, defaultMethodology) ? METHOD_FROM_DTO[defaultMethodology] : "none",
         defaultActors: toActors(defaultActors),
         defaultFeatures: toFeatures(defaultFeatures),
@@ -701,7 +705,7 @@ export const createProject = async function ({ input, signal }: { input: NewProj
       endDate: endDate || null,
       departmentIds: [...new Set(departmentIds)],
       visibility: VISIBILITY_TO_DTO[visibility],
-      template: templateToDto(template),
+      templateId: template,
       methodology: METHOD_TO_DTO[methodology],
       departmentType: DEPT_TYPE_TO_DTO[departmentType],
       actors: [...new Set(actors)].map((actor) => ACTOR_TO_DTO[actor]),
