@@ -10,13 +10,13 @@ interface Props {
 export default function OverviewSectionStatus({ phase, message, onRetry }: Props) {
   if (phase === "loading") {
     return (
-      <p role="status" className="px-4 py-6 text-center text-[12px] text-foreground-500">
+      <p role="status" className="px-4 py-6 text-center text-[13px] text-foreground-500">
         {T.loading}
       </p>
     );
   }
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-center gap-2 px-4 py-6 text-[12px] text-rose-700">
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-2 px-4 py-6 text-[13px] text-rose-700">
       <i className="ri-error-warning-line" aria-hidden="true" />
       <span>{message}</span>
       {onRetry && (

@@ -186,3 +186,16 @@ describe("toAgendaEvents (캘린더 응답 → 일정)", () => {
     ]);
   });
 });
+
+describe("projectVerdict (업무가 없는 새 프로젝트)", () => {
+  const base = { progress: 0, startDate: "2026-12-01", endDate: "2026-12-21", lateCount: 0, done: false };
+  it("업무가 0건이면 뒤처져 보여도 '준비 중'이고, 업무를 모르면(null) 원래 판정을 쓴다", () => {
+    expect(projectVerdict({ ...base, taskCount: 0, today: "2026-12-15" })).toEqual({ level: "preparing", gap: null, daysLeft: 6 });
+    expect(projectVerdict({ ...base, taskCount: null, today: "2026-12-15" }).level).toBe("risk");
+    expect(projectVerdict({ ...base, taskCount: 1, today: "2026-12-02" }).level).toBe("ok");
+  });
+  it("업무가 없어도 종료일이 지났으면 위험, 완료된 프로젝트는 완료", () => {
+    expect(projectVerdict({ ...base, taskCount: 0, today: "2026-12-22" }).level).toBe("risk");
+    expect(projectVerdict({ ...base, taskCount: 0, done: true, today: "2026-12-22" }).level).toBe("done");
+  });
+});

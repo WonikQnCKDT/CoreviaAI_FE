@@ -113,16 +113,55 @@ afterEach(() => {
 describe("프로젝트 개요 (api 모드)", () => {
   it("① 판정: 기간보다 20%p 이상 뒤처지면 '위험'과 근거 문장, 지연 업무 수와 종료까지 남은 날을 보인다", async () => {
     renderServer();
-    const status = (await screen.findByRole("heading", { name: new RegExp(T.statusTitle) })).closest("[role=group]") as HTMLElement;
-    // 12/01~12/21 중 12/12: 11/20 = 55% 경과, 진척 20% → 35%p 뒤처짐
-    expect(within(status).getByText(T.verdictRisk)).toBeTruthy();
-    expect(status.textContent).toContain(formatLabel(T.verdictBehind, { elapsed: 55, progress: 20, gap: 35 }));
     const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    // 12/01~12/21 중 12/12: 11/20 = 55% 경과, 진척 20% → 35%p 뒤처짐
+    await within(header).findByText(formatLabel(T.verdictBehindMain, { elapsed: 55, progress: 20 }), { exact: false });
+    expect(within(header).getByText(T.verdictRisk)).toBeTruthy();
+    expect(header.textContent).toContain(formatLabel(T.verdictBehindSub, { gap: 35 }));
     // 지연: 요구사항 정리(12/10)·내 검토 업무(12/11)·늦은 하위(12/11) = 3건
     expect(await within(header).findByText(formatLabel(T.countValue, { count: 3 }))).toBeTruthy();
     expect(within(header).getByText(formatLabel(T.remaining, { days: 9 }))).toBeTruthy();
     // 서버 프로젝트는 설명·고정 공지가 없어 빈 칸을 두지 않는다
     expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+  });
+
+  it("업무가 하나도 없는 새 프로젝트는 '준비 중'과 시작하기를 보이고, 내 할 일·확인이 필요한 업무는 숨긴다", async () => {
+    renderServer({
+      "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [] }),
+      "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [milestone(3, "오픈", "2026-12-21", 0)] }),
+    });
+    const start = await screen.findByRole("heading", { name: T.startTitle });
+    const card = start.closest("section") as HTMLElement;
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    expect(within(header).getByText(T.verdictPreparing)).toBeTruthy();
+    expect(header.textContent).toContain(T.verdictPreparingText);
+    // 마일스톤은 이미 있어 완료 표시, 홍길동(5)은 PM이 아니라 버튼 대신 안내
+    expect(within(card).getByText(T.stepDone)).toBeTruthy();
+    expect(within(card).getByText(T.startMemberHint)).toBeTruthy();
+    expect(within(card).queryByRole("link", { name: T.stepTasksAction })).toBeNull();
+    expect(screen.queryByRole("heading", { name: new RegExp(`^${T.myTitle}`) })).toBeNull();
+    expect(screen.queryByRole("heading", { name: T.attentionTitle })).toBeNull();
+    // 2주 안 마일스톤이 있어 다가오는 일정은 보인다
+    expect(within(section(T.upcomingTitle)).getByText("오픈")).toBeTruthy();
+  });
+
+  it("업무 없이 완료된 프로젝트는 시작하기를 보이지 않는다", async () => {
+    seed = { detail: { ...detail, status: "completed" }, phases: [] };
+    renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [] }) });
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    expect(await within(header).findByText(T.verdictDoneText)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: T.startTitle })).toBeNull();
+  });
+
+  it("새 프로젝트의 PM에게는 시작하기 단계마다 바로 가는 버튼을 둔다", async () => {
+    seed = { detail: { ...detail, pms: [{ id: 5, name: "홍길동" }] }, phases: [] };
+    renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [] }), "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }) });
+    const card = (await screen.findByRole("heading", { name: T.startTitle })).closest("section") as HTMLElement;
+    expect(within(card).getByRole("link", { name: T.stepTasksAction }).getAttribute("href")).toBe("/projects/77/wbs");
+    expect(within(card).getByRole("link", { name: T.stepTasksAi }).getAttribute("href")).toBe("/projects/77/wbs/draft");
+    expect(within(card).getByText(T.startDesc)).toBeTruthy();
+    // 마일스톤도 2주 안 일정도 없으면 다가오는 일정 카드는 숨긴다
+    expect(screen.queryByRole("heading", { name: new RegExp(`^${T.upcomingTitle}`) })).toBeNull();
   });
 
   it("② 내 할 일은 내가 맡은 미완료 업무만 지연 → 오늘 → 다가오는 순으로 보인다", async () => {
@@ -321,6 +360,8 @@ describe("프로젝트 개요 (데모 모드)", () => {
     expect(await screen.findByRole("list", { name: T.issuesTrend })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.upcomingTitle) })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.myTitle) })).toBeTruthy();
+    // 고정 공지는 테두리 없는 한 줄 띠로 맨 위에 둔다
+    expect(screen.getByText(T.pinnedNotice)).toBeTruthy();
     // 데모 API의 프로젝트 캘린더도 불러와 캘린더 링크를 둔다(일정 표시는 api 모드와 같은 코드)
     expect(await within(section(T.upcomingTitle)).findByRole("link", { name: T.upcomingOpenCalendar })).toBeTruthy();
   });

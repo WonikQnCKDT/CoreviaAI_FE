@@ -33,10 +33,10 @@ export default function OverviewMyTasks({ projectId, state, onRetry }: Props) {
   const count = state.phase === "ready" ? state.data.length : null;
   return (
     <section className="card flex flex-col" aria-labelledby="overview-my">
-      <div className="flex items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
-        <h3 id="overview-my" className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground-950">
+      <div className="flex items-center justify-between gap-2 border-b border-background-200 px-5 py-3">
+        <h3 id="overview-my" className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground-950">
           {T.myTitle}
-          {count !== null && count > 0 && <span className="text-[12px] font-medium tabular-nums text-foreground-500">{formatLabel(T.countValue, { count })}</span>}
+          {count !== null && count > 0 && <span className="text-[13px] font-medium tabular-nums text-foreground-500">{formatLabel(T.countValue, { count })}</span>}
         </h3>
       </div>
       <Body projectId={projectId} state={state} onRetry={onRetry} />
@@ -45,10 +45,10 @@ export default function OverviewMyTasks({ projectId, state, onRetry }: Props) {
 }
 
 function Body({ projectId, state, onRetry }: Props) {
-  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.wbsOff}</p>;
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.wbsOff}</p>;
   if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
   if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
-  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.myEmpty}</p>;
+  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.myEmpty}</p>;
   const rest = state.data.length - MY_TASK_ROWS;
   return (
     <>
@@ -57,16 +57,16 @@ function Body({ projectId, state, onRetry }: Props) {
           const style = TONE_STYLE[task.tone];
           return (
             <li key={task.id}>
-              <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-background-100">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${style.icon}`} aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
-                <span className={`shrink-0 text-[11.5px] tabular-nums ${style.text}`}>{dueText(task)}</span>
+              <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-center gap-2.5 px-5 py-3 hover:bg-background-100">
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] ${style.icon}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground-900">{task.name}</span>
+                <span className={`shrink-0 text-[12.5px] tabular-nums ${style.text}`}>{dueText(task)}</span>
               </Link>
             </li>
           );
         })}
       </ul>
-      <div className="flex items-center justify-between gap-2 border-t border-background-200 px-4 py-2 text-[11.5px]">
+      <div className="flex items-center justify-between gap-2 border-t border-background-200 px-5 py-2.5 text-[12.5px]">
         <span className="text-foreground-500">{rest > 0 ? formatLabel(T.myMore, { count: rest }) : ""}</span>
         <Link to="/" className="font-medium text-primary-600 hover:text-primary-700">
           {T.myOpenAll}

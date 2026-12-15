@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import Avatar from "@/components/ui/Avatar";
 import ProgressBar from "@/components/ui/ProgressBar";
 import InfoTip from "@/components/ui/InfoTip";
-import { Badge, HealthBadge } from "@/components/ui/Badge";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { BEHIND_THRESHOLD, elapsedPercent, projectVerdict, type Verdict, type VerdictLevel } from "@/features/project/utils/overviewRules";
@@ -18,41 +17,55 @@ interface Props {
   progress: number | null;
   /** 지연 업무 수. 아직 모르거나 WBS를 쓰지 않으면 null */
   lateCount: number | null;
+  /** 최하위 업무 수. 0이면 '준비 중'. 모르거나 WBS를 쓰지 않으면 null */
+  taskCount: number | null;
   today: string;
 }
 
 /** 판정별 모양. 색만으로 구분하지 않도록 아이콘과 판정 글자를 함께 둔다 */
-const VERDICT_STYLE: Record<VerdictLevel, { box: string; icon: string; label: string; word: string }> = {
-  ok: { box: "border-emerald-200 bg-emerald-50/70 text-emerald-900", icon: "ri-checkbox-circle-line text-emerald-600", label: "text-emerald-700", word: T.verdictOk },
-  caution: { box: "border-amber-200 bg-amber-50/70 text-amber-900", icon: "ri-error-warning-line text-amber-600", label: "text-amber-700", word: T.verdictCaution },
-  risk: { box: "border-rose-200 bg-rose-50/70 text-rose-900", icon: "ri-alarm-warning-line text-rose-600", label: "text-rose-700", word: T.verdictRisk },
-  done: { box: "border-background-200 bg-background-100 text-foreground-800", icon: "ri-flag-line text-foreground-500", label: "text-foreground-700", word: T.verdictDone },
-  unknown: { box: "border-background-200 bg-background-100 text-foreground-800", icon: "ri-question-line text-foreground-500", label: "text-foreground-700", word: T.verdictUnknown },
-};
-
-/** 판정 이유 한 문장. 가장 무거운 이유를 고른다(종료일 지남 → 뒤처짐 → 지연 업무 → 정상) */
-const verdictText = function (verdict: Verdict, progress: number | null, elapsed: number | null, lateCount: number | null): string {
-  if (verdict.level === "done") return T.verdictDoneText;
-  if (verdict.level === "unknown") return T.verdictUnknownText;
-  if (verdict.daysLeft !== null && verdict.daysLeft < 0) return formatLabel(T.verdictOverdue, { days: -verdict.daysLeft });
-  if (verdict.gap !== null && verdict.gap >= BEHIND_THRESHOLD && progress !== null && elapsed !== null) return formatLabel(T.verdictBehind, { elapsed, progress, gap: verdict.gap });
-  if (lateCount !== null && lateCount > 0) return formatLabel(T.verdictLate, { count: lateCount });
-  if (progress !== null && elapsed !== null) return formatLabel(T.verdictOnTrack, { elapsed, progress });
-  return T.verdictNoLate;
+const VERDICT_STYLE: Record<VerdictLevel, { icon: string; word: string; label: string }> = {
+  ok: { icon: "ri-checkbox-circle-fill text-emerald-500", word: "text-emerald-700", label: T.verdictOk },
+  caution: { icon: "ri-error-warning-fill text-amber-500", word: "text-amber-700", label: T.verdictCaution },
+  risk: { icon: "ri-alarm-warning-fill text-rose-500", word: "text-rose-600", label: T.verdictRisk },
+  done: { icon: "ri-flag-fill text-foreground-400", word: "text-foreground-700", label: T.verdictDone },
+  preparing: { icon: "ri-seedling-line text-foreground-400", word: "text-foreground-600", label: T.verdictPreparing },
+  unknown: { icon: "ri-question-line text-foreground-400", word: "text-foreground-600", label: T.verdictUnknown },
 };
 
 /**
- * ① 지금 상태: 코드·상태·공개 범위, 정상/주의/위험 판정 한 줄과 근거(진척률·기간 경과·지연 업무·종료까지), 주관 부서·PM·기간·인원.
- * 여러 프로젝트를 오가는 사람이 "이 프로젝트를 지금 신경 써야 하나"를 먼저 알 수 있게 판정을 맨 위에 둔다.
+ * 판정 문장: 큰 문장 하나(가장 무거운 이유)와 작은 근거. 이유 순서는 종료일 지남 → 뒤처짐 → 지연 업무 → 정상.
+ * 근거는 '·'로 나열하는 짧은 항목이라 문장을 이어 붙이지 않는다.
  */
-export default function OverviewHeader({ project, users, progress, lateCount, today }: Props) {
+const verdictLines = function (verdict: Verdict, progress: number | null, elapsed: number | null, lateCount: number | null): { main: string; sub: string } {
+  const numbers = progress !== null && elapsed !== null ? formatLabel(T.verdictNumbersSub, { progress, elapsed }) : "";
+  const late = lateCount ? formatLabel(T.verdictLateSub, { count: lateCount }) : "";
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+  if (verdict.level === "done") return { main: T.verdictDoneText, sub: numbers };
+  if (verdict.level === "preparing") return { main: T.verdictPreparingText, sub: T.verdictPreparingSub };
+  if (verdict.level === "unknown") return { main: T.verdictUnknownText, sub: "" };
+  if (verdict.daysLeft !== null && verdict.daysLeft < 0) return { main: formatLabel(T.verdictOverdueMain, { days: -verdict.daysLeft }), sub: join(numbers, late) };
+  if (verdict.gap !== null && verdict.gap >= BEHIND_THRESHOLD && progress !== null && elapsed !== null) {
+    return { main: formatLabel(T.verdictBehindMain, { elapsed, progress }), sub: join(formatLabel(T.verdictBehindSub, { gap: verdict.gap }), late) };
+  }
+  if (lateCount) return { main: formatLabel(T.verdictLateMain, { count: lateCount }), sub: numbers };
+  return { main: T.verdictOnTrackMain, sub: numbers || T.verdictNoLate };
+};
+
+/**
+ * 프로젝트 상태: 판정(정상·주의·위험·준비 중)을 큰 글자로 먼저 보이고, 근거 숫자 4개(진척률·기간 경과·지연 업무·종료까지)를 나란히,
+ * 주관 부서·PM·기간·인원·코드는 맨 아래 한 줄로 작게 둔다. 프로젝트 설명은 접어 둔다.
+ */
+export default function OverviewHeader({ project, users, progress, lateCount, taskCount, today }: Props) {
   const [codeCopied, setCodeCopied] = useState(false);
   const pm = users.find((u) => u.id === project.pmId);
   const elapsed = elapsedPercent(project.startDate, project.endDate, today);
   const done = project.status === "done";
-  const verdict = projectVerdict({ progress, startDate: project.startDate, endDate: project.endDate, lateCount, done, today });
+  const verdict = projectVerdict({ progress, startDate: project.startDate, endDate: project.endDate, lateCount, taskCount, done, today });
   const style = VERDICT_STYLE[verdict.level];
+  const lines = verdictLines(verdict, progress, elapsed, lateCount);
   const { daysLeft } = verdict;
+  const overdue = daysLeft !== null && daysLeft < 0 && !done;
+  const depts = projectDepts(project);
 
   const copyProjectCode = async () => {
     try {
@@ -64,126 +77,108 @@ export default function OverviewHeader({ project, users, progress, lateCount, to
     }
   };
 
-  const depts = projectDepts(project);
-  const metaItems = [
-    { label: T.dept, node: <span className="font-medium text-foreground-900">{depts.length > 0 ? depts.join(", ") : "-"}</span> },
-    {
-      label: "PM",
-      node: (
-        <span className="flex items-center gap-1.5 font-medium text-foreground-900">
-          {pm && <Avatar name={pm.name} size="xs" />}
-          {pm?.name || T.unassigned}
-        </span>
-      ),
-    },
-    { label: T.period, node: <span className="font-medium text-foreground-900">{formatDate(project.startDate)} ~ {formatDate(project.endDate)}</span> },
-    {
-      label: T.members,
-      node: (
-        <span className="flex items-center gap-1.5 font-medium text-foreground-900">
-          {formatLabel(T.membersValue, { count: project.members.length })}
-          <span className="flex -space-x-1" aria-hidden="true">
-            {project.members.slice(0, 4).map((member) => {
-              const user = users.find((u) => u.id === member.userId);
-              return <Avatar key={member.userId} name={user?.name || "?"} size="xs" className="ring-2 ring-background-50" />;
-            })}
-          </span>
-        </span>
-      ),
-    },
-  ];
-
   return (
-    <section className="card px-4 py-3.5 md:px-5" aria-label={project.name}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="flex items-center gap-1 rounded border border-background-200 bg-background-100 px-1.5 py-[1px]">
-          <i className="ri-price-tag-3-line text-[11px] text-foreground-400" aria-hidden="true" />
-          <span className="font-mono text-[11px] text-foreground-600">{project.code}</span>
+    <section className="card px-5 py-4 md:px-6 md:py-5" aria-label={project.name}>
+      <div className="flex items-start gap-3">
+        <i className={`${style.icon} mt-0.5 text-[26px] leading-none`} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h3 id="overview-status" className="flex items-center gap-1 text-[12px] font-medium text-foreground-500">
+            {T.statusTitle}
+            <InfoTip label={T.verdictTipLabel} text={T.verdictTip} />
+          </h3>
+          <p className="mt-0.5 text-[17px] font-semibold leading-7 text-foreground-950 [word-break:keep-all]">
+            <span className={`mr-2 ${style.word}`}>{style.label}</span>
+            {lines.main}
+          </p>
+          {lines.sub && <p className="mt-0.5 text-[13.5px] text-foreground-600 [word-break:keep-all]">{lines.sub}</p>}
+        </div>
+        <span className="shrink-0 text-[12px] text-foreground-500">{formatLabel(T.baseDate, { date: formatDate(today) })}</span>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label={
+            <span className="flex items-center gap-1">
+              {T.progress}
+              <InfoTip label={T.progressTipLabel} text={T.progressTip} />
+            </span>
+          }
+          value={progress === null ? "-" : `${progress}%`}
+        >
+          <ProgressBar value={progress} size="md" color="bg-primary-500" className="mt-2" />
+        </Stat>
+        <Stat label={T.elapsedLabel} value={elapsed === null ? "-" : `${elapsed}%`}>
+          {elapsed === null ? <span className="mt-1.5 block text-[12px] text-foreground-500">{T.noPeriod}</span> : <ProgressBar value={elapsed} size="md" color="bg-foreground-400" className="mt-2" />}
+        </Stat>
+        <Stat label={T.lateCount} value={lateCount === null ? "-" : formatLabel(T.countValue, { count: lateCount })} tone={lateCount ? "text-rose-600" : undefined}>
+          <span className="mt-1.5 block text-[12px] text-foreground-500">{T.lateCountSub}</span>
+        </Stat>
+        <Stat
+          label={T.untilEnd}
+          value={daysLeft === null || done ? "-" : overdue ? formatLabel(T.overdueEnd, { days: -daysLeft }) : formatLabel(T.remaining, { days: daysLeft })}
+          tone={overdue ? "text-rose-600" : undefined}
+        >
+          <span className="mt-1.5 block text-[12px] text-foreground-500">{formatLabel(T.endOn, { date: formatDate(project.endDate) })}</span>
+        </Stat>
+      </dl>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-background-200 pt-3 text-[13px] text-foreground-700">
+        <Meta label={T.dept}>{depts.length > 0 ? depts.join(", ") : "-"}</Meta>
+        <Meta label="PM">
+          <span className="inline-flex items-center gap-1.5">
+            {pm && <Avatar name={pm.name} size="xs" />}
+            {pm?.name || T.unassigned}
+          </span>
+        </Meta>
+        <Meta label={T.period}>
+          {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
+        </Meta>
+        <Meta label={T.members}>{formatLabel(T.membersValue, { count: project.members.length })}</Meta>
+        {project.visibility === "members" && <span className="rounded bg-background-100 px-1.5 py-0.5 text-[12px] text-foreground-600">{T.membersOnly}</span>}
+        <span className="ml-auto flex items-center gap-1 text-[12px] text-foreground-500">
+          <span className="font-mono">{project.code}</span>
           <button
             type="button"
             onClick={copyProjectCode}
             aria-label={BUTTON_TEXT.copyProjectCode}
             title={codeCopied ? BUTTON_TEXT.copiedDone : BUTTON_TEXT.copyProjectCode}
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-foreground-400 hover:text-primary-600"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded hover:bg-background-100 hover:text-primary-600"
           >
-            <i className={codeCopied ? "ri-check-line text-[11px] text-emerald-600" : "ri-file-copy-line text-[11px]"} aria-hidden="true" />
+            <i className={codeCopied ? "ri-check-line text-emerald-600" : "ri-file-copy-line"} aria-hidden="true" />
           </button>
         </span>
-        <HealthBadge health={project.status} />
-        {project.visibility === "members" && <Badge className="border-background-300 bg-background-100 text-foreground-600">{T.membersOnly}</Badge>}
-        <span className="ml-auto text-[10.5px] text-foreground-500">{formatLabel(T.baseDate, { date: formatDate(today) })}</span>
       </div>
 
       {project.description.trim() && (
-        <p className="mt-2 line-clamp-2 w-full min-w-0 text-[12.5px] leading-6 text-foreground-700 [overflow-wrap:anywhere] [word-break:keep-all]" title={project.description}>
-          {project.description}
-        </p>
+        <details className="group mt-2">
+          <summary className="inline-flex min-h-[24px] cursor-pointer list-none items-center gap-1 text-[12.5px] font-medium text-foreground-600 hover:text-primary-600 [&::-webkit-details-marker]:hidden">
+            <i className="ri-arrow-right-s-line transition-transform group-open:rotate-90" aria-hidden="true" />
+            {T.descriptionToggle}
+          </summary>
+          <p className="mt-1.5 text-[13.5px] leading-6 text-foreground-700 [overflow-wrap:anywhere] [word-break:keep-all]">{project.description}</p>
+        </details>
       )}
-
-      <div className={`mt-3 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 ${style.box}`} aria-labelledby="overview-status" role="group">
-        <i className={`${style.icon} mt-px text-[18px] leading-none`} aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <h3 id="overview-status" className="flex items-center gap-1.5 text-[11px] font-medium text-foreground-600">
-            {T.statusTitle}
-            <InfoTip label={T.verdictTipLabel} text={T.verdictTip} />
-          </h3>
-          <p className="mt-0.5 text-[13px] leading-5 [word-break:keep-all]">
-            <strong className={`mr-1.5 font-semibold ${style.label}`}>{style.word}</strong>
-            {verdictText(verdict, progress, elapsed, lateCount)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="space-y-2.5">
-          <Meter
-            label={
-              <span className="flex items-center gap-1">
-                {T.progress}
-                <InfoTip label={T.progressTipLabel} text={T.progressTip} />
-              </span>
-            }
-            value={progress}
-            color="bg-primary-500"
-          />
-          {elapsed === null ? <p className="text-[11px] text-foreground-500">{T.noPeriod}</p> : <Meter label={T.elapsedLabel} value={elapsed} color="bg-foreground-400" />}
-        </div>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 self-center text-[12px] sm:grid-cols-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-[11px] text-foreground-500">{T.lateCount}</dt>
-            <dd className={`text-[15px] font-semibold tabular-nums ${lateCount ? "text-rose-600" : "text-foreground-800"}`}>
-              {lateCount === null ? "-" : formatLabel(T.countValue, { count: lateCount })}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-[11px] text-foreground-500">{T.untilEnd}</dt>
-            <dd className={`text-[15px] font-semibold tabular-nums ${daysLeft !== null && daysLeft < 0 && !done ? "text-rose-600" : "text-foreground-800"}`}>
-              {daysLeft === null || done ? "-" : daysLeft < 0 ? formatLabel(T.overdueEnd, { days: -daysLeft }) : formatLabel(T.remaining, { days: daysLeft })}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-background-200 pt-3 text-[12px] lg:grid-cols-4">
-        {metaItems.map((item) => (
-          <div key={item.label} className="min-w-0">
-            <dt className="text-[10.5px] text-foreground-500">{item.label}</dt>
-            <dd className="mt-0.5 truncate">{item.node}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
 
-function Meter({ label, value, color }: { label: ReactNode; value: number | null; color: string }) {
+function Stat({ label, value, tone, children }: { label: ReactNode; value: string; tone?: string; children?: ReactNode }) {
   return (
-    <div>
-      <div className="flex items-center justify-between gap-2 text-[11.5px] text-foreground-600">
-        {label}
-        <span className="text-[13px] font-semibold tabular-nums text-foreground-900">{value === null ? "-" : `${value}%`}</span>
-      </div>
-      <ProgressBar value={value} size="md" color={color} className="mt-1" />
+    <div className="rounded-lg bg-background-100/70 px-4 py-3">
+      <dt className="text-[12.5px] text-foreground-600">{label}</dt>
+      <dd>
+        <span className={`mt-1 block text-[22px] font-semibold leading-tight tabular-nums ${tone ?? "text-foreground-950"}`}>{value}</span>
+        {children}
+      </dd>
     </div>
+  );
+}
+
+function Meta({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="text-[12px] text-foreground-500">{label}</span>
+      <span className="font-medium text-foreground-900">{children}</span>
+    </span>
   );
 }

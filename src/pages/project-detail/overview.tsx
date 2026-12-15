@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import OverviewHeader from "@/features/project/components/overview/OverviewHeader";
+import OverviewNotice from "@/features/project/components/overview/OverviewNotice";
+import OverviewStart from "@/features/project/components/overview/OverviewStart";
 import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTasks";
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
@@ -15,6 +17,7 @@ import { projectNumberOf } from "@/features/project/utils/projectRef";
 import {
   assigneeNames,
   lateTasks,
+  leafItems,
   milestoneTimeline,
   myTasks,
   notStartedTasks,
@@ -48,8 +51,9 @@ const fromTree = function <T>(state: SectionState<WbsItem[]>, compute: (items: W
 
 /**
  * 프로젝트 개요(FR-DSH-01, SCRUM-155). 여러 프로젝트를 오가는 사람이 "지금 신경 써야 하나"를 먼저 보게 한다(2026-12-14 개편).
- * ① 지금 상태(정상·주의·위험 판정과 근거) → ② 내 할 일 · ③ 다가오는 것(단계·2주 안 마일스톤·캘린더 일정·마감)
- * → ④ 막혀 있는 것(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·인력 편중).
+ * 고정 공지(한 줄) → ① 프로젝트 상태(정상·주의·위험·준비 중 판정과 근거 숫자) → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
+ * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·인력 편중).
+ * 업무가 하나도 없는 새 프로젝트는 ②④ 대신 '시작하기'를 보이고(완료된 프로젝트는 빼고), 다가오는 일정은 항목이 있을 때만 보인다.
  * 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
  */
 export default function ProjectOverviewPage() {
@@ -74,6 +78,14 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
   const data = useProjectOverviewData({ projectNumber, isApi, wbsOn, issueOn, calendarOn, today });
 
   const tree = data.tree.state;
+  /** 최하위 업무 수. 0이면 새 프로젝트(준비 중) */
+  const taskCount = tree.phase === "ready" ? leafItems(tree.data).length : null;
+  /** 업무가 없는 새 프로젝트. 이미 완료된 프로젝트는 시작 안내를 보이지 않는다 */
+  const done = project.status === "done";
+  const empty = taskCount === 0;
+  /** 화면 안내용 PM 판단(버튼을 보일지). 실제 권한은 각 화면과 서버가 판단한다 */
+  const pmIds = new Set([project.pmId, ...project.members.filter((member) => member.role === "pm").map((member) => member.userId)]);
+  const isPm = isApi ? users.some((user) => pmIds.has(user.id) && user.serverUserId === userId) : isProjectPm(project, currentUser.id);
   const late = useMemo<SectionState<LateTask[]>>(() => fromTree(tree, (items) => lateTasks(items, today)), [tree, today]);
   const mine = useMemo<SectionState<MyTask[]>>(() => fromTree(tree, (items) => myTasks(items, userId, today)), [tree, userId, today]);
   const unassigned = useMemo<SectionState<PlainTask[]>>(() => fromTree(tree, unassignedTasks), [tree]);
@@ -160,55 +172,70 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
     return { phase: "ready", data: { open: state.data.issues.filter((issue) => issue.status !== "CLOSED").length, trend: null, truncated: state.data.truncated } };
   }, [issueOn, isApi, issues, project.id, today, data.issues.state]);
 
+  const upcoming = (
+    <OverviewUpcoming
+      project={project}
+      tasks={tasks}
+      today={today}
+      agenda={agenda}
+      calendarOn={calendarOn && calendar.phase !== "off"}
+      calendarError={calendar.phase === "error" ? calendar.message : null}
+      onRetry={retrySchedule}
+      onRetryCalendar={data.calendar.reload}
+    />
+  );
+
   return (
     <div className="space-y-4">
-      {project.notice.trim() && (
-        <div className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-          <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded bg-amber-100 text-amber-700" aria-hidden="true">
-            <i className="ri-pushpin-2-line text-[12px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11.5px] font-semibold text-amber-900">{T.pinnedNotice}</p>
-            <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800">{project.notice}</p>
-          </div>
-        </div>
-      )}
+      {project.notice.trim() && <OverviewNotice notice={project.notice.trim()} />}
 
       <OverviewHeader
         project={project}
         users={users}
         progress={displayProjectProgress(tasks, project)}
         lateCount={late.phase === "ready" ? late.data.length : null}
+        taskCount={taskCount}
         today={today}
       />
 
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-        <OverviewMyTasks projectId={project.id} state={mine} onRetry={data.tree.reload} />
-        <OverviewUpcoming
-          project={project}
-          tasks={tasks}
-          today={today}
-          agenda={agenda}
-          calendarOn={calendarOn && calendar.phase !== "off"}
-          calendarError={calendar.phase === "error" ? calendar.message : null}
-          onRetry={retrySchedule}
-          onRetryCalendar={data.calendar.reload}
-        />
-      </div>
+      {empty ? (
+        <>
+          {!done && (
+          <OverviewStart
+            projectId={project.id}
+            isPm={isPm}
+            calendarOn={calendarOn && calendar.phase !== "off"}
+            done={{
+              milestones: data.milestones.state.phase === "ready" && data.milestones.state.data.length > 0,
+              members: project.members.length > 1,
+              events: calendar.phase === "ready" && calendar.data.some((item) => item.source === "event"),
+            }}
+          />
+          )}
+          {agenda.phase === "ready" && agenda.data.length > 0 && upcoming}
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+            <OverviewMyTasks projectId={project.id} state={mine} onRetry={data.tree.reload} />
+            {upcoming}
+          </div>
 
-      <OverviewAttention
-        projectId={project.id}
-        late={late}
-        missing={missing}
-        unassigned={unassigned}
-        notStarted={notStarted}
-        missingHasMore={missingHasMore}
-        onRetryLate={data.tree.reload}
-        onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
-      />
+          <OverviewAttention
+            projectId={project.id}
+            late={late}
+            missing={missing}
+            unassigned={unassigned}
+            notStarted={notStarted}
+            missingHasMore={missingHasMore}
+            onRetryLate={data.tree.reload}
+            onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
+          />
+        </>
+      )}
 
       <section aria-labelledby="overview-reference">
-        <h3 id="overview-reference" className="mb-2 text-[12px] font-semibold text-foreground-600">
+        <h3 id="overview-reference" className="mb-2 text-[13px] font-semibold text-foreground-600">
           {T.referenceTitle}
         </h3>
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">

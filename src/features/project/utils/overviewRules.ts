@@ -113,8 +113,8 @@ export const weeklyTrend = function (dates: string[], today: string, weeks = 4):
 /** 진척률이 기간 경과율보다 이만큼(%p) 이상 뒤처지면 '위험'으로 본다(BEHIND_THRESHOLD 이상은 '주의') */
 export const RISK_THRESHOLD = 20;
 
-/** 개요 맨 위 판정. done = 완료된 프로젝트, unknown = 판정할 값이 없음 */
-export type VerdictLevel = "ok" | "caution" | "risk" | "done" | "unknown";
+/** 개요 맨 위 판정. done = 완료된 프로젝트, preparing = 업무가 하나도 없음, unknown = 판정할 값이 없음 */
+export type VerdictLevel = "ok" | "caution" | "risk" | "done" | "preparing" | "unknown";
 
 export interface Verdict {
   level: VerdictLevel;
@@ -129,12 +129,14 @@ export interface Verdict {
  * - 위험: 경과율보다 진척률이 20%p 이상 뒤처짐, 또는 종료일이 지났는데 완료되지 않음
  * - 주의: 10%p 이상 뒤처짐, 또는 지연 업무가 1건 이상
  * - 정상: 그 밖. 진척률·경과율·지연 수를 모두 모르면 unknown
+ * - 준비 중: 업무가 하나도 없음(새 프로젝트). 아무것도 시작하지 않았는데 '정상'이라 하지 않는다. 종료일이 지났으면 위험
  */
 export const projectVerdict = function ({
   progress,
   startDate,
   endDate,
   lateCount,
+  taskCount = null,
   done,
   today,
 }: {
@@ -143,6 +145,8 @@ export const projectVerdict = function ({
   endDate: string | null | undefined;
   /** 지연 업무 수. 아직 모르면 null */
   lateCount: number | null;
+  /** 최하위 업무 수. 모르거나 WBS를 쓰지 않으면 null */
+  taskCount?: number | null;
   done: boolean;
   today: string;
 }): Verdict {
@@ -150,7 +154,9 @@ export const projectVerdict = function ({
   const gap = progress !== null && elapsed !== null ? elapsed - progress : null;
   const daysLeft = endDate ? diffDays(today, endDate) : null;
   if (done) return { level: "done", gap, daysLeft };
-  if ((gap !== null && gap >= RISK_THRESHOLD) || (daysLeft !== null && daysLeft < 0)) return { level: "risk", gap, daysLeft };
+  if (daysLeft !== null && daysLeft < 0) return { level: "risk", gap, daysLeft };
+  if (taskCount === 0) return { level: "preparing", gap: null, daysLeft };
+  if (gap !== null && gap >= RISK_THRESHOLD) return { level: "risk", gap, daysLeft };
   if ((gap !== null && gap >= BEHIND_THRESHOLD) || (lateCount !== null && lateCount > 0)) return { level: "caution", gap, daysLeft };
   if (gap === null && lateCount === null) return { level: "unknown", gap, daysLeft };
   return { level: "ok", gap, daysLeft };

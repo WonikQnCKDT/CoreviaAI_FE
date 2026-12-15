@@ -2713,14 +2713,16 @@
 | `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailOverview.actionItem` | 회의 액션아이템 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.attentionTitle` | 막혀 있는 것 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.attentionTitle` | 확인이 필요한 업무 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baseDate` | 기준일 {date} | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.calendarError` | 캘린더 일정을 불러오지 못해 마일스톤·마감만 보여요. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.countValue` | {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.daysLate` | {days}일 지남 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dept` | 주관 부서 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.descriptionToggle` | 프로젝트 설명 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
@@ -2734,6 +2736,7 @@
 | `screen.project.projectDetailOverview.kindMilestone` | 마일스톤 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.kindTask` | 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.lateCount` | 지연 업무 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.lateCountSub` | 종료일이 지난 미완료 업무 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.lateEmpty` | 지연된 업무가 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.loading` | 불러오는 중… | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.members` | 참여 인원 | screen.project.projectDetailOverview |
@@ -2753,6 +2756,8 @@
 | `screen.project.projectDetailOverview.myToday` | 오늘 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.noDue` | 종료일 없음 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.noPeriod` | 기간이 정해지지 않아 경과율을 계산하지 않습니다 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noticeCollapse` | 고정 공지 접기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noticeExpand` | 고정 공지 펼치기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.notStartedEmpty` | 시작일이 지났는데 시작하지 않은 업무가 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.notStartedSince` | 시작일 {days}일 지남 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.overdueEnd` | 종료일 {days}일 지남 | screen.project.projectDetailOverview |
@@ -2777,8 +2782,25 @@
 | `screen.project.projectDetailOverview.stages` | 단계 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.stageTip` | 단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 단계를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.stageTipLabel` | 단계별 진척률 계산 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startDesc` | 업무를 등록하면 내 할 일과 확인이 필요한 업무가 이곳에 보여요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startMemberHint` | PM이 업무를 등록하면 여기에 보여요. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.startOn` | {date} 시작 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.statusTitle` | 지금 상태 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startTitle` | 시작하기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.statusTitle` | 프로젝트 상태 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepDone` | 완료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEvents` | 일정 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEventsAction` | 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEventsDesc` | 착수 회의 같은 캘린더 일정을 넣어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembers` | 멤버 확인 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembersAction` | 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembersDesc` | 담당자로 지정할 사람을 확인해요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestones` | 마일스톤 정하기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestonesAction` | 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestonesDesc` | 중요한 날짜를 먼저 정해 두세요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasks` | 업무 계획 만들기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksAction` | 만들기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksAi` | AI 초안 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksDesc` | WBS에 업무를 직접 넣거나 AI 초안으로 만들어요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.tabLate` | 지연 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.tabMissing` | 누락 의심 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.tabNotStarted` | 시작 안 됨 | screen.project.projectDetailOverview |
@@ -2792,19 +2814,25 @@
 | `screen.project.projectDetailOverview.upcomingOpenCalendar` | 캘린더에서 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.upcomingOpenWbs` | 간트에서 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.upcomingRange` | 앞으로 {days}일 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.upcomingTitle` | 다가오는 것 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingTitle` | 다가오는 일정 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.upcomingToday` | 오늘 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictBehind` | 기간은 {elapsed}% 지났는데 진척률은 {progress}%예요 ({gap}%p 뒤처짐) | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictBehindMain` | 기간은 {elapsed}% 지났는데 진척률은 {progress}%예요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictBehindSub` | {gap}%p 뒤처져 있어요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictCaution` | 주의 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictDone` | 완료 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictDoneText` | 완료된 프로젝트예요 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictLate` | 종료일 전에 끝나지 않은 업무가 {count}건 있어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictDoneText` | 프로젝트가 끝났어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictLateMain` | 종료일이 지난 업무가 {count}건 있어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictLateSub` | 지연 업무 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictNoLate` | 지연된 업무가 없어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictNumbersSub` | 진척률 {progress}% · 기간 {elapsed}% 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictOk` | 정상 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictOnTrack` | 기간 {elapsed}% 경과, 진척률 {progress}%로 일정대로 진행 중이에요 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictOverdue` | 종료일이 {days}일 지났는데 아직 끝나지 않았어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictOnTrackMain` | 일정대로 진행 중이에요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictOverdueMain` | 종료일이 {days}일 지났는데 아직 끝나지 않았어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparing` | 준비 중 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparingSub` | 업무 계획을 만들면 진행 상황을 판단해요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparingText` | 아직 등록된 업무가 없어요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictRisk` | 위험 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictTip` | 위험: 진척률이 기간 경과율보다 20%p 이상 뒤처지거나 종료일이 지남. 주의: 10%p 이상 뒤처지거나 지연 업무가 있음. 그 밖은 정상. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictTip` | 위험: 진척률이 기간 경과율보다 20%p 이상 뒤처지거나 종료일이 지남. 주의: 10%p 이상 뒤처지거나 지연 업무가 있음. 준비 중: 등록된 업무가 없음. 그 밖은 정상. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictTipLabel` | 판정 기준 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictUnknown` | 판단 보류 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictUnknownText` | 기간이나 진척률이 정해지지 않아 판단하지 않았어요 | screen.project.projectDetailOverview |
