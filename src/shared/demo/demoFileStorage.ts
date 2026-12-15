@@ -1,12 +1,15 @@
 /**
  * 데모 모드에서 올린 파일의 내용 저장소. localStorage(약 5MB)에는 파일을 넣기 어려워 IndexedDB에 둔다(2026-12-03 결정).
- * 파일 이름 같은 목록 정보는 데모 파일 API가 localStorage에 두고, 여기에는 파일 ID → 내용만 둔다.
+ * 파일 이름 같은 목록 정보는 데모 파일 API가 localStorage에 두고, 여기에는 파일 키 → 내용만 둔다.
+ * 키는 프로젝트 파일이 ID 숫자, 개인 파일이 "personal-ID"라 서로 겹치지 않는다.
  */
+export type DemoFileKey = number | string;
+
 export interface DemoFileStorage {
-  put: (fileId: number, content: Blob) => Promise<void>;
+  put: (fileId: DemoFileKey, content: Blob) => Promise<void>;
   /** 없으면 null */
-  get: (fileId: number) => Promise<Blob | null>;
-  remove: (fileId: number) => Promise<void>;
+  get: (fileId: DemoFileKey) => Promise<Blob | null>;
+  remove: (fileId: DemoFileKey) => Promise<void>;
 }
 
 const DB_NAME = "coreviaai-demo-files";
@@ -56,7 +59,7 @@ export const clearDemoFiles = function (): void {
 
 /** 메모리 저장소(IndexedDB가 없는 테스트 환경) */
 export const memoryDemoFileStorage = function (): DemoFileStorage {
-  const contents = new Map<number, Blob>();
+  const contents = new Map<DemoFileKey, Blob>();
   return {
     put: async (fileId, content) => {
       contents.set(fileId, content);

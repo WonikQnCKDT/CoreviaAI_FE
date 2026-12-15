@@ -217,6 +217,10 @@ export const DEMO_TEXT = {
   folderNotFound: "폴더를 찾을 수 없습니다",
   fileReadFailed: "데모 저장 공간에서 파일을 읽지 못했습니다. 브라우저 저장 공간을 확인해 주세요.",
 
+  /* ----- 06-4 개인 파일 (BE ErrorCode 문구) ----- */
+  /** 404 PERSONAL_FILE_NOT_FOUND */
+  personalFileNotFound: "파일을 찾을 수 없습니다",
+
   /* ----- 08 회의록 ----- */
   /** 404 MEETING_NOT_FOUND */
   meetingNotFound: "회의록을 찾을 수 없습니다",

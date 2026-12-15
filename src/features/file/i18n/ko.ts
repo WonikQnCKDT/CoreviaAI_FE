@@ -64,3 +64,25 @@ export const PROJECT_FILE_TEXT = defineLabels("project.file", {
   deleteBody: "모든 멤버의 목록에서 사라지고 되돌릴 수 없습니다.",
   deleted: "'{name}' 파일을 삭제했습니다.",
 });
+
+/** 왼쪽 파일 메뉴 (06-4 파일 메뉴·개인 파일, SCRUM-206) */
+export const FILE_MENU_TEXT = defineLabels("files.menu", {
+  nav: "파일 공간",
+  myFiles: "내 파일",
+  projectFiles: "프로젝트 파일",
+  projectsLoading: "프로젝트를 불러오는 중입니다",
+  projectsEmpty: "파일을 쓰는 프로젝트가 없습니다",
+  projectsFailed: "프로젝트 목록을 불러오지 못했습니다",
+  projectMissing: "이 프로젝트의 파일을 볼 수 없습니다",
+  projectMissingHint: "멤버가 아니거나 파일 기능이 꺼진 프로젝트입니다. 왼쪽 목록에서 다시 골라 주세요.",
+});
+
+/** 개인 파일 (06-4, SCRUM-206). 나머지 문구는 프로젝트 파일 문구를 같이 쓴다 */
+export const PERSONAL_FILE_TEXT = defineLabels("files.personal", {
+  title: "내 파일",
+  description: "나만 볼 수 있는 파일입니다. 파일 하나에 {size}까지 올릴 수 있습니다.",
+  empty: "올린 파일이 없습니다",
+  emptyHint: "파일을 올리면 나만 볼 수 있게 보관됩니다.",
+  listAria: "내 파일 목록",
+  deleteBody: "목록에서 사라지고 되돌릴 수 없습니다.",
+});

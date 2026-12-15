@@ -5,6 +5,7 @@ import { createCodeHandler } from "@/mocks/demoApi/codes";
 import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/directory";
 import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
 import { createFileHandler } from "@/mocks/demoApi/files";
+import { createPersonalFileHandler } from "@/mocks/demoApi/personalFiles";
 import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler, type DemoRequest, type DemoResult } from "@/mocks/demoApi/http";
 import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
@@ -55,6 +56,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createTemplateHandler(context),
     createErrorLogHandler(),
     createDirectoryHandler(context),
+    // 파일 메뉴(/me/files, /me/file-projects). 다른 /me 처리보다 먼저 둔다
+    createPersonalFileHandler(context, fileContents),
     createMyworkHandler(context),
     // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
     createNoteTemplateHandler(context, notes),

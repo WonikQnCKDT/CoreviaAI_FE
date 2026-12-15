@@ -32,6 +32,7 @@ const STATIC_TITLE: Record<string, () => string> = {
   "/knowledge": () => NAV_TEXT.knowledge,
   "/notes": () => NAV_TEXT.notes,
   "/calendar": () => NAV_TEXT.calendar,
+  "/files": () => NAV_TEXT.files,
   "/demo-settings": () => MENU_TEXT.demoSettings,
 };
 
