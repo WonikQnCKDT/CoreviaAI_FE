@@ -180,11 +180,11 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | 항목 | 내용 |
 | --- | --- |
 | 화면 | 프로젝트 › 리스크, 프로젝트 목록·포트폴리오의 상태(정상·주의·위험) |
-| 지금 | ERD 10: `risk_detections`에 DELAY(OVERDUE·PROGRESS_BEHIND·PREDECESSOR_DELAY·MILESTONE_AT_RISK)·OVERLOAD를 매일 저장하지만 조회 API는 인력 편중(`/risk-overloads`)뿐. `project_risk_scores`·`risk_responses`는 계획 |
-| 제안 ① 지연 감지 | `GET /api/projects/{projectId}/risk-detections?type=DELAY` — 프로젝트를 볼 수 있는 사람(AIR-01 R). 응답 `{ runDate, items: [{ id, reasonCode(OVERDUE·PROGRESS_BEHIND·PREDECESSOR_DELAY·MILESTONE_AT_RISK), targetType(TASK·MILESTONE), targetId, targetName, metricValue, impactDays(null, 파급효과 후속) }] }` — 최근 성공 배치 기준 |
+| 지금 | ERD 10: `risk_detections`에 DELAY·OVERLOAD를 저장한다. 지연 감지 조회(`/risk-detections?type=DELAY`)와 인력 편중 조회(`/risk-overloads`)가 구현됐다. `project_risk_scores`·`risk_responses`는 계획 |
+| 지연 감지 API | `GET /api/projects/{projectId}/risk-detections?type=DELAY` — 프로젝트를 볼 수 있는 사람(AIR-01 R). 응답 `{ runDate, items: [{ id, reasonCode, targetType(TASK·MILESTONE), targetId, targetName, metricValue, impactDays(null, 파급효과 후속) }] }` — 최근 성공 계산 기준 |
 | 제안 ② 점수 | `GET /api/projects/{projectId}/risk-score` — 프로젝트를 볼 수 있는 사람(AIR-06·07 R). 응답 `{ runDate, score(0~100), grade(NORMAL·CAUTION·DANGER), factors: [{ code, label, value, detail, level }](상위 3개), explanation }`. 목록·포트폴리오 상태 표시용으로 프로젝트 목록·상세 응답에도 `riskScore`·`riskGrade`를 넣어 주세요 |
 | 제안 ③ 대응 제안 | `GET /api/projects/{projectId}/risk-responses` — PM만(AIR-08, 403). 응답 `{ items: [{ id, responseType(RESCHEDULE·REASSIGN·RESCOPE), priority, taskId, taskName, title, explanation, changes: [{ field, label, before, after }], status(PROPOSED·APPROVED·REJECTED), decidedByName, decidedAt }] }`. `POST .../risk-responses/{id}/decision` `{ decision: APPROVE·REJECT }` — PM만, 승인 시에만 업무 반영·이력, 이미 처리 409(AIR-09). 수정 후 승인(MODIFIED)은 후속 |
-| 지금 FE | api 모드는 인력 편중만 서버 값으로 보이고 점수·지연 감지·대응 제안은 "리스크 계산 전(서버 지원 전)". 데모 API는 위 형식으로 규칙 계산해 답한다(`src/mocks/demoApi/risk.ts`). 파급효과(FR-AIR-04)는 ERD상 후속이라 화면에서 뺐다 |
+| 지금 FE | api 모드는 지연 감지와 인력 편중을 서버에서 조회한다. 점수와 대응 제안은 API 미구현으로 계산 전 상태다. 데모 API는 제안 형식으로 규칙 계산해 답한다(`src/mocks/demoApi/risk.ts`). 파급효과(FR-AIR-04)는 ERD상 후속이라 화면에서 뺐다 |
 
 ### 14-7. 포트폴리오 — 경영진 소속 범위 표시 (요청 취소)
 

@@ -128,7 +128,10 @@ const SeedServerProject = ({ children, pm }: { children: ReactNode; pm: boolean 
 
 describe("프로젝트 > AI 리스크 화면", () => {
   it("api 모드 서버 프로젝트는 데모 계산 대신 서버 인력 편중을 보인다(PM이 아니면 본인만 안내)", async () => {
-    const { calls } = stubFetch({ "GET /api/projects/77/risk-overloads": () => jsonOk(overloadDto({ assignees: [] })) });
+    const { calls } = stubFetch({
+      "GET /api/projects/77/risk-overloads": () => jsonOk(overloadDto({ assignees: [] })),
+      "GET /api/projects/77/risk-detections": () => jsonOk({ runDate: "2026-11-28", items: [{ id: 41, reasonCode: "OVERDUE", targetType: "TASK", targetId: 3, targetName: "기한 지난 작업", metricValue: 4 }] }),
+    });
     renderApp({
       mode: "api",
       route: "/projects/77/risk",
@@ -137,12 +140,12 @@ describe("프로젝트 > AI 리스크 화면", () => {
     });
     expect(await screen.findByRole("heading", { name: OVERLOAD_TEXT.pageTitle })).toBeTruthy();
     expect(await screen.findByText(OVERLOAD_TEXT.emptySelf)).toBeTruthy();
-    // 지연 감지·대응 제안은 서버 조회 API가 없어 부르지 않고 '리스크 계산 전'으로 안내한다. 리스크 점수 칸은 없다(FR-AIR-06 삭제)
-    expect(screen.getByText(RISK_VIEW_TEXT.serverPending)).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: RISK_VIEW_TEXT.delayTitle })).getByText(RISK_VIEW_TEXT.notCalculated)).toBeTruthy();
+    const delays = screen.getByRole("region", { name: RISK_VIEW_TEXT.delayTitle });
+    expect(within(delays).getByText("기한 지난 작업")).toBeTruthy();
+    expect(within(delays).getByText(formatLabel(RISK_VIEW_TEXT.metricLateDays, { value: 4 }))).toBeTruthy();
     expect(screen.queryByText(/리스크 점수/)).toBeNull();
     expect(screen.getByText(RISK_VIEW_TEXT.responsesPmOnly)).toBeTruthy();
-    expect(calls.map((c) => c.path)).toEqual(["/api/projects/77/risk-overloads"]);
+    expect(calls.map((c) => c.path).sort()).toEqual(["/api/projects/77/risk-detections?type=DELAY", "/api/projects/77/risk-overloads"].sort());
   });
 
   it("데모 모드도 같은 화면으로 지연 감지·인력 편중·대응 제안을 데모 API로 보이고 서버를 부르지 않는다", async () => {
@@ -151,7 +154,6 @@ describe("프로젝트 > AI 리스크 화면", () => {
     const delays = await screen.findByRole("region", { name: RISK_VIEW_TEXT.delayTitle });
     expect(await within(delays).findAllByText(RISK_VIEW_TEXT.reasonOverdue)).not.toHaveLength(0);
     expect(await screen.findByRole("region", { name: OVERLOAD_TEXT.title })).toBeTruthy();
-    expect(screen.queryByText(RISK_VIEW_TEXT.serverPending)).toBeNull();
     expect(calls).toHaveLength(0);
   });
 

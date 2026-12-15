@@ -38,7 +38,6 @@ export const OVERLOAD_TEXT = defineLabels("risk.overload", {
 /** 지연 감지·대응 제안 (FR-AIR-01·08·09, ERD 10) */
 export const RISK_VIEW_TEXT = defineLabels("risk.view", {
   notCalculated: "리스크 계산 전",
-  serverPending: "지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다.",
   delayTitle: "일정 지연 감지",
   delayEmpty: "감지된 지연이 없습니다.",
   reasonOverdue: "마감 경과",

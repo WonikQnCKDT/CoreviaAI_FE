@@ -19,8 +19,10 @@ import { formatLabel } from "@/shared/i18n/store";
 interface Props {
   projectId: number;
   viewerIsPm: boolean;
-  /** 지연·대응 제안 조회 API가 있는지. 서버에는 아직 없어(14-6) api 모드는 false로 "계산 전"을 보인다 */
+  /** 지연 감지 조회 API가 있는지 */
   riskApiSupported: boolean;
+  /** 대응 제안 API가 있는지 */
+  responsesSupported: boolean;
 }
 
 type Load<T> = { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: T };
@@ -84,9 +86,9 @@ const Loading = () => <p role="status" className="text-[12px] text-foreground-50
  * AI 리스크(ERD 10 구조): 지연 감지(FR-AIR-01), 인력 편중(FR-AIR-03), 대응 제안·승인(FR-AIR-08·09).
  * 모두 규칙 계산 결과를 그대로 보이고, 대응 제안은 PM이 승인해야 업무에 반영된다. 파급효과(FR-AIR-04)는 ERD상 후속이다.
  */
-export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported }: Props) {
+export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported, responsesSupported }: Props) {
   const delays = useLoad(riskApiSupported, useCallback((signal) => fetchDelayDetections({ projectId, signal }), [projectId]));
-  const responses = useLoad<RiskResponse[]>(riskApiSupported && viewerIsPm, useCallback((signal) => fetchRiskResponses({ projectId, signal }), [projectId]));
+  const responses = useLoad<RiskResponse[]>(responsesSupported && viewerIsPm, useCallback((signal) => fetchRiskResponses({ projectId, signal }), [projectId]));
   const [busyId, setBusyId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -113,7 +115,6 @@ export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported
         <h2 className="text-[15px] font-semibold text-foreground-950">{OVERLOAD_TEXT.pageTitle}</h2>
         <p className="mt-0.5 text-[12px] text-foreground-500">{OVERLOAD_TEXT.pageDescription}</p>
       </div>
-      {!riskApiSupported && <p className="rounded-md bg-background-100 px-3 py-2 text-[12px] text-foreground-600">{RISK_VIEW_TEXT.serverPending}</p>}
 
       <section className="card px-4 py-3" aria-label={RISK_VIEW_TEXT.delayTitle}>
         <h3 className="text-[13px] font-semibold text-foreground-950">{RISK_VIEW_TEXT.delayTitle}</h3>
@@ -156,7 +157,7 @@ export default function ServerRiskView({ projectId, viewerIsPm, riskApiSupported
           )}
           {!viewerIsPm ? (
             <p className="text-[12px] text-foreground-500">{RISK_VIEW_TEXT.responsesPmOnly}</p>
-          ) : !riskApiSupported ? (
+          ) : !responsesSupported ? (
             <Badge className="border-background-300 bg-background-100 text-foreground-600">{RISK_VIEW_TEXT.notCalculated}</Badge>
           ) : responses.state.phase === "loading" ? (
             <Loading />
