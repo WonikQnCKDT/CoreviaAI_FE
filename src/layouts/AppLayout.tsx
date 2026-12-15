@@ -4,6 +4,9 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "@/layouts/Sidebar";
 import TopBar from "@/layouts/TopBar";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
+import AssistantProvider from "@/features/assistant/components/AssistantProvider";
+import AssistantArea from "@/features/assistant/components/AssistantArea";
+import AssistantPanel from "@/features/assistant/components/AssistantPanel";
 import { useSessionGuard } from "@/features/auth/hooks/useSessionGuard";
 import { useAuth } from "@/features/auth/authContext";
 import AuthStatusScreen from "@/features/auth/components/AuthStatusScreen";
@@ -103,6 +106,7 @@ export default function AppLayout() {
   }
 
   return (
+    <AssistantProvider>
     <div className="min-h-screen bg-background-100" style={{ "--sidebar-w": `${sidebarWidth}px` } as CSSProperties}>
       <Sidebar
         mobileOpen={menuOpen}
@@ -114,6 +118,7 @@ export default function AppLayout() {
       <div
         className={`transition-[padding] duration-200 ${collapsed ? "lg:pl-[64px]" : "lg:pl-[var(--sidebar-w)]"}`}
       >
+        <AssistantArea>
         <TopBar onOpenMenu={() => setMenuOpen(true)} />
         {offline && (
           <div
@@ -127,10 +132,14 @@ export default function AppLayout() {
         <main className="w-full px-3 py-3 md:px-4 md:py-4">
           <Outlet />
         </main>
+        </AssistantArea>
       </div>
       <TaskDetailPanel />
       {/* 비밀번호 변경 강제 계정: 변경 전까지 닫을 수 없는 변경 창을 띄운다 */}
       {mustChangePassword && <PasswordChangeModal open forced onClose={() => undefined} />}
+      {/* 모든 화면에서 쓰는 AI 도우미(SCRUM-203). 닫아도 대화가 남도록 항상 그려 두고 숨긴다 */}
+      <AssistantPanel />
     </div>
+    </AssistantProvider>
   );
 }
