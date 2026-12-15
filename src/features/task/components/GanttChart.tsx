@@ -3,7 +3,7 @@ import { diffDays, formatShort } from "@/utils/date";
 import { PROJECT_PROJECTDETAILGANTT_TEXT as T } from "@/features/project/i18n/literal/projectDetailGantt";
 import { formatLabel } from "@/shared/i18n/store";
 import GanttToolbar, { type GanttViewMode } from "@/features/task/components/GanttToolbar";
-import { ganttRange, headerRows, isDay, lateDays, stageSpans, visibleRows, type HeaderCell } from "@/features/task/utils/ganttLayout";
+import { ganttRange, headerRows, isDay, lateDays, stageSpans, visibleRows, weekLineOffsets, type HeaderCell } from "@/features/task/utils/ganttLayout";
 
 /**
  * 간트 차트(FR-WBS-02, 보기 전용). 데이터는 화면(서버·데모 WBS)이 줄로 만들어 넘긴다.
@@ -45,7 +45,10 @@ const STATUS_BAR = {
   late: { track: "border-rose-300 bg-rose-100", fill: "bg-rose-500" },
 } as const;
 
-const DAY_WIDTH: Record<GanttViewMode, number> = { day: 32, week: 14, month: 4 };
+/** 하루 폭(px). 월 보기는 한 달이 약 240px이라 짧은 업무도 막대로 알아볼 수 있다 */
+const DAY_WIDTH: Record<GanttViewMode, number> = { day: 32, week: 14, month: 8 };
+/** 업무 막대 최소 폭. 하루짜리 업무도 눌러 열 수 있게 한다 */
+const BAR_MIN_WIDTH: Record<GanttViewMode, number> = { day: 6, week: 10, month: 16 };
 const ROW_HEIGHT = 40;
 const STAGE_ROW_HEIGHT = 36;
 const HEADER_LINE = 22;
@@ -53,9 +56,10 @@ const HEADER_LINE = 22;
 const MARK_LINE = 22;
 const HEADER_HEIGHT = HEADER_LINE * 2 + MARK_LINE;
 const NAME_COL_WIDTH = 300;
-/** 마일스톤 이름 최대 폭, 이보다 좁으면 이름을 숨긴다(깃발만) */
+/** 마일스톤 이름 최대 폭. 이름이 다 들어가지 않으면 잘라 보이지 않고 깃발만 둔다(이름은 마우스를 올리면 보인다) */
 const MILESTONE_LABEL_MAX = 140;
-const MILESTONE_LABEL_MIN = 28;
+/** 마일스톤 이름(11px) 한 글자 폭 어림값. 한글 기준이라 영문·숫자는 넉넉하게 잡힌다 */
+const MILESTONE_CHAR_WIDTH = 11;
 /** 업무가 없을 때 빈 차트 몸통 높이 */
 const EMPTY_HEIGHT = 220;
 /** 오늘로 옮길 때 오늘 선 왼쪽에 남길 폭 */
@@ -115,9 +119,12 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
   const dayWidth = DAY_WIDTH[view];
   const chartWidth = range.totalDays * dayWidth;
   const x = (date: string) => diffDays(range.start, date) * dayWidth;
-  const bar = (start: string, end: string) => ({ left: x(start), width: Math.max((diffDays(start, end) + 1) * dayWidth, 6) });
+  const bar = (start: string, end: string) => ({ left: x(start), width: Math.max((diffDays(start, end) + 1) * dayWidth, BAR_MIN_WIDTH[view]) });
   const todayX = x(today) + dayWidth / 2;
   const empty = shown.length === 0;
+  // 월 보기는 범위가 화면보다 짧을 수 있다. 줄·머리는 화면 끝까지 이어 그리고, 칸선은 범위 안에만 둔다
+  const canvasWidth = Math.max(chartWidth, viewportWidth);
+  const weekLines = view === "month" ? weekLineOffsets(range) : [];
   const bodyHeight = empty ? EMPTY_HEIGHT : shown.reduce((sum, row) => sum + (row.type === "stage" ? STAGE_ROW_HEIGHT : ROW_HEIGHT), 0);
 
   const scrollToToday = useCallback(() => {
@@ -182,7 +189,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
 
       <div className="overflow-hidden rounded-lg border border-background-300 bg-background-50">
         <div ref={scrollRef} className="max-h-[calc(100vh-280px)] overflow-auto">
-          <div className="relative" style={{ width: NAME_COL_WIDTH + chartWidth }}>
+          <div className="relative" style={{ width: NAME_COL_WIDTH + canvasWidth }}>
             {/* 세로 칸선·주말 음영 */}
             <div className="pointer-events-none absolute z-0" style={{ left: NAME_COL_WIDTH, top: HEADER_HEIGHT, width: chartWidth, height: bodyHeight }}>
               {header.bottom.map((cell) => (
@@ -191,6 +198,9 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                   className={`absolute inset-y-0 border-l ${cell.weekend ? "border-background-200 bg-background-100/70" : "border-background-200/70"}`}
                   style={{ left: cell.offset * dayWidth, width: cell.days * dayWidth }}
                 />
+              ))}
+              {weekLines.map((offset) => (
+                <div key={`week-${offset}`} data-testid="gantt-week-line" className="absolute inset-y-0 border-l border-dotted border-background-200" style={{ left: offset * dayWidth }} />
               ))}
             </div>
 
@@ -216,7 +226,7 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                 {header.bottom.map((cell) => (
                   <div
                     key={cell.key}
-                    className={`absolute flex items-center justify-center border-l border-background-200 text-[10px] tabular-nums ${
+                    className={`absolute flex items-center justify-center border-l border-background-200 tabular-nums ${view === "month" ? "text-[12px] font-medium" : "text-[10px]"} ${
                       cell.weekend ? "bg-background-200/60 text-foreground-400" : "text-foreground-600"
                     }`}
                     style={{ left: cell.offset * dayWidth, width: cell.days * dayWidth, top: HEADER_LINE, height: HEADER_LINE }}
@@ -227,11 +237,11 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
                 <div className="absolute inset-x-0 border-t border-background-200" style={{ top: HEADER_LINE * 2, height: MARK_LINE }}>
                   {datedMilestones.map((milestone, index) => {
                     const labelWidth = milestoneLabelWidth(index);
-                    const showName = labelWidth >= MILESTONE_LABEL_MIN;
+                    const showName = milestone.name.length * MILESTONE_CHAR_WIDTH <= labelWidth;
                     return (
                       <span
                         key={milestone.id}
-                        className="absolute top-1/2 flex -translate-y-1/2 items-center gap-0.5 whitespace-nowrap text-[10px] font-medium text-amber-700"
+                        className="absolute top-1/2 flex -translate-y-1/2 items-center gap-0.5 whitespace-nowrap text-[11px] font-medium text-amber-700"
                         style={{ left: x(milestone.date) + dayWidth / 2 - 6 }}
                         title={`${milestone.name} · ${formatShort(milestone.date)}`}
                       >
@@ -278,11 +288,11 @@ export default function GanttChart({ rows, milestones, bounds, today, view, onCh
             {empty ? (
               <div className="relative flex" style={{ height: EMPTY_HEIGHT }}>
                 <div className="sticky left-0 z-[40] shrink-0 border-r border-background-200 bg-background-50" style={{ width: NAME_COL_WIDTH }} />
-                <div className="relative shrink-0" style={{ width: chartWidth }}>
+                <div className="relative shrink-0" style={{ width: canvasWidth }}>
                   <div
                     role="status"
                     className="sticky top-0 z-[8] flex h-full flex-col items-center justify-center gap-2 px-6 text-center"
-                    style={{ left: NAME_COL_WIDTH, width: Math.min(viewportWidth || chartWidth, chartWidth) }}
+                    style={{ left: NAME_COL_WIDTH, width: Math.min(viewportWidth || canvasWidth, canvasWidth) }}
                   >
                     <div className="flex max-w-[460px] flex-col items-center gap-2 rounded-lg border border-background-300 bg-background-50 px-6 py-5 shadow-sm">
                       <i className="ri-bar-chart-horizontal-line text-[22px] text-foreground-400" aria-hidden="true" />
