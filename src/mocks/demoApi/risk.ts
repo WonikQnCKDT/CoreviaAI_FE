@@ -1,4 +1,3 @@
-import { riskFactors } from "@/features/risk/utils/risk";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, ok, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
@@ -10,7 +9,6 @@ import { TODAY } from "@/utils/date";
 
 /**
  * 데모 AI 리스크 API — 서버에 아직 없는 조회·처리를 docs/backend-requests.md 14-6 제안 형식으로 흉내 낸다(ERD 10 구조).
- * - GET .../risk-score: 프로젝트 리스크 점수·등급·기여 요인 상위 3개(project_risk_scores, FR-AIR-06·07)
  * - GET .../risk-detections?type=DELAY: 지연 감지 4사유(risk_detections, FR-AIR-01). impact_days(파급효과)는 ERD대로 null
  * - GET .../risk-responses, POST .../risk-responses/{id}/decision: 대응 제안과 PM 승인·거절(risk_responses, FR-AIR-08·09)
  * 인력 편중(OVERLOAD)은 서버 API가 있어 projectSettings.ts가 03 명세대로 답한다. 모두 규칙 계산이고 LLM을 쓰지 않는다.
@@ -21,9 +19,7 @@ const DAY = 86_400_000;
 const PROGRESS_BEHIND_MARGIN = 20;
 /** 목표일까지 이 일수 이내인데 연결 작업이 미완료면 MILESTONE_AT_RISK */
 const MILESTONE_WINDOW_DAYS = 7;
-const GRADE: Record<string, string> = { normal: "NORMAL", caution: "CAUTION", danger: "DANGER" };
 const STATUS_TO_DTO: Record<RiskSuggestion["status"], string> = { pending: "PROPOSED", approved: "APPROVED", rejected: "REJECTED" };
-const TONE_ORDER = { danger: 0, caution: 1, normal: 2 } as const;
 
 const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
@@ -61,25 +57,6 @@ export const createRiskHandler = function (context: DemoContext): DemoHandler {
   const leavesOf = (state: DemoState, project: Project) => {
     const tasks = state.tasks.filter((t) => t.projectId === project.id && !t.personal);
     return tasks.filter((t) => !tasks.some((c) => c.parentId === t.id));
-  };
-
-  /* ===== 점수 (FR-AIR-06·07): 0~100 점수·등급, 기여 요인 상위 3개 ===== */
-
-  const score = (scope: Scope): DemoResult => {
-    const { state, project } = scope;
-    const factors = riskFactors(project, state.tasks, state.issues, state.users, state.riskSettings)
-      .sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone] || b.weight - a.weight)
-      .slice(0, 3);
-    const { caution, danger } = state.riskSettings.thresholds;
-    const grade = project.riskScore >= danger ? "danger" : project.riskScore >= caution ? "caution" : "normal";
-    return ok({
-      runDate: TODAY,
-      score: project.riskScore,
-      grade: GRADE[grade],
-      factors: factors.map((f) => ({ code: f.key.toUpperCase(), label: f.label, value: f.value, detail: f.detail, weight: f.weight, level: GRADE[f.tone] })),
-      // 규칙이 고른 요인으로 템플릿 문장을 만든다(LLM 실패 때의 템플릿 문장과 같은 방식, FR-AIR-07)
-      explanation: demoText(DEMO_TEXT.riskExplanation, { factors: factors.map((f) => `${f.label} ${f.value}`).join(", ") }),
-    });
   };
 
   /* ===== 지연 감지 (FR-AIR-01, risk_detections DELAY) ===== */
@@ -191,12 +168,11 @@ export const createRiskHandler = function (context: DemoContext): DemoHandler {
   };
 
   return ({ method, url, body }) => {
-    const match = /^\/projects\/([^/]+)\/(risk-score|risk-detections|risk-responses)(?:\/([^/]+)\/decision)?$/.exec(url.pathname);
+    const match = /^\/projects\/([^/]+)\/(risk-detections|risk-responses)(?:\/([^/]+)\/decision)?$/.exec(url.pathname);
     if (!match) return null;
     const [, rawProjectId, resource, responseId] = match;
     const scope = scopeOf(rawProjectId);
     if (!isScope(scope)) return scope;
-    if (resource === "risk-score") return method === "GET" ? score(scope) : fail(404, DEMO_TEXT.notFound);
     if (resource === "risk-detections") {
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
       return url.searchParams.get("type") === "DELAY" ? delays(scope) : fail(400, DEMO_TEXT.invalidRequest);

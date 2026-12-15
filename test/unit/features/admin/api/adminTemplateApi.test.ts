@@ -5,9 +5,9 @@ const ok = (response: unknown) => new Response(JSON.stringify({ success: true, r
 const fail = (status: number, message: string) =>
   new Response(JSON.stringify({ success: false, response: null, error: { message, status } }), { status });
 
-/** 02. 관리 (API) 템플릿 절의 ProjectTemplateResponse(V25 시드) */
+/** 02. 관리 (API) 템플릿 절의 ProjectTemplateResponse(V25 시드, 고정 id 2) */
 const templateDto = (overrides: Record<string, unknown> = {}) => ({
-  id: 2, templateKey: "IT_PROJECT", name: "IT 프로젝트 템플릿", methodology: "WATERFALL", departmentType: "SW",
+  id: 2, name: "IT 프로젝트 템플릿", methodology: "WATERFALL", departmentType: "SW",
   phases: ["분석", "설계", "개발", "테스트", "이행"], actors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"],
   features: ["WBS", "KANBAN", "BOARD", "MEETING", "DELIVERABLE", "ISSUE", "FILE"], requiredDeliverables: [], status: "ACTIVE", version: 1,
   ...overrides,
@@ -29,29 +29,28 @@ afterEach(() => {
 });
 
 describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
-  it("GET: 서버 enum을 화면 값으로 바꾸고, 등록된 템플릿 키는 그대로 두며, 키가 없거나 운영 방식을 모르면 버리고, 모르는 액터·기능은 뺀다", async () => {
+  it("GET: 서버 enum을 화면 값으로 바꾸고, 운영 방식을 모르면 버리고, 모르는 액터·기능은 뺀다", async () => {
     fetchMock.mockResolvedValueOnce(
       ok([
-        templateDto({ id: 1, templateKey: "EMPTY", name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"], features: ["KANBAN", "SOMETHING"] }),
+        templateDto({ id: 1, name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"], features: ["KANBAN", "SOMETHING"] }),
         templateDto(),
-        templateDto({ id: 3, templateKey: "AGILE_X" }),
+        templateDto({ id: 3, name: "교육" }),
         templateDto({ id: 4, methodology: "SCRUM" }),
-        templateDto({ id: 5, templateKey: "" }),
       ]),
     );
     const result = await fetchAdminTemplates();
     expect(lastRequest().url.pathname).toBe("/api/admin/project-templates");
     expect(result.ok === true && result.data.map((t) => t.id)).toEqual([1, 2, 3]);
     if (result.ok !== true) return;
-    expect(result.data[0]).toMatchObject({ templateKey: "empty", methodology: "none", departmentType: null, actors: ["pm"], features: ["kanban"] });
-    expect(result.data[1]).toMatchObject({ templateKey: "itProject", methodology: "waterfall", departmentType: "sw", actors: ["pm", "biz", "dev", "qa"], version: 1 });
-    expect(result.data[2].templateKey).toBe("AGILE_X");
+    expect(result.data[0]).toMatchObject({ id: 1, methodology: "none", departmentType: null, actors: ["pm"], features: ["kanban"] });
+    expect(result.data[1]).toMatchObject({ id: 2, methodology: "waterfall", departmentType: "sw", actors: ["pm", "biz", "dev", "qa"], version: 1 });
+    expect(result.data[2]).toMatchObject({ id: 3, name: "교육" });
   });
 
-  it("PUT: 서버 enum·다듬은 문자열·version으로 보내고 경로는 템플릿 키(IT_PROJECT)", async () => {
+  it("PUT: 서버 enum·다듬은 문자열·version으로 보내고 경로는 템플릿 id(2)", async () => {
     fetchMock.mockResolvedValueOnce(ok(templateDto({ name: "IT 표준", version: 2 })));
     const result = await updateAdminTemplate({
-      templateKey: "itProject",
+      templateId: 2,
       version: 1,
       input: {
         name: " IT 표준 ", methodology: "waterfall", departmentType: "sw", phases: [" 분석 ", "설계"], actors: ["pm", "dev"],
@@ -59,7 +58,7 @@ describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
       },
     });
     expect(lastRequest().method).toBe("PUT");
-    expect(lastRequest().url.pathname).toBe("/api/admin/project-templates/IT_PROJECT");
+    expect(lastRequest().url.pathname).toBe("/api/admin/project-templates/2");
     expect(lastRequest().body).toEqual({
       version: 1, name: "IT 표준", methodology: "WATERFALL", departmentType: "SW", phases: ["분석", "설계"], actors: ["PM", "DEVELOPER"],
       features: ["WBS", "DELIVERABLE"], requiredDeliverables: [{ phaseName: "분석", name: "정의서" }],
@@ -67,23 +66,23 @@ describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
     expect(result.ok === true && result.data.version).toBe(2);
   });
 
-  it("POST: 키와 구성을 version 없이 보내고, 409는 실패 그대로 돌려준다. 등록한 템플릿은 그 키로 수정한다", async () => {
+  it("POST: 구성을 version 없이 보내고(키 없음), id는 서버가 부여한다. 409는 실패 그대로 돌려주고, 등록한 템플릿은 그 id로 수정한다", async () => {
     const input = { name: " 교육 ", methodology: "waterfall" as const, departmentType: null, phases: ["기획 "], actors: ["pm" as const], features: ["kanban" as const], requiredDeliverables: [] };
-    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, templateKey: "EDU_1", name: "교육", version: 0 })));
-    const created = await createAdminTemplate({ templateKey: " EDU_1 ", input });
+    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, name: "교육", version: 0 })));
+    const created = await createAdminTemplate({ input });
     expect(lastRequest()).toMatchObject({ method: "POST", url: { pathname: "/api/admin/project-templates" } });
     expect(lastRequest().body).toEqual({
-      templateKey: "EDU_1", name: "교육", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: ["KANBAN"], requiredDeliverables: [],
+      name: "교육", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: ["KANBAN"], requiredDeliverables: [],
     });
-    expect(created.ok === true && created.data).toMatchObject({ id: 3, templateKey: "EDU_1" });
-    fetchMock.mockResolvedValueOnce(fail(409, "이미 사용 중인 템플릿 키입니다"));
-    const taken = await createAdminTemplate({ templateKey: "EDU_1", input });
-    expect(taken.ok === false && taken.failure).toMatchObject({ status: 409 });
+    expect(created.ok === true && created.data).toMatchObject({ id: 3, name: "교육" });
+    fetchMock.mockResolvedValueOnce(fail(409, "CONCURRENT_MODIFICATION"));
+    const conflict = await createAdminTemplate({ input });
+    expect(conflict.ok === false && conflict.failure).toMatchObject({ status: 409 });
     fetchMock.mockResolvedValueOnce(ok({}));
-    expect((await createAdminTemplate({ templateKey: "EDU_2", input })).ok).toBe(false);
-    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, templateKey: "EDU_1", version: 1 })));
-    await updateAdminTemplate({ templateKey: "EDU_1", version: 0, input });
-    expect(lastRequest().url.pathname).toBe("/api/admin/project-templates/EDU_1");
+    expect((await createAdminTemplate({ input })).ok).toBe(false);
+    fetchMock.mockResolvedValueOnce(ok(templateDto({ id: 3, name: "교육", version: 1 })));
+    await updateAdminTemplate({ templateId: 3, version: 0, input });
+    expect(lastRequest().url.pathname).toBe("/api/admin/project-templates/3");
   });
 
   it("부서 유형이 없으면 null로 보낸다", () => {
@@ -95,10 +94,10 @@ describe("프로젝트 템플릿 관리 API (FR-PRJ-09, SCRUM-173)", () => {
   it("PUT 409는 실패 그대로, 성공 응답이 깨졌으면 실패로 돌려준다", async () => {
     const input = { name: "a", methodology: "none" as const, departmentType: null, phases: [], actors: ["pm" as const], features: [], requiredDeliverables: [] };
     fetchMock.mockResolvedValueOnce(fail(409, "CONCURRENT_MODIFICATION"));
-    const conflict = await updateAdminTemplate({ templateKey: "empty", version: 0, input });
+    const conflict = await updateAdminTemplate({ templateId: 1, version: 0, input });
     expect(conflict.ok === false && conflict.failure).toMatchObject({ status: 409 });
     fetchMock.mockResolvedValueOnce(ok({}));
-    expect((await updateAdminTemplate({ templateKey: "empty", version: 0, input })).ok).toBe(false);
+    expect((await updateAdminTemplate({ templateId: 1, version: 0, input })).ok).toBe(false);
   });
 
   it("toAdminTemplate: 비어 있는 배열 값은 빈 목록, 깨진 산출물은 버린다", () => {

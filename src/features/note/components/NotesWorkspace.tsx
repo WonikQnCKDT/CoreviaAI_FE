@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { useAuth } from "@/features/auth/authContext";
 import {
   KNOWLEDGE_HUB_ADMIN_ROLE,
+  deleteCompanyNote,
   listCompanyNotes,
   listMyRegistrations,
   requestHubRegistration,
@@ -12,12 +13,13 @@ import {
   type HubEntry,
   type HubRegistration,
 } from "@/features/knowledge/api/knowledgeHubApi";
+import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import * as noteApi from "@/features/note/api/noteApi";
 import type { NoteTemplate } from "@/features/note/api/noteTemplateApi";
 import { createTemplate, deleteSystemTemplate, deleteTemplate, TEMPLATE_CONTENT_MAX, TEMPLATE_NAME_MAX } from "@/features/note/api/noteTemplateApi";
 import Modal from "@/components/ui/Modal";
 import HubAdminDialog from "@/features/note/components/HubAdminDialog";
-import NoteAssistantPanel, { type AssistantTab } from "@/features/note/components/NoteAssistantPanel";
+import CompanyNoteEditor from "@/features/note/components/CompanyNoteEditor";
 import NoteEditor from "@/features/note/components/NoteEditor";
 import NoteFolderPanel from "@/features/note/components/NoteFolderPanel";
 import NoteHubStatus from "@/features/note/components/NoteHubStatus";
@@ -32,8 +34,8 @@ import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
-import { NOTE_ASSISTANT_TEXT, NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
-import type { AssistantDocument } from "@/features/note/utils/noteAssistant";
+import { NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { useAssistantNote } from "@/features/assistant/assistantContext";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
 import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
@@ -88,7 +90,11 @@ const addUnique = (list: string[], ...ids: string[]) => Array.from(new Set([...l
 const docKeyOf = (doc: ReadOnlyDoc | null): SideDocKey | null =>
   !doc ? null : doc.kind === "entry" ? `entry:${doc.registrationId}` : doc.kind === "company" ? `company:${doc.id}` : `shared:${doc.noteId}`;
 const entryDoc = (entry: HubEntry): ReadOnlyDoc => ({ kind: "entry", registrationId: entry.registrationId, noteId: String(entry.noteId), versionId: entry.versionId, versionNo: entry.versionNo, title: entry.title, content: entry.content });
-const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt });
+type CompanyDoc = Extract<ReadOnlyDoc, { kind: "company" }>;
+const companyDoc = (note: HubCompanyNote): CompanyDoc => ({
+  kind: "company", id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt,
+  readOnly: note.readOnly, versionId: note.versionId, versionNo: note.versionNo,
+});
 
 /**
  * 개인 노트 화면(FR-PSN-05, SCRUM-178, Figma '노트'). api·데모 모드가 같은 화면을 쓰고
@@ -103,17 +109,24 @@ const companyDoc = (note: HubCompanyNote): ReadOnlyDoc => ({ kind: "company", id
 /** 노트 탭 줄에서 템플릿 탭을 가리키는 값(노트 번호와 겹치지 않는다) */
 const TEMPLATE_TAB_ID = "template-tab";
 
-type TemplateTab = { mode: "pick" } | { mode: "write"; template: NoteTemplate } | { mode: "edit"; target: TemplateEditTarget; key: number };
+type TemplateTab =
+  | { mode: "pick" }
+  | { mode: "write"; template: NoteTemplate }
+  | { mode: "edit"; target: TemplateEditTarget; key: number }
+  | { mode: "company"; original: CompanyDoc | null; key: number };
 
-const templateTabTitle = (tab: TemplateTab) =>
-  tab.mode !== "edit" ? NOTE_TEMPLATE_TEXT.newNoteTab : tab.target.kind === "edit" ? formatLabel(NOTE_TEMPLATE_TEXT.editTab, { name: tab.target.template.name }) : NOTE_TEMPLATE_TEXT.newTemplateTab;
+const templateTabTitle = (tab: TemplateTab) => {
+  if (tab.mode === "company") return tab.original?.title ?? HUB_TEXT.companyCreate;
+  if (tab.mode !== "edit") return NOTE_TEMPLATE_TEXT.newNoteTab;
+  return tab.target.kind === "edit" ? formatLabel(NOTE_TEMPLATE_TEXT.editTab, { name: tab.target.template.name }) : NOTE_TEMPLATE_TEXT.newTemplateTab;
+};
 
 /** 템플릿 탭이 보여 주는 템플릿(고르기 화면·새 템플릿이면 없음) */
 const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write" ? tab.template.id : tab?.mode === "edit" && tab.target.kind === "edit" ? tab.target.template.id : null);
 
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -144,14 +157,15 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const editSeq = useRef(0);
   /** 템플릿 편집 탭에 저장하지 않은 수정이 있는지 */
   const templateDirty = useRef(false);
+  const companySavePending = useRef(false);
   /** 수정 내용을 버릴지 묻는 중이면, 버린 뒤 할 일 */
   const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null);
   const [hub, setHub] = useState<HubListState>({ status: "loading" });
   const [registrations, setRegistrations] = useState<RegistrationsState>({ status: "loading" });
   const [doc, setDoc] = useState<ReadOnlyDoc | null>(null);
+  const [deletingCompany, setDeletingCompany] = useState<CompanyDoc | null>(null);
   const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
   const [hubAdminOpen, setHubAdminOpen] = useState(false);
-  const [assistant, setAssistant] = useState<AssistantTab | null>(null);
   /** 왼쪽 "개인" 구역(내 폴더·노트 트리). 처음엔 접고, 노트를 만들거나 열면 펼친다 */
   const [personalOpen, setPersonalOpen] = useState(false);
   /** 위쪽 구역(템플릿·지식 허브·전사 공용·프로젝트) */
@@ -183,14 +197,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     [],
   );
 
-  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 패널과 AI 도우미를 접어 편집기를 남긴다(노트가 우선)
+  // 화면이 나란히 둘 수 있는 폭이 되면 패널을 옆에 펼치고, 그보다 좁아지면 패널을 접어 편집기를 남긴다(노트가 우선)
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const query = window.matchMedia(SIDE_BY_SIDE_QUERY);
-    const onChange = (event: MediaQueryListEvent) => {
-      setPanelOpen(event.matches);
-      if (!event.matches) setAssistant(null);
-    };
+    const onChange = (event: MediaQueryListEvent) => setPanelOpen(event.matches);
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, []);
@@ -344,6 +355,43 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     openNote(pendingOpenId);
   }, [pendingOpenId, state.notes, openNote]);
 
+  /**
+   * 이 화면을 연 채로 주소가 ?note=, ?entry=(지식 허브 문서), ?company=(전사 문서)로 바뀌면(AI 도우미 카드 등) 그 노트·문서를 연다.
+   * 연 뒤 주소에서 지워 같은 카드를 다시 눌러도 다시 열리게 한다. 목록에 없는 노트(방금 AI 답을 저장한 노트 등)는 목록을 다시 받아 연다.
+   */
+  const noteParam = searchParams.get("note");
+  const entryParam = searchParams.get("entry");
+  const companyParam = searchParams.get("company");
+  useEffect(() => {
+    if (tree.status !== "ready" || !opened.current || (!noteParam && !entryParam && !companyParam)) return;
+    if (entryParam || companyParam) {
+      if (hub.status === "loading") return;
+      const entry = hub.status === "ready" && entryParam ? hub.entries.find((item) => String(item.registrationId) === entryParam) : undefined;
+      const company = hub.status === "ready" && companyParam ? hub.companies.find((item) => String(item.id) === companyParam) : undefined;
+      if (entry) setDoc(entryDoc(entry));
+      else if (company) setDoc(companyDoc(company));
+    } else if (noteParam) {
+      const requested = resolveNoteParam(noteParam);
+      if (requested && state.notes.some((note) => note.id === requested)) openNote(requested);
+      else if (requested) {
+        setPendingOpenId(requested);
+        void loadTree().then((result) => {
+          if (result !== null && result !== true) notifyFailure(result);
+        });
+      }
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("note");
+        next.delete("entry");
+        next.delete("company");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [tree.status, noteParam, entryParam, companyParam, hub, resolveNoteParam, state.notes, openNote, loadTree, notifyFailure, setSearchParams]);
+
   /** 프로젝트 노트: 내 노트면 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다 */
   const openProjectNote = (noteId: string) => {
     if (state.notes.some((note) => note.id === noteId)) return openNote(noteId);
@@ -404,7 +452,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setState((prev) => ({ ...prev, notes: [...prev.notes, note] }));
     setDetails((prev) => ({ ...prev, [note.id]: "ready" }));
     setDoc(null);
-    setTemplateTab(null);
+    setTemplateTab((current) => current?.mode === "company" ? current : null);
     setTemplateTabActive(false);
     setOpenIds((prev) => [...prev, note.id]);
     setActiveId(note.id);
@@ -427,7 +475,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     await runOnce(async () => {
       const saved = await noteApi.saveKnowledgeToNote({
         sourceId,
-        sourceVersionId: doc.kind === "entry" ? doc.versionId : undefined,
+        sourceVersionId: doc.versionId ?? undefined,
         selectedText: selectedText ?? undefined,
         wholeDocument: selectedText === null,
         folderId: selectedFolderId ?? defaultFolderId,
@@ -448,7 +496,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         folderId: String(saved.data.folderId),
         order: 0,
         tags: [],
-        links: [{ kind: "knowledge", id: String(sourceId), sourceTitle: doc.title, sourceVersionId: doc.kind === "entry" ? String(doc.versionId) : undefined, sourceVersionNo: doc.kind === "entry" ? doc.versionNo : undefined, createdAt: now }],
+        links: [{ kind: "knowledge", id: String(sourceId), sourceTitle: doc.title, sourceVersionId: doc.versionId ? String(doc.versionId) : undefined, sourceVersionNo: doc.versionNo ?? undefined, createdAt: now }],
         createdAt: now,
         updatedAt: now,
       };
@@ -658,64 +706,30 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     else if (target.href) navigate(target.href);
   };
 
-  const hubDocuments = useMemo<AssistantDocument[]>(
-    () =>
-      hub.status === "ready"
-        ? [
-            ...hub.companies.map((note) => ({ id: `company:${note.id}`, title: note.title, content: note.content })),
-            ...hub.entries.map((entry) => ({ id: `entry:${entry.registrationId}`, title: entry.title, content: entry.content })),
-          ]
-        : [],
-    [hub],
-  );
-  const currentDocument: AssistantDocument | null = doc
-    ? { id: docKeyOf(doc) ?? "doc", title: doc.title, content: doc.content }
-    : activeNote && activeStatus === "ready"
-      ? { id: `note:${activeNote.id}`, title: titleOf(activeNote), content: activeNote.markdown }
-      : null;
-
-  /**
-   * AI 도우미는 목록처럼 오른쪽에 나란히 붙는다. 아주 좁은 화면(768px 미만)은 한 번에 하나만 보이게
-   * 도우미를 열면 목록을, 목록을 열면 도우미를 닫는다(둘 다 편집기 자리를 대신 쓴다).
-   */
-  const toggleAssistant = (tab: AssistantTab) => {
-    setAssistant((prev) => (prev === tab ? null : tab));
-    if (!fitsSideBySide()) setPanelOpen(false);
-  };
-  const openPanel = () => {
-    setPanelOpen(true);
-    if (!fitsSideBySide()) setAssistant(null);
-  };
-
-  const openAssistantSource = (source: AssistantDocument) => {
-    // 좁은 화면에서는 도우미가 편집기 자리를 쓰므로 닫아야 연 문서가 보인다
-    if (!fitsSideBySide()) setAssistant(null);
-    if (source.id.startsWith("note:")) return openNote(source.id.slice("note:".length));
-    if (hub.status !== "ready") return;
-    const entry = hub.entries.find((item) => `entry:${item.registrationId}` === source.id);
-    if (entry) return setDoc(entryDoc(entry));
-    const company = hub.companies.find((item) => `company:${item.id}` === source.id);
-    if (company) setDoc(companyDoc(company));
-  };
+  const openPanel = () => setPanelOpen(true);
 
   // 읽기 전용 문서를 열면 템플릿 탭은 뒤로 보낸다(탭과 입력은 남는다)
   useEffect(() => {
     if (doc) setTemplateTabActive(false);
   }, [doc]);
 
-  // 아주 좁은 화면(768px 미만): 노트·문서·템플릿을 열면(만들기 포함) 패널과 AI 도우미를 닫아 편집기 자리를 돌려준다
+  // 아주 좁은 화면(768px 미만): 노트·문서·템플릿을 열면(만들기 포함) 패널을 닫아 편집기 자리를 돌려준다
   useEffect(() => {
     if (fitsSideBySide()) return;
     setPanelOpen(false);
-    setAssistant(null);
   }, [activeId, doc, templateTabActive]);
+
+  // 모든 화면의 AI 도우미(SCRUM-203)에 지금 편집 중인 내 노트를 알려 "이 노트 요약해 줘"를 쓸 수 있게 한다
+  const editingNote = !doc && !(templateTab !== null && templateTabActive) && activeNote && activeStatus === "ready" ? activeNote : null;
+  useAssistantNote(editingNote && /^\d+$/.test(editingNote.id) ? Number(editingNote.id) : null, editingNote ? titleOf(editingNote) : "");
 
   // 기본(시스템) 템플릿은 시스템 관리자만 관리 API(/admin/note-templates)로 고친다. 권한은 서버가 다시 판정한다
   const canManageSystemTemplates = mode === "api" ? account?.systemRole === "admin" : isSystemAdmin(currentUser);
 
   /** 템플릿 편집 탭의 저장하지 않은 수정을 버리게 되면 먼저 묻는다 */
   const guardTemplateEdit = (action: () => void) => {
-    if (templateTab?.mode === "edit" && templateDirty.current) return setPendingDiscard(() => action);
+    if (companySavePending.current) return;
+    if ((templateTab?.mode === "edit" || templateTab?.mode === "company") && templateDirty.current) return setPendingDiscard(() => action);
     action();
   };
   /** 템플릿 탭을 노트 자리에 띄운다 */
@@ -733,6 +747,27 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setTemplateTab(null);
     setTemplateTabActive(false);
   };
+
+  const editCompany = (original: CompanyDoc | null) => {
+    if (!hubAdmin) return;
+    if (templateTab?.mode === "company" && templateTab.original?.id === original?.id) {
+      setDoc(null);
+      setTemplateTabActive(true);
+      return;
+    }
+    showTemplateTab({ mode: "company", original, key: ++editSeq.current });
+  };
+
+  const removeCompany = (target: CompanyDoc) =>
+    void runOnce(async () => {
+      const result = await deleteCompanyNote(target.id);
+      if (result.ok === false) return notifyFailure(result.failure);
+      setDeletingCompany(null);
+      setDoc((current) => current?.kind === "company" && current.id === target.id ? null : current);
+      if (templateTab?.mode === "company" && templateTab.original?.id === target.id) closeTemplateTab();
+      loadHub();
+      notify(HUB_TEXT.deleted);
+    });
 
   const removeTemplate = (target: NoteTemplate) =>
     void runOnce(async () => {
@@ -847,6 +882,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 onRetryHub={() => loadHub()}
                 onOpenEntry={(entry) => setDoc(entryDoc(entry))}
                 onOpenCompany={(note) => setDoc(companyDoc(note))}
+                onNewCompany={() => editCompany(null)}
                 hubAdmin={hubAdmin}
                 onManageHub={() => setHubAdminOpen(true)}
                 projectNotesSupported={demoExtras || mode === "api"}
@@ -863,7 +899,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       <section
         aria-label={NOTE_TEXT.panelTitle}
         aria-busy={busy || undefined}
-        className={`flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface ${panelOpen || assistant ? "max-md:hidden" : ""}`}
+        className={`flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface ${panelOpen ? "max-md:hidden" : ""}`}
       >
         <NoteTabBar
           tabs={tabs}
@@ -878,16 +914,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           onClose={(id) => (id === TEMPLATE_TAB_ID ? guardTemplateEdit(closeTemplateTab) : closeTabs([id]))}
           onNew={() => createNote(selectedFolderId)}
           onOpenPanel={openPanel}
-          actions={
-            <>
-              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "ask" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "ask"} onClick={() => toggleAssistant("ask")}>
-                <i className="ri-question-answer-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.ask}
-              </button>
-              <button type="button" className={`btn-outline h-7 px-2 text-[11.5px] ${assistant === "summary" ? "border-action-primary text-fg-selected" : ""}`} aria-pressed={assistant === "summary"} onClick={() => toggleAssistant("summary")}>
-                <i className="ri-sparkling-2-line" aria-hidden="true" /> {NOTE_ASSISTANT_TEXT.summarize}
-              </button>
-            </>
-          }
         />
         {templateTab && (
           <div className={templateTabActive ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
@@ -904,6 +930,26 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 notify={notify}
                 notifyFailure={notifyFailure}
               />
+            ) : templateTab.mode === "company" ? (
+              hubAdmin && (
+                <CompanyNoteEditor
+                  key={templateTab.key}
+                  original={templateTab.original}
+                  onCancel={() => guardTemplateEdit(() => {
+                    closeTemplateTab();
+                    setDoc(templateTab.original);
+                  })}
+                  onChanged={() => { templateDirty.current = true; }}
+                  onSavingChange={(saving) => { companySavePending.current = saving; }}
+                  onSaved={(note) => {
+                    closeTemplateTab();
+                    setDoc(companyDoc(note));
+                    loadHub();
+                    notify(HUB_TEXT.saved);
+                  }}
+                  notifyFailure={notifyFailure}
+                />
+              )
             ) : (
               <NoteTemplateEditor
                 key={templateTab.key}
@@ -929,6 +975,10 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             doc={doc}
             onClose={() => setDoc(null)}
             onSaveToNote={doc.kind === "entry" || doc.kind === "company" ? saveHubContentToNote : undefined}
+            onEdit={doc.kind === "company" && hubAdmin && !doc.readOnly ? () => editCompany(doc) : undefined}
+            onDelete={doc.kind === "company" && hubAdmin && !doc.readOnly ? () => {
+              if (!companySavePending.current) setDeletingCompany(doc);
+            } : undefined}
             onOpenOriginal={doc.kind === "entry" && state.notes.some((note) => note.id === doc.noteId) ? () => openNote(doc.noteId) : undefined}
           />
         ) : activeNote && activeStatus === "ready" ? (
@@ -1027,10 +1077,6 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         )}
       </section>
 
-      {assistant && (
-        <NoteAssistantPanel tab={assistant} onTabChange={setAssistant} onClose={() => setAssistant(null)} hubDocuments={hubDocuments} current={currentDocument} onOpenSource={openAssistantSource} notify={notify} />
-      )}
-
       <HubAdminDialog
         open={hubAdminOpen && hubAdmin}
         onClose={() => setHubAdminOpen(false)}
@@ -1041,6 +1087,21 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         notify={notify}
         notifyFailure={notifyFailure}
       />
+
+      <Modal
+        open={deletingCompany !== null && hubAdmin}
+        title={HUB_TEXT.confirmDelete}
+        onClose={() => { if (!busy) setDeletingCompany(null); }}
+        width="max-w-sm"
+        footer={
+          <>
+            <button type="button" className="btn-outline" disabled={busy} onClick={() => setDeletingCompany(null)}>{HUB_TEXT.cancel}</button>
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => { if (deletingCompany) removeCompany(deletingCompany); }}>{HUB_TEXT.delete}</button>
+          </>
+        }
+      >
+        {deletingCompany && <p className="text-[12.5px] text-fg">{formatLabel(HUB_TEXT.confirmDeleteNamed, { name: deletingCompany.title })}</p>}
+      </Modal>
 
       <Modal
         open={pendingDiscard !== null}
@@ -1067,7 +1128,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
           </>
         }
       >
-        <p className="text-[12.5px] text-fg">{NOTE_TEMPLATE_TEXT.discardBody}</p>
+        <p className="text-[12.5px] text-fg">{templateTab?.mode === "company" ? HUB_TEXT.discardCompany : NOTE_TEMPLATE_TEXT.discardBody}</p>
       </Modal>
 
       <Modal

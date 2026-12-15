@@ -418,9 +418,6 @@
 | `admin.template.featureNeedsPhases` | 단계가 있어야 쓸 수 있습니다 | admin.template |
 | `admin.template.featureNotAvailable` | 단계가 없으면 산출물·게이트 기능을 쓸 수 없습니다. | admin.template |
 | `admin.template.features` | 기능 모듈 | admin.template |
-| `admin.template.keyDuplicate` | 템플릿 코드가 겹쳐 등록하지 못했습니다. 다시 시도해 주세요. | admin.template |
-| `admin.template.keyInvalid` | 템플릿 키는 영문 대문자로 시작하는 영문 대문자·숫자·밑줄 2~20자로 입력해 주세요. | admin.template |
-| `admin.template.keyRequired` | 템플릿 키를 입력해 주세요. | admin.template |
 | `admin.template.loadFailed` | 템플릿을 불러오지 못했습니다. | admin.template |
 | `admin.template.methodology` | 운영 방식 | admin.template |
 | `admin.template.moveDown` | 단계 {index} 아래로 | admin.template |
@@ -456,6 +453,69 @@
 | `admin.usersDescription` | 계정·부서·직무·시스템 역할을 관리합니다. 사용자는 삭제하지 않고 비활성화합니다. | admin |
 | `admin.usersListAria` | 사용자 목록 | admin |
 | `admin.usersTitle` | 사용자 | admin |
+| `assistant.aiGenerated` | AI가 만든 답이에요 · 중요한 내용은 원문을 확인해 주세요 | assistant |
+| `assistant.askFailed` | 답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요. | assistant |
+| `assistant.askTimeout` | 답이 너무 늦어 멈췄어요. 다시 물어봐 주세요. | assistant |
+| `assistant.assistant` | Corevia AI | assistant |
+| `assistant.button` | AI | assistant |
+| `assistant.cardCompany` | 전사 문서 | assistant |
+| `assistant.cardFile` | 파일 | assistant |
+| `assistant.cardKb` | 지식 허브 | assistant |
+| `assistant.cardNote` | 노트 | assistant |
+| `assistant.cardVersion` | v{version} | assistant |
+| `assistant.close` | AI 패널 닫기 | assistant |
+| `assistant.contextNote` | 열린 노트 · {title} | assistant |
+| `assistant.contextRemove` | 열린 노트 빼고 묻기 | assistant |
+| `assistant.copied` | 답을 복사했어요. | assistant |
+| `assistant.copy` | 답 복사 | assistant |
+| `assistant.copyFailed` | 복사하지 못했어요. 직접 선택해 복사해 주세요. | assistant |
+| `assistant.eventAllDay` | 종일 | assistant |
+| `assistant.eventMeeting` | 회의 | assistant |
+| `assistant.eventMilestone` | 마일스톤 | assistant |
+| `assistant.eventOther` | 일정 | assistant |
+| `assistant.eventPersonal` | 개인 일정 | assistant |
+| `assistant.eventTask` | 업무 | assistant |
+| `assistant.eventUntil` | ~{date} | assistant |
+| `assistant.greeting` | 무엇을 도와드릴까요? | assistant |
+| `assistant.greetingBody` | 내가 볼 수 있는 노트, 지식 허브, 프로젝트 파일, 캘린더에서 찾아 답해요. | assistant |
+| `assistant.hint` | Enter 보내기 · Esc 닫기 | assistant |
+| `assistant.noEvidence` | 관련 자료를 찾지 못했어요. 다른 낱말로 물어봐 주세요. | assistant |
+| `assistant.open` | AI에게 물어보기 | assistant |
+| `assistant.openEvent` | 캘린더에서 보기 | assistant |
+| `assistant.openFile` | 파일 화면에서 열기 | assistant |
+| `assistant.openNote` | 노트 열기 | assistant |
+| `assistant.openSaved` | 노트 열기 | assistant |
+| `assistant.panelTitle` | Corevia AI | assistant |
+| `assistant.placeholder` | 궁금한 것을 물어보세요 | assistant |
+| `assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | assistant |
+| `assistant.resize` | AI 패널 폭 조절 | assistant |
+| `assistant.resizeHint` | 끌어서 폭 조절 · 두 번 누르면 기본 폭 | assistant |
+| `assistant.retry` | 다시 묻기 | assistant |
+| `assistant.ruleBased` | 자료에서 찾은 내용을 그대로 보여 드려요 | assistant |
+| `assistant.saved` | 내 노트에 저장했어요. | assistant |
+| `assistant.savedAnswer` | 답변 | assistant |
+| `assistant.savedQuestion` | 질문 | assistant |
+| `assistant.savedSources` | 근거 자료 | assistant |
+| `assistant.savedTitle` | AI 답변 · {question} | assistant |
+| `assistant.saveFailed` | 노트로 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요. | assistant |
+| `assistant.saveNote` | 노트로 저장 | assistant |
+| `assistant.saving` | 저장 중… | assistant |
+| `assistant.scope` | 지식 허브 · 노트 · 파일 · 캘린더 | assistant |
+| `assistant.send` | 질문 보내기 | assistant |
+| `assistant.steps` | 찾아본 곳 | assistant |
+| `assistant.suggestFile` | 요구사항 파일 찾아줘 | assistant |
+| `assistant.suggestions` | 이렇게 물어보세요 | assistant |
+| `assistant.suggestKb` | 출장 경비 정산 기준 알려줘 | assistant |
+| `assistant.suggestNote` | 주간회의 노트 찾아줘 | assistant |
+| `assistant.suggestSchedule` | 이번 주 일정 어떻게 돼? | assistant |
+| `assistant.suggestSummary` | 이 노트 요약해 줘 | assistant |
+| `assistant.tagFile` | 파일 | assistant |
+| `assistant.tagKb` | 지식 허브 | assistant |
+| `assistant.tagNote` | 노트 | assistant |
+| `assistant.tagSchedule` | 캘린더 | assistant |
+| `assistant.tagSummary` | 요약 | assistant |
+| `assistant.thinking` | 자료를 찾고 있어요… | assistant |
+| `assistant.you` | 나 | assistant |
 | `auth.accountDisabled` | 비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요. | auth |
 | `auth.accountLocked` | 비밀번호를 5회 연속 잘못 입력해 계정이 잠겼습니다. 시스템 관리자에게 비밀번호 초기화를 요청해 주세요. | auth |
 | `auth.accountLockedShort` | 계정이 잠겨 있습니다. | auth |
@@ -594,7 +654,6 @@
 | `button.addWork` | 작업 추가 | button |
 | `button.advanceStage` | 다음 단계로 전환 | button |
 | `button.aiOrganize` | AI 정리 | button |
-| `button.allowMove` | 이동 허용 | button |
 | `button.applyAll` | 전체 적용 | button |
 | `button.applyDraft` | 초안 반영 | button |
 | `button.approve` | 승인 | button |
@@ -655,14 +714,11 @@
 | `button.hintActivateParentFirst` | 상위 부서를 먼저 활성화해야 합니다. | button |
 | `button.hintAddScheduleAtTime` | 클릭하면 이 시간에 일정을 추가합니다 | button |
 | `button.hintAddScheduleOnDate` | 클릭하면 이 날짜로 일정을 추가합니다 | button |
-| `button.hintAllowToolbarMove` | 툴바 이동을 허용합니다 | button |
 | `button.hintCalendarMonth` | 날짜 칸을 클릭하면 그 날짜로 일정이 열립니다. 날짜 숫자를 누르면 일간 보기로 이동합니다. | button |
 | `button.hintCalendarTime` | 빈 시간대를 클릭하면 그 날짜·시간으로 일정이 열립니다. 등록된 일정을 누르면 수정할 수 있습니다. | button |
 | `button.hintChildDepartmentBlocked` | 비활성 부서에는 하위 부서를 만들 수 없습니다. | button |
 | `button.hintClickToChangeStatus` | 클릭하면 상태가 변경됩니다 | button |
-| `button.hintCreateProjectUserOnly` | 프로젝트는 일반 사용자만 만들 수 있습니다 | button |
 | `button.hintGoBack` | 이전 화면으로 | button |
-| `button.hintPinToolbar` | 툴바를 상단에 다시 고정합니다 | button |
 | `button.hintResetToolbar` | 툴바 위치를 기본 위치로 되돌립니다 | button |
 | `button.hintSetWipLimit` | 컬럼별 WIP 한도 설정 | button |
 | `button.hintWipPmOnly` | PM만 WIP 한도를 설정할 수 있습니다 | button |
@@ -684,7 +740,6 @@
 | `button.nextStep` | 다음 단계 | button |
 | `button.no` | 아니요 | button |
 | `button.noApprover` | 승인자 미지정 | button |
-| `button.noCreatePermission` | 생성 권한 없음 | button |
 | `button.notifications` | 알림 | button |
 | `button.openChatHistory` | 대화 기록 열기 | button |
 | `button.openDayView` | 이 날짜의 일간 보기 | button |
@@ -759,9 +814,6 @@
 | `common.ui.notFoundTitle` | 페이지를 찾을 수 없습니다 | common.ui |
 | `common.ui.personUnit` | 명 | common.ui |
 | `common.ui.requiredRolePrefix` | 필요한 권한 | common.ui |
-| `common.ui.riskScore` | 리스크 점수: {score}점 | common.ui |
-| `common.ui.riskScoreUnknown` | 리스크 점수 정보 없음 | common.ui |
-| `common.ui.scoreUnit` | {score}점 | common.ui |
 | `common.ui.unassigned` | 미지정 | common.ui |
 | `i18n.language.changeFailed` | 언어를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요. | i18n.language |
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
@@ -781,6 +833,7 @@
 | `knowledgeHub.contentTooLong` | 본문은 50,000자 이하로 입력해 주세요. | knowledgeHub |
 | `knowledgeHub.delete` | 삭제 | knowledgeHub |
 | `knowledgeHub.deleted` | 회사 문서를 삭제했습니다. | knowledgeHub |
+| `knowledgeHub.discardCompany` | 공개하지 않은 문서 변경사항을 버릴까요? | knowledgeHub |
 | `knowledgeHub.edit` | 편집 | knowledgeHub |
 | `knowledgeHub.empty` | 표시할 항목이 없습니다. | knowledgeHub |
 | `knowledgeHub.failed` | 요청을 처리하지 못했습니다. 권한과 연결 상태를 확인해 주세요. | knowledgeHub |
@@ -788,6 +841,8 @@
 | `knowledgeHub.manageTitle` | 지식허브 관리 | knowledgeHub |
 | `knowledgeHub.noteId` | 원본 노트 #{id} | knowledgeHub |
 | `knowledgeHub.pending` | 승인 대기 | knowledgeHub |
+| `knowledgeHub.publishChanges` | 변경사항 공개 | knowledgeHub |
+| `knowledgeHub.publishCompany` | 전사에 공개 | knowledgeHub |
 | `knowledgeHub.reasonFor` | 원본 노트 #{id} 반려 사유 | knowledgeHub |
 | `knowledgeHub.reasonOptional` | 반려 사유(선택, 500자 이하) | knowledgeHub |
 | `knowledgeHub.reasonShown` | 반려 사유: {reason} | knowledgeHub |
@@ -949,8 +1004,7 @@
 | `menu.missing.unassigned` | 담당자·기한 미지정 | menu.missing |
 | `menu.mywork.approval` | 승인 요청 | menu.mywork |
 | `menu.mywork.journal` | 업무일지 | menu.mywork |
-| `menu.mywork.overview` | 현황 | menu.mywork |
-| `menu.mywork.todo` | TODO | menu.mywork |
+| `menu.mywork.todo` | 할 일 | menu.mywork |
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.calendar` | 캘린더 | menu.nav |
@@ -961,6 +1015,7 @@
 | `menu.nav.projectAdmin` | 프로젝트 관리 | menu.nav |
 | `menu.nav.projects` | 프로젝트 | menu.nav |
 | `menu.project.board` | 게시판 | menu.project |
+| `menu.project.calendar` | 캘린더 | menu.project |
 | `menu.project.deliverables` | 산출물·검수 | menu.project |
 | `menu.project.files` | 파일 | menu.project |
 | `menu.project.gantt` | 간트 | menu.project |
@@ -1051,6 +1106,9 @@
 | `mywork.schedule.nextMonth` | 다음 달 | mywork.schedule |
 | `mywork.schedule.nextPeriod` | 다음 기간 | mywork.schedule |
 | `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
+| `mywork.schedule.noteLinkAdd` | 노트 연결 | mywork.schedule |
+| `mywork.schedule.noteLinkPending` | 업무일지 말고 다른 노트를 날짜에 연결하는 기능은 서버 연동 후 사용할 수 있습니다. | mywork.schedule |
+| `mywork.schedule.noteLinkTitle` | 노트 | mywork.schedule |
 | `mywork.schedule.notFound` | 일정을 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.schedule |
 | `mywork.schedule.openDay` | {date} 일정 보기 | mywork.schedule |
 | `mywork.schedule.openProject` | 프로젝트에서 보기 | mywork.schedule |
@@ -1058,6 +1116,15 @@
 | `mywork.schedule.openTodo` | 할 일 보기 | mywork.schedule |
 | `mywork.schedule.periodInvalid` | 종료는 시작보다 뒤여야 합니다. | mywork.schedule |
 | `mywork.schedule.personal` | 개인 일정 | mywork.schedule |
+| `mywork.schedule.pickerChooseYear` | {year}년, 연도 선택 | mywork.schedule |
+| `mywork.schedule.pickerLabel` | 연·월 선택 | mywork.schedule |
+| `mywork.schedule.pickerMonth` | {month}월 | mywork.schedule |
+| `mywork.schedule.pickerNextYear` | 다음 해 | mywork.schedule |
+| `mywork.schedule.pickerNextYears` | 다음 12년 | mywork.schedule |
+| `mywork.schedule.pickerPrevYear` | 이전 해 | mywork.schedule |
+| `mywork.schedule.pickerPrevYears` | 이전 12년 | mywork.schedule |
+| `mywork.schedule.pickerYear` | {year}년 | mywork.schedule |
+| `mywork.schedule.pickerYearRange` | {from}–{to}년 | mywork.schedule |
 | `mywork.schedule.prevMonth` | 이전 달 | mywork.schedule |
 | `mywork.schedule.prevPeriod` | 이전 기간 | mywork.schedule |
 | `mywork.schedule.remove` | 삭제 | mywork.schedule |
@@ -1112,7 +1179,8 @@
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
 | `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
-| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) · 전체: 완료 포함 모든 항목 | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
+| `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
@@ -1122,6 +1190,7 @@
 | `mywork.todo.kpiSoonHint` | 1~3일 안에 마감되는 항목입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.kpiToday` | 오늘 할 일 | mywork.todo |
 | `mywork.todo.kpiTodayHint` | 오늘 마감인 할 일과 배정 업무입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
+| `mywork.todo.listLabel` | 할 일 목록 | mywork.todo |
 | `mywork.todo.loadFailed` | 할 일을 불러오지 못했습니다. | mywork.todo |
 | `mywork.todo.loading` | 할 일을 불러오는 중입니다 | mywork.todo |
 | `mywork.todo.markDone` | 완료 처리 | mywork.todo |
@@ -1133,6 +1202,7 @@
 | `mywork.todo.overdue` | 지연 | mywork.todo |
 | `mywork.todo.refreshNote` | 1분마다 자동으로 새로 고칩니다. | mywork.todo |
 | `mywork.todo.reopened` | '{name}'의 완료를 해제했습니다. | mywork.todo |
+| `mywork.todo.restGroup` | 그 밖의 할 일 {count}건 | mywork.todo |
 | `mywork.todo.retry` | 다시 시도 | mywork.todo |
 | `mywork.todo.save` | 저장 | mywork.todo |
 | `mywork.todo.saving` | 저장 중 | mywork.todo |
@@ -1197,37 +1267,6 @@
 | `note.addRowBelow` | 아래에 행 추가 | note |
 | `note.addRowEnd` | 맨 아래에 행 추가 | note |
 | `note.addShare` | 공유 추가 | note |
-| `note.assistant.again` | 다시 요약 | note.assistant |
-| `note.assistant.aiDraftBadge` | AI 초안 | note.assistant |
-| `note.assistant.aiDraftNotice` | AI 초안 · 열람 가능한 노트와 승인된 지식 허브 문서만 근거로 씁니다 | note.assistant |
-| `note.assistant.answerIntro` | 찾은 문서에서 관련 내용을 골랐습니다. | note.assistant |
-| `note.assistant.ask` | AI 질문 | note.assistant |
-| `note.assistant.askFailed` | AI 답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요. | note.assistant |
-| `note.assistant.assistant` | 도우미 | note.assistant |
-| `note.assistant.close` | AI 도우미 닫기 | note.assistant |
-| `note.assistant.copied` | 요약을 복사했습니다. | note.assistant |
-| `note.assistant.copy` | 복사 | note.assistant |
-| `note.assistant.copyFailed` | 복사하지 못했습니다. 직접 선택해 복사해 주세요. | note.assistant |
-| `note.assistant.example1` | 출장 경비 정산 기준 | note.assistant |
-| `note.assistant.example2` | 신규 입사자가 첫 주에 할 일 | note.assistant |
-| `note.assistant.example3` | 정보보안 지침 | note.assistant |
-| `note.assistant.examples` | 이런 질문을 해 보세요 | note.assistant |
-| `note.assistant.noEvidence` | 관련 문서를 찾지 못했습니다. 다른 낱말로 물어보거나 범위를 바꿔 보세요. | note.assistant |
-| `note.assistant.panelTitle` | AI 도우미 | note.assistant |
-| `note.assistant.placeholder` | 궁금한 내용을 입력하세요 | note.assistant |
-| `note.assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | note.assistant |
-| `note.assistant.ruleBased` | 규칙 기반 · 실제 AI 모델 미연결 | note.assistant |
-| `note.assistant.send` | 질문 보내기 | note.assistant |
-| `note.assistant.sources` | 근거 문서 | note.assistant |
-| `note.assistant.summarize` | AI 요약 | note.assistant |
-| `note.assistant.summaryEmpty` | 요약할 내용이 없습니다. 노트에 내용을 적은 뒤 다시 요약해 주세요. | note.assistant |
-| `note.assistant.summaryMeta` | 본문 {count}자 기준 | note.assistant |
-| `note.assistant.summaryNoNote` | 노트를 열면 요약할 수 있습니다. | note.assistant |
-| `note.assistant.summaryTitle` | 핵심 내용 | note.assistant |
-| `note.assistant.tabAsk` | 질문하기 | note.assistant |
-| `note.assistant.tabSummary` | 현재 문서 요약 | note.assistant |
-| `note.assistant.thinking` | 답을 찾고 있습니다… | note.assistant |
-| `note.assistant.you` | 나 | note.assistant |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
 | `note.bodyPlaceholder` | / 를 입력하면 블록을 고를 수 있습니다 | note |
@@ -1539,6 +1578,7 @@
 | `notification.server.fallbackProjectInactive` | 프로젝트가 비활성 상태입니다. | notification.server |
 | `notification.server.fallbackRiskUp` | 프로젝트 위험 등급이 올라갔습니다. | notification.server |
 | `notification.server.fallbackStatusChanged` | 업무 상태가 바뀌었습니다. | notification.server |
+| `notification.server.fallbackWbsScheduleChanged` | 업무 일정이 바뀌었습니다. | notification.server |
 | `notification.server.live` | 실시간 연결됨 | notification.server |
 | `notification.server.markAllFailed` | {count}건을 읽음 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | notification.server |
 | `notification.server.markAllRemaining` | 한 번에 {limit}건까지 처리합니다. 남은 {count}건은 다시 눌러 주세요. | notification.server |
@@ -1559,16 +1599,7 @@
 | `notification.typeSuffix` | {type} 알림 | notification |
 | `notification.unreadCount` | 읽지 않음 {count}건 | notification |
 | `notification.unreadNotice` | 확인하지 않은 알림 {count}건이 있습니다 | notification |
-| `portfolio.allGrades` | 등급 전체 | portfolio |
-| `portfolio.allStages` | 단계 전체 | portfolio |
-| `portfolio.colDeadline` | 마감 | portfolio |
-| `portfolio.colStageShort` | 단계 | portfolio |
-| `portfolio.emptyProjectsDescription` | 멤버·PM이거나 소속 부서가 주관하는 프로젝트가 없습니다. | portfolio |
-| `portfolio.emptyProjectsTitle` | 표시할 프로젝트가 없습니다 | portfolio |
-| `portfolio.ended` | 종료 | portfolio |
-| `portfolio.filteredCount` | {total}건 중 {shown}건 표시 | portfolio |
-| `portfolio.footerRowHint` | 행을 클릭하면 해당 프로젝트 상세로 이동합니다. | portfolio |
-| `portfolio.lateBadge` | 지연 | portfolio |
+| `notification.wbsScheduleChanged` | '{taskName}' 업무의 일정이 변경되었습니다. | notification |
 | `portfolio.membershipChecking` | 참여한 프로젝트를 확인하고 있습니다 | portfolio |
 | `portfolio.membershipFailed` | 참여 여부를 확인하지 못한 프로젝트 {count}개는 빠져 있습니다. | portfolio |
 | `portfolio.membershipTruncated` | 프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다. | portfolio |
@@ -1581,21 +1612,15 @@
 | `portfolio.mywork.agendaMore` | 나머지 {count}건 더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
-| `portfolio.mywork.bannerAction` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.bannerActionCalm` | 내 업무 보기 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmpty` | {name}님, 아직 할 일이 없어요. | portfolio.mywork |
+| `portfolio.mywork.bannerEmptyDetail` | 프로젝트에 배정되면 업무가 여기에 모여요. | portfolio.mywork |
+| `portfolio.mywork.bannerLabel` | 내 업무 요약 | portfolio.mywork |
 | `portfolio.mywork.bannerLate` | {name}님, 밀린 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerLateDetail` | 오늘 마감은 {today}건이에요. 가장 오래 밀린 업무({title})부터 확인해 주세요. | portfolio.mywork |
 | `portfolio.mywork.bannerToday` | {name}님, 오늘 마감인 업무가 {count}건 있어요. | portfolio.mywork |
 | `portfolio.mywork.bannerTodayDetail` | 먼저 확인할 업무: {title} | portfolio.mywork |
-| `portfolio.mywork.cardLate` | 지연 업무 | portfolio.mywork |
-| `portfolio.mywork.cardLateHint` | 가장 늦은 업무: {title} ({date} 마감) | portfolio.mywork |
-| `portfolio.mywork.cardLateNone` | 마감이 지난 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardToday` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.cardTodayHint` | 오늘까지: {title} | portfolio.mywork |
-| `portfolio.mywork.cardTodayNone` | 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.cardWeek` | 이번 주 남은 업무 | portfolio.mywork |
 | `portfolio.mywork.cardWeekHint` | 이번 주 마감 {total}건 중 {done}건을 완료했어요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklog` | 오늘 업무일지 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogDone` | 작성함 | portfolio.mywork |
@@ -1603,29 +1628,21 @@
 | `portfolio.mywork.cardWorklogHintTodo` | 오늘 진행한 업무를 기록해 주세요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
-| `portfolio.mywork.colDue` | 마감일 | portfolio.mywork |
-| `portfolio.mywork.colLeft` | 남은 기간 | portfolio.mywork |
-| `portfolio.mywork.colProject` | 프로젝트 | portfolio.mywork |
-| `portfolio.mywork.colTask` | 업무명 | portfolio.mywork |
-| `portfolio.mywork.dDay` | D-Day | portfolio.mywork |
-| `portfolio.mywork.dLeft` | D-{days} | portfolio.mywork |
-| `portfolio.mywork.dueOn` | {date} 마감 | portfolio.mywork |
-| `portfolio.mywork.failed` | 내 업무를 불러오지 못했습니다. | portfolio.mywork |
-| `portfolio.mywork.firstEmpty` | 지연되었거나 오늘 마감인 업무가 없어요. | portfolio.mywork |
-| `portfolio.mywork.firstOrder` | 오래 지연된 순 | portfolio.mywork |
-| `portfolio.mywork.firstTitle` | 오늘 먼저 할 일 | portfolio.mywork |
-| `portfolio.mywork.lateBadge` | {days}일 지연 | portfolio.mywork |
-| `portfolio.mywork.linkLate` | 지연 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkToday` | 오늘 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.linkWeek` | 캘린더에서 이번 주 보기 | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
-| `portfolio.mywork.openTask` | 업무 보기 | portfolio.mywork |
-| `portfolio.mywork.openTodo` | 할 일 보기 | portfolio.mywork |
-| `portfolio.mywork.personalTodo` | 개인 할 일 | portfolio.mywork |
-| `portfolio.mywork.projectFallback` | 프로젝트 {id} | portfolio.mywork |
-| `portfolio.mywork.projectsEmpty` | 배정된 업무가 있는 프로젝트가 없어요. | portfolio.mywork |
+| `portfolio.mywork.projectsEmpty` | 아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
+| `portfolio.mywork.startHint` | 업무가 배정되기 전에 이것부터 해 보세요. | portfolio.mywork |
+| `portfolio.mywork.startProjects` | 프로젝트 둘러보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsAction` | 프로젝트 보기 | portfolio.mywork |
+| `portfolio.mywork.startProjectsHint` | 볼 수 있는 프로젝트와 진행 상황을 확인해요. | portfolio.mywork |
+| `portfolio.mywork.startTitle` | 시작하기 | portfolio.mywork |
+| `portfolio.mywork.startTodo` | 개인 할 일 적어 보기 | portfolio.mywork |
+| `portfolio.mywork.startTodoAction` | 할 일 적기 | portfolio.mywork |
+| `portfolio.mywork.startTodoHint` | 직접 적은 할 일도 마감일 순서대로 이 목록에 모여요. | portfolio.mywork |
+| `portfolio.mywork.startWorklog` | 오늘 업무일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogAction` | 일지 쓰기 | portfolio.mywork |
+| `portfolio.mywork.startWorklogHint` | 오늘 한 일을 짧게 남겨 두세요. | portfolio.mywork |
 | `portfolio.mywork.statusBasis` | 전체 {count}건 기준 | portfolio.mywork |
 | `portfolio.mywork.statusChart` | 완료 {done}건, 기한 내 미완료 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
 | `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
@@ -1633,91 +1650,35 @@
 | `portfolio.mywork.statusOnTime` | 기한 내 미완료 | portfolio.mywork |
 | `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
 | `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
-| `portfolio.mywork.todayBadge` | 오늘 마감 | portfolio.mywork |
-| `portfolio.mywork.truncated` | 할 일이 많아 일부만 계산했어요. | portfolio.mywork |
+| `portfolio.mywork.todayTitle` | 오늘 | portfolio.mywork |
 | `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
-| `portfolio.mywork.upcomingEmpty` | 다가오는 마감이 없어요. | portfolio.mywork |
-| `portfolio.mywork.upcomingLink` | 내 업무 요약 보기 | portfolio.mywork |
-| `portfolio.mywork.upcomingTitle` | 다가오는 마감 | portfolio.mywork |
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekEmpty` | 이번 주 마감인 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
 | `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
 | `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |
-| `portfolio.noAccessDescription` | 시스템 관리자 계정은 프로젝트 데이터에 접근하지 않습니다. | portfolio |
-| `portfolio.noAccessTitle` | 시스템 관리자는 전체 현황을 볼 수 없습니다 | portfolio |
-| `portfolio.noMatchDescription` | 상태·단계·부서·PM·등급 필터를 변경해 다시 확인해 주세요. | portfolio |
-| `portfolio.noMatchTitle` | 조건에 맞는 프로젝트가 없습니다 | portfolio |
-| `portfolio.overdueDays` | {days}일 경과 | portfolio |
-| `portfolio.project.bannerAction` | 해당 프로젝트 보기 | portfolio.project |
 | `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
 | `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |
 | `portfolio.project.bannerEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
+| `portfolio.project.bannerEndDetail` | {project}의 종료일이 {days}일 지났습니다. | portfolio.project |
+| `portfolio.project.bannerLabel` | 프로젝트 요약 | portfolio.project |
 | `portfolio.project.bannerOverdueDetail` | {project}의 {milestone} 목표일이 {days}일 지났습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
 | `portfolio.project.bannerRisk` | 진행 중인 프로젝트 {total}개 중 {risk}개에서 주요 일정 확인이 필요합니다. | portfolio.project |
 | `portfolio.project.bannerSoonDetail` | {project}의 {milestone} 목표일이 {days}일 남았습니다. 미완료 작업 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.cardOngoing` | 진행 중 프로젝트 | portfolio.project |
-| `portfolio.project.cardOngoingHint` | 주관 부서 {depts}곳 · 지연 일정 {delayed}건 | portfolio.project |
-| `portfolio.project.cardOverload` | 업무 편중 부서 | portfolio.project |
-| `portfolio.project.cardOverloadHint` | {name} · {count}개 프로젝트에서 기준 초과 | portfolio.project |
-| `portfolio.project.cardOverloadNone` | 기준을 넘은 부서가 없습니다. | portfolio.project |
-| `portfolio.project.cardOverloadUnavailable` | 부서 단위 집계는 경영진만 볼 수 있습니다. | portfolio.project |
-| `portfolio.project.cardRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.cardRiskHint` | 목표일 경과 {overdue} · 사전 확인 {soon} | portfolio.project |
-| `portfolio.project.cardUpcoming` | 다가오는 주요 일정 | portfolio.project |
 | `portfolio.project.cardUpcomingHint` | 향후 7일 · {from} ~ {to} | portfolio.project |
-| `portfolio.project.colAverage` | 평균 진척률 | portfolio.project |
-| `portfolio.project.colDelayed` | 지연 일정 | portfolio.project |
-| `portfolio.project.colDept` | 주관 부서 | portfolio.project |
-| `portfolio.project.colMilestone` | 주요 일정 | portfolio.project |
-| `portfolio.project.colOngoing` | 진행 중 | portfolio.project |
-| `portfolio.project.colOverloadCount` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
-| `portfolio.project.colOverloadDept` | 소속 부서 | portfolio.project |
-| `portfolio.project.colProject` | 프로젝트 / 주관 부서 | portfolio.project |
-| `portfolio.project.colReason` | 확인 사유 | portfolio.project |
-| `portfolio.project.colRisk` | 주요 일정 위험 | portfolio.project |
-| `portfolio.project.colState` | 상태 | portfolio.project |
-| `portfolio.project.colTarget` | 목표일 | portfolio.project |
-| `portfolio.project.deptEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
-| `portfolio.project.deptTitle` | 부서별 프로젝트 현황 | portfolio.project |
-| `portfolio.project.linkAll` | 전체 목록 보기 | portfolio.project |
-| `portfolio.project.linkDept` | 부서별 현황 보기 | portfolio.project |
-| `portfolio.project.linkRisk` | 위험 프로젝트 보기 | portfolio.project |
-| `portfolio.project.linkUpcoming` | 전체 일정 보기 | portfolio.project |
 | `portfolio.project.loadingSchedules` | 프로젝트별 일정과 업무 편중을 계산하는 중입니다. | portfolio.project |
-| `portfolio.project.none` | 없음 | portfolio.project |
+| `portfolio.project.overloadCount` | {count}개 | portfolio.project |
+| `portfolio.project.overloadCriteria` | 배정 {threshold}% 초과 인원이 있는 프로젝트 수 | portfolio.project |
 | `portfolio.project.overloadEmpty` | 기준을 넘은 부서가 없습니다. | portfolio.project |
 | `portfolio.project.overloadNote` | 한 프로젝트에서 여러 명이 기준을 넘어도 1개로 집계합니다. | portfolio.project |
 | `portfolio.project.overloadTitle` | 부서별 업무 편중 | portfolio.project |
-| `portfolio.project.overloadUnavailable` | 부서 단위 업무 편중은 경영진에게만 보입니다. 프로젝트별 과부하는 각 프로젝트의 리스크 화면에서 확인하세요. | portfolio.project |
 | `portfolio.project.partialFailed` | {count}개 프로젝트의 일정·업무 편중을 받지 못해 계산에서 뺐습니다. | portfolio.project |
-| `portfolio.project.reasonDetail` | 연결 작업 {linked}건 중 {count}건이 남았습니다. | portfolio.project |
-| `portfolio.project.reasonOverdue` | 목표일 경과 | portfolio.project |
-| `portfolio.project.reasonSoon` | 목표일 임박 | portfolio.project |
 | `portfolio.project.retry` | 다시 받기 | portfolio.project |
-| `portfolio.project.riskEmpty` | 확인이 필요한 주요 일정이 없습니다. | portfolio.project |
-| `portfolio.project.riskRule` | 판단 기준: 미완료 작업이 남은 마일스톤 중 목표일이 지났거나 7일 안에 도래하는 것 | portfolio.project |
-| `portfolio.project.riskTitle` | 주요 일정 위험 프로젝트 | portfolio.project |
-| `portfolio.project.stateOverdue` | {days}일 지연 | portfolio.project |
-| `portfolio.project.stateSoon` | D-{days} | portfolio.project |
-| `portfolio.project.stateToday` | 오늘 목표일 | portfolio.project |
-| `portfolio.project.tableTitle` | 프로젝트 목록 | portfolio.project |
 | `portfolio.project.truncated` | 프로젝트가 많아 앞의 {count}개만 일정·업무 편중을 계산했습니다. | portfolio.project |
-| `portfolio.project.unitDepts` | 곳 | portfolio.project |
-| `portfolio.project.unitItems` | 건 | portfolio.project |
-| `portfolio.project.unitProjects` | 개 | portfolio.project |
-| `portfolio.project.upcomingEmpty` | 7일 안에 목표일인 주요 일정이 없습니다. | portfolio.project |
-| `portfolio.project.upcomingRange` | 향후 7일 | portfolio.project |
-| `portfolio.project.upcomingTitle` | 다가오는 주요 일정 | portfolio.project |
-| `portfolio.readOnly` | 읽기 전용 | portfolio |
-| `portfolio.requiredRole` | 일반 사용자 또는 경영진 | portfolio |
-| `portfolio.scopeViewable` | 볼 수 있는 프로젝트 | portfolio |
-| `portfolio.tab.list` | 목록 | portfolio.tab |
-| `portfolio.tab.projects` | 현황 | portfolio.tab |
-| `portfolio.tab.tabsLabel` | 프로젝트 보기 전환 | portfolio.tab |
-| `portfolio.viewSameInProjects` | 프로젝트 목록에서 같은 조건으로 보기 | portfolio |
 | `project.action.boardPost` | 게시글 작성 | project.action |
+| `project.action.calendarEdit` | 캘린더 일정 등록 | project.action |
 | `project.action.commentWrite` | 코멘트 작성 | project.action |
 | `project.action.deliverableReview` | 산출물 승인·반려 | project.action |
 | `project.action.deliverableSubmit` | 산출물 제출 | project.action |
@@ -1757,6 +1718,24 @@
 | `project.actorDesc.dev` | 설계와 개발, 이행을 수행하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.pm` | 일정과 진척, 리스크를 관리하는 역할이에요. | project.actorDesc |
 | `project.actorDesc.qa` | 테스트와 결함 검증을 담당하는 역할이에요. | project.actorDesc |
+| `project.calendar.add` | 일정 추가 | project.calendar |
+| `project.calendar.addTitle` | 프로젝트 일정 추가 | project.calendar |
+| `project.calendar.allDay` | 종일 | project.calendar |
+| `project.calendar.archived` | 보관된 프로젝트는 복원 전까지 일정을 추가할 수 없습니다. | project.calendar |
+| `project.calendar.created` | 일정을 추가했습니다. | project.calendar |
+| `project.calendar.dayEmpty` | 이 날짜에 일정이 없습니다. | project.calendar |
+| `project.calendar.dayTitle` | {date} 일정 | project.calendar |
+| `project.calendar.disabled` | 이 프로젝트에서 캘린더 기능이 꺼져 있습니다. PM이 설정에서 켜면 기존 일정이 그대로 보입니다. | project.calendar |
+| `project.calendar.legendEvent` | 프로젝트 일정 | project.calendar |
+| `project.calendar.legendLabel` | 캘린더 범례 | project.calendar |
+| `project.calendar.legendTask` | 업무 기간(업무마다 다른 색) | project.calendar |
+| `project.calendar.loadFailed` | 캘린더를 불러오지 못했습니다. | project.calendar |
+| `project.calendar.noEdit` | 등록한 일정의 수정·삭제는 아직 지원하지 않습니다. | project.calendar |
+| `project.calendar.notFound` | 프로젝트를 찾을 수 없거나 볼 권한이 없습니다. | project.calendar |
+| `project.calendar.openTask` | 업무 상세 열기: {title} | project.calendar |
+| `project.calendar.rangeInvalid` | 조회 기간을 확인해 주세요. | project.calendar |
+| `project.calendar.serverOnly` | 서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다. | project.calendar |
+| `project.calendar.taskLoadFailed` | 업무 상세를 열 준비를 하지 못했습니다. 다시 시도해 주세요. | project.calendar |
 | `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |
@@ -1938,7 +1917,7 @@
 | `project.feature.note` | 노트 | project.feature |
 | `project.feature.wbs` | WBS·간트 | project.feature |
 | `project.featureDesc.board` | 공지와 자료를 프로젝트 멤버에게 공유해요. | project.featureDesc |
-| `project.featureDesc.calendar` | 프로젝트 캘린더는 다음 버전에서 지원할 예정이에요. | project.featureDesc |
+| `project.featureDesc.calendar` | 중간보고·최종보고 같은 주요 일정과 업무 기간을 한 달력에서 봐요. | project.featureDesc |
 | `project.featureDesc.deliverable` | 단계별 산출물을 제출하고 승인받아요. | project.featureDesc |
 | `project.featureDesc.file` | 프로젝트 문서와 첨부 파일을 모아 둬요. | project.featureDesc |
 | `project.featureDesc.git` | 저장소 연동은 다음 버전에서 지원할 예정이에요. | project.featureDesc |
@@ -1973,9 +1952,16 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
-| `project.file.folderCreated` | 폴더를 만들었습니다. | project.file |
+| `project.file.folderAll` | 전체 | project.file |
+| `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
+| `project.file.folderCreateSubmit` | 만들기 | project.file |
+| `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
+| `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
+| `project.file.folderEmptyMore` | 지금까지 불러온 파일 중에는 없습니다. 아래 더 보기로 이어서 확인해 주세요. | project.file |
+| `project.file.folderFilterAria` | 폴더별로 보기 | project.file |
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
+| `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
 | `project.file.folderNone` | 폴더 없음 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
@@ -2009,6 +1995,7 @@
 | `project.gate.none` | 미지정 | project.gate |
 | `project.gate.noOptions` | 산출물 승인 권한이 있는 역할이 없습니다 | project.gate |
 | `project.gate.noPhases` | 단계가 없는 프로젝트라 게이트 승인을 쓰지 않습니다. | project.gate |
+| `project.gate.notSet` | 승인 역할이 아직 없습니다. 역할을 정하면 단계별 승인 상태가 여기에 보입니다. | project.gate |
 | `project.gate.passed` | 통과 | project.gate |
 | `project.gate.pending` | 검수 전 | project.gate |
 | `project.gate.phase` | 단계 | project.gate |
@@ -2019,7 +2006,6 @@
 | `project.gate.saving` | 저장 중 | project.gate |
 | `project.list.allDepartments` | 부서 전체 | project.list |
 | `project.list.allPms` | PM 전체 | project.list |
-| `project.list.allRisks` | 리스크 전체 | project.list |
 | `project.list.allStatuses` | 상태 전체 | project.list |
 | `project.list.archiveOnly` | 보관 프로젝트 | project.list |
 | `project.list.colDepartment` | 주관 부서 | project.list |
@@ -2030,22 +2016,35 @@
 | `project.list.colStage` | 현재 단계 | project.list |
 | `project.list.colStatus` | 상태 | project.list |
 | `project.list.emptyAdminDescription` | 시스템 관리자 역할로는 프로젝트 데이터에 접근할 수 없습니다. 프로젝트 멤버로 참여한 계정으로 확인해 주세요. | project.list |
+| `project.list.emptyMineCreateDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
+| `project.list.emptyMineDescription` | 프로젝트 멤버로 추가되면 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecDescription` | 본인 부서와 하위 부서가 주관하는 프로젝트가 이곳에 표시됩니다. | project.list |
+| `project.list.emptyMineExecTitle` | 담당 부서의 프로젝트가 없습니다 | project.list |
+| `project.list.emptyMineTitle` | 참여 중인 프로젝트가 없습니다 | project.list |
 | `project.list.emptyTitle` | 볼 수 있는 프로젝트가 없습니다 | project.list |
-| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. | project.list |
-| `project.list.focusAppliedSuffix` | 지표가 적용되었습니다. | project.list |
+| `project.list.emptyUserDescription` | 참여 중이거나 공개 범위에 포함된 프로젝트가 여기에 표시됩니다. 새 프로젝트를 직접 만들 수도 있습니다. | project.list |
+| `project.list.focusGroupLabel` | 요약 필터 | project.list |
 | `project.list.footerCount` | 총 {total}건 중 {shown}건 표시 | project.list |
 | `project.list.footerRowHint` | 행을 클릭하면 프로젝트 개요로 이동합니다 | project.list |
-| `project.list.hintAll` | 진행·완료 포함 | project.list |
 | `project.list.hintDone` | 이행까지 종료된 프로젝트 | project.list |
-| `project.list.hintLate` | 완료 전 · 마감일 경과 | project.list |
-| `project.list.hintOngoing` | 완료 전 · 마감일 이내 | project.list |
+| `project.list.hintOngoing` | 완료 전 프로젝트 | project.list |
+| `project.list.hintRisk` | 마일스톤 목표일 경과·7일 안, 종료일 경과 | project.list |
 | `project.list.noMatchDescription` | 검색어나 필터 조건을 변경해 다시 시도해 주세요. | project.list |
 | `project.list.noMatchTitle` | 검색 결과가 없습니다 | project.list |
 | `project.list.progressFormulaNote` | 진척률은 WBS 최하위 업무의 예상 작업량 가중 평균입니다 | project.list |
+| `project.list.reasonEndOverdue` | 종료일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneOverdue` | {milestone} 목표일 {days}일 지남 | project.list |
+| `project.list.reasonMilestoneSoon` | {milestone} 목표일 {days}일 남음 | project.list |
+| `project.list.reasonMilestoneToday` | {milestone} 목표일 오늘 | project.list |
+| `project.list.scopeAll` | 볼 수 있는 전체 | project.list |
+| `project.list.scopeLabel` | 보는 범위 | project.list |
+| `project.list.scopeMine` | 내 프로젝트 | project.list |
+| `project.list.scopeMineExec` | 담당 부서 프로젝트 | project.list |
 | `project.list.searchPlaceholder` | 프로젝트명, 코드, 부서로 검색 | project.list |
+| `project.list.showAll` | 볼 수 있는 전체 보기 | project.list |
+| `project.list.sortLabel` | 정렬 | project.list |
+| `project.list.stageNone` | 단계 없음 | project.list |
 | `project.list.stageUnknownHint` | 상세 화면에서 단계를 불러오면 표시됩니다 | project.list |
-| `project.list.visibleCountApi` | 볼 수 있는 프로젝트 {count}건 | project.list |
-| `project.list.visibleCountDemo` | 가상 프로젝트 {count}건 | project.list |
 | `project.load.loadDetailFailed` | 프로젝트를 불러오지 못했습니다 | project.load |
 | `project.load.loading` | 프로젝트를 불러오는 중입니다 | project.load |
 | `project.load.loadListFailed` | 프로젝트 목록을 불러오지 못했습니다 | project.load |
@@ -2235,7 +2234,7 @@
 | `risk.overload.notFound` | 프로젝트를 찾을 수 없습니다. | risk.overload |
 | `risk.overload.notRunYet` | 아직 계산된 결과가 없습니다. 하루 한 번 자동으로 계산됩니다. | risk.overload |
 | `risk.overload.overBy` | 임계값보다 {over}%p 많음 | risk.overload |
-| `risk.overload.pageDescription` | 매일 규칙으로 계산한 리스크 점수·지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
+| `risk.overload.pageDescription` | 매일 규칙으로 계산한 일정 지연·인력 편중과 대응 제안을 봅니다. AI 제안은 PM이 승인해야 반영됩니다. | risk.overload |
 | `risk.overload.pageTitle` | AI 리스크 | risk.overload |
 | `risk.overload.rateValue` | {rate}% | risk.overload |
 | `risk.overload.retry` | 다시 시도 | risk.overload |
@@ -2252,10 +2251,6 @@
 | `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
 | `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
 | `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
-| `risk.view.factorsTitle` | 기여 요인 상위 3개 | risk.view |
-| `risk.view.gradeCaution` | 주의 | risk.view |
-| `risk.view.gradeDanger` | 위험 | risk.view |
-| `risk.view.gradeNormal` | 정상 | risk.view |
 | `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
 | `risk.view.loading` | 불러오는 중입니다 | risk.view |
 | `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
@@ -2273,10 +2268,7 @@
 | `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
 | `risk.view.responsesTitle` | 대응 제안 | risk.view |
 | `risk.view.retry` | 다시 시도 | risk.view |
-| `risk.view.runDate` | {date} 계산 | risk.view |
-| `risk.view.scoreTitle` | 프로젝트 리스크 점수 | risk.view |
-| `risk.view.scoreValue` | {score}점 | risk.view |
-| `risk.view.serverPending` | 점수·지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
+| `risk.view.serverPending` | 지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
 | `risk.view.statusApproved` | 승인됨 | risk.view |
 | `risk.view.statusProposed` | 검토 대기 | risk.view |
 | `risk.view.statusRejected` | 거절됨 | risk.view |
@@ -2543,25 +2535,9 @@
 | `screen.knowledge.knowledgeDocs.yeongyeolEopseum` | 연결 없음 | screen.knowledge.knowledgeDocs |
 | `screen.knowledge.page.demoDocNotice` | 회의록·이슈에서 저장한 데모 지식 문서입니다. 지식 허브는 노트 화면에서 봅니다. | screen.knowledge.page |
 | `screen.knowledge.page.goNotes` | 노트의 지식 허브로 가기 | screen.knowledge.page |
-| `screen.mywork.approvalTab.cheori` | 처리 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.gae` | 개 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteu` | 게이트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geiteuSeunginYocheong` | 게이트 승인 요청 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegi` | 검수 대기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geomsuDaegiSeunginYocheong` | 검수 대기 승인 요청 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.geomsuhagi` | 검수하기 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.geon` | 건 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.naegaGeiteuSeunginjaroJijeongdoenSanchul` | 내가 게이트 승인 역할을 맡은 프로젝트의 산출물만 표시됩니다. 업무 담당자 배정과는 별개입니다. | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.naegeJijeongdoenSeunginYocheongiEopsseup` | 나에게 온 승인 요청이 없습니다 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.peurojekteu` | 프로젝트 | screen.mywork.approvalTab |
 | `screen.mywork.approvalTab.peurojekteuPmiGeiteuSeunginjaroJijeongha` | 게이트 승인 역할을 맡은 프로젝트에 산출물이 제출되면 이곳에 표시됩니다. 본인이 제출한 산출물은 나오지 않습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.pilsu` | 필수 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sanchulmul` | 산출물 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.sangtae` | 상태 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheonggwaEopmuDamdangjaneunSeor` | 승인 요청과 업무 담당자는 서로 다른 개념입니다. 승인 역할을 맡아도 해당 업무가 내 업무 목록에 자동으로 추가되지는 않습니다. 승인 역할 미지정 상태는 자동 승인으로 처리되지 않으며, PM이 승인 역할을 지정해야 검수를 진행할 수 있습니다. | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.seunginYocheongiOnPeurojekteu` | 승인 요청이 온 프로젝트 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongil` | 요청일 | screen.mywork.approvalTab |
-| `screen.mywork.approvalTab.yocheongja` | 요청자 | screen.mywork.approvalTab |
 | `screen.project.inactivity.approachingArchive` | 프로젝트가 비활동 상태입니다. 계속 사용할 경우 사용 유지 처리를 해 주세요. | screen.project.inactivity |
 | `screen.project.inactivity.archived` | 보관된 프로젝트입니다. 복원 전까지 읽기 전용입니다. | screen.project.inactivity |
 | `screen.project.inactivity.keepActive` | 사용 유지 | screen.project.inactivity |
@@ -2647,18 +2623,36 @@
 | `screen.project.projectDetailDeliverables.seungin` | 승인 | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.seunginTtoneunBanryeowaHamkkeGeomsuUigye` | 승인 또는 반려와 함께 검수 의견을 필수로 입력해 주세요. | screen.project.projectDetailDeliverables |
 | `screen.project.projectDetailDeliverables.silje` | · 실제 | screen.project.projectDetailDeliverables |
-| `screen.project.projectDetailGantt.dangyeEopmu` | 단계 · 업무 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.gyehoek` | 계획 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.jincheok` | 진척 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.jiyeon` | 지연 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.johoeJeonyongIljeongSujeongeunWbseseoSuh` | 조회 전용 · 일정 수정은 WBS에서 수행합니다 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.mailseuton` | 마일스톤 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.makdaereulKeulrikhamyeonGongtongEopmuSan` | 막대를 클릭하면 공통 업무 상세 패널이 열립니다. 계획 막대는 WBS 일정, 진척 막대는 업무 진척률을 의미합니다. 일정 변경은 WBS에서 수행하면 간트와 개인 캘린더에 함께 반영됩니다. | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.mijijeong` | 미지정 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.oneul` | 오늘 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.p1GyehoekP2P3JincheokP4` | {p1} 계획 {p2} ~ {p3} 진척 {p4}% | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.p1Wol` | {p1}월 | screen.project.projectDetailGantt |
-| `screen.project.projectDetailGantt.seonhaengGwangye` | 선행 관계 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.barLabel` | {name} · 계획 {start} ~ {end} · 진척 {progress}% | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.collapseStage` | {stage} 접기 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.daysLateLong` | 종료일 {days}일 지남 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.done` | 완료 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.emptyBody` | WBS에서 업무를 등록하고 기간을 정하면 여기에 일정 막대가 보입니다. 프로젝트 기간·마일스톤·오늘은 미리 볼 수 있습니다. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.emptyTitle` | 아직 등록된 업무가 없습니다 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.expandStage` | {stage} 펼치기 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.footnote` | 업무 이름이나 막대를 누르면 업무 상세가 열립니다. 막대 길이는 WBS 일정, 진한 부분은 진척률입니다. 일정을 바꾸려면 WBS에서 수정하세요. | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.goWbs` | WBS로 가기 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.late` | 지연 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legend` | 범례 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendDependency` | 선행 관계 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendDone` | 완료 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendLate` | 지연(종료일 지남) | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendMilestone` | 마일스톤 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendProgress` | 진행(진한 부분이 진척) | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.legendToday` | 오늘 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.month` | {month}월 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.nameColumn` | 단계 · 업무 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.noSchedule` | 일정 없음 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.progressColumn` | 진척 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.readOnly` | 조회 전용 · 일정 수정은 WBS에서 합니다 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.scrollToday` | 오늘로 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.today` | 오늘 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.toolbar` | 간트 보기 설정 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.unassigned` | 담당자 미지정 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.viewMode` | 보기 단위 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.weekRange` | {start}~{end} | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.year` | {year}년 | screen.project.projectDetailGantt |
+| `screen.project.projectDetailGantt.yearMonth` | {year}년 {month}월 | screen.project.projectDetailGantt |
 | `screen.project.projectDetailIssues.balsaengHwangyeong` | 발생 환경 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.botong` | 보통 | screen.project.projectDetailIssues |
 | `screen.project.projectDetailIssues.cheoriSangtae` | 처리 상태 | screen.project.projectDetailIssues |
@@ -2762,78 +2756,153 @@
 | `screen.project.projectDetailMissing.pmJeoncheJohoe` | PM 전체 조회 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
-| `screen.project.projectDetailOverview.aiBunseokGyeolgwagaAninGyuchikGibanDemoJ` | AI 분석 결과가 아닌 규칙 기반 데모 점수입니다. 실제 분석 엔진은 연결되어 있지 않습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.baejeongdoenMiwanryoEopmugaEopsseupnida` | 배정된 미완료 업무가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.bangsikDangyesu` | {method} · {count}단계 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.chamyeoInwon` | 참여 인원 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choedaeDamdangjaEopmuBijung` | 최대 담당자 업무 비중 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choegeun4juDeungrokGeonsu` | 최근 4주 등록 건수 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.choehawiEopmuuiJincheokryuleulYesangJake` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.damdangjaMijijeong` | 담당자 미지정 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyeAnChoehawiEopmuuiJincheokryuleulYe` | 단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 카드를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyebyeolJincheokryul` | 단계별 진척률 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.dangyebyeolJincheokryulGyesanGijun` | 단계별 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.deungrokIsyu` | 등록 이슈 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.geon` | 건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.geon2` | 건 · | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gigan` | 기간 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gijunil` | 기준일 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.gojeongGongji` | 고정 공지 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.hyeonjaeDangye` | 현재 단계 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.ibeonJu` | 이번 주 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.ilGyeonggwa` | 일 경과 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.inryeokPyeonjung` | 인력 편중 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.isyuChui` | 이슈 추이 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheBogi` | 전체 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jeoncheJincheokryulGyesanGijun` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jipyoreulNureumyeonGwanryeonHwamyeoneuro` | 지표를 누르면 관련 화면으로 이동합니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jiyeondoenJakeopiEopsseupnida` | 지연된 작업이 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jiyeonJakeop` | 지연 작업 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jonghapRiseukeu` | 종합 리스크 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.jugwanBuseo` | 주관 부서 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.magam` | 마감 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mailseutonMideungrok` | 마일스톤 미등록 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.membeoJeonyong` | 멤버 전용 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mihaegyeolIsyu` | 미해결 이슈 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.mijijeong` | 미지정 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.miwanryoChoehawiEopmuGijun` | 미완료 최하위 업무 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.myeong` | 명 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.nurakiUisimdoeneunEopmugaEopsseupnida` | 누락이 의심되는 업무가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.nurakUisimEopmu` | 누락 의심 업무 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1DangyeWbsYeolgi` | {p1} 단계 WBS 열기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1Gae` | {p1}개 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1Geon` | {p1}건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.p1JuJeon` | {p1}주 전 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.sijakilGyeonggwaJincheok0` | 시작일 경과 · 진척 0% | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.suhaengBangsik` | 수행 방식 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.teukjeongDamdangjaegeEopmugaJipjungdoeeo` | 특정 담당자에게 업무가 집중되어 있습니다. WBS에서 담당자를 재분배해 보세요. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.wbseseoJasehiBogi` | WBS에서 자세히 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.wipHandoChogwaKeolreom` | WIP 한도 초과 컬럼 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.woninbyeolBogi` | 원인별 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.actionItem` | 회의 액션아이템 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.attentionTitle` | 확인이 필요한 업무 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.baseDate` | 기준일 {date} | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.calendarError` | 캘린더 일정을 불러오지 못해 마일스톤·마감만 보여요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.countValue` | {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.daysLate` | {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.dept` | 주관 부서 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.descriptionToggle` | 프로젝트 설명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 서버 응답에 등록일이 없어 추이를 아직 보일 수 없습니다(서버 지원 전). | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendWeek` | {weeks}주 전 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTruncated` | 이슈가 많아 최근 일부만 셌습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.kindEvent` | 일정 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.kindMilestone` | 마일스톤 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.kindTask` | 마감 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.lateCount` | 지연 업무 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.lateCountSub` | 종료일이 지난 미완료 업무 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.lateEmpty` | 지연된 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.loading` | 불러오는 중… | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.members` | 참여 인원 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.membersOnly` | 멤버 전용 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.membersValue` | {count}명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.milestoneLateText` | 지연 · 미완료 업무 남음 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.missingEmpty` | 누락이 의심되는 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.moreCount` | 외 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.moreCountAtLeast` | 외 {count}건 이상 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myDue` | {date} 마감 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myEmpty` | 이 프로젝트에서 맡은 업무가 없어요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myLate` | {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myMore` | 외 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myNoDue` | 종료일 없음 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myOpenAll` | 내 업무에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myTitle` | 내 할 일 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.myToday` | 오늘 마감 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noDue` | 종료일 없음 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noPeriod` | 기간이 정해지지 않아 경과율을 계산하지 않습니다 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noticeCollapse` | 고정 공지 접기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.noticeExpand` | 고정 공지 펼치기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.notStartedEmpty` | 시작일이 지났는데 시작하지 않은 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.notStartedSince` | 시작일 {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overdueEnd` | 종료일 {days}일 지남 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadCriteria` | 배정률 {threshold}% 초과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadDept` | {count}명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadForbidden` | 이 프로젝트의 인력 편중을 볼 수 있는 역할이 아닙니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadNone` | 배정률이 기준을 넘은 사람이 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadNotRun` | 아직 계산된 결과가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadOpenRisk` | 리스크에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadPerson` | {rate}% | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.overloadTitle` | 인력 편중 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.period` | 기간 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.pinnedNotice` | 고정 공지 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progress` | 전체 진척률 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progressTip` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.progressTipLabel` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.referenceTitle` | 참고 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.remaining` | D-{days} | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.retry` | 다시 시도 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageCurrent` | 현재 단계 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageOpen` | {stage} 단계 WBS 열기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stages` | 단계 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageTip` | 단계 안 최하위 업무의 진척률을 예상 작업량으로 가중 평균합니다. 단계를 누르면 WBS에서 해당 단계를 펼쳐 보여 줍니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stageTipLabel` | 단계별 진척률 계산 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startDesc` | 업무를 등록하면 내 할 일과 확인이 필요한 업무가 이곳에 보여요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startMemberHint` | PM이 업무를 등록하면 여기에 보여요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startOn` | {date} 시작 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.startTitle` | 시작하기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.statusTitle` | 프로젝트 상태 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepDone` | 완료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEvents` | 일정 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEventsAction` | 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepEventsDesc` | 착수 회의 같은 캘린더 일정을 넣어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembers` | 멤버 확인 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembersAction` | 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMembersDesc` | 담당자로 지정할 사람을 확인해요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestones` | 마일스톤 정하기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestonesAction` | 등록 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepMilestonesDesc` | 중요한 날짜를 먼저 정해 두세요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasks` | 업무 계획 만들기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksAction` | 만들기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksAi` | AI 초안 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.stepTasksDesc` | WBS에 업무를 직접 넣거나 AI 초안으로 만들어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabLate` | 지연 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabMissing` | 누락 의심 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabNotStarted` | 시작 안 됨 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.tabUnassigned` | 담당자 없음 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.unassigned` | 미지정 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.unassignedEmpty` | 담당자가 없는 업무가 없습니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.untilEnd` | 종료까지 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingAllDay` | 종일 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingEmpty` | 앞으로 {days}일 동안 예정된 마일스톤·일정·마감이 없어요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingMore` | 외 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingOpenCalendar` | 캘린더에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingOpenWbs` | 간트에서 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingRange` | 앞으로 {days}일 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingTitle` | 다가오는 일정 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.upcomingToday` | 오늘 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictBehindMain` | 기간은 {elapsed}% 지났는데 진척률은 {progress}%예요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictBehindSub` | {gap}%p 뒤처져 있어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictCaution` | 주의 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictDone` | 완료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictDoneText` | 프로젝트가 끝났어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictLateMain` | 종료일이 지난 업무가 {count}건 있어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictLateSub` | 지연 업무 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictNoLate` | 지연된 업무가 없어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictNumbersSub` | 진척률 {progress}% · 기간 {elapsed}% 경과 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictOk` | 정상 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictOnTrackMain` | 일정대로 진행 중이에요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictOverdueMain` | 종료일이 {days}일 지났는데 아직 끝나지 않았어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparing` | 준비 중 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparingSub` | 업무 계획을 만들면 진행 상황을 판단해요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictPreparingText` | 아직 등록된 업무가 없어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictRisk` | 위험 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictTip` | 위험: 진척률이 기간 경과율보다 20%p 이상 뒤처지거나 종료일이 지남. 주의: 10%p 이상 뒤처지거나 지연 업무가 있음. 준비 중: 등록된 업무가 없음. 그 밖은 정상. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictTipLabel` | 판정 기준 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictUnknown` | 판단 보류 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictUnknownText` | 기간이나 진척률이 정해지지 않아 판단하지 않았어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.viewAllLate` | WBS에서 전체 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.viewAllMissing` | 누락 의심 전체 보기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.wbsOff` | WBS 기능을 쓰지 않는 프로젝트라 업무·마일스톤 정보가 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.aiChoanDemo` | AI 초안 · 데모 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuGyehoek` | 차주 계획 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.chajuYejeongEopmugaEopsseupnida` | 차주 예정 업무가 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.dangyeMailseuton` | 단계 · 마일스톤 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.delayCount` | 일정 지연 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · AI 초안 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · 규칙 집계 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.generating` | 초안을 만드는 중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.geumjuSiljeok` | 금주 실적 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeGeumjuSiljeokChajuGye` | 기간을 선택해 금주 실적·차주 계획·이슈·리스크를 초안으로 정리합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhaeJuseyo` | 기간을 선택해 주세요. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.giganeulSeontaekhagoChoaneulSaengseongha` | 기간을 선택하고 초안을 생성해 보세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 규칙 기반 데모 지표입니다. 실제 분석 결과가 아닙니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 데모 데이터로 계산한 건수입니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.haedangGiganeWanryoJinhaengEopmugaEopsse` | 해당 기간에 완료·진행 업무가 없습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.haedangGiganMailseutoniEopsseupnida` | 해당 기간 마일스톤이 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 샘플 데이터와 규칙 기반 집계로 만든 ‘AI 초안’입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 데모 데이터를 규칙으로 집계한 초안입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.isyu` | 이슈 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jadongBalsonggwaPdfNaebonaegineunIbeonBe` | 자동 발송과 PDF 내보내기는 이번 범위에 포함되지 않습니다. 초안은 화면에서만 확인합니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jakseongja` | · 작성자 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jeom` | 점 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jongryoil` | 종료일 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.jongryoiliSijakilbodaPpareulSuEopsseupni` | 종료일이 시작일보다 빠를 수 없습니다. | screen.project.projectDetailReport |
@@ -2842,7 +2911,7 @@
 | `screen.project.projectDetailReport.overloadCount` | 인력 편중 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmiJuganRipoteuChoaneulSaengseonghalSuIs` | PM이 주간 리포트 초안을 생성할 수 있습니다. | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.pmmanSaengseongGaneung` | PM만 생성 가능 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.riseukeuJeomsuwaGeungeo` | 리스크 점수와 근거 | screen.project.projectDetailReport |
+| `screen.project.projectDetailReport.riskEvidence` | 리스크 근거 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseong` | · 생성 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.saengseongdoenJuganRipoteugaEopsseupnida` | 생성된 주간 리포트가 없습니다 | screen.project.projectDetailReport |
 | `screen.project.projectDetailReport.serverFactsNote` | 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
@@ -2938,20 +3007,14 @@
 | `screen.task.assigneeMultiSelect.hanEopmureulYeoreoMyeongiHamkkeDamdangha` | 한 업무를 여러 명이 함께 담당합니다. 선택한 모든 담당자의 ‘내 업무’에 표시됩니다. | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.myeong` | 명 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.myeongJeonche` | 명 / 전체 | screen.task.assigneeMultiSelect |
+| `screen.task.assigneeMultiSelect.noMatch` | 검색 결과가 없습니다. | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.p1DamdangjaHaeje` | {p1} 담당자 해제 | screen.task.assigneeMultiSelect |
+| `screen.task.assigneeMultiSelect.search` | 이름·부서·역할 검색 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaek` | 선택 | screen.task.assigneeMultiSelect |
 | `screen.task.assigneeMultiSelect.seontaekhalSuIssneunMembeogaEopsseupnida` | 선택할 수 있는 멤버가 없습니다. | screen.task.assigneeMultiSelect |
 | `screen.task.effort.m1inileun1myeongiHaruDonganSuhaenghaneun` | 1 MD는 1명이 하루 동안 수행하는 작업량입니다. 여러 명이 나누어 수행하면 달력상 소요기간은 달라질 수 있습니다. | screen.task.effort |
 | `screen.task.effort.m1myeongGijunP1IlBunryang` | 1명 기준 {p1}일 분량 | screen.task.effort |
 | `screen.task.effort.p1Inil` | {p1} MD | screen.task.effort |
-| `screen.task.ganttToolbar.deuraegeuhayeoTulbaIdong` | 드래그하여 툴바 이동 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.ganteuDogu` | 간트 도구 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.ganteuDoguMoeum` | 간트 도구 모음 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.haendeuleulJapgoIdong` | 핸들을 잡고 이동 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.mobaileseoneunTulbagaSangdaneGojeongdoep` | 모바일에서는 툴바가 상단에 고정됩니다 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.sangdanGojeong` | 상단 고정 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.tulbagaSangdaneGojeongdoeeoIssseupnida` | 툴바가 상단에 고정되어 있습니다 | screen.task.ganttToolbar |
-| `screen.task.ganttToolbar.tulbaIdongHaendeul` | 툴바 이동 핸들 | screen.task.ganttToolbar |
 | `screen.task.predecessorModal.daesangEopmu` | 대상 업무: | screen.task.predecessorModal |
 | `screen.task.predecessorModal.seonhaengjakeopSeoljeong` | 선행작업 설정 | screen.task.predecessorModal |
 | `screen.task.predecessorModal.seontaekhalSuIssneunSeonhaengjakeopiEops` | 선택할 수 있는 선행작업이 없습니다. | screen.task.predecessorModal |
@@ -3060,10 +3123,10 @@
 | `status.priority.high` | 높음 | status.priority |
 | `status.priority.low` | 낮음 | status.priority |
 | `status.priority.normal` | 보통 | status.priority |
-| `status.projectFocus.all` | 전체 프로젝트 | status.projectFocus |
 | `status.projectFocus.done` | 완료 | status.projectFocus |
-| `status.projectFocus.late` | 지연 | status.projectFocus |
 | `status.projectFocus.ongoing` | 진행 중 | status.projectFocus |
+| `status.projectFocus.risk` | 일정 위험 | status.projectFocus |
+| `status.projectFocus.upcoming` | 다가오는 일정 | status.projectFocus |
 | `status.projectRole.biz` | 현업 담당자 | status.projectRole |
 | `status.projectRole.dev` | 개발자 | status.projectRole |
 | `status.projectRole.pm` | PM | status.projectRole |
@@ -3072,7 +3135,7 @@
 | `status.projectSort.name` | 프로젝트명 순 | status.projectSort |
 | `status.projectSort.progressAsc` | 진척률 낮은 순 | status.projectSort |
 | `status.projectSort.progressDesc` | 진척률 높은 순 | status.projectSort |
-| `status.projectSort.risk` | 리스크 높은 순 | status.projectSort |
+| `status.projectSort.risk` | 일정 위험 순 | status.projectSort |
 | `status.record.active` | 활성 | status.record |
 | `status.record.inactive` | 비활성 | status.record |
 | `status.stage.analysis` | 분석 | status.stage |
@@ -3083,13 +3146,11 @@
 | `status.systemRole.admin` | 시스템 관리자 | status.systemRole |
 | `status.systemRole.exec` | 경영진 | status.systemRole |
 | `status.systemRole.user` | 일반 사용자 | status.systemRole |
-| `status.taskFilter.all` | 전체 | status.taskFilter |
 | `status.taskFilter.done` | 완료 | status.taskFilter |
 | `status.taskFilter.late` | 지연 | status.taskFilter |
 | `status.taskFilter.open` | 진행 중 | status.taskFilter |
 | `status.taskFilter.soon` | 마감 임박 | status.taskFilter |
 | `status.taskFilter.today` | 오늘 | status.taskFilter |
-| `status.taskFilterHint.all` | 완료 포함 전체 업무 | status.taskFilterHint |
 | `status.taskFilterHint.done` | 완료 처리한 업무 | status.taskFilterHint |
 | `status.taskFilterHint.late` | 마감일이 지난 미완료 업무 | status.taskFilterHint |
 | `status.taskFilterHint.open` | 완료되지 않은 업무 | status.taskFilterHint |
@@ -3098,6 +3159,43 @@
 | `status.visibility.company` | 전사 공개 | status.visibility |
 | `status.visibility.department` | 부서 공개 | status.visibility |
 | `status.visibility.members` | 멤버 전용 | status.visibility |
+| `task.comment.cancel` | 취소 | task.comment |
+| `task.comment.count` | {count} / {max}자 | task.comment |
+| `task.comment.created` | 코멘트를 등록했습니다. | task.comment |
+| `task.comment.delete` | 삭제 | task.comment |
+| `task.comment.deleteConfirm` | 이 코멘트를 삭제할까요? 삭제하면 되돌릴 수 없습니다. | task.comment |
+| `task.comment.deleteConfirmButton` | 삭제하기 | task.comment |
+| `task.comment.deleted` | 코멘트를 삭제했습니다. | task.comment |
+| `task.comment.deleting` | 삭제 중 | task.comment |
+| `task.comment.edit` | 수정 | task.comment |
+| `task.comment.edited` | 수정됨 | task.comment |
+| `task.comment.editLabel` | 코멘트 수정 내용 | task.comment |
+| `task.comment.empty` | 아직 코멘트가 없습니다. | task.comment |
+| `task.comment.forbidden` | 코멘트를 쓰거나 고칠 권한이 없습니다. 내 코멘트만 수정·삭제할 수 있습니다. | task.comment |
+| `task.comment.inputLabel` | 코멘트 내용 | task.comment |
+| `task.comment.invalid` | 입력 내용을 확인해 주세요. | task.comment |
+| `task.comment.invalidMention` | 멘션할 수 없는 사용자가 있습니다. 활성 프로젝트 멤버만 멘션할 수 있습니다. | task.comment |
+| `task.comment.loadFailed` | 코멘트를 불러오지 못했습니다. | task.comment |
+| `task.comment.loading` | 코멘트를 불러오는 중입니다 | task.comment |
+| `task.comment.mentioned` | 멘션: {names} | task.comment |
+| `task.comment.mentionList` | 멘션할 멤버 | task.comment |
+| `task.comment.mentionNone` | 일치하는 멤버가 없습니다. | task.comment |
+| `task.comment.more` | 코멘트 더 보기 | task.comment |
+| `task.comment.network` | 네트워크 연결을 확인한 뒤 다시 시도해 주세요. | task.comment |
+| `task.comment.noPermission` | 현재 역할로는 이 업무에 코멘트를 쓸 수 없습니다. | task.comment |
+| `task.comment.notFound` | 코멘트를 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 다시 불러왔습니다. | task.comment |
+| `task.comment.placeholder` | 코멘트를 입력하세요. @를 입력하면 프로젝트 멤버를 멘션할 수 있어요. | task.comment |
+| `task.comment.required` | 코멘트 내용을 입력해 주세요. | task.comment |
+| `task.comment.retry` | 다시 시도 | task.comment |
+| `task.comment.saveEdit` | 저장 | task.comment |
+| `task.comment.saving` | 저장 중 | task.comment |
+| `task.comment.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | task.comment |
+| `task.comment.submit` | 등록 | task.comment |
+| `task.comment.submitting` | 등록 중 | task.comment |
+| `task.comment.timeout` | 응답이 늦어지고 있습니다. 잠시 후 다시 시도해 주세요. | task.comment |
+| `task.comment.tooLong` | 코멘트는 {max}자 이하로 입력해 주세요. | task.comment |
+| `task.comment.tooManyMentions` | 멘션은 한 번에 {max}명까지 할 수 있습니다. | task.comment |
+| `task.comment.updated` | 코멘트를 수정했습니다. | task.comment |
 | `task.server.activityAssigned` | 담당자 배정 | task.server |
 | `task.server.activityBoardColumnChanged` | 컬럼 이동 | task.server |
 | `task.server.activityCreated` | 등록 | task.server |
@@ -3109,6 +3207,7 @@
 | `task.server.activityProgressChanged` | 진척률 변경 | task.server |
 | `task.server.activityStatusChanged` | 상태 변경 | task.server |
 | `task.server.activityUnassigned` | 담당자 해제 | task.server |
+| `task.server.activityWorklogRecorded` | 업무일지 기록 | task.server |
 | `task.server.assignee` | 담당자 | task.server |
 | `task.server.attributes` | 업무 속성 | task.server |
 | `task.server.close` | 닫기 | task.server |
@@ -3123,9 +3222,11 @@
 | `task.server.fieldCompletionCriteria` | 완료 조건 | task.server |
 | `task.server.fieldDueDate` | 마감일 | task.server |
 | `task.server.fieldEndDate` | 종료일 | task.server |
+| `task.server.fieldLogDate` | 기록 날짜 | task.server |
 | `task.server.fieldName` | 작업명 | task.server |
 | `task.server.fieldSortOrder` | 정렬 순서 | task.server |
 | `task.server.fieldStartDate` | 시작일 | task.server |
+| `task.server.fieldWorklogTaskId` | 업무일지 기록 번호 | task.server |
 | `task.server.forbidden` | 이 업무를 수정할 권한이 없습니다. 업무를 새로 불러왔습니다. | task.server |
 | `task.server.histories` | 변경 이력 | task.server |
 | `task.server.historiesEmpty` | 변경 이력이 없습니다. | task.server |
@@ -3153,6 +3254,9 @@
 | `task.server.status` | 상태 | task.server |
 | `task.server.statusNote` | 상태는 칸반 보드에서 카드를 옮겨 바꿉니다. | task.server |
 | `task.server.system` | 시스템 | task.server |
+| `task.server.tabComments` | 코멘트 | task.server |
+| `task.server.tabHistories` | 수행 이력 | task.server |
+| `task.server.tabsLabel` | 코멘트와 수행 이력 | task.server |
 | `task.server.taskType` | 유형 | task.server |
 | `task.server.title` | 업무 상세 | task.server |
 | `task.server.typeDefect` | 결함 | task.server |
@@ -3173,7 +3277,7 @@
 | `wbs.dependency.loading` | 선행 작업을 불러오는 중입니다 | wbs.dependency |
 | `wbs.dependency.noCandidates` | 고를 수 있는 작업이 없습니다. | wbs.dependency |
 | `wbs.dependency.none` | 연결된 선행 작업이 없습니다. | wbs.dependency |
-| `wbs.dependency.note` | 작업 행의 '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다. | wbs.dependency |
+| `wbs.dependency.note` | 작업 행의 관리 메뉴(⋯) → '선행 작업'에서 완료→시작 관계를 보고 바꿀 수 있습니다. 늦어진 선행 작업이 있으면 후행 영향을 표시합니다. | wbs.dependency |
 | `wbs.dependency.notFound` | 작업을 찾을 수 없습니다. 다른 사용자가 삭제했을 수 있어 WBS를 새로 불러왔습니다. | wbs.dependency |
 | `wbs.dependency.open` | 선행 작업 | wbs.dependency |
 | `wbs.dependency.pick` | 선행 작업 선택 | wbs.dependency |
@@ -3237,7 +3341,8 @@
 | `wbs.draft.warnings` | 주의 | wbs.draft |
 | `wbs.draft.waterfallOnly` | AI WBS 초안은 단계가 있는 폭포수 프로젝트에서만 쓸 수 있습니다. | wbs.draft |
 | `wbs.form.assignee` | 담당자 (선택) | wbs.form |
-| `wbs.form.assigneeNone` | 미배정 | wbs.form |
+| `wbs.form.assigneeOrderHint` | 먼저 고른 사람이 대표 담당자입니다. 칸반·내 업무에는 대표 담당자가 먼저 보입니다. | wbs.form |
+| `wbs.form.assigneePlaceholder` | 담당자 검색·선택 (여러 명 가능) | wbs.form |
 | `wbs.form.assigneePmOnly` | 담당자 배정은 PM만 할 수 있습니다. | wbs.form |
 | `wbs.form.assigneeSelfOnly` | 담당자는 비우거나 본인만 지정할 수 있습니다. | wbs.form |
 | `wbs.form.cancel` | 취소 | wbs.form |
@@ -3310,6 +3415,10 @@
 | `wbs.milestone.retry` | 다시 시도 | wbs.milestone |
 | `wbs.milestone.submit` | 저장 | wbs.milestone |
 | `wbs.milestone.submitting` | 저장 중 | wbs.milestone |
+| `wbs.milestone.summaryCount` | {count}개 | wbs.milestone |
+| `wbs.milestone.summaryDelayed` | 지연 {count}건 | wbs.milestone |
+| `wbs.milestone.summaryNext` | 다음: {name} {date} ({dday}) | wbs.milestone |
+| `wbs.milestone.summaryNoNext` | 남은 마일스톤 없음 | wbs.milestone |
 | `wbs.milestone.targetDate` | 목표일 | wbs.milestone |
 | `wbs.milestone.tasks` | 연결 작업 (선택) | wbs.milestone |
 | `wbs.milestone.tasksHint` | WBS 작업·하위작업 중에서 고르세요. 최대 {max}개까지 연결할 수 있습니다. | wbs.milestone |
@@ -3365,6 +3474,7 @@
 | `wbs.server.loadFailed` | WBS를 불러오지 못했습니다. | wbs.server |
 | `wbs.server.loading` | WBS를 불러오는 중입니다 | wbs.server |
 | `wbs.server.memberNote` | 본인이 담당한 작업만 수정하고 그 아래 하위작업을 추가할 수 있습니다. | wbs.server |
+| `wbs.server.moreActions` | 작업 관리 | wbs.server |
 | `wbs.server.moved` | 순서를 바꿨습니다. | wbs.server |
 | `wbs.server.moveDown` | 아래로 | wbs.server |
 | `wbs.server.moveUp` | 위로 | wbs.server |

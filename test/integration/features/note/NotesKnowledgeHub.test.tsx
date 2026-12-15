@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
 import NotesPage from "@/pages/notes/page";
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
-import { NOTE_ASSISTANT_TEXT as A, NOTE_HUB_TEXT as H, NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_HUB_TEXT as H, NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { toDemoNumber } from "@/shared/demo/demoIds";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+import { useLocation } from "react-router-dom";
+import { apiRequest } from "@/shared/api/client";
 
 /**
- * 노트에 합친 지식 허브(SCRUM-195, FR-KB-05): 왼쪽 패널 구역, 등록 신청·상태, 지식허브 관리, 규칙 기반 AI 질문·요약.
+ * 노트에 합친 지식 허브(SCRUM-195, FR-KB-05): 왼쪽 패널 구역, 등록 신청·상태, 지식허브 관리, AI 도우미 카드로 문서 열기.
  * 데모는 데모 API, api 모드는 서버 응답 흉내(stubFetch)로 확인한다.
  */
 
 const routes = [{ path: "/notes", element: <NotesPage /> }];
+/** 지금 주소의 쿼리를 보여 준다 */
+const LocationProbe = () => <output data-testid="location">{useLocation().search}</output>;
 const noteNo = (id: string) => toDemoNumber("note", id);
 const title = () => screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement;
 /** 편집 영역(왼쪽 패널의 상태 표시와 구분) */
@@ -70,14 +75,14 @@ describe("지식 허브 (데모)", () => {
     expect(within(nav).queryByRole("button", { name: "코드 리뷰 가이드" })).toBeNull();
   });
 
-  it("AI 근거로 부서 문서를 열면 그 부서 폴더를 펼친다", async () => {
+  it("AI 도우미 카드(?company=)로 부서 문서를 열면 그 부서 폴더를 펼친다", async () => {
     await renderDemo();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.ask) }));
-    const panel = screen.getByRole("complementary", { name: A.panelTitle });
-    fireEvent.change(within(panel).getByLabelText(A.placeholder), { target: { value: "법인카드 한도" } });
-    fireEvent.click(within(panel).getByRole("button", { name: A.send }));
-    fireEvent.click(await within(panel).findByRole("button", { name: "[경영지원팀] 법인카드 사용 기준" }));
-    const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    const companies = await apiRequest<{ id: number; title: string }[]>({ path: "/knowledge-hub/company-notes" });
+    const card = companies.ok === true ? companies.data.find((note) => note.title === "[경영지원팀] 법인카드 사용 기준") : undefined;
+    if (!card) throw new Error("데모 부서 문서가 없다");
+    cleanup();
+    renderApp({ mode: "demo", route: `/notes?company=${card.id}`, routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     await waitFor(() => expect(within(nav).getByRole("button", { name: formatLabel(S.toggle, { name: "경영지원팀" }) }).getAttribute("aria-expanded")).toBe("true"));
     expect(within(nav).getByRole("button", { name: "법인카드 사용 기준" }).getAttribute("aria-current")).toBe("page");
   });
@@ -114,31 +119,20 @@ describe("지식 허브 (데모)", () => {
     expect(screen.getAllByText(H.statusChanged).length).toBeGreaterThan(0);
   });
 
-  it("AI 질문은 규칙 기반 안내와 함께 지식 허브 근거를 찾아 주고, 근거를 누르면 연다", async () => {
+  it("노트 화면에는 AI 질문·요약 버튼이 없다(모든 화면의 AI 도우미로 옮김, SCRUM-203)", async () => {
     await renderDemo();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.ask) }));
-    const panel = screen.getByRole("complementary", { name: A.panelTitle });
-    expect(within(panel).getByText(A.ruleBased)).toBeTruthy();
-    fireEvent.click(await within(panel).findByRole("button", { name: A.example1 }));
-    expect(within(panel).getByText(A.answerIntro)).toBeTruthy();
-    fireEvent.click(within(panel).getByRole("button", { name: "출장·경비 정산 기준" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "출장·경비 정산 기준" })).toBeTruthy();
-
-    fireEvent.change(within(panel).getByLabelText(A.placeholder), { target: { value: "냉장고 청소 당번" } });
-    fireEvent.click(within(panel).getByRole("button", { name: A.send }));
-    expect(within(panel).getByText(A.noEvidence)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /AI 질문|AI 요약/ })).toBeNull();
   });
 
-  it("AI 요약은 지금 노트의 핵심 줄을 보이고 다시 요약할 수 있다", async () => {
-    await renderDemo("nt-project-2");
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(A.summarize) }));
-    const summary = await screen.findByRole("region", { name: A.summaryTitle });
-    expect(within(summary).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(within(summary).getByText(/한 화면에서 할 일은 하나로 정하고/)).toBeTruthy();
-    fireEvent.click(within(summary).getByRole("button", { name: new RegExp(A.again) }));
-    expect(screen.getByRole("region", { name: A.summaryTitle })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: A.close }));
-    expect(screen.queryByRole("complementary", { name: A.panelTitle })).toBeNull();
+  it("주소의 ?entry=로 지식 허브 문서를 열고, 연 뒤 주소에서 지운다(AI 도우미 카드)", async () => {
+    await renderDemo();
+    const entries = await apiRequest<{ items: { registrationId: number; title: string }[] }>({ path: "/knowledge-hub/entries?size=100" });
+    if (entries.ok !== true || !entries.data.items[0]) throw new Error("데모 지식 허브 문서가 없다");
+    const entry = entries.data.items[0];
+    cleanup();
+    renderApp({ mode: "demo", route: `/notes?entry=${entry.registrationId}`, routes: [{ path: "/notes", element: <><NotesPage /><LocationProbe /></> }] });
+    expect(await screen.findByRole("heading", { level: 2, name: entry.title })).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(""));
   });
 
   it("데모에서 프로젝트 구역을 펼쳐도 개인 노트 주소는 바뀌지 않는다", async () => {
@@ -190,8 +184,8 @@ describe("지식 허브 (api 모드)", () => {
     const { calls, unexpected } = apiHandlers({
       "GET /api/projects": () => jsonOk({
         items: [
-          { id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
-          { id: 78, code: "NO-NOTE-78", name: "노트 기능 없는 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+          { id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+          { id: 78, code: "NO-NOTE-78", name: "노트 기능 없는 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
         ],
         nextCursor: null,
         hasNext: false,
@@ -219,6 +213,49 @@ describe("지식 허브 (api 모드)", () => {
     expect(within(nav).getByText("프로젝트 업무일지")).toBeTruthy();
     expect(calls.some((call) => call.path === "/api/projects/77/note-folders")).toBe(true);
     expect(calls.some((call) => call.path === "/api/projects/77/project-notes")).toBe(true);
+    expect(unexpected).toEqual([]);
+  });
+
+  it("프로젝트 노트 폴더 이름을 바꾸고 비어 있는 폴더를 삭제한다", async () => {
+    let folders = [
+      { id: 10, parentId: null, name: "노트 프로젝트", sortOrder: 0, defaultFolder: true },
+      { id: 11, parentId: 10, name: "업무일지", sortOrder: 0, defaultFolder: true },
+    ];
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/projects": () => jsonOk({
+        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
+        nextCursor: null,
+        hasNext: false,
+      }),
+      "GET /api/projects/77": () => jsonOk({ features: ["NOTE"] }),
+      "GET /api/projects/77/note-folders": () => jsonOk(folders),
+      "GET /api/projects/77/project-notes": () => jsonOk([]),
+      "PATCH /api/projects/77/note-folders/11": ({ body }) => {
+        folders = folders.map((folder) => folder.id === 11 ? { ...folder, name: (body as { name: string }).name } : folder);
+        return jsonOk(folders[1]);
+      },
+      "DELETE /api/projects/77/note-folders/11": () => {
+        folders = folders.filter((folder) => folder.id !== 11);
+        return jsonOk(null);
+      },
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: formatLabel(S.toggle, { name: "노트 프로젝트" }) }));
+    await within(nav).findByText("업무일지");
+
+    fireEvent.click(within(nav).getByRole("button", { name: NOTE_TEXT.rename }));
+    const renameDialog = screen.getByRole("dialog", { name: NOTE_TEXT.dialogRenameFolder });
+    fireEvent.change(within(renameDialog).getByLabelText(NOTE_TEXT.folderName), { target: { value: "  주간 회의  " } });
+    fireEvent.click(within(renameDialog).getByRole("button", { name: NOTE_TEXT.save }));
+    expect(await within(nav).findByText("주간 회의")).toBeTruthy();
+    expect(calls.some((call) => call.method === "PATCH" && call.path === "/api/projects/77/note-folders/11" && (call.body as { name: string }).name === "주간 회의")).toBe(true);
+
+    fireEvent.click(within(nav).getByRole("button", { name: NOTE_TEXT.delete }));
+    const deleteDialog = screen.getByRole("dialog", { name: NOTE_TEXT.dialogDeleteFolder });
+    fireEvent.click(within(deleteDialog).getByRole("button", { name: NOTE_TEXT.confirmDelete }));
+    await waitFor(() => expect(within(nav).queryByText("주간 회의")).toBeNull());
+    expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/projects/77/note-folders/11")).toBe(true);
     expect(unexpected).toEqual([]);
   });
 
@@ -290,10 +327,86 @@ describe("지식 허브 (api 모드)", () => {
     renderApp({ mode: "api", route: "/notes", routes });
     const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
     fireEvent.click(await within(nav).findByRole("button", { name: "위험한 문서" }));
+    expect(within(nav).queryByRole("button", { name: HUB_TEXT.companyCreate })).toBeNull();
+    expect(within(main()).queryByRole("button", { name: HUB_TEXT.edit })).toBeNull();
     const article = (await screen.findByRole("heading", { level: 2, name: "위험한 문서" })).closest("article") as HTMLElement;
     expect(article.querySelector("img")).toBeNull();
     expect(within(article).queryByRole("link")).toBeNull();
     expect(article.textContent).toContain("<img src=x onerror=alert(1)>");
+  });
+
+  it("일반 사용자도 회사 문서의 Markdown 표를 읽고 우클릭으로 선택한 내용만 내 노트에 저장한다", async () => {
+    const company = {
+      ...noteDto,
+      id: 42,
+      title: "검색 API",
+      content: "요청 URL | 메서드 | 설명\n--- | :---: | ---\n`/검색` | GET | 뉴스 검색 결과",
+      readOnly: true,
+      versionId: 71,
+      versionNo: 2,
+    };
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/knowledge-hub/company-notes": () => jsonOk([company]),
+      "POST /api/me/notes/selections": () => jsonOk({ noteId: 202, folderId: 1 }),
+      "GET /api/me/notes/202": () => jsonOk({ ...noteDto, id: 202, title: "뉴스 검색", content: "뉴스 검색" }),
+      "GET /api/me/notes/202/links": () => jsonOk([]),
+    });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: company.title }));
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "요청 URL" })).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "/검색" }).querySelector("code")).toBeTruthy();
+    const cell = within(table).getByRole("cell", { name: "뉴스 검색 결과" });
+    expect(fireEvent.contextMenu(cell)).toBe(true);
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    const range = document.createRange();
+    range.setStart(cell.firstChild!, 0);
+    range.setEnd(cell.firstChild!, "뉴스 검색".length);
+    selection.addRange(range);
+    expect(fireEvent.contextMenu(cell, { clientX: 100, clientY: 100 })).toBe(false);
+    const menu = screen.getByRole("menu", { name: NOTE_TEXT.copySelected });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: NOTE_TEXT.copySelected }));
+
+    await waitFor(() => expect(title().value).toBe("뉴스 검색"));
+    expect(calls.find((call) => call.path === "/api/me/notes/selections")?.body).toMatchObject({
+      sourceType: "KNOWLEDGE", sourceId: company.id, sourceVersionId: company.versionId,
+      selectedText: "뉴스 검색", wholeDocument: false,
+    });
+    expect(unexpected).toEqual([]);
+    selection.removeAllRanges();
+  });
+
+  it("키보드로 선택 저장 메뉴를 열고 닫을 수 있으며 문서 밖까지 이어진 선택은 받지 않는다", async () => {
+    const company = { ...noteDto, id: 43, title: "전사 문서", content: "선택할 문서 본문", readOnly: true };
+    apiHandlers({ "GET /api/knowledge-hub/company-notes": () => jsonOk([company]) });
+    renderApp({ mode: "api", route: "/notes", routes });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: company.title }));
+    const heading = await screen.findByRole("heading", { name: company.title });
+    const paragraph = screen.getByText(company.content);
+    const content = paragraph.closest<HTMLElement>("[aria-haspopup='menu']")!;
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.setStart(heading.firstChild!, 0);
+    range.setEnd(paragraph.firstChild!, 3);
+    selection.addRange(range);
+    expect(fireEvent.contextMenu(paragraph)).toBe(true);
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+
+    selection.removeAllRanges();
+    range.selectNodeContents(paragraph);
+    selection.addRange(range);
+    fireEvent.keyDown(content, { key: "F10", shiftKey: true });
+    const action = screen.getByRole("menuitem", { name: NOTE_TEXT.copySelected });
+    expect(document.activeElement).toBe(action);
+    fireEvent.keyDown(action, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: NOTE_TEXT.copySelected })).toBeNull();
+    expect(document.activeElement).toBe(content);
+    selection.removeAllRanges();
   });
 
   it("지식 허브를 받지 못하면 안내하고 다시 시도할 수 있다", async () => {
@@ -325,6 +438,63 @@ describe("지식 허브 (api 모드)", () => {
     fireEvent.change(await within(dialog).findByLabelText(formatLabel(HUB_TEXT.reasonFor, { id: 89 })), { target: { value: "  중복 문서  " } });
     fireEvent.click(within(dialog).getAllByRole("button", { name: HUB_TEXT.reject })[1]);
     await waitFor(() => expect(calls.find((call) => call.path === "/api/knowledge-hub/registrations/8/reject")).toEqual({ method: "POST", path: "/api/knowledge-hub/registrations/8/reject", body: { reason: "중복 문서" } }));
+  });
+
+  it("전사 공용에서 노트 편집기로 작성하고, 공개 실패 뒤 입력을 유지하며 다시 공개할 수 있다", async () => {
+    let company = { ...noteDto, id: 42, folderId: null, title: "운영 공지", content: "점검 일정을 확인해 주세요.", versionId: 71, versionNo: 1 };
+    let created = false;
+    let failFirst = true;
+    const { calls, unexpected } = apiHandlers({
+      "GET /api/knowledge-hub/company-notes": () => jsonOk(created ? [company] : []),
+      "POST /api/knowledge-hub/company-notes": () => {
+        if (failFirst) {
+          failFirst = false;
+          return jsonFail(503, "서버 연결 실패");
+        }
+        created = true;
+        return jsonOk(company);
+      },
+      "PATCH /api/knowledge-hub/company-notes/42": () => {
+        company = { ...company, title: "수정한 공지", versionId: 72, versionNo: 2 };
+        return jsonOk(company);
+      },
+      "DELETE /api/knowledge-hub/company-notes/42": () => {
+        created = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp({ mode: "api", route: "/notes", routes, auth: hubAdminAuth });
+    const nav = await screen.findByRole("navigation", { name: NOTE_TEXT.panelTitle });
+    fireEvent.click(await within(nav).findByRole("button", { name: HUB_TEXT.companyCreate }));
+    const publish = await within(main()).findByRole("button", { name: HUB_TEXT.publishCompany });
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false));
+    const body = within(main()).getByLabelText(NOTE_TEXT.bodyLabel) as HTMLElement & { editor: Editor };
+    fireEvent.click(publish);
+    expect(await within(main()).findByText(HUB_TEXT.titleInvalid)).toBeTruthy();
+    expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/company-notes"))).toBe(false);
+    fireEvent.change(within(main()).getByLabelText(NOTE_TEXT.titleLabel), { target: { value: company.title } });
+    act(() => { body.editor.commands.insertContent(company.content); });
+    fireEvent.click(publish);
+    expect(await within(main()).findByText(HUB_TEXT.failed)).toBeTruthy();
+    expect((within(main()).getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement).value).toBe(company.title);
+    expect(body.textContent).toBe(company.content);
+    fireEvent.click(publish);
+    expect(await within(main()).findByRole("heading", { name: company.title })).toBeTruthy();
+    expect(await within(nav).findByRole("button", { name: company.title })).toBeTruthy();
+    expect(calls).toContainEqual({ method: "POST", path: "/api/knowledge-hub/company-notes", body: { title: company.title, content: company.content } });
+    fireEvent.click(within(main()).getByRole("button", { name: HUB_TEXT.edit }));
+    fireEvent.change(await within(main()).findByLabelText(NOTE_TEXT.titleLabel), { target: { value: "수정한 공지" } });
+    const publishChanges = within(main()).getByRole("button", { name: HUB_TEXT.publishChanges });
+    await waitFor(() => expect((publishChanges as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(publishChanges);
+    expect(await within(main()).findByRole("heading", { name: "수정한 공지" })).toBeTruthy();
+    expect(calls).toContainEqual({ method: "PATCH", path: "/api/knowledge-hub/company-notes/42", body: { title: "수정한 공지", content: company.content } });
+    fireEvent.click(within(main()).getByRole("button", { name: HUB_TEXT.delete }));
+    const confirm = screen.getByRole("dialog", { name: HUB_TEXT.confirmDelete });
+    fireEvent.click(within(confirm).getByRole("button", { name: HUB_TEXT.delete }));
+    await waitFor(() => expect(within(nav).queryByRole("button", { name: "수정한 공지" })).toBeNull());
+    expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith("/company-notes/42"))).toBe(true);
+    expect(unexpected).toEqual([]);
   });
 
   it("관리자의 권한이 서버에서 거부되면(403) 안내만 하고 내부 내용은 보이지 않는다", async () => {

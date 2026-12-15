@@ -291,6 +291,28 @@ describe("날짜 창", () => {
     fireEvent.click(within(empty).getByRole("button", { name: SCHEDULE_TEXT.worklogWrite }));
     expect(onOpenWorklog).toHaveBeenLastCalledWith("2026-12-02");
   });
+
+  it("일반 노트 연결은 서버 API가 생길 때까지 비활성 버튼과 안내만 보인다", async () => {
+    stubFetch(handlers());
+    renderCalendar();
+    const dialog = await openDay(TODAY);
+    const section = within(dialog).getByRole("region", { name: SCHEDULE_TEXT.noteLinkTitle });
+    expect(within(section).getByText(SCHEDULE_TEXT.noteLinkPending)).toBeTruthy();
+    expect((within(section).getByRole("button", { name: SCHEDULE_TEXT.noteLinkAdd }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("제목을 눌러 연·월을 고르면 그 달 격자로 다시 받는다", async () => {
+    const { calls } = stubFetch(handlers());
+    renderCalendar();
+    await cell(TODAY);
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.monthTitle, { year: 2026, month: 12 }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerChooseYear, { year: 2026 }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerYear, { year: 2025 }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerMonth, { month: 3 }) }));
+    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.monthTitle, { year: 2025, month: 3 }))).toBeTruthy();
+    // 2025년 3월 격자는 2월 24일(월)부터
+    await waitFor(() => expect(lastParams(calls, "/api/me/events").get("from")).toBe(kstDayStart("2025-02-24")));
+  });
 });
 
 describe("안내 문구", () => {

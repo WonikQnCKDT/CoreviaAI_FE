@@ -3,7 +3,7 @@ import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
 import { adminErrorMessage, failureStatus } from "@/features/admin/utils/adminFormat";
-import type { DepartmentType, ProjectActor, ProjectFeature } from "@/features/project/api/projectApi";
+import { EMPTY_TEMPLATE_ID, type DepartmentType, type ProjectActor, type ProjectFeature, type ProjectTemplate } from "@/features/project/api/projectApi";
 import { formatLabel } from "@/shared/i18n/store";
 import type { MethodKey } from "@/types";
 
@@ -29,9 +29,6 @@ const ACTORS_BY_DEPARTMENT: Record<"none" | DepartmentType, readonly ProjectActo
 export const TEMPLATE_FEATURES: readonly ProjectFeature[] = ["wbs", "kanban", "board", "meeting", "deliverable", "issue", "file", "note"];
 const FEATURES_NEEDING_PHASES: readonly ProjectFeature[] = ["deliverable"];
 
-/** BE CreateProjectTemplateRequest.templateKey와 같은 형식 */
-const TEMPLATE_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,19}$/;
-export const MAX_TEMPLATE_KEY = 20;
 export const MAX_TEMPLATE_NAME = 100;
 export const MAX_TEMPLATE_PHASES = 20;
 export const MAX_PHASE_NAME = 100;
@@ -44,7 +41,6 @@ export const actorsFor = (departmentType: DepartmentType | null) => ACTORS_BY_DE
 export const featureNeedsPhases = (feature: ProjectFeature) => FEATURES_NEEDING_PHASES.includes(feature);
 
 export type TemplateErrors = Partial<{
-  templateKey: string;
   name: string;
   phases: string;
   /** 단계 칸별 오류(index → 메시지) */
@@ -55,28 +51,8 @@ export type TemplateErrors = Partial<{
   deliverableItems: Record<number, string>;
 }>;
 
-const GENERATED_KEY_PREFIX = "TPL_";
-const GENERATED_KEY_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const GENERATED_KEY_LENGTH = 12;
-
-/**
- * 관리자가 입력하지 않는 템플릿 키를 만든다. 서버는 키를 PUT 경로와 projects.template(20자)에 쓰므로
- * 같은 형식(TPL_ + 영문 대문자·숫자 12자, 16자)으로 만든다. 겹치면 서버가 409로 알려 다시 만든다.
- */
-export const generateTemplateKey = function (randomValues: (array: Uint8Array) => Uint8Array = (array) => crypto.getRandomValues(array)): string {
-  const bytes = randomValues(new Uint8Array(GENERATED_KEY_LENGTH));
-  return GENERATED_KEY_PREFIX + Array.from(bytes, (byte) => GENERATED_KEY_CHARS[byte % GENERATED_KEY_CHARS.length]).join("");
-};
-
-/** 새 템플릿 키 오류. 맞으면 null */
-export const templateKeyError = function (raw: string): string | null {
-  const key = raw.trim();
-  if (!key) return ADMIN_TEMPLATE_TEXT.keyRequired;
-  return TEMPLATE_KEY_PATTERN.test(key) ? null : ADMIN_TEMPLATE_TEXT.keyInvalid;
-};
-
 /** 서버(UpdateProjectTemplateRequest·ProjectTemplateService.validate)와 같은 규칙으로 보내기 전에 확인한다 */
-export const validateTemplate = function (input: TemplateInput, templateKey?: string): TemplateErrors {
+export const validateTemplate = function (input: TemplateInput, templateId?: ProjectTemplate): TemplateErrors {
   const errors: TemplateErrors = {};
   const name = input.name.trim();
   if (!name) errors.name = ADMIN_TEMPLATE_TEXT.nameRequired;
@@ -85,7 +61,7 @@ export const validateTemplate = function (input: TemplateInput, templateKey?: st
 
   if (input.phases.length > MAX_TEMPLATE_PHASES) errors.phases = formatLabel(ADMIN_TEMPLATE_TEXT.phasesTooMany, { max: MAX_TEMPLATE_PHASES });
   // 빈 템플릿은 단계를 가질 수 없다(SCRUM-173). 서버도 같은 규칙으로 거부한다.
-  if (templateKey === "empty" && input.phases.length > 0) errors.phases = ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases;
+  if (templateId === EMPTY_TEMPLATE_ID && input.phases.length > 0) errors.phases = ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases;
   const phaseItems: Record<number, string> = {};
   const seenPhases = new Set<string>();
   input.phases.forEach((raw, index) => {
@@ -131,10 +107,6 @@ export const validateTemplate = function (input: TemplateInput, templateKey?: st
 };
 
 export const hasTemplateErrors = (errors: TemplateErrors) => Object.keys(errors).length > 0;
-
-/** 등록 실패. 등록의 409는 키 중복뿐이라 키 칸에 보여 준다 */
-export const interpretTemplateCreateFailure = (failure: ApiFailure): { message: string; keyTaken: boolean } =>
-  failureStatus(failure) === 409 ? { message: ADMIN_TEMPLATE_TEXT.keyDuplicate, keyTaken: true } : { message: adminErrorMessage(failure), keyTaken: false };
 
 /** 수정 실패. status 기준(오류 본문에 code 없음). 400은 서버 메시지, 409·404는 목록이 낡았으니 다시 받는다 */
 export const interpretTemplateFailure = function (failure: ApiFailure): { message: string; stale: boolean } {

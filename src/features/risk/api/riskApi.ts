@@ -10,14 +10,6 @@ export type DelayReason = "overdue" | "progressBehind" | "predecessorDelay" | "m
 export type ResponseType = "reschedule" | "reassign" | "rescope";
 export type ResponseStatus = "proposed" | "approved" | "rejected";
 
-interface ScoreDto {
-  runDate: string | null;
-  score: number;
-  grade: string;
-  factors: { code: string; label: string; value: string; detail: string; level: string }[] | null;
-  explanation: string | null;
-}
-
 interface DetectionDto {
   id: number;
   reasonCode: string;
@@ -39,14 +31,6 @@ interface ResponseDto {
   status: string;
   decidedByName: string | null;
   decidedAt: string | null;
-}
-
-export interface RiskScore {
-  runDate: string | null;
-  score: number;
-  grade: RiskGrade;
-  factors: { code: string; label: string; value: string; detail: string; level: RiskGrade }[];
-  explanation: string;
 }
 
 export interface DelayDetection {
@@ -73,7 +57,6 @@ export interface RiskResponse {
   decidedAt: string | null;
 }
 
-const GRADE: Record<string, RiskGrade> = { NORMAL: "normal", CAUTION: "caution", DANGER: "danger" };
 const REASON: Record<string, DelayReason> = { OVERDUE: "overdue", PROGRESS_BEHIND: "progressBehind", PREDECESSOR_DELAY: "predecessorDelay", MILESTONE_AT_RISK: "milestoneAtRisk" };
 const TYPE: Record<string, ResponseType> = { RESCHEDULE: "reschedule", REASSIGN: "reassign", RESCOPE: "rescope" };
 const STATUS: Record<string, ResponseStatus> = { PROPOSED: "proposed", APPROVED: "approved", REJECTED: "rejected" };
@@ -103,24 +86,6 @@ const toResponse = (dto: ResponseDto): RiskResponse | null => {
     decidedByName: dto.decidedByName ?? null,
     decidedAt: dto.decidedAt ?? null,
   };
-};
-
-/** GET .../risk-score — 최근 계산의 점수·등급·기여 요인 상위 3개(FR-AIR-06·07) */
-export const fetchRiskScore = async function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<ScoreDto>({ path: `${projectPath(projectId)}/risk-score`, signal });
-  return mapResult(result, (dto): RiskScore => ({
-    runDate: dto?.runDate ?? null,
-    score: typeof dto?.score === "number" ? Math.min(100, Math.max(0, Math.round(dto.score))) : 0,
-    grade: pick(GRADE, dto?.grade) ?? "normal",
-    factors: (Array.isArray(dto?.factors) ? dto.factors : []).slice(0, 3).map((f) => ({
-      code: text(f?.code),
-      label: text(f?.label),
-      value: text(f?.value),
-      detail: text(f?.detail),
-      level: pick(GRADE, f?.level) ?? "normal",
-    })),
-    explanation: text(dto?.explanation),
-  }));
 };
 
 /** GET .../risk-detections?type=DELAY — 최근 계산의 지연 감지(FR-AIR-01). 모르는 사유는 버린다 */

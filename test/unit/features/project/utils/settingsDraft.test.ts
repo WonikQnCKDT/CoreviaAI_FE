@@ -7,7 +7,7 @@ const detail = (overrides: Partial<ServerProjectDetail> = {}): ServerProjectDeta
   code: "PRT-1",
   name: "프로젝트",
   status: "planned",
-  template: "itProject",
+  template: 2,
   methodology: "waterfall",
   visibility: "company",
   departments: [{ id: 2, name: "개발팀" }],

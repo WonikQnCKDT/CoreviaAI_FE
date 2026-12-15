@@ -9,14 +9,16 @@ import ServerNotificationBell from "@/features/notification/components/ServerNot
 import { SYSTEM_ROLE_LABEL } from "@/utils/permission";
 import { getUnsavedGuard } from "@/utils/navGuard";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { HEALTH_DOT, HEALTH_LABEL, riskLevel } from "@/utils/ui";
+import { HEALTH_DOT, HEALTH_LABEL } from "@/utils/ui";
 import { stageLabelIn } from "@/utils/stages";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
-import { COMMON_UI_TEXT, TOPBAR_TEXT } from "@/shared/i18n/catalog/common";
+import { TOPBAR_TEXT } from "@/shared/i18n/catalog/common";
 import { MENU_TEXT, NAV_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import LanguageMenu from "@/layouts/LanguageMenu";
 import { resolveAdminRoute } from "@/features/admin/adminSections";
+import { useAssistant } from "@/features/assistant/assistantContext";
+import { ASSISTANT_TEXT } from "@/features/assistant/i18n/ko";
 
 interface PageMeta {
   title: string;
@@ -42,6 +44,7 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const [userOpen, setUserOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const assistant = useAssistant();
 
   const meta = useMemo<PageMeta>(() => {
     const staticTitle = STATIC_TITLE[location.pathname];
@@ -66,11 +69,11 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 
   const summary = useMemo(() => {
     if (!activeProject) return null;
-    const level = riskLevel(activeProject.riskScore);
+    // 리스크 점수는 명세에서 빠졌다(FR-AIR-06 삭제). 프로젝트 상태(정상·주의·위험·완료)만 보인다
+    const level = activeProject.status;
     return {
       progress: displayProjectProgress(tasks, activeProject),
       stage: stageLabelIn(activeProject, activeProject.stage),
-      score: activeProject.riskScore,
       level,
       levelLabel: HEALTH_LABEL[level],
     };
@@ -147,13 +150,25 @@ export default function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
               )}
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <span className={`h-1.5 w-1.5 rounded-full ${HEALTH_DOT[summary.level]}`} aria-hidden="true" />
-                {summary.levelLabel} <span className="tabular-nums">{formatLabel(COMMON_UI_TEXT.scoreUnit, { score: summary.score })}</span>
+                {summary.levelLabel}
               </span>
             </p>
           )}
         </div>
 
         <div className="flex items-center gap-2">
+          {/* 모든 화면의 AI 도우미 입구. 알림 버튼과 같은 크기로 둔다 */}
+          <button
+            type="button"
+            onClick={() => assistant.setOpen((prev) => !prev)}
+            aria-expanded={assistant.open}
+            aria-label={ASSISTANT_TEXT.open}
+            title={ASSISTANT_TEXT.open}
+            className={`flex h-12 w-12 cursor-pointer items-center justify-center gap-0.5 rounded-md border text-[12.5px] font-semibold ${assistant.open ? "border-primary-300 bg-primary-50 text-primary-700" : "border-background-300 bg-background-50 text-foreground-700 hover:bg-background-100"}`}
+          >
+            <i className="ri-sparkling-2-fill text-[15px] text-primary-600" aria-hidden="true" />
+            {ASSISTANT_TEXT.button}
+          </button>
           {/* api 모드는 서버 알림(12. 알림 API), 데모 모드는 데모 알림 */}
           {/* 데모·api 모드가 같은 알림 화면을 쓴다(데모 모드는 데모 API가 답한다) */}
           <ServerNotificationBell />

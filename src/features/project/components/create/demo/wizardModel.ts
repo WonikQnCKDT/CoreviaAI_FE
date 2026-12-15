@@ -1,5 +1,11 @@
 import type { ProjectFeatureKey, RoleKey, BuiltInStageKey, Visibility } from "@/types";
-import { isBuiltInTemplate, type BuiltInTemplate, type CreationOptions } from "@/features/project/api/projectApi";
+import {
+  EMPTY_TEMPLATE_ID,
+  IT_PROJECT_TEMPLATE_ID,
+  isBuiltInTemplate,
+  type BuiltInTemplateTextKey,
+  type CreationOptions,
+} from "@/features/project/api/projectApi";
 import { normalizeFeatures } from "@/features/project/utils/featureDependencies";
 import type { ActionPermissionChange } from "@/features/project/api/actionPermissionApi";
 import { DEMO_CREATE_TEXT } from "@/features/project/i18n/demoCreate";
@@ -11,8 +17,8 @@ import { ROLE_LABEL, STAGE_LABEL, VISIBILITY_LABEL } from "@/shared/i18n/catalog
  * 문구는 읽을 때마다 현재 언어로 바꾸도록 getter로 둔다(모듈을 불러올 때 고정하지 않는다).
  */
 
-/** 기본 카드(empty·itProject, api 모드 템플릿 값과 같다) 또는 관리자가 등록한 템플릿 키 */
-export type TemplateKey = string;
+/** 템플릿 id. 기본 카드는 api 모드와 같은 고정 id(EMPTY 1, IT_PROJECT 2), 관리자가 등록한 템플릿은 서버가 부여한 id */
+export type TemplateKey = number;
 
 export type MethodOption = "none" | "waterfall";
 
@@ -84,13 +90,13 @@ const ALL_ACTORS: RoleKey[] = ["biz", "dev", "qa"];
 const WATERFALL_STAGES: BuiltInStageKey[] = ["analysis", "design", "dev", "test", "deploy"];
 
 /** 서버 기본 템플릿 카드(api 모드와 같은 2장: 빈 템플릿=EMPTY, IT 프로젝트 템플릿=IT_PROJECT). 이름·설명은 화면 문구, 기본값은 템플릿 목록에서 읽는다 */
-const BUILT_IN_CARDS: { key: BuiltInTemplate; icon: string }[] = [
-  { key: "empty", icon: "ri-magic-line" },
-  { key: "itProject", icon: "ri-flow-chart" },
+const BUILT_IN_CARDS: { key: TemplateKey; name: BuiltInTemplateTextKey; icon: string }[] = [
+  { key: EMPTY_TEMPLATE_ID, name: "empty", icon: "ri-magic-line" },
+  { key: IT_PROJECT_TEMPLATE_ID, name: "itProject", icon: "ri-flow-chart" },
 ];
 
 /** 템플릿 목록을 받기 전(또는 받지 못했을 때) 쓰는 기본 카드 값. 서버·데모 API의 기본 템플릿 시드와 같다 */
-const FALLBACK_DEFAULTS: Record<BuiltInTemplate, Pick<TemplateMeta, "stages" | "features" | "actors" | "method">> = {
+const FALLBACK_DEFAULTS: Record<BuiltInTemplateTextKey, Pick<TemplateMeta, "stages" | "features" | "actors" | "method">> = {
   empty: { stages: [], features: ["board", "meeting", "issue", "file", "note"], actors: [], method: "none" },
   itProject: {
     get stages() { return WATERFALL_STAGES.map((stage) => STAGE_LABEL[stage]); },
@@ -120,14 +126,14 @@ const defaultsOf = ({ defaultMethodology, defaultPhases, defaultActors, defaultF
  * 템플릿 목록(options)이 있으면 관리자가 고친 기본값을 그대로 쓰고, 없으면 시드와 같은 값으로 보인다.
  */
 export const templateCards = (options: CreationOptions | null): TemplateMeta[] => {
-  const builtIns = BUILT_IN_CARDS.map(({ key, icon }): TemplateMeta => {
+  const builtIns = BUILT_IN_CARDS.map(({ key, name, icon }): TemplateMeta => {
     const found = options?.templates.find(({ value }) => value === key);
     return {
       key,
-      get title() { return PROJECT_TEMPLATE_LABEL[key]; },
+      get title() { return PROJECT_TEMPLATE_LABEL[name]; },
       icon,
-      get tip() { return PROJECT_TEMPLATE_DESC[key]; },
-      ...(found ? defaultsOf(found) : FALLBACK_DEFAULTS[key]),
+      get tip() { return PROJECT_TEMPLATE_DESC[name]; },
+      ...(found ? defaultsOf(found) : FALLBACK_DEFAULTS[name]),
     };
   });
   const registered = (options?.templates ?? [])
@@ -137,7 +143,7 @@ export const templateCards = (options: CreationOptions | null): TemplateMeta[] =
 };
 
 /** 처음 고른 카드(api 모드처럼 첫 템플릿, 빈 템플릿) */
-export const FIRST_TEMPLATE: TemplateKey = "empty";
+export const FIRST_TEMPLATE: TemplateKey = EMPTY_TEMPLATE_ID;
 
 export function findTemplate(key: TemplateKey, templates: TemplateMeta[]): TemplateMeta {
   return templates.find((template) => template.key === key) || templates[0];
@@ -163,8 +169,10 @@ const feature = (key: FeatureKey, icon: string, extra: Pick<FeatureMeta, "waterf
   get tip() { return PROJECT_FEATURE_DESC[key]; },
 });
 
+/** 화면에 보이는 순서. 캘린더는 프로젝트 메뉴처럼 WBS·간트 바로 다음에 둔다 */
 export const FEATURES: FeatureMeta[] = [
   feature("wbs", "ri-node-tree"),
+  feature("calendar", "ri-calendar-line"),
   feature("kanban", "ri-layout-column-line"),
   feature("board", "ri-megaphone-line"),
   feature("meeting", "ri-group-line"),
@@ -172,7 +180,6 @@ export const FEATURES: FeatureMeta[] = [
   feature("issue", "ri-bug-line"),
   feature("file", "ri-folder-3-line"),
   feature("note", "ri-sticky-note-line"),
-  feature("calendar", "ri-calendar-line", { locked: true }),
   feature("git", "ri-git-branch-line", { locked: true }),
 ];
 

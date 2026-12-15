@@ -102,6 +102,7 @@ export const PROJECT_GATE_TEXT = defineLabels("project.gate", {
   gateStatus: "게이트",
   none: "미지정",
   noOptions: "산출물 승인 권한이 있는 역할이 없습니다",
+  notSet: "승인 역할이 아직 없습니다. 역할을 정하면 단계별 승인 상태가 여기에 보입니다.",
   pending: "검수 전",
   passed: "통과",
   rejected: "반려",

@@ -1,8 +1,8 @@
 /**
  * 업무 노트 Markdown 미리보기 파서(FR-PSN-03).
  * 입력 문자열을 노드 트리로만 바꾸고 HTML 문자열은 만들지 않는다. 화면은 React가 이 노드를 텍스트로 그린다.
- * 지원 문법: 제목(#~###), 문단, 목록(-, *, 1.), 코드 블록(```), 인라인 코드, **굵게**, *기울임*, [텍스트](http(s) 링크).
- * 나머지(HTML 태그, 이미지, 인용, 표 등)는 글자 그대로 보여 준다. 그래서 onerror·script 같은 입력도 실행되지 않는다.
+ * 지원 문법: 제목(#~###), 문단, 목록(-, *, 1.), 코드 블록(```), 표, 인라인 코드, **굵게**, *기울임*, [텍스트](http(s) 링크).
+ * HTML 태그, 이미지, 인용 등은 글자 그대로 보여 준다. 그래서 onerror·script 같은 입력도 실행되지 않는다.
  * 링크는 URL 파서로 정규화한 뒤 http:·https:만 허용하고, 그 밖의 scheme(javascript:, data: 등)은 링크가 되지 않는다.
  * 모든 scan은 입력을 한 번씩 훑는 선형 구조다. 입력 길이 상한은 호출 측(WORKLOG_MAX)이 정한다.
  */
@@ -18,12 +18,16 @@ export type MarkdownBlock =
   | { kind: "heading"; level: 1 | 2 | 3; children: MarkdownInline[] }
   | { kind: "paragraph"; children: MarkdownInline[] }
   | { kind: "code"; value: string }
-  | { kind: "list"; ordered: boolean; items: MarkdownInline[][] };
+  | { kind: "list"; ordered: boolean; items: MarkdownInline[][] }
+  | { kind: "table"; header: MarkdownInline[][]; rows: MarkdownInline[][][]; alignment: TableAlignment[] };
+
+type TableAlignment = "left" | "center" | "right" | undefined;
 
 const HEADING = /^(#{1,3}) (.+)$/;
 const UNORDERED_ITEM = /^[-*] (.*)$/;
 const ORDERED_ITEM = /^\d{1,3}\. (.*)$/;
 const FENCE = "```";
+const TABLE_SEPARATOR = /^:?-+:?$/;
 const SAFE_PROTOCOLS = new Set(["http:", "https:"]);
 const hasWhitespaceOrControl = (raw: string) => {
   for (const ch of raw) {
@@ -122,6 +126,44 @@ function readLink(text: string, start: number): { node: MarkdownInline; next: nu
   return { node: { kind: "link", href, children: parseInline(label, true) }, next: urlEnd + 1 };
 }
 
+/** 각 행의 바깥쪽 파이프는 선택이고, 역슬래시로 이스케이프한 파이프는 셀 안에 남긴다. */
+function tableCells(line: string | undefined): string[] | null {
+  if (!line?.includes("|")) return null;
+  const row = line.trim();
+  const cells: string[] = [];
+  let start = 0;
+  let cell = "";
+  let escaped = false;
+  for (let i = 0; i < row.length; i += 1) {
+    const ch = row[i];
+    if (ch === "|") {
+      if (escaped) {
+        cell += row.slice(start, i - 1) + "|";
+      } else {
+        cells.push((cell + row.slice(start, i)).trim());
+        cell = "";
+      }
+      start = i + 1;
+    }
+    escaped = ch === "\\" && !escaped;
+  }
+  if (cells.length === 0) return null;
+  const last = (cell + row.slice(start)).trim();
+  if (!row.endsWith("|") || last) cells.push(last);
+  if (row.startsWith("|")) cells.shift();
+  return cells.length ? cells : null;
+}
+
+function tableAlignment(cell: string): TableAlignment {
+  if (cell.endsWith(":")) return cell.startsWith(":") ? "center" : "right";
+  return cell.startsWith(":") ? "left" : undefined;
+}
+
+function tableBodyCells(line: string | undefined): string[] | null {
+  if (!line || line.startsWith(FENCE) || HEADING.test(line) || UNORDERED_ITEM.test(line) || ORDERED_ITEM.test(line)) return null;
+  return tableCells(line);
+}
+
 /** 문서 전체를 블록 노드 목록으로 나눈다. 닫히지 않은 코드 블록은 문서 끝까지를 코드로 본다. */
 export function parseMarkdown(source: string): MarkdownBlock[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
@@ -182,6 +224,20 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
 
     if (line.trim() === "") {
       flushAll();
+      continue;
+    }
+
+    const header = tableCells(line);
+    const separator = header && tableCells(lines[i + 1]);
+    if (header && separator?.length === header.length && separator.every((cell) => TABLE_SEPARATOR.test(cell))) {
+      const rows: MarkdownInline[][][] = [];
+      i += 1;
+      for (let cells = tableBodyCells(lines[i + 1]); cells; cells = tableBodyCells(lines[i + 1])) {
+        rows.push(cells.slice(0, header.length).map((cell) => parseInline(cell)));
+        i += 1;
+      }
+      flushAll();
+      blocks.push({ kind: "table", header: header.map((cell) => parseInline(cell)), alignment: separator.map(tableAlignment), rows });
       continue;
     }
 

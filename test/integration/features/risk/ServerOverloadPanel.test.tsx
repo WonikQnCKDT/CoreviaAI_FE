@@ -105,7 +105,7 @@ describe("ServerOverloadPanel 인력 편중 (FR-AIR-03, SCRUM-137)", () => {
 });
 
 const serverDetail = (pm: boolean): ServerProjectDetail => ({
-  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: "itProject", methodology: "waterfall", visibility: "company",
+  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: 2, methodology: "waterfall", visibility: "company",
   departments: [], pms: pm ? [{ id: ME, name: "홍길동" }] : [{ id: 7, name: "김피엠" }], startDate: null, endDate: null, createdAt: "2026-11-26T00:00:00Z",
   departmentType: "sw", createdBy: pm ? ME : 7, actors: ["pm", "dev"], features: ["wbs"], progress: 0, version: 0,
 });
@@ -137,19 +137,18 @@ describe("프로젝트 > AI 리스크 화면", () => {
     });
     expect(await screen.findByRole("heading", { name: OVERLOAD_TEXT.pageTitle })).toBeTruthy();
     expect(await screen.findByText(OVERLOAD_TEXT.emptySelf)).toBeTruthy();
-    // 점수·지연 감지·대응 제안은 서버 조회 API가 없어 부르지 않고 '리스크 계산 전'으로 안내한다
+    // 지연 감지·대응 제안은 서버 조회 API가 없어 부르지 않고 '리스크 계산 전'으로 안내한다. 리스크 점수 칸은 없다(FR-AIR-06 삭제)
     expect(screen.getByText(RISK_VIEW_TEXT.serverPending)).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: RISK_VIEW_TEXT.scoreTitle })).getByText(RISK_VIEW_TEXT.notCalculated)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: RISK_VIEW_TEXT.delayTitle })).getByText(RISK_VIEW_TEXT.notCalculated)).toBeTruthy();
+    expect(screen.queryByText(/리스크 점수/)).toBeNull();
     expect(screen.getByText(RISK_VIEW_TEXT.responsesPmOnly)).toBeTruthy();
     expect(calls.map((c) => c.path)).toEqual(["/api/projects/77/risk-overloads"]);
   });
 
-  it("데모 모드도 같은 화면으로 점수·기여 요인·지연 감지·인력 편중·대응 제안을 데모 API로 보이고 서버를 부르지 않는다", async () => {
+  it("데모 모드도 같은 화면으로 지연 감지·인력 편중·대응 제안을 데모 API로 보이고 서버를 부르지 않는다", async () => {
     const { calls } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/risk", routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }] });
-    const score = await screen.findByRole("region", { name: RISK_VIEW_TEXT.scoreTitle });
-    expect(await within(score).findByText(RISK_VIEW_TEXT.factorsTitle)).toBeTruthy();
-    const delays = screen.getByRole("region", { name: RISK_VIEW_TEXT.delayTitle });
+    const delays = await screen.findByRole("region", { name: RISK_VIEW_TEXT.delayTitle });
     expect(await within(delays).findAllByText(RISK_VIEW_TEXT.reasonOverdue)).not.toHaveLength(0);
     expect(await screen.findByRole("region", { name: OVERLOAD_TEXT.title })).toBeTruthy();
     expect(screen.queryByText(RISK_VIEW_TEXT.serverPending)).toBeNull();

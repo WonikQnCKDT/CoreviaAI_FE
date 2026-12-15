@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
+import AssigneeMultiSelect, { type AssigneeOption } from "@/features/task/components/AssigneeMultiSelect";
+import { actorsLabel } from "@/features/project/utils/memberRules";
 import { taskPriorityLabel, taskTypeLabel } from "@/features/board/utils/boardRules";
 import type { ServerProjectMember, ServerProjectPhase } from "@/features/project/api/projectApi";
 import type { TaskPriority, TaskType, WbsItem, WbsTaskCreateAttributes, WbsTaskFields } from "@/features/wbs/api/wbsApi";
@@ -24,11 +26,13 @@ interface Props {
   error: string;
   onClose: () => void;
   onSubmit: (input: { phaseId: number | null; fields: WbsTaskFields; attributes: WbsTaskCreateAttributes }) => void;
+  /** 캘린더에서 업무를 만들 때 선택한 날짜를 기본 기간으로 사용한다 */
+  initialDates?: { startDate: string; endDate: string };
   /** 담당자 여러 명이 저장되는지(데모 API). false면(api 모드) 첫 담당자만 저장된다고 안내한다 */
   multiAssigneeSaved?: boolean;
 }
 
-const initialValues = function (target: WbsFormTarget): WbsFormValues {
+const initialValues = function (target: WbsFormTarget, initialDates?: Props["initialDates"]): WbsFormValues {
   if (target.kind === "edit") {
     const { item } = target;
     return {
@@ -51,8 +55,8 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
     phaseId: target.kind === "createTask" ? target.phaseId : (base?.phaseId ?? null),
     assigneeUserIds: [],
     // 하위작업은 상위 작업 기간을 기본값으로 둔다
-    startDate: base?.startDate ?? "",
-    endDate: base?.endDate ?? "",
+    startDate: base?.startDate ?? initialDates?.startDate ?? "",
+    endDate: base?.endDate ?? initialDates?.endDate ?? "",
     effort: "",
     taskType: "task",
     priority: "medium",
@@ -65,14 +69,23 @@ const initialValues = function (target: WbsFormTarget): WbsFormValues {
  * - PM: 누구나 배정
  * - 개발자·QA: 하위작업 등록 때 비우거나 본인만, 수정 때는 담당자를 바꿀 수 없다(서버 403 PROJECT_PM_ONLY)
  */
-export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, multiAssigneeSaved = false }: Props) {
-  const [values, setValues] = useState<WbsFormValues>(() => initialValues(target));
+export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, initialDates, multiAssigneeSaved = false }: Props) {
+  const [values, setValues] = useState<WbsFormValues>(() => initialValues(target, initialDates));
   const [localError, setLocalError] = useState("");
   const pm = isWbsPm(viewer);
   const isTopLevel = target.kind === "createTask" || (target.kind === "edit" && target.item.parentTaskId === null);
   const scheduleLocked = target.kind === "edit" && target.item.scheduleDerived;
   const assigneeLocked = !pm && target.kind === "edit";
   const assigneeChoices = pm ? members : members.filter((m) => m.userId === viewer.userId);
+  const assigneeOptions: AssigneeOption[] = [
+    ...(assigneeLocked ? members : assigneeChoices).map((m) => ({ id: String(m.userId), name: m.name, roleLabel: actorsLabel(m.actors) })),
+    // 멤버 목록에 없는 기존 담당자(비활성 등)는 선택돼 있는 동안만 칩으로 남긴다. 빼면 다시 고를 수 없다
+    ...(target.kind === "edit"
+      ? target.item.assignees
+          .filter((a) => !members.some((m) => m.userId === a.id) && values.assigneeUserIds.includes(a.id))
+          .map((a) => ({ id: String(a.id), name: a.name || String(a.id) }))
+      : []),
+  ];
 
   const title =
     target.kind === "edit"
@@ -150,30 +163,17 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
           <p className="text-[11.5px] text-foreground-500">{WBS_FORM_TEXT.phaseInherited}</p>
         )}
         <fieldset className="block text-[12px] font-medium text-foreground-700" disabled={assigneeLocked}>
-          <legend>{WBS_FORM_TEXT.assignee}</legend>
-          {/* 한 업무를 여러 명이 함께 담당한다(2026-11-30 결정). 고른 순서의 첫 사람이 대표 담당자 */}
-          <div className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1.5 overflow-y-auto rounded-md border border-background-300 px-3 py-2">
-            {(assigneeLocked ? members : assigneeChoices).map((member) => (
-              <label key={member.userId} className="flex items-center gap-1.5 text-[12.5px] font-normal text-foreground-800">
-                <input
-                  type="checkbox"
-                  checked={values.assigneeUserIds.includes(member.userId)}
-                  onChange={(e) =>
-                    set("assigneeUserIds", e.target.checked ? [...values.assigneeUserIds, member.userId] : values.assigneeUserIds.filter((id) => id !== member.userId))
-                  }
-                />
-                {member.name}
-              </label>
-            ))}
-            {/* 멤버 목록에 없는 기존 담당자(비활성 등)도 값이 사라지지 않게 보인다 */}
-            {target.kind === "edit" &&
-              target.item.assignees
-                .filter((a) => !members.some((m) => m.userId === a.id) && values.assigneeUserIds.includes(a.id))
-                .map((a) => (
-                  <span key={a.id} className="text-[12.5px] font-normal text-foreground-500">{a.name || String(a.id)}</span>
-                ))}
-            {(assigneeLocked ? members : assigneeChoices).length === 0 && <span className="text-[12px] font-normal text-foreground-500">{WBS_FORM_TEXT.assigneeNone}</span>}
-          </div>
+          <legend className="mb-1">{WBS_FORM_TEXT.assignee}</legend>
+          {/* 한 업무를 여러 명이 함께 담당한다(2026-11-30 결정). 고른 순서의 첫 사람이 대표 담당자. 사람이 많아도 찾기 쉽게 검색으로 고른다 */}
+          <AssigneeMultiSelect
+            members={assigneeOptions}
+            value={values.assigneeUserIds.map(String)}
+            onChange={(next) => set("assigneeUserIds", next.map(Number))}
+            disabled={assigneeLocked}
+            ariaLabel={WBS_FORM_TEXT.assignee}
+            placeholder={WBS_FORM_TEXT.assigneePlaceholder}
+            hint={WBS_FORM_TEXT.assigneeOrderHint}
+          />
           {!pm && (
             <span className="mt-1 block text-[11px] font-normal text-foreground-500">
               {assigneeLocked ? WBS_FORM_TEXT.assigneePmOnly : WBS_FORM_TEXT.assigneeSelfOnly}

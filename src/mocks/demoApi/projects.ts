@@ -4,6 +4,7 @@ import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
 import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { createTaskCommentRoutes } from "@/mocks/demoApi/taskComments";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
 import { fail, ok, parsePageSize, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { bumpTaskVersion, taskVersionOf, workMetaStore, type ColumnRow, type StatusCategory, type WorkMeta } from "@/mocks/demoApi/workMeta";
@@ -83,6 +84,7 @@ const rollup = (task: Task, children: Task[]) => {
 
 export const createProjectWorkHandler = function (context: DemoContext): DemoHandler {
   const metaStore = workMetaStore(context);
+  const commentRoutes = createTaskCommentRoutes(context);
 
   const taskDto = (state: DemoState, meta: WorkMeta, project: Project, task: Task, withChildren: boolean): Record<string, unknown> => {
     const children = withChildren ? childrenOf(state, task) : [];
@@ -109,6 +111,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       status: STATUS_TO_DTO[task.status],
       source: meta.aiTasks?.includes(task.id) ? "AI_DRAFT" : "MANUAL",
       version: taskVersionOf(meta, task.id),
+      predecessorTaskIds: task.predecessors.map((id) => toDemoNumber("task", id)),
       subtasks: children.map((child) => taskDto(state, meta, project, child, false)),
     };
   };
@@ -212,9 +215,22 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
   /* ===== 04 WBS ===== */
 
-  const createTask = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
-    const allowed = gate(scope, "WBS_EDIT");
-    if (allowed.pass === false) return allowed.result;
+  /**
+   * WBS 작업 등록. fromCalendar면 BE createFromCalendar처럼 캘린더 화면의 등록이다:
+   * WBS 권한 표 대신 캘린더 기능·보관 여부를 보고, 단계·상위 작업 없이 최상위 작업으로만 만든다.
+   * PM이 아니면 담당자는 비우거나 본인만 지정할 수 있다.
+   */
+  const createTask = (scope: Scope, body: Record<string, unknown> | null, fromCalendar = false): DemoResult => {
+    let allowed: Extract<DemoGate, { pass: true }>;
+    if (fromCalendar) {
+      if (scope.project.archivedAt) return fail(409, DEMO_TEXT.projectArchivedReadOnly, "PROJECT_ARCHIVED_READ_ONLY");
+      if ((body?.parentTaskId ?? null) !== null || (body?.phaseId ?? null) !== null) return fail(400, DEMO_TEXT.invalidPhase, "INVALID_WBS_PHASE");
+      allowed = { pass: true, isPm: demoMemberRoles(scope.project, scope.me).includes("pm"), all: true };
+    } else {
+      const checked = gate(scope, "WBS_EDIT");
+      if (checked.pass === false) return checked.result;
+      allowed = checked;
+    }
     if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate)) return fail(400, DEMO_TEXT.invalidRequest);
     const effort = body.estimatedEffort ?? null;
     if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
@@ -225,15 +241,17 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (parent && parent.parentId) return fail(400, DEMO_TEXT.invalidHierarchy);
     const assignees = readAssignees(scope, body);
     if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
-    // 최상위 작업은 PM만, 하위작업은 상위 작업을 고칠 수 있는 사람(담당자는 비우거나 본인)
-    if (!allowed.isPm) {
+    // WBS 화면: 최상위 작업은 PM만, 하위작업은 상위 작업을 고칠 수 있는 사람. 캘린더 등록은 누구나. 둘 다 PM이 아니면 담당자는 비우거나 본인
+    if (!allowed.isPm && fromCalendar) {
+      if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.pmOnly);
+    } else if (!allowed.isPm) {
       if (!parent) return fail(403, DEMO_TEXT.pmOnly);
       if (!canActOn(allowed, scope, parent)) return fail(403, DEMO_TEXT.assigneeOnly);
       if (assignees.some((id) => id !== scope.me)) return fail(403, DEMO_TEXT.pmOnly);
     }
     if (!withinProject(scope.project, body.startDate as string, body.endDate as string)) return fail(400, DEMO_TEXT.invalidSchedule);
     if (projectTasks(scope.state, scope.project).length >= TASK_LIMIT) return fail(409, DEMO_TEXT.taskLimit);
-    const stage = parent ? parent.stage : stageOfPhase(scope.project, body.phaseId);
+    const stage = fromCalendar ? null : parent ? parent.stage : stageOfPhase(scope.project, body.phaseId);
     if (stage === undefined) return fail(400, DEMO_TEXT.invalidRequest);
     const siblings = scope.state.tasks.filter((t) => t.projectId === scope.project.id && (parent ? t.parentId === parent.id : !t.parentId));
     const task: Task = {
@@ -241,7 +259,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       projectId: scope.project.id,
       parentId: parent ? parent.id : null,
       level: parent ? 3 : 2,
-      stage: stage ?? (stagesOf(scope.project).length > 0 ? scope.project.stage : null),
+      stage: fromCalendar ? null : (stage ?? (stagesOf(scope.project).length > 0 ? scope.project.stage : null)),
       name: (body.name as string).trim(),
       type: body.taskType === "DEFECT" ? "defect" : "task",
       assigneeId: assignees[0] ?? null,
@@ -1032,7 +1050,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!match) return null;
     const [, rawProjectId, rest] = match;
     const handled =
-      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || /^wbs\/ai-draft(\/apply)?$/.test(rest) || rest.startsWith("board") || /^tasks\/[^/]+(\/(histories|progress))?$/.test(rest);
+      /^phases$/.test(rest) || /^members$/.test(rest) || rest.startsWith("wbs/tasks") || rest.startsWith("wbs/milestones") || /^wbs\/ai-draft(\/apply)?$/.test(rest) || rest.startsWith("board") || rest === "calendar/tasks" || /^tasks\/[^/]+(\/(histories|progress|comments(\/[^/]+)?))?$/.test(rest);
     if (!handled) return null;
     const scope = scopeOf(rawProjectId);
     if (!isScope(scope)) return scope;
@@ -1040,6 +1058,11 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
     if (rest === "phases") return method === "GET" ? phases(scope) : fail(404, DEMO_TEXT.notFound);
     if (rest === "members") return method === "GET" ? members(scope, query) : null;
+
+    if (rest === "calendar/tasks") {
+      if (!effectiveFeatures(scope.project).includes("calendar")) return fail(404, DEMO_TEXT.featureDisabled, "FEATURE_DISABLED");
+      return method === "POST" ? createTask(scope, body, true) : fail(404, DEMO_TEXT.notFound);
+    }
 
     if (rest.startsWith("wbs/")) {
       if (!featureOn(scope.project, "wbs")) return fail(404, DEMO_TEXT.featureDisabled);
@@ -1082,10 +1105,12 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
 
     // 05 업무 API는 WBS·칸반이 둘 다 꺼진 경우에만 막는다
     if (!featureOn(scope.project, "wbs") && !featureOn(scope.project, "kanban")) return fail(404, DEMO_TEXT.featureDisabled);
-    const taskMatch = /^tasks\/([^/]+)(?:\/(histories|progress))?$/.exec(rest);
+    const taskMatch = /^tasks\/([^/]+)(?:\/(histories|progress|comments)(?:\/([^/]+))?)?$/.exec(rest);
     if (!taskMatch) return null;
     const task = findTask(scope, taskMatch[1]);
     if (!isTask(task)) return task;
+    if (taskMatch[2] === "comments") return commentRoutes(scope, task, method, taskMatch[3], body, query);
+    if (taskMatch[3] !== undefined) return fail(404, DEMO_TEXT.notFound);
     if (taskMatch[2] === "histories") return method === "GET" ? histories(scope, task, query) : fail(404, DEMO_TEXT.notFound);
     if (taskMatch[2] === "progress") return method === "PATCH" ? updateProgress(scope, task, body) : fail(404, DEMO_TEXT.notFound);
     if (method === "GET") return detail(scope, task);

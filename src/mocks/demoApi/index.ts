@@ -1,10 +1,11 @@
 import type { ApiResult, DemoTransport, RequestOptions } from "@/shared/api/client";
+import { createAssistantHandler } from "@/mocks/demoApi/assistant";
 import { createAuthHandler, demoAuthStore, demoSessionUser } from "@/mocks/demoApi/auth";
 import { createCodeHandler } from "@/mocks/demoApi/codes";
 import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/directory";
 import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
 import { createFileHandler } from "@/mocks/demoApi/files";
-import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler } from "@/mocks/demoApi/http";
+import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler, type DemoRequest, type DemoResult } from "@/mocks/demoApi/http";
 import { createLabelHandler } from "@/mocks/demoApi/labels";
 import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
@@ -12,12 +13,14 @@ import { createMyworkHandler } from "@/mocks/demoApi/mywork";
 import { createKnowledgeHubHandler } from "@/mocks/demoApi/knowledgeHub";
 import { createNoteHandler } from "@/mocks/demoApi/notes";
 import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
+import { createProjectCalendarHandler } from "@/mocks/demoApi/projectCalendar";
 import { createProjectNoteHandler } from "@/mocks/demoApi/projectNotes";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
 import { createRiskHandler } from "@/mocks/demoApi/risk";
 import { createTemplateHandler } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { TODAY } from "@/utils/date";
 import { browserDemoFileStorage, memoryDemoFileStorage, type DemoFileStorage } from "@/shared/demo/demoFileStorage";
 
 /**
@@ -59,22 +62,27 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     notes,
     createProjectNoteHandler(context),
     createProjectSettingsHandler(context),
+    createProjectCalendarHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),
     createFileHandler(context, fileContents),
     createRiskHandler(context),
     createAiGovernanceHandler(),
+    // AI 도우미는 다른 데모 API를 불러 자료를 찾는다(각 API의 권한 판정을 그대로 따른다). 데모 날짜 기준은 다른 데모 화면과 같은 TODAY
+    createAssistantHandler((path) => dispatch({ method: "GET", url: new URL(path, "http://demo.invalid"), body: null, form: null }), () => TODAY),
   ];
+  const dispatch = async (request: DemoRequest): Promise<DemoResult> => {
+    for (const handler of handlers) {
+      const result = handler(request);
+      if (result) return await result;
+    }
+    return fail(404, DEMO_TEXT.unsupported);
+  };
   return async function <T>({ method = "GET", path, body, signal }: RequestOptions): Promise<ApiResult<T>> {
     await Promise.resolve();
     if (signal?.aborted) return { ok: false, failure: { kind: "aborted" } };
     const form = body instanceof FormData ? body : null;
-    const request = { method, url: new URL(path, "http://demo.invalid"), body: !form && isRecord(body) ? body : null, form };
-    for (const handler of handlers) {
-      const result = handler(request);
-      if (result) return (await result) as ApiResult<T>;
-    }
-    return fail(404, DEMO_TEXT.unsupported) as ApiResult<T>;
+    return (await dispatch({ method, url: new URL(path, "http://demo.invalid"), body: !form && isRecord(body) ? body : null, form })) as ApiResult<T>;
   };
 };
 

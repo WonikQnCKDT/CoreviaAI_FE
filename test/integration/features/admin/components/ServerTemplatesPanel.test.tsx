@@ -11,11 +11,11 @@ import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
 
 const EMPTY = {
-  id: 1, templateKey: "EMPTY", name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"],
+  id: 1, name: "빈 템플릿", methodology: "NONE", departmentType: null, phases: [], actors: ["PM"],
   features: ["KANBAN", "BOARD", "MEETING", "ISSUE", "FILE"], requiredDeliverables: [], status: "ACTIVE", version: 0,
 };
 const IT = {
-  id: 2, templateKey: "IT_PROJECT", name: "IT 프로젝트 템플릿", methodology: "WATERFALL", departmentType: "SW", phases: ["분석", "설계"],
+  id: 2, name: "IT 프로젝트 템플릿", methodology: "WATERFALL", departmentType: "SW", phases: ["분석", "설계"],
   actors: ["PM", "BUSINESS_OWNER", "DEVELOPER", "QA"], features: ["WBS", "KANBAN", "DELIVERABLE"], requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }],
   status: "ACTIVE", version: 3,
 };
@@ -53,7 +53,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
   it("수정: 단계 추가·순서 변경·산출물 추가를 서버 형식으로 보내고 '이후 생성 프로젝트부터'라고 안내한다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]),
-      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object), version: 4 }),
+      "PUT /api/admin/project-templates/2": ({ body }) => jsonOk({ ...IT, ...(body as object), version: 4 }),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("IT 프로젝트 템플릿");
@@ -81,7 +81,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
   it("부서 유형을 '없음'으로 바꾸면 SW 액터가 빠지고, PM은 끌 수 없다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([IT]),
-      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
+      "PUT /api/admin/project-templates/2": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("IT 프로젝트 템플릿");
@@ -108,7 +108,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
   it("단계 이름을 바꾸면 그 단계의 필수 산출물도 새 이름을 따라간다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([IT]),
-      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
+      "PUT /api/admin/project-templates/2": ({ body }) => jsonOk({ ...IT, ...(body as object) }),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("IT 프로젝트 템플릿");
@@ -140,7 +140,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
         lists += 1;
         return jsonOk([IT]);
       },
-      "PUT /api/admin/project-templates/IT_PROJECT": () => jsonFail(status, status === 400 ? "이 부서 유형에서는 선택할 수 없는 액터입니다" : "conflict"),
+      "PUT /api/admin/project-templates/2": () => jsonFail(status, status === 400 ? "이 부서 유형에서는 선택할 수 없는 액터입니다" : "conflict"),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("IT 프로젝트 템플릿");
@@ -153,7 +153,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     await waitFor(() => expect(lists).toBe(2));
   });
 
-  it("등록: 키 입력 칸 없이 이름·단계만 채우면 키를 자동으로 만들어 보내고 목록에 더한다", async () => {
+  it("등록: 키 입력 칸 없이 이름·단계만 채우면 id 없이 보내고 목록에 더한다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]),
       "POST /api/admin/project-templates": ({ body }) => jsonOk({ ...(body as object), id: 3, status: "ACTIVE", version: 0 }),
@@ -167,48 +167,10 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     register(dialog);
     await screen.findByRole("region", { name: "교육 과정" });
     expect(screen.getAllByRole("region")).toHaveLength(3);
-    const body = calls.find((c) => c.method === "POST")?.body as { templateKey: string };
-    expect(body.templateKey).toMatch(/^TPL_[A-Z0-9]{12}$/);
+    const body = calls.find((c) => c.method === "POST")?.body as Record<string, unknown>;
     expect(body).toEqual({
-      templateKey: body.templateKey, name: "교육 과정", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: [], requiredDeliverables: [], defaultPermissions: [],
+      name: "교육 과정", methodology: "WATERFALL", departmentType: null, phases: ["기획"], actors: ["PM"], features: [], requiredDeliverables: [], defaultPermissions: [],
     });
-  });
-
-  it("등록: 자동 키가 겹치면(409) 새 키로 다시 보내고, 세 번 모두 겹치면 입력을 남긴 채 안내한다", async () => {
-    let posts = 0;
-    const { calls } = stubFetch({
-      "GET /api/admin/project-templates": () => jsonOk([EMPTY]),
-      "POST /api/admin/project-templates": () => {
-        posts += 1;
-        return jsonFail(409, "이미 사용 중인 템플릿 키입니다");
-      },
-    });
-    render(<ServerTemplatesPanel />);
-    const dialog = await openCreate();
-    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: "새 템플릿" } });
-    register(dialog);
-    expect(await within(dialog).findByText(ADMIN_TEMPLATE_TEXT.keyDuplicate)).toBeTruthy();
-    expect(posts).toBe(3);
-    const keys = calls.filter((c) => c.method === "POST").map((c) => (c.body as { templateKey: string }).templateKey);
-    expect(new Set(keys).size).toBe(3);
-    expect((within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name) as HTMLInputElement).value).toBe("새 템플릿");
-  });
-
-  it("등록: 첫 자동 키만 겹치면 다시 보낸 키로 등록된다", async () => {
-    let posts = 0;
-    stubFetch({
-      "GET /api/admin/project-templates": () => jsonOk([EMPTY]),
-      "POST /api/admin/project-templates": ({ body }) => {
-        posts += 1;
-        return posts === 1 ? jsonFail(409, "이미 사용 중인 템플릿 키입니다") : jsonOk({ ...(body as object), id: 9, status: "ACTIVE", version: 0 });
-      },
-    });
-    render(<ServerTemplatesPanel />);
-    const dialog = await openCreate();
-    fireEvent.change(within(dialog).getByLabelText(ADMIN_TEMPLATE_TEXT.name), { target: { value: "재시도 템플릿" } });
-    register(dialog);
-    await screen.findByRole("region", { name: "재시도 템플릿" });
-    expect(posts).toBe(2);
   });
 
   it("목록 조회 실패(관리자 아님 404 등)는 안내와 다시 시도", async () => {
@@ -225,7 +187,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     const saved = { ...IT, defaultPermissions: [{ actor: "QA", action: "KANBAN_MOVE", scope: "ALL" }] };
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([EMPTY, saved]),
-      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
+      "PUT /api/admin/project-templates/2": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
     });
     render(<ServerTemplatesPanel />);
     const dialogElement = await openEdit("IT 프로젝트 템플릿");
@@ -251,7 +213,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
     const saved = { ...IT, defaultPermissions: [{ actor: "QA", action: "KANBAN_MOVE", scope: "ALL" }] };
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([EMPTY, saved]),
-      "PUT /api/admin/project-templates/IT_PROJECT": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
+      "PUT /api/admin/project-templates/2": ({ body }) => jsonOk({ ...saved, ...(body as object), version: 4 }),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("IT 프로젝트 템플릿");
@@ -265,7 +227,7 @@ describe("ServerTemplatesPanel 프로젝트 템플릿 관리 (FR-PRJ-09, SCRUM-1
 });
 
 describe("템플릿 등록·수정 창에는 운영 방식 선택이 없다", () => {
-  const EDU = { ...EMPTY, id: 4, templateKey: "EDU", name: "교육 과정", features: [], version: 1 };
+  const EDU = { ...EMPTY, id: 4, name: "교육 과정", features: [], version: 1 };
 
   it("등록·수정 창 모두 운영 방식 칸이 없다", async () => {
     stubFetch({ "GET /api/admin/project-templates": () => jsonOk([EMPTY, IT]) });
@@ -292,7 +254,7 @@ describe("템플릿 등록·수정 창에는 운영 방식 선택이 없다", ()
   it("수정: 단계 없음 템플릿에 단계를 넣으면 폭포수(WATERFALL)로 보내 그 단계가 프로젝트 생성에 쓰이게 한다", async () => {
     const { calls } = stubFetch({
       "GET /api/admin/project-templates": () => jsonOk([EMPTY, EDU]),
-      "PUT /api/admin/project-templates/EDU": ({ body }) => jsonOk({ ...EDU, ...(body as object), version: 2 }),
+      "PUT /api/admin/project-templates/4": ({ body }) => jsonOk({ ...EDU, ...(body as object), version: 2 }),
     });
     render(<ServerTemplatesPanel />);
     const dialog = await openEdit("교육 과정");

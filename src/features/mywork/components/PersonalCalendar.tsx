@@ -14,6 +14,7 @@ import {
 } from "@/features/mywork/api/scheduleApi";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import CalendarDayDialog, { type DayItem } from "@/features/mywork/components/CalendarDayDialog";
+import MonthYearPicker from "@/features/mywork/components/MonthYearPicker";
 import ServerScheduleDialog from "@/features/mywork/components/ServerScheduleDialog";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
@@ -231,7 +232,9 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           <button type="button" className="btn-outline px-2 py-1" aria-label={SCHEDULE_TEXT.prevMonth} onClick={() => moveMonth(-1)}>
             <i className="ri-arrow-left-s-line" aria-hidden="true" />
           </button>
-          <h2 className="min-w-[120px] text-center text-[14px] font-semibold text-foreground-950">{formatLabel(SCHEDULE_TEXT.monthTitle, { year: cursor.year, month: cursor.month + 1 })}</h2>
+          <h2>
+            <MonthYearPicker year={cursor.year} month={cursor.month} today={today} onChange={(year, month) => setCursor({ year, month })} />
+          </h2>
           <button type="button" className="btn-outline px-2 py-1" aria-label={SCHEDULE_TEXT.nextMonth} onClick={() => moveMonth(1)}>
             <i className="ri-arrow-right-s-line" aria-hidden="true" />
           </button>

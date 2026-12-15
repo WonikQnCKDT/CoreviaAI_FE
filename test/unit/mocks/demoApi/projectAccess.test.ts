@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fetchProjectDetail } from "@/features/project/api/projectApi";
 import { fetchWbsTree } from "@/features/wbs/api/wbsApi";
 import { fetchMeetings } from "@/features/meeting/api/meetingApi";
-import { fetchRiskScore } from "@/features/risk/api/riskApi";
+import { fetchDelayDetections } from "@/features/risk/api/riskApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds } from "@/shared/demo/demoIds";
@@ -31,7 +31,7 @@ const setVisibility = (projectId: string, visibility: Visibility) => {
 const statusOf = (result: { ok: boolean; failure?: unknown }) => (result.ok ? null : (result.failure as { status?: number; kind: string }).status ?? (result.failure as { kind: string }).kind);
 /** 네 API가 모두 같은 결과(null = 성공, 404)인지 */
 const allStatus = async (projectId: number) => {
-  const results = await Promise.all([fetchProjectDetail({ projectId }), fetchWbsTree({ projectId }), fetchMeetings({ projectId }), fetchRiskScore({ projectId })]);
+  const results = await Promise.all([fetchProjectDetail({ projectId }), fetchWbsTree({ projectId }), fetchMeetings({ projectId }), fetchDelayDetections({ projectId })]);
   return [...new Set(results.map(statusOf))];
 };
 

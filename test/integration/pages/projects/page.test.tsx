@@ -13,12 +13,12 @@ import { PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다 */
 const summaryDto = (id: number, name: string) => ({
-  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY",
+  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY",
   departments: [], pms: [{ id: 5, name: "홍길동" }], startDate: "2026-11-01", endDate: "2027-03-31", createdAt: "2026-11-01T00:00:00Z",
 });
 
 const detail = (id: number, name: string, progress: number): ServerProjectDetail => ({
-  id, code: `PRJ-${id}`, name, status: "inProgress", template: "itProject", methodology: "waterfall", visibility: "company",
+  id, code: `PRJ-${id}`, name, status: "inProgress", template: 2, methodology: "waterfall", visibility: "company",
   departments: [], pms: [{ id: 5, name: "홍길동" }], startDate: "2026-11-01", endDate: "2027-03-31", createdAt: "2026-11-01T00:00:00Z",
   departmentType: "sw", createdBy: 5, actors: ["pm"], features: ["wbs"], progress, version: 0,
 });

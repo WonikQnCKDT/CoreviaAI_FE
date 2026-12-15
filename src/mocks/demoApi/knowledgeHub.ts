@@ -150,13 +150,15 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     const notes = notesState.notes;
     const requestedVersionId = typeof body.sourceVersionId === "number" && Number.isInteger(body.sourceVersionId) ? body.sourceVersionId : null;
     let source: { title: string; content: string; sourceId: string; versionId?: string; versionNo?: number } | null = null;
-    if (requestedVersionId !== null) {
+    const company = data.companyNotes.find((item) => item.id === sourceId);
+    if (company) {
+      const version = latestCompanyVersion(data, company.id);
+      if (requestedVersionId !== null && requestedVersionId !== version?.id) return fail(404, DEMO_TEXT.noteNotFound);
+      source = { title: company.title, content: company.content, sourceId: String(company.id), versionId: version ? String(version.id) : undefined, versionNo: version?.versionNo };
+    } else if (requestedVersionId !== null) {
       const registration = liveRegistrations(data, notes).find((item) => toDemoNumber("note", item.noteId) === sourceId && item.status === "APPROVED");
       const version = registration && registration.approvedVersionId === requestedVersionId ? approvedVersion(data, registration) : null;
       if (registration && version) source = { title: version.title, content: version.content, sourceId: String(sourceId), versionId: String(version.id), versionNo: version.versionNo };
-    } else {
-      const company = data.companyNotes.find((item) => item.id === sourceId);
-      if (company) source = { title: company.title, content: company.content, sourceId: String(company.id) };
     }
     if (!source) return fail(404, DEMO_TEXT.noteNotFound);
 
@@ -219,7 +221,18 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     reviewedAt: registration.reviewedAt,
   });
   const versionDto = (version: StoredVersion) => ({ versionId: version.id, versionNo: version.versionNo, title: version.title, content: version.content, createdAt: version.createdAt });
-  const companyDto = (note: StoredCompanyNote, admin: boolean) => ({ id: note.id, folderId: null, title: note.title, content: note.content, createdAt: note.createdAt, updatedAt: note.updatedAt, readOnly: !admin });
+  const latestCompanyVersion = (data: HubData, noteId: number) => {
+    const key = companyKey(noteId);
+    for (let index = data.versions.length - 1; index >= 0; index -= 1) {
+      const version = data.versions[index];
+      if (version.noteKey === key) return version;
+    }
+    return undefined;
+  };
+  const companyDto = (note: StoredCompanyNote, admin: boolean, version?: StoredVersion) => ({
+    id: note.id, folderId: null, title: note.title, content: note.content, createdAt: note.createdAt,
+    updatedAt: note.updatedAt, readOnly: !admin, versionId: version?.id ?? null, versionNo: version?.versionNo ?? null,
+  });
   const nextVersionNo = (data: HubData, noteKey: string) => Math.max(0, ...data.versions.filter((version) => version.noteKey === noteKey).map((version) => version.versionNo)) + 1;
 
   /* ----- 내 등록 요청 ----- */
@@ -337,7 +350,7 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
   const companyNotes = (me: string, method: string, rawId: string | undefined, body: Record<string, unknown> | null): DemoResult => {
     const admin = isHubAdmin(me);
     const data = store.read();
-    if (rawId === undefined && method === "GET") return ok([...data.companyNotes].sort((a, b) => b.id - a.id).map((note) => companyDto(note, admin)));
+    if (rawId === undefined && method === "GET") return ok([...data.companyNotes].sort((a, b) => b.id - a.id).map((note) => companyDto(note, admin, latestCompanyVersion(data, note.id))));
     if (rawId === undefined && method !== "POST") return fail(404, DEMO_TEXT.notFound);
     if (rawId !== undefined && method !== "PATCH" && method !== "DELETE") return fail(404, DEMO_TEXT.notFound);
     if (!admin) return fail(403, DEMO_TEXT.hubAdminRequired);
@@ -362,7 +375,7 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     const versionId = note ? data.nextId : data.nextId + 1;
     const version: StoredVersion = { id: versionId, noteKey: companyKey(saved.id), versionNo: nextVersionNo(data, companyKey(saved.id)), title, content, createdAt: now };
     const companyList = note ? data.companyNotes.map((item) => (item.id === note.id ? saved : item)) : [...data.companyNotes, saved];
-    return save({ ...data, nextId, companyNotes: companyList, versions: [...data.versions, version] }, ok(companyDto(saved, true)));
+    return save({ ...data, nextId, companyNotes: companyList, versions: [...data.versions, version] }, ok(companyDto(saved, true, version)));
   };
 
   return ({ method, url, body }) => {

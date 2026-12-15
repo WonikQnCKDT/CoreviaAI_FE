@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TemplateInput } from "@/features/admin/api/adminTemplateApi";
 import { ADMIN_TEMPLATE_TEXT } from "@/features/admin/i18n/ko";
-import { actorsFor, interpretTemplateCreateFailure, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, generateTemplateKey, templateKeyError, templateMethodologyFor, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+import { actorsFor, interpretTemplateFailure, MAX_DELIVERABLES, MAX_TEMPLATE_PHASES, templateMethodologyFor, validateTemplate } from "@/features/admin/utils/adminTemplateRules";
+import { EMPTY_TEMPLATE_ID, IT_PROJECT_TEMPLATE_ID } from "@/features/project/api/projectApi";
 import { PROJECT_CREATE_TEXT } from "@/features/project/i18n/ko";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
@@ -83,43 +84,15 @@ describe("템플릿 저장 실패 해석", () => {
 
 describe("빈 템플릿 단계 (SCRUM-173)", () => {
   it("빈 템플릿에 단계를 넣으면 단계 오류다", () => {
-    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), "empty").phases).toBe(ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases);
+    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), EMPTY_TEMPLATE_ID).phases).toBe(ADMIN_TEMPLATE_TEXT.emptyTemplateNoPhases);
   });
 
   it("빈 템플릿에 단계가 없으면 통과한다", () => {
-    expect(validateTemplate(base({ phases: [], requiredDeliverables: [] }), "empty").phases).toBeUndefined();
+    expect(validateTemplate(base({ phases: [], requiredDeliverables: [] }), EMPTY_TEMPLATE_ID).phases).toBeUndefined();
   });
 
   it("다른 템플릿은 단계를 가질 수 있다", () => {
-    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), "itProject").phases).toBeUndefined();
-  });
-});
-
-describe("템플릿 키 (서버 CreateProjectTemplateRequest와 같은 형식, SCRUM-188)", () => {
-  it.each(["AB", "A1", "A_", `A${"B".repeat(19)}`, " EDU_1 "])("허용: %s", (key) => {
-    expect(templateKeyError(key)).toBeNull();
-  });
-
-  it.each(["A", `A${"B".repeat(20)}`, "edu", "1AB", "_AB", "A-B", "A B", "가나"])("거부: %s", (key) => {
-    expect(templateKeyError(key)).toBe(ADMIN_TEMPLATE_TEXT.keyInvalid);
-  });
-
-  it("비었거나 공백뿐이면 입력하라고 안내한다", () => {
-    expect(templateKeyError("")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
-    expect(templateKeyError("  ")).toBe(ADMIN_TEMPLATE_TEXT.keyRequired);
-  });
-
-  it("자동 키는 서버 형식에 맞는 TPL_ + 영문 대문자·숫자 12자다(바이트 끝값 0·255 포함)", () => {
-    const fixed = (value: number) => (array: Uint8Array) => array.fill(value);
-    expect(generateTemplateKey(fixed(0))).toBe("TPL_AAAAAAAAAAAA");
-    expect(generateTemplateKey(fixed(35))).toBe("TPL_999999999999");
-    expect(generateTemplateKey(fixed(255))).toMatch(/^TPL_[A-Z0-9]{12}$/);
-    for (let i = 0; i < 50; i += 1) expect(templateKeyError(generateTemplateKey())).toBeNull();
-  });
-
-  it("등록 실패: 409만 키 중복이고 나머지는 서버 메시지를 보인다", () => {
-    expect(interpretTemplateCreateFailure(http(409))).toEqual({ message: ADMIN_TEMPLATE_TEXT.keyDuplicate, keyTaken: true });
-    expect(interpretTemplateCreateFailure(http(404, "없음"))).toEqual({ message: "없음", keyTaken: false });
+    expect(validateTemplate(base({ phases: ["분석"], requiredDeliverables: [] }), IT_PROJECT_TEMPLATE_ID).phases).toBeUndefined();
   });
 });
 

@@ -18,7 +18,7 @@ export const isPastInactivityThreshold = function (lastActivityAt: string | null
 
 /**
  * 서버 프로젝트 → 화면(프론트) 프로젝트 연결 (03. 프로젝트 API v9).
- * 서버에 없는 값(리스크 점수·공지·마일스톤·칸반 WIP·색상 등)은 프론트 값을 쓰고,
+ * 서버에 없는 값(공지·마일스톤·칸반 WIP·색상 등)은 프론트 값을 쓰고,
  * 이미 연결된 프로젝트면 프론트에서 바꾼 값을 그대로 둔다.
  * 화면 모델은 대표 PM 한 명(pmId)과 주관 부서 이름 한 줄(dept)을 쓰므로 서버의 복수 값을 그에 맞춰 줄인다.
  */
@@ -118,7 +118,6 @@ export const mergeServerSummary = function ({
     members: [],
     milestones: [],
     notice: "",
-    riskScore: 0,
     kanbanWip: DEFAULT_WIP,
     colorKey: projectColorKeyOf(id),
     description: "",

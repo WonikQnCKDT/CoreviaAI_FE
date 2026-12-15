@@ -15,10 +15,14 @@ interface Props {
    * 일정 삭제. 넘기지 않으면(api 모드: 서버 삭제 API가 정책 보류로 없음) 버튼을 보이되 끄고 이유를 안내한다.
    */
   onDelete?: () => void;
+  /** 창 제목. 기본은 개인 일정 추가·수정 */
+  title?: string;
+  /** 메모 칸(개인 일정만). 프로젝트 일정은 메모가 없어 끈다 */
+  withMemo?: boolean;
 }
 
 /** 개인 일정 등록·수정. 시각은 한국 시각으로 입력받아 UTC로 보낸다. 종일은 시작일 00:00 ~ 종료일 다음 날 00:00 */
-export default function ServerScheduleDialog({ mode, initial, submitting, error, onClose, onSubmit, onDelete }: Props) {
+export default function ServerScheduleDialog({ mode, initial, submitting, error, onClose, onSubmit, onDelete, title, withMemo = true }: Props) {
   const noDeleteId = useId();
   const [form, setForm] = useState<EventForm>(initial);
   const [localError, setLocalError] = useState("");
@@ -42,7 +46,7 @@ export default function ServerScheduleDialog({ mode, initial, submitting, error,
   return (
     <Modal
       open
-      title={mode === "create" ? SCHEDULE_TEXT.addTitle : SCHEDULE_TEXT.editTitle}
+      title={title ?? (mode === "create" ? SCHEDULE_TEXT.addTitle : SCHEDULE_TEXT.editTitle)}
       description={mode === "edit" && !onDelete ? SCHEDULE_TEXT.noDelete : undefined}
       onClose={onClose}
       width="max-w-md"
@@ -103,10 +107,12 @@ export default function ServerScheduleDialog({ mode, initial, submitting, error,
             </label>
           )}
         </div>
-        <label className="block text-[12px] font-medium text-foreground-700">
-          {SCHEDULE_TEXT.memo}
-          <textarea className={fieldClass} rows={3} maxLength={2000} value={form.memo} onChange={(e) => set("memo", e.target.value)} />
-        </label>
+        {withMemo && (
+          <label className="block text-[12px] font-medium text-foreground-700">
+            {SCHEDULE_TEXT.memo}
+            <textarea className={fieldClass} rows={3} maxLength={2000} value={form.memo} onChange={(e) => set("memo", e.target.value)} />
+          </label>
+        )}
         {shown && <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{shown}</p>}
       </form>
     </Modal>

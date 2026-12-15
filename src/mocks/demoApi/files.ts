@@ -24,6 +24,7 @@ import type { DemoState, Project } from "@/types";
  * 데모 프로젝트 파일 API — 08 명세 '프로젝트 파일'(올리기·목록·내려받기·삭제, FR-DOC-09).
  * 목록 정보는 localStorage, 내용은 DemoFileStorage(브라우저는 IndexedDB)에 둔다.
  * 판정 순서는 서버와 같다: 공개 범위(404) → 멤버(403) → 파일 기능(404).
+ * 폴더는 한 단계(parentId null)만 만든다. 만들기·옮기기는 올리기와 같은 파일 업로드 권한이 있어야 한다.
  */
 export const DEMO_FILES_STORAGE_KEY = "coreviaai-demo-api-files-v1";
 
@@ -32,6 +33,7 @@ const MAX_SIZE_BYTES = 20_971_520;
 const NAME_MAX = 255;
 const CONTENT_TYPE_MAX = 100;
 const DEFAULT_CONTENT_TYPE = "application/octet-stream";
+const FOLDER_NAME_MAX = 100;
 
 interface StoredFile {
   id: number;
@@ -42,12 +44,21 @@ interface StoredFile {
   sizeBytes: number;
   uploaderId: number;
   createdAt: string;
+  folderId: number | null;
+}
+
+interface StoredFolder {
+  id: number;
+  projectId: string;
+  name: string;
 }
 
 interface FileData {
   /** 지운 파일의 ID를 다시 쓰지 않는다 */
   nextId: number;
   files: StoredFile[];
+  nextFolderId: number;
+  folders: StoredFolder[];
 }
 
 /** 시드 파일 내용. 올리지 않고도 바로 내려받을 수 있게 코드에 둔다 */
@@ -59,9 +70,11 @@ const sizeOf = (text: string) => new TextEncoder().encode(text).length;
 const seed = (): FileData => ({
   nextId: 3,
   files: [
-    { id: 1, projectId: "p1", originalName: "통합검색_요구사항_초안.txt", contentType: "text/plain", sizeBytes: sizeOf(SEED_CONTENTS[1]), uploaderId: 1, createdAt: "2026-11-05T01:30:00Z" },
-    { id: 2, projectId: "p1", originalName: "업무_분담표.csv", contentType: "text/csv", sizeBytes: sizeOf(SEED_CONTENTS[2]), uploaderId: 2, createdAt: "2026-11-06T05:10:00Z" },
+    { id: 1, projectId: "p1", originalName: "통합검색_요구사항_초안.txt", contentType: "text/plain", sizeBytes: sizeOf(SEED_CONTENTS[1]), uploaderId: 1, createdAt: "2026-11-05T01:30:00Z", folderId: null },
+    { id: 2, projectId: "p1", originalName: "업무_분담표.csv", contentType: "text/csv", sizeBytes: sizeOf(SEED_CONTENTS[2]), uploaderId: 2, createdAt: "2026-11-06T05:10:00Z", folderId: null },
   ],
+  nextFolderId: 1,
+  folders: [],
 });
 
 const parse = (raw: unknown): FileData | null => {
@@ -73,7 +86,19 @@ const parse = (raw: unknown): FileData | null => {
       [item.id, item.uploaderId, item.sizeBytes].every(Number.isInteger) &&
       [item.projectId, item.originalName, item.contentType, item.createdAt].every((value) => typeof value === "string"),
   );
-  return files && { nextId: raw.nextId as number, files };
+  // 폴더가 생기기 전에 저장한 데이터도 그대로 읽는다
+  const folders = raw.folders === undefined ? [] : everyOrNull<StoredFolder>(
+    raw.folders,
+    (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.projectId === "string" && typeof item.name === "string",
+  );
+  const nextFolderId = raw.nextFolderId === undefined ? 1 : raw.nextFolderId;
+  if (!files || !folders || !Number.isInteger(nextFolderId)) return null;
+  return {
+    nextId: raw.nextId as number,
+    files: files.map((file) => ({ ...file, folderId: Number.isInteger(file.folderId) ? file.folderId : null })),
+    nextFolderId: nextFolderId as number,
+    folders,
+  };
 };
 
 /** 서버처럼 경로와 제어 문자를 걷어낸 표시용 이름. 비면 "file" */
@@ -87,6 +112,14 @@ const contentTypeOf = (raw: string) => {
 };
 
 const toDto = ({ projectId: _projectId, ...file }: StoredFile) => file;
+const toFolderDto = ({ id, name }: StoredFolder) => ({ id, name, parentId: null });
+
+/** 서버(ProjectFileService.folderName)처럼 앞뒤 공백을 걷은 1~100자, 경로 문자(/ \)는 받지 않는다. 같은 이름은 받는다 */
+const folderNameOf = (body: unknown): string | null => {
+  if (!isRecord(body) || typeof body.name !== "string") return null;
+  const name = body.name.trim();
+  return name.length > 0 && name.length <= FOLDER_NAME_MAX && !/[/\\]/.test(name) ? name : null;
+};
 
 export const createFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
   const store = storedData(context.storage, DEMO_FILES_STORAGE_KEY, parse, seed);
@@ -127,6 +160,7 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       sizeBytes: file.size,
       uploaderId: toDemoNumber("user", me),
       createdAt: context.now().toISOString(),
+      folderId: null,
     };
     const data = store.read();
     if (!store.write({ ...data, files: [...data.files, saved] })) {
@@ -156,15 +190,34 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     return ok(null);
   };
 
-  return ({ method, url, form }) => {
-    const match = /^\/projects\/([^/]+)\/files(?:\/([^/]+)(\/download)?)?$/.exec(url.pathname);
+  const createFolder = (project: Project, body: unknown): DemoResult => {
+    const name = folderNameOf(body);
+    if (name === null) return fail(400, DEMO_TEXT.folderNameInvalid);
+    const data = store.read();
+    const folder: StoredFolder = { id: data.nextFolderId, projectId: project.id, name };
+    if (!store.write({ ...data, nextFolderId: folder.id + 1, folders: [...data.folders, folder] })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(toFolderDto(folder));
+  };
+
+  const moveFile = (project: Project, file: StoredFile, body: unknown): DemoResult => {
+    if (!isRecord(body) || !(body.folderId === null || Number.isInteger(body.folderId))) return fail(400, DEMO_TEXT.invalidRequest);
+    const folderId = body.folderId as number | null;
+    const data = store.read();
+    if (folderId !== null && !data.folders.some((folder) => folder.id === folderId && folder.projectId === project.id)) return fail(404, DEMO_TEXT.folderNotFound);
+    const moved = { ...file, folderId };
+    if (!store.write({ ...data, files: data.files.map((item) => (item.id === file.id ? moved : item)) })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(toDto(moved));
+  };
+
+  return ({ method, url, form, body }) => {
+    const match = /^\/projects\/([^/]+)\/files(?:\/([^/]+)(\/download|\/folder)?)?$/.exec(url.pathname);
     if (!match) return null;
-    const [, rawProjectId, rawFileId, downloadPath] = match;
+    const [, rawProjectId, rawFileId, subPath] = match;
     const scope = scopeOf(rawProjectId);
     if (!("project" in scope)) return scope;
     const { project, me } = scope;
-    // 올리기·삭제는 파일 업로드 권한이 있어야 한다. 목록·내려받기는 멤버면 된다
-    if (method === "POST" || method === "DELETE") {
+    // 올리기·삭제·폴더 만들기·옮기기는 파일 업로드 권한이 있어야 한다. 목록·내려받기는 멤버면 된다
+    if (method === "POST" || method === "DELETE" || method === "PATCH") {
       const allowed = demoActionGate(context, scope, "FILE_UPLOAD");
       if (allowed.pass === false) return allowed.result;
     }
@@ -175,11 +228,19 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       const page = descendingPage(store.read().files.filter((file) => file.projectId === project.id).map(toDto), url.searchParams);
       return page ? ok(page) : fail(400, DEMO_TEXT.invalidRequest);
     }
+    if (rawFileId === "folders" && subPath === undefined) {
+      if (method === "POST") return createFolder(project, body);
+      if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
+      // 서버처럼 만든 순서(id)로 준다
+      return ok(store.read().folders.filter((folder) => folder.projectId === project.id).map(toFolderDto));
+    }
     const fileId = parsePositiveInt(rawFileId);
     if (fileId === null) return fail(400, DEMO_TEXT.invalidRequest);
-    if (method !== (downloadPath ? "GET" : "DELETE")) return fail(404, DEMO_TEXT.notFound);
+    const expected = subPath === "/download" ? "GET" : subPath === "/folder" ? "PATCH" : "DELETE";
+    if (method !== expected) return fail(404, DEMO_TEXT.notFound);
     const file = store.read().files.find((item) => item.id === fileId && item.projectId === project.id);
     if (!file) return fail(404, DEMO_TEXT.fileNotFound);
-    return downloadPath ? download(file) : remove(project, me, file);
+    if (subPath === "/download") return download(file);
+    return subPath === "/folder" ? moveFile(project, file, body) : remove(project, me, file);
   };
 };

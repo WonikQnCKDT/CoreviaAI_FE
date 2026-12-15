@@ -8,7 +8,7 @@ const summary = (overrides: Partial<ServerProjectSummary> = {}): ServerProjectSu
   code: "PUR-2026",
   name: "구매 발주",
   status: "planned",
-  template: "itProject",
+  template: 2,
   methodology: "waterfall",
   visibility: "company",
   departments: [{ id: 2, name: "개발팀" }],
@@ -90,10 +90,10 @@ describe("mergeServerSummary", () => {
     ]);
   });
 
-  it("이미 연결된 프로젝트의 화면 값(리스크 점수 등)은 유지한다", () => {
+  it("이미 연결된 프로젝트의 화면 값(공지 등)은 유지한다", () => {
     const first = mergeServerSummary({ summary: summary(), users }).project;
-    const { project } = mergeServerSummary({ summary: summary({ name: "새 이름" }), existing: { ...first, riskScore: 72 }, users });
-    expect(project).toMatchObject({ name: "새 이름", riskScore: 72 });
+    const { project } = mergeServerSummary({ summary: summary({ name: "새 이름" }), existing: { ...first, notice: "화면 공지" }, users });
+    expect(project).toMatchObject({ name: "새 이름", notice: "화면 공지" });
   });
 });
 

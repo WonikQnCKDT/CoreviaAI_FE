@@ -1,6 +1,6 @@
 import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { TASK_FILTER_HINT } from "@/shared/i18n/catalog/status";
-export type TaskFilter = "open" | "today" | "soon" | "late" | "done" | "all";
+export type TaskFilter = "open" | "today" | "soon" | "late" | "done";
 
 export const TASK_FILTERS: { key: TaskFilter; label: string }[] = [
   { key: "open", get label() { return TASK_FILTER_LABEL.open; } },
@@ -8,7 +8,6 @@ export const TASK_FILTERS: { key: TaskFilter; label: string }[] = [
   { key: "soon", get label() { return TASK_FILTER_LABEL.soon; } },
   { key: "late", get label() { return TASK_FILTER_LABEL.late; } },
   { key: "done", get label() { return TASK_FILTER_LABEL.done; } },
-  { key: "all", get label() { return TASK_FILTER_LABEL.all; } },
 ];
 
 export const FILTER_DESCRIPTION: Record<TaskFilter, string> = TASK_FILTER_HINT;
