@@ -68,8 +68,8 @@ export default function OverviewAttention({ projectId, late, missing, unassigned
 
   return (
     <section className="card" aria-labelledby="overview-attention">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
-        <h3 id="overview-attention" className="text-[13.5px] font-semibold text-foreground-950">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-5 py-3">
+        <h3 id="overview-attention" className="text-[15px] font-semibold text-foreground-950">
           {T.attentionTitle}
         </h3>
         <div role="tablist" aria-label={T.attentionTitle} className="flex flex-wrap items-center gap-1">
@@ -87,7 +87,7 @@ export default function OverviewAttention({ projectId, late, missing, unassigned
               tabIndex={tab === item.key ? 0 : -1}
               onClick={() => setTab(item.key)}
               onKeyDown={onTabKey}
-              className={`flex min-h-[28px] items-center gap-1 rounded-md px-2.5 text-[12px] font-medium ${
+              className={`flex min-h-[32px] items-center gap-1 rounded-md px-2.5 text-[13px] font-medium ${
                 tab === item.key ? "bg-primary-50 text-primary-700" : "text-foreground-600 hover:bg-background-100"
               }`}
             >
@@ -124,7 +124,7 @@ export default function OverviewAttention({ projectId, late, missing, unassigned
             onRetry={onRetryLate}
             icon="ri-pause-circle-line bg-amber-50 text-amber-600"
             detail={(task) => `${assigneeText(task.assignees)} · ${formatLabel(T.startOn, { date: formatShort(task.startDate) })}`}
-            side={(task) => <span className="shrink-0 text-[11.5px] font-semibold text-amber-700">{formatLabel(T.notStartedSince, { days: task.daysSinceStart })}</span>}
+            side={(task) => <span className="shrink-0 text-[12.5px] font-semibold text-amber-700">{formatLabel(T.notStartedSince, { days: task.daysSinceStart })}</span>}
           />
         )}
       </div>
@@ -152,20 +152,20 @@ function TaskList<R extends PlainTask>({
   detail: (task: R) => string;
   side: (task: R) => ReactNode;
 }) {
-  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.wbsOff}</p>;
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.wbsOff}</p>;
   if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
   if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
-  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{empty}</p>;
+  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{empty}</p>;
   return (
     <>
       <ul className="divide-y divide-background-200">
         {state.data.slice(0, ATTENTION_ROWS).map((task) => (
           <li key={task.id}>
-            <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-start gap-2.5 px-4 py-2.5 hover:bg-background-100">
-              <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${icon}`} aria-hidden="true" />
+            <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-start gap-2.5 px-5 py-3 hover:bg-background-100">
+              <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] ${icon}`} aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
-                <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">{detail(task)}</span>
+                <span className="block truncate text-[14px] font-medium text-foreground-900">{task.name}</span>
+                <span className="mt-0.5 block truncate text-[12px] text-foreground-500">{detail(task)}</span>
               </span>
               {side(task)}
             </Link>
@@ -178,29 +178,29 @@ function TaskList<R extends PlainTask>({
 }
 
 function LateList({ projectId, state, onRetry }: { projectId: string; state: SectionState<LateTask[]>; onRetry: () => void }) {
-  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.wbsOff}</p>;
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.wbsOff}</p>;
   if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
   if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
-  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.lateEmpty}</p>;
+  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.lateEmpty}</p>;
   const rest = state.data.length - ATTENTION_ROWS;
   return (
     <>
       <ul className="divide-y divide-background-200">
         {state.data.slice(0, ATTENTION_ROWS).map((task) => (
           <li key={task.id}>
-            <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-start gap-2.5 px-4 py-2.5 hover:bg-background-100">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-50 text-[10px] text-rose-600" aria-hidden="true">
+            <Link to={`/projects/${projectId}/kanban?task=${task.id}`} className="flex items-start gap-2.5 px-5 py-3 hover:bg-background-100">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-50 text-[12px] text-rose-600" aria-hidden="true">
                 <i className="ri-alarm-warning-line" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium text-foreground-900">{task.name}</span>
-                <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">
+                <span className="block truncate text-[14px] font-medium text-foreground-900">{task.name}</span>
+                <span className="mt-0.5 block truncate text-[12px] text-foreground-500">
                   {assigneeText(task.assignees)}
                   {" · "}
                   {formatLabel(T.dueOn, { date: formatShort(task.endDate) })}
                 </span>
               </span>
-              <span className="shrink-0 text-[11.5px] font-semibold text-rose-600">{formatLabel(T.daysLate, { days: task.daysLate })}</span>
+              <span className="shrink-0 text-[12.5px] font-semibold text-rose-600">{formatLabel(T.daysLate, { days: task.daysLate })}</span>
             </Link>
           </li>
         ))}
@@ -211,23 +211,23 @@ function LateList({ projectId, state, onRetry }: { projectId: string; state: Sec
 }
 
 function MissingList({ projectId, state, more, onRetry }: { projectId: string; state: SectionState<MissingRow[]>; more: boolean; onRetry: () => void }) {
-  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.missingEmpty}</p>;
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.missingEmpty}</p>;
   if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
   if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
-  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[12px] text-foreground-500">{T.missingEmpty}</p>;
+  if (state.data.length === 0) return <p className="px-4 py-8 text-center text-[13px] text-foreground-500">{T.missingEmpty}</p>;
   const rest = state.data.length - ATTENTION_ROWS;
   return (
     <>
       <ul className="divide-y divide-background-200">
         {state.data.slice(0, ATTENTION_ROWS).map((row) => (
           <li key={row.key}>
-            <Link to={row.to} className="flex items-start gap-2.5 px-4 py-2.5 hover:bg-background-100">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[10px] text-amber-600" aria-hidden="true">
+            <Link to={row.to} className="flex items-start gap-2.5 px-5 py-3 hover:bg-background-100">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[12px] text-amber-600" aria-hidden="true">
                 <i className="ri-question-mark" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium text-foreground-900">{row.title}</span>
-                <span className="mt-0.5 block truncate text-[10.5px] text-foreground-500">
+                <span className="block truncate text-[14px] font-medium text-foreground-900">{row.title}</span>
+                <span className="mt-0.5 block truncate text-[12px] text-foreground-500">
                   {row.assignee ?? T.unassigned}
                   {row.dueDate && ` · ${formatLabel(T.dueOn, { date: formatShort(row.dueDate) })}`}
                 </span>
@@ -244,7 +244,7 @@ function MissingList({ projectId, state, more, onRetry }: { projectId: string; s
 
 function Footer({ to, label, rest, more = false }: { to: string; label: string; rest: number; more?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-t border-background-200 px-4 py-2 text-[11.5px]">
+    <div className="flex items-center justify-between gap-2 border-t border-background-200 px-5 py-2.5 text-[12.5px]">
       <span className="text-foreground-500">{rest > 0 ? formatLabel(more ? T.moreCountAtLeast : T.moreCount, { count: rest }) : ""}</span>
       <Link to={to} className="font-medium text-primary-600 hover:text-primary-700">
         {label}

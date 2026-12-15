@@ -25,12 +25,12 @@ const bucketLabel = (bucket: TrendBucket) =>
 export default function OverviewIssuesCard({ projectId, state, onRetry }: Props) {
   return (
     <section className="card" aria-labelledby="overview-issues">
-      <div className="flex items-center justify-between gap-2 border-b border-background-200 px-4 py-2.5">
-        <h3 id="overview-issues" className="text-[13.5px] font-semibold text-foreground-950">
+      <div className="flex items-center justify-between gap-2 border-b border-background-200 px-5 py-3">
+        <h3 id="overview-issues" className="text-[15px] font-semibold text-foreground-950">
           {T.issuesTitle}
         </h3>
         {state.phase !== "off" && (
-          <Link to={`/projects/${projectId}/issues`} className="text-[11.5px] font-medium text-primary-600 hover:text-primary-700">
+          <Link to={`/projects/${projectId}/issues`} className="text-[12.5px] font-medium text-primary-600 hover:text-primary-700">
             {T.issuesOpenPage}
             <i className="ri-arrow-right-s-line" aria-hidden="true" />
           </Link>
@@ -42,7 +42,7 @@ export default function OverviewIssuesCard({ projectId, state, onRetry }: Props)
 }
 
 function Body({ state, onRetry }: { state: SectionState<IssueSummary>; onRetry: () => void }) {
-  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-6 text-center text-[12px] text-foreground-500">{T.issuesOff}</p>;
+  if (state.phase === "off" || state.phase === "forbidden") return <p className="px-4 py-6 text-center text-[13px] text-foreground-500">{T.issuesOff}</p>;
   if (state.phase === "loading") return <OverviewSectionStatus phase="loading" />;
   if (state.phase === "error") return <OverviewSectionStatus phase="error" message={state.message} onRetry={onRetry} />;
   const { open, trend, truncated } = state.data;
@@ -50,14 +50,14 @@ function Body({ state, onRetry }: { state: SectionState<IssueSummary>; onRetry: 
   return (
     <div className="flex items-end justify-between gap-4 px-4 py-3">
       <div>
-        <p className="text-[11px] text-foreground-500">{T.issuesOpen}</p>
+        <p className="text-[12px] text-foreground-500">{T.issuesOpen}</p>
         <p className={`text-[20px] font-semibold tabular-nums leading-tight ${open > 0 ? "text-foreground-950" : "text-foreground-500"}`}>
           {formatLabel(T.countValue, { count: open })}
         </p>
-        {truncated && <p className="mt-0.5 text-[10.5px] text-amber-700">{T.issuesTruncated}</p>}
+        {truncated && <p className="mt-0.5 text-[12px] text-amber-700">{T.issuesTruncated}</p>}
       </div>
       {trend === null ? (
-        <p className="max-w-[60%] text-right text-[10.5px] leading-4 text-foreground-500">{T.issuesTrendUnsupported}</p>
+        <p className="max-w-[60%] text-right text-[12px] leading-4 text-foreground-500">{T.issuesTrendUnsupported}</p>
       ) : (
         <figure className="flex flex-col items-end">
           <ul className="flex h-10 items-end gap-1" aria-label={T.issuesTrend}>
@@ -72,7 +72,7 @@ function Body({ state, onRetry }: { state: SectionState<IssueSummary>; onRetry: 
               </li>
             ))}
           </ul>
-          <figcaption className="mt-1 text-[10px] text-foreground-500">{T.issuesTrend}</figcaption>
+          <figcaption className="mt-1 text-[12px] text-foreground-500">{T.issuesTrend}</figcaption>
         </figure>
       )}
     </div>
