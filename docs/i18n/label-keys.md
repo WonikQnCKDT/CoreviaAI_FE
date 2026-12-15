@@ -482,7 +482,6 @@
 | `assistant.greeting` | 무엇을 도와드릴까요? | assistant |
 | `assistant.greetingBody` | 내가 볼 수 있는 노트, 지식 허브, 프로젝트 파일, 캘린더에서 찾아 답해요. | assistant |
 | `assistant.hint` | Enter 보내기 · Esc 닫기 | assistant |
-| `assistant.newChat` | 새 대화 | assistant |
 | `assistant.noEvidence` | 관련 자료를 찾지 못했어요. 다른 낱말로 물어봐 주세요. | assistant |
 | `assistant.open` | AI에게 물어보기 | assistant |
 | `assistant.openEvent` | 캘린더에서 보기 | assistant |

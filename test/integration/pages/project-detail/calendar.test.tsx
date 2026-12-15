@@ -9,6 +9,7 @@ import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
 import { WBS_FORM_TEXT } from "@/features/wbs/i18n/ko";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
@@ -114,6 +115,19 @@ describe("api 모드 프로젝트 캘린더 (FR-PRJ-06)", () => {
     expect(await screen.findByText("2027년 1월")).toBeTruthy();
     // 2027-01: 2026-12-28(월) ~ 2027-02-07
     await waitFor(() => expect(calls.filter((c) => c.path.startsWith(CALENDAR)).at(-1)?.path).toBe(`${CALENDAR}?from=${encodeURIComponent("2026-12-27T15:00:00.000Z")}&to=${encodeURIComponent("2027-02-07T15:00:00.000Z")}`));
+  });
+
+  it("제목을 눌러 왼쪽 메뉴 캘린더와 같은 연·월 선택으로 옮기면 그 달 범위로 다시 받는다", async () => {
+    const { calls } = render({ [`GET ${CALENDAR}`]: () => jsonOk([]) });
+    await screen.findByText("2026년 12월");
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.monthTitle, { year: 2026, month: 12 }) }));
+    // 월 그리드가 먼저, 연도 글자를 누르면 연도 그리드
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerChooseYear, { year: 2026 }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerYear, { year: 2025 }) }));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(SCHEDULE_TEXT.pickerMonth, { month: 3 }) }));
+    expect(await screen.findByText("2025년 3월")).toBeTruthy();
+    // 2025-03: 2025-02-24(월) ~ 2025-04-06
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith(CALENDAR)).at(-1)?.path).toBe(`${CALENDAR}?from=${encodeURIComponent("2025-02-23T15:00:00.000Z")}&to=${encodeURIComponent("2025-04-06T15:00:00.000Z")}`));
   });
 
   it("날짜를 누르면 그날 항목이 보이고, 일정을 추가하면 한국 시각을 UTC로 보내고 다시 받는다", async () => {

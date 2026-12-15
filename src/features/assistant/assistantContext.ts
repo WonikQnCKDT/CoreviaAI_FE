@@ -12,6 +12,11 @@ export const ASSISTANT_WIDTH_MAX = 800;
 export const ASSISTANT_WIDTH_DEFAULT = 420;
 /** 패널을 넓혀도 본문이 이만큼은 남게 한다 */
 const CONTENT_MIN = 480;
+/**
+ * 이 폭(Tailwind sm)보다 좁으면 패널이 본문 옆에 놓이지 못하고 화면을 덮는다.
+ * 그래서 창을 이 폭 아래로 줄이면 패널을 닫아 보던 화면만 남기고, 카드로 다른 화면에 갈 때도 닫는다.
+ */
+export const ASSISTANT_SIDE_BY_SIDE_MIN = 640;
 
 /** 폭을 허용 범위로 맞춘다. 창이 좁으면 본문 최소 폭을 남기는 데까지만 넓힌다(그래도 최솟값 아래로는 줄이지 않는다) */
 export const clampAssistantWidth = function (width: number, viewport: number): number {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ASSISTANT_WIDTH_DEFAULT, AssistantContext, clampAssistantWidth, type AssistantNoteContext } from "@/features/assistant/assistantContext";
+import { ASSISTANT_SIDE_BY_SIDE_MIN, ASSISTANT_WIDTH_DEFAULT, AssistantContext, clampAssistantWidth, type AssistantNoteContext } from "@/features/assistant/assistantContext";
 
 const WIDTH_STORAGE_KEY = "corevia-assistant-width";
 
@@ -30,9 +30,16 @@ export default function AssistantProvider({ children }: { children: ReactNode })
     }
   }, [width]);
 
-  // 창을 줄이면 본문이 남도록 폭을 다시 맞춘다
+  // 창을 줄이면 본문이 남도록 폭을 다시 맞추고, 패널이 화면을 덮을 만큼 좁아지는 순간 닫아 보던 화면만 남긴다.
+  // 이미 좁은 화면(휴대폰)에서는 키보드가 올라올 때도 resize가 오므로, 경계를 넘을 때만 닫는다
   useEffect(() => {
-    const onResize = () => setRawWidth((prev) => clampAssistantWidth(prev, viewport()));
+    let last = viewport();
+    const onResize = () => {
+      const now = viewport();
+      setRawWidth((prev) => clampAssistantWidth(prev, now));
+      if (last >= ASSISTANT_SIDE_BY_SIDE_MIN && now < ASSISTANT_SIDE_BY_SIDE_MIN) setOpen(false);
+      last = now;
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);

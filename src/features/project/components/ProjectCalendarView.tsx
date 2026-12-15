@@ -11,6 +11,7 @@ import { createProjectCalendarEvent, fetchProjectCalendar, type ProjectCalendarI
 import { fetchAllProjectMembers, type ServerProjectMember } from "@/features/project/api/projectApi";
 import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { PROJECT_CALENDAR_TEXT } from "@/features/project/i18n/ko";
+import MonthYearPicker from "@/features/mywork/components/MonthYearPicker";
 import { calendarGrid, interpretProjectCalendarFailure, itemsByDate, taskColorIndexes } from "@/features/project/utils/projectCalendarRules";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import WbsTaskFormDialog from "@/features/wbs/components/WbsTaskFormDialog";
@@ -129,12 +130,13 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
       return { year: Math.floor(index / 12), month: index % 12 };
     });
   };
-  const goThisMonth = () => {
-    const next = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 };
-    if (next.year === cursor.year && next.month === cursor.month) return;
+  /** 연·월로 바로 옮긴다(제목의 연·월 선택, 이번 달). 같은 달이면 다시 부르지 않는다 */
+  const goTo = (year: number, month: number) => {
+    if (year === cursor.year && month === cursor.month) return;
     setList({ phase: "loading" });
-    setCursor(next);
+    setCursor({ year, month });
   };
+  const goThisMonth = () => goTo(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1);
 
   const openAdd = (date: string) => {
     setNotice(null);
@@ -248,8 +250,8 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
           <button type="button" className="btn-outline px-2 py-1" aria-label={SCHEDULE_TEXT.prevMonth} onClick={() => moveMonth(-1)}>
             <i className="ri-arrow-left-s-line" aria-hidden="true" />
           </button>
-          <h2 className="min-w-[120px] text-center text-[14px] font-semibold text-foreground-950">
-            {formatLabel(SCHEDULE_TEXT.monthTitle, { year: cursor.year, month: cursor.month + 1 })}
+          <h2>
+            <MonthYearPicker year={cursor.year} month={cursor.month} today={today} onChange={goTo} />
           </h2>
           <button type="button" className="btn-outline px-2 py-1" aria-label={SCHEDULE_TEXT.nextMonth} onClick={() => moveMonth(1)}>
             <i className="ri-arrow-right-s-line" aria-hidden="true" />
