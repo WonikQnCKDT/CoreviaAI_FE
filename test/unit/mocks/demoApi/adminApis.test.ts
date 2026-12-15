@@ -340,11 +340,11 @@ describe("데모 메뉴 API › 시스템 관리·프로젝트 관리 분리 (V3
 });
 
 describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
-  it("시드는 API 명세 예시대로다(EMPTY 빈 템플릿, IT_PROJECT 폭포수·SW·5단계)", async () => {
+  it("시드는 API 명세 예시대로다(고정 id 1 EMPTY 빈 템플릿, id 2 IT_PROJECT 폭포수·SW·5단계)", async () => {
     const [empty, it] = must(await fetchAdminTemplates());
-    expect(empty).toMatchObject({ templateKey: "empty", name: "빈 템플릿", methodology: "none", departmentType: null, phases: [], features: ["kanban", "board", "meeting", "issue", "file", "note"] });
+    expect(empty).toMatchObject({ id: 1, name: "빈 템플릿", methodology: "none", departmentType: null, phases: [], features: ["kanban", "board", "meeting", "issue", "file", "note"] });
     expect(it).toMatchObject({
-      templateKey: "itProject",
+      id: 2,
       name: "IT 프로젝트 템플릿",
       methodology: "waterfall",
       departmentType: "sw",
@@ -355,32 +355,30 @@ describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
     });
   });
 
-  it("통째로 바꾸면 version이 오르고, version이 다르면 409, 규칙 위반은 400 INVALID_TEMPLATE_CONFIG, 없는 템플릿은 404", async () => {
+  it("통째로 바꾸면 version이 오르고, version이 다르면 409, 규칙 위반은 400 INVALID_TEMPLATE_CONFIG, 없는 id는 404", async () => {
     const [empty, it] = must(await fetchAdminTemplates());
     const input = { name: "IT 프로젝트(개정)", methodology: it.methodology, departmentType: it.departmentType, phases: it.phases, actors: it.actors, features: it.features, requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }] };
-    expect(must(await updateAdminTemplate({ templateKey: "itProject", input, version: 0 }))).toMatchObject({ name: "IT 프로젝트(개정)", version: 1, requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }] });
-    expect(failureOf(await updateAdminTemplate({ templateKey: "itProject", input, version: 0 }))).toMatchObject({ status: 409, message: DEMO_TEXT.concurrentModification });
+    expect(must(await updateAdminTemplate({ templateId: 2, input, version: 0 }))).toMatchObject({ id: 2, name: "IT 프로젝트(개정)", version: 1, requiredDeliverables: [{ phaseName: "분석", name: "요구사항 정의서" }] });
+    expect(failureOf(await updateAdminTemplate({ templateId: 2, input, version: 0 }))).toMatchObject({ status: 409, message: DEMO_TEXT.concurrentModification });
     const emptyInput = { name: empty.name, methodology: empty.methodology, departmentType: empty.departmentType, phases: ["착수"], actors: empty.actors, features: empty.features, requiredDeliverables: [] };
-    expect(failureOf(await updateAdminTemplate({ templateKey: "empty", input: emptyInput, version: 0 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidTemplateConfig });
+    expect(failureOf(await updateAdminTemplate({ templateId: 1, input: emptyInput, version: 0 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidTemplateConfig });
     // 이름 규칙(필수·100자)은 입력 검증 400이다
-    expect(failureOf(await updateAdminTemplate({ templateKey: "itProject", input: { ...input, name: "   " }, version: 1 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidRequest });
-    expect(failureOf(await updateAdminTemplate({ templateKey: "itProject", input: { ...input, name: "가".repeat(101) }, version: 1 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidRequest });
-    expect((await updateAdminTemplate({ templateKey: "itProject", input: { ...input, name: "가".repeat(100) }, version: 1 })).ok).toBe(true);
+    expect(failureOf(await updateAdminTemplate({ templateId: 2, input: { ...input, name: "   " }, version: 1 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidRequest });
+    expect(failureOf(await updateAdminTemplate({ templateId: 2, input: { ...input, name: "가".repeat(101) }, version: 1 }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidRequest });
+    expect((await updateAdminTemplate({ templateId: 2, input: { ...input, name: "가".repeat(100) }, version: 1 })).ok).toBe(true);
+    expect(failureOf(await transport({ method: "PUT", path: "/admin/project-templates/999", body: { version: 0 } }))).toMatchObject({ status: 404, message: DEMO_TEXT.templateNotFound });
     expect(failureOf(await transport({ method: "PUT", path: "/admin/project-templates/NOPE", body: { version: 0 } }))).toMatchObject({ status: 404, message: DEMO_TEXT.templateNotFound });
   });
 
-  it("등록한 템플릿은 목록에 나오고 수정할 수 있으며, 키가 겹치면 409, 키 형식·구성 위반은 400이다", async () => {
+  it("등록하면 서버가 다음 id를 부여하고 목록에 나오며, 수정할 수 있고, 구성 위반·본문 오류는 400이다", async () => {
     const input = { name: "교육 과정", methodology: "waterfall" as const, departmentType: "sw" as const, phases: ["기획", "운영"], actors: ["pm" as const, "dev" as const], features: ["wbs" as const, "deliverable" as const], requiredDeliverables: [] };
-    expect(must(await createAdminTemplate({ templateKey: "EDU", input }))).toMatchObject({ id: 3, templateKey: "EDU", version: 0, status: "ACTIVE" });
-    expect(must(await fetchAdminTemplates()).map(({ templateKey }) => templateKey)).toEqual(["empty", "itProject", "EDU"]);
+    expect(must(await createAdminTemplate({ input }))).toMatchObject({ id: 3, name: "교육 과정", version: 0, status: "ACTIVE" });
+    expect(must(await fetchAdminTemplates()).map(({ id }) => id)).toEqual([1, 2, 3]);
 
-    expect(failureOf(await createAdminTemplate({ templateKey: "EDU", input }))).toMatchObject({ status: 409, message: DEMO_TEXT.templateKeyDuplicated });
-    expect(failureOf(await createAdminTemplate({ templateKey: "EMPTY", input }))).toMatchObject({ status: 409 });
-    expect(failureOf(await createAdminTemplate({ templateKey: "edu", input }))).toMatchObject({ status: 400, message: DEMO_TEXT.templateKeyInvalid });
-    expect(failureOf(await createAdminTemplate({ templateKey: "EDU2", input: { ...input, phases: [] } }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidTemplateConfig });
+    expect(failureOf(await createAdminTemplate({ input: { ...input, phases: [] } }))).toMatchObject({ status: 400, message: DEMO_TEXT.invalidTemplateConfig });
     expect(failureOf(await transport({ method: "POST", path: "/admin/project-templates" }))).toMatchObject({ status: 400 });
     expect(must(await fetchAdminTemplates())).toHaveLength(3);
-    expect(must(await updateAdminTemplate({ templateKey: "EDU", input: { ...input, name: "교육" }, version: 0 }))).toMatchObject({ name: "교육", version: 1 });
+    expect(must(await updateAdminTemplate({ templateId: 3, input: { ...input, name: "교육" }, version: 0 }))).toMatchObject({ id: 3, name: "교육", version: 1 });
   });
 
   it("역할별 기본 권한을 저장·반환하고, 서버와 같은 규칙으로 거부하며, 수정에서 빼면 저장된 값을 유지한다(SCRUM-188)", async () => {
@@ -388,23 +386,25 @@ describe("데모 프로젝트 템플릿 API (02 FR-PRJ-09)", () => {
     const devWbs = { actor: "dev" as const, action: "wbsEdit" as const, scope: "all" as const };
     // 시드 템플릿은 명시 권한이 없다
     expect(must(await fetchAdminTemplates()).every(({ defaultPermissions }) => defaultPermissions.length === 0)).toBe(true);
-    expect(must(await createAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions: [devWbs] } })).defaultPermissions).toEqual([devWbs]);
+    const created = must(await createAdminTemplate({ input: { ...input, defaultPermissions: [devWbs] } }));
+    expect(created.defaultPermissions).toEqual([devWbs]);
+    const templateId = created.id;
 
     const reject = async (defaultPermissions: { actor: "pm" | "dev" | "qa"; action: "wbsEdit" | "kanbanMove" | "memberManage" | "deliverableReview"; scope: "all" | "own" | "none" }[]) =>
-      failureOf(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions }, version: 0 }));
+      failureOf(await updateAdminTemplate({ templateId, input: { ...input, defaultPermissions }, version: 0 }));
     expect(await reject([{ actor: "qa", action: "wbsEdit", scope: "all" }])).toMatchObject({ status: 400, code: "ACTOR_NOT_AVAILABLE" });
     expect(await reject([{ actor: "dev", action: "kanbanMove", scope: "all" }])).toMatchObject({ status: 400, code: "ACTION_FEATURE_DISABLED" });
     expect(await reject([{ actor: "dev", action: "memberManage", scope: "all" }])).toMatchObject({ status: 400, code: "PM_ONLY_PERMISSION" });
     expect(await reject([{ actor: "pm", action: "wbsEdit", scope: "own" }])).toMatchObject({ status: 400, code: "PM_REQUIRED_PERMISSION_LOCKED" });
     expect(await reject([devWbs, { ...devWbs, scope: "own" }])).toMatchObject({ status: 400, code: "DUPLICATE_ACTION_PERMISSION" });
-    expect(failureOf(await transport({ method: "PUT", path: "/admin/project-templates/DEV", body: { version: 0, defaultPermissions: new Array(91).fill({ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }) } }))).toMatchObject({ status: 400 });
+    expect(failureOf(await transport({ method: "PUT", path: `/admin/project-templates/${templateId}`, body: { version: 0, defaultPermissions: new Array(91).fill({ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }) } }))).toMatchObject({ status: 400 });
 
     // 생략하면 유지, 빈 배열이면 모두 공통 기본값
-    const kept = must(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, name: "개발 2" }, version: 0 }));
+    const kept = must(await updateAdminTemplate({ templateId, input: { ...input, name: "개발 2" }, version: 0 }));
     expect(kept.defaultPermissions).toEqual([devWbs]);
     // 저장된 권한이 바뀐 구성(개발자 제외)과 맞지 않으면 함께 보내야 한다
-    expect(failureOf(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, actors: ["pm"] }, version: 1 }))).toMatchObject({ status: 400, code: "ACTOR_NOT_AVAILABLE" });
-    expect(must(await updateAdminTemplate({ templateKey: "DEV", input: { ...input, defaultPermissions: [] }, version: 1 })).defaultPermissions).toEqual([]);
+    expect(failureOf(await updateAdminTemplate({ templateId, input: { ...input, actors: ["pm"] }, version: 1 }))).toMatchObject({ status: 400, code: "ACTOR_NOT_AVAILABLE" });
+    expect(must(await updateAdminTemplate({ templateId, input: { ...input, defaultPermissions: [] }, version: 1 })).defaultPermissions).toEqual([]);
   });
 });
 

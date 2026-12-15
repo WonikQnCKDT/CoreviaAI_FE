@@ -8,7 +8,7 @@ const summary = (overrides: Partial<ServerProjectSummary> = {}): ServerProjectSu
   code: "PUR-2026",
   name: "구매 발주",
   status: "planned",
-  template: "itProject",
+  template: 2,
   methodology: "waterfall",
   visibility: "company",
   departments: [{ id: 2, name: "개발팀" }],

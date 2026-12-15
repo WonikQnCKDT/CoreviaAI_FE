@@ -9,7 +9,7 @@
 export const creationOptionsDto = () => ({
   templates: [
     {
-      value: "EMPTY",
+      id: 1,
       name: "빈 템플릿",
       defaultMethodology: "NONE",
       defaultDepartmentType: null,
@@ -20,7 +20,7 @@ export const creationOptionsDto = () => ({
       requiredDeliverables: [],
     },
     {
-      value: "IT_PROJECT",
+      id: 2,
       name: "IT 프로젝트 템플릿",
       defaultMethodology: "WATERFALL",
       defaultDepartmentType: "SW",

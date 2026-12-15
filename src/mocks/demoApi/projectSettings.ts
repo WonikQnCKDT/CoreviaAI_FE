@@ -1,3 +1,4 @@
+import { EMPTY_TEMPLATE_ID, IT_PROJECT_TEMPLATE_ID } from "@/features/project/api/projectApi";
 import { sameActors, sortActors } from "@/features/project/utils/memberRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
 import { DEMO_PROJECT_STORAGE_KEY, demoActionScopesOf } from "@/mocks/demoApi/actionGate";
@@ -150,7 +151,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     code: project.code,
     name: project.name,
     status: "IN_PROGRESS",
-    template: project.method === "waterfall" ? "IT_PROJECT" : "EMPTY",
+    templateId: project.method === "waterfall" ? IT_PROJECT_TEMPLATE_ID : EMPTY_TEMPLATE_ID,
     methodology: METHOD_TO_DTO[project.method],
     visibility: VISIBILITY_TO_DTO[project.visibility],
     departments: departmentsOf(meta, project),
@@ -511,7 +512,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
   const creationOptions = (): DemoResult =>
     ok({
       templates: readDemoTemplates(context).map((template) => ({
-        value: template.templateKey,
+        id: template.id,
         name: template.name,
         defaultMethodology: template.methodology,
         defaultDepartmentType: template.departmentType,

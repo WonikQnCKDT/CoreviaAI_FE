@@ -23,7 +23,7 @@ const detail: ServerProjectDetail = {
   code: "PRT-2026-001",
   name: "서버 프로젝트",
   status: "inProgress",
-  template: "itProject",
+  template: 2,
   methodology: "none",
   visibility: "company",
   departments: [],

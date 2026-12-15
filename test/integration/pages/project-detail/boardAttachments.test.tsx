@@ -15,7 +15,7 @@ import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 /** api 모드 게시글 첨부는 파일 id를 적지 않고, 데모처럼 파일을 고른 뒤 프로젝트 파일로 올린다(FR-DOC-04). */
 
 const detail: ServerProjectDetail = {
-  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: "itProject", methodology: "waterfall",
+  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: 2, methodology: "waterfall",
   visibility: "company", departments: [], pms: [{ id: 1, name: "김피엠" }], startDate: null, endDate: null,
   createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["board", "file"], progress: 0, version: 0,
 };

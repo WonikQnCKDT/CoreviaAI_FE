@@ -15,7 +15,7 @@ import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness
 
 /** 프로젝트 화면(FR-DSH-02): 보는 범위의 진행 중 프로젝트마다 마일스톤·업무 편중을 받아 모은다 */
 const summaryDto = (id: number, name: string) => ({
-  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY",
+  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY",
   departments: [], pms: [{ id: 5, name: "홍길동" }], startDate: "2026-11-01", endDate: "2099-03-31", createdAt: "2026-11-01T00:00:00Z",
 });
 const detailDto = (id: number, name: string, progress: number) => ({

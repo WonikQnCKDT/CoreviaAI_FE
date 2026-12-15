@@ -33,7 +33,7 @@ const createdDetail = (name: string) => ({
   code: "PRT-2026-001",
   name,
   status: "PLANNED",
-  template: "IT_PROJECT",
+  templateId: 2,
   methodology: "WATERFALL",
   visibility: "COMPANY",
   departments: [],
@@ -195,7 +195,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
       members: [],
       gateApproverActor: null,
       permissions: [],
-      template: "EMPTY",
+      templateId: 1,
       methodology: "NONE",
       phases: [],
       // 회귀(SCRUM-98): 템플릿 기본 기능이 빠지지 않고 간다
@@ -257,7 +257,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "기능 확인" }));
     const post = calls.find(({ method, path }) => method === "POST" && path === "/api/projects");
     expect(post?.body).toMatchObject({
-      template: "EMPTY",
+      templateId: 1,
       methodology: "NONE",
       phases: [],
       features: ["MEETING", "ISSUE", "FILE", "NOTE"],
@@ -266,13 +266,13 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
 
   it("관리자가 등록한 템플릿은 서버 이름으로 보이고, 고르면 설정이 채워져 그 키로 만든다(SCRUM-188)", async () => {
     const registered = {
-      value: "EDU", name: "교육 과정", defaultMethodology: "WATERFALL", defaultDepartmentType: "SW", defaultPhases: ["기획", "운영"],
+      id: 3, name: "교육 과정", defaultMethodology: "WATERFALL", defaultDepartmentType: "SW", defaultPhases: ["기획", "운영"],
       defaultActors: ["PM", "DEVELOPER"], defaultFeatures: ["WBS", "BOARD"], requiredDeliverables: [],
     };
     const { calls } = stubFetch({
       "GET /api/projects/creation-options": () => jsonOk({ ...CREATION_OPTIONS, templates: [...CREATION_OPTIONS.templates, registered] }),
       "GET /api/departments": () => jsonOk(DEPARTMENTS),
-      "POST /api/projects": ({ body }) => jsonOk({ ...createdDetail((body as { name: string }).name), template: "EDU" }),
+      "POST /api/projects": ({ body }) => jsonOk({ ...createdDetail((body as { name: string }).name), templateId: 3 }),
       "GET /api/projects": () => jsonOk({ items: [], nextCursor: null, hasNext: false }),
       "GET /api/codes/RISK_LEVEL": () => jsonOk(RISK_LEVEL_CODES),
     });
@@ -287,7 +287,7 @@ describe("api 모드 프로젝트 생성 (5단계 위자드)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(PROJECT_CREATE_TEXT.submit) }));
     await screen.findByText(formatLabel(PROJECT_CREATE_TEXT.created, { name: "신입 교육" }));
     expect(calls.find(({ method, path }) => method === "POST" && path === "/api/projects")?.body).toMatchObject({
-      template: "EDU", methodology: "WATERFALL", phases: ["기획", "운영"], actors: ["PM", "DEVELOPER"], features: ["WBS", "BOARD"],
+      templateId: 3, methodology: "WATERFALL", phases: ["기획", "운영"], actors: ["PM", "DEVELOPER"], features: ["WBS", "BOARD"],
     });
   });
 
@@ -569,7 +569,6 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     stubFetch({});
     renderDemo("/projects");
     await createAdminTemplate({
-      templateKey: "EDU",
       input: { name: "교육 과정", methodology: "waterfall", departmentType: "sw", phases: ["기획", "운영"], actors: ["pm", "dev"], features: ["wbs", "deliverable"], requiredDeliverables: [] },
     });
     fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
@@ -600,9 +599,9 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     stubFetch({});
     renderDemo("/projects");
     const listed = await fetchAdminTemplates();
-    const empty = listed.ok === true ? listed.data.find(({ templateKey }) => templateKey === "empty") : undefined;
+    const empty = listed.ok === true ? listed.data.find(({ id }) => id === 1) : undefined;
     if (!empty) throw new Error("빈 템플릿이 없다");
-    const saved = await updateAdminTemplate({ templateKey: empty.templateKey, version: empty.version, input: { ...empty, departmentType: "sw", actors: ["pm", "qa"], features: ["board", "issue"] } });
+    const saved = await updateAdminTemplate({ templateId: empty.id, version: empty.version, input: { ...empty, departmentType: "sw", actors: ["pm", "qa"], features: ["board", "issue"] } });
     expect(saved.ok).toBe(true);
     fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));
     fireEvent.change(screen.getByPlaceholderText(DEMO_CREATE_TEXT.namePlaceholder), { target: { value: "관리자 기본값" } });
@@ -655,13 +654,12 @@ describe("데모 모드 프로젝트 생성 (5단계)", () => {
     renderDemo("/projects");
     // 시스템 관리자가 IT 프로젝트 템플릿에 '개발자 WBS 편집 = 전체'를 정해 둔 상태(데모 관리 API로 저장)
     const listed = await fetchAdminTemplates();
-    const it = listed.ok === true ? listed.data.find(({ templateKey }) => templateKey === "itProject") : undefined;
+    const it = listed.ok === true ? listed.data.find(({ id }) => id === 2) : undefined;
     if (!it) throw new Error("IT 템플릿이 없다");
-    const saved = await updateAdminTemplate({ templateKey: it.templateKey, version: it.version, input: { ...it, defaultPermissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] } });
+    const saved = await updateAdminTemplate({ templateId: it.id, version: it.version, input: { ...it, defaultPermissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] } });
     expect(saved.ok).toBe(true);
     // 선택지를 다 받았는지 화면으로 확인하려고 등록 템플릿 하나를 둔다
     await createAdminTemplate({
-      templateKey: "EDU",
       input: { name: "교육 과정", methodology: "none", departmentType: null, phases: [], actors: ["pm"], features: [], requiredDeliverables: [] },
     });
     fireEvent.click(screen.getByRole("link", { name: "새 프로젝트" }));

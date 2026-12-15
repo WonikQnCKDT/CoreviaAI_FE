@@ -7,8 +7,8 @@ import {
   checkProjectCode,
   createProject,
   fetchCreationOptions,
-  isBuiltInTemplate,
-  type BuiltInTemplate,
+  BUILT_IN_TEMPLATE_TEXT_KEY,
+  type BuiltInTemplateTextKey,
   type CreationOptions,
   type ProjectActor,
   type ProjectFeature,
@@ -93,12 +93,15 @@ const firstErrorStep = (found: CreateErrors): WizardStepId | null => {
 
 const actorLabel = (actor: ProjectActor) => (actor in ROLE_LABEL ? ROLE_LABEL[actor as keyof typeof ROLE_LABEL] : actor);
 /** 템플릿·기능 카드 아이콘 */
-const TEMPLATE_ICON: Record<BuiltInTemplate, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
+const TEMPLATE_ICON: Record<BuiltInTemplateTextKey, string> = { empty: "ri-magic-line", itProject: "ri-flow-chart" };
 /** 카드 표시. 관리자가 등록한 템플릿은 서버 이름만 있고 설명이 없다 */
-const templateCard = ({ value, name }: CreationOptions["templates"][number]) =>
-  isBuiltInTemplate(value)
-    ? { icon: TEMPLATE_ICON[value], label: PROJECT_TEMPLATE_LABEL[value], desc: PROJECT_TEMPLATE_DESC[value] }
-    : { icon: "ri-file-copy-2-line", label: name, desc: null };
+/** domKey: 화면 id 접두어(내장은 문구 키, 등록 템플릿은 id) */
+const templateCard = ({ value, name }: CreationOptions["templates"][number]) => {
+  const textKey = BUILT_IN_TEMPLATE_TEXT_KEY[value];
+  return textKey
+    ? { domKey: textKey, icon: TEMPLATE_ICON[textKey], label: PROJECT_TEMPLATE_LABEL[textKey], desc: PROJECT_TEMPLATE_DESC[textKey] }
+    : { domKey: `custom-${value}`, icon: "ri-file-copy-2-line", label: name, desc: null };
+};
 const FEATURE_ICON: Record<ProjectFeature, string> = {
   wbs: "ri-node-tree",
   kanban: "ri-layout-column-line",
@@ -499,7 +502,7 @@ const ServerProjectCreateWizard = function () {
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {options.templates.map((template) => {
                   const { value } = template;
-                  const { icon, label, desc } = templateCard(template);
+                  const { domKey, icon, label, desc } = templateCard(template);
                   const selected = form.template === value;
                   return (
                     <label
@@ -514,8 +517,8 @@ const ServerProjectCreateWizard = function () {
                         className="sr-only"
                         checked={selected}
                         disabled={submitting}
-                        aria-labelledby={`server-create-template-${value}`}
-                        aria-describedby={desc ? `server-create-template-${value}-desc` : undefined}
+                        aria-labelledby={`server-create-template-${domKey}`}
+                        aria-describedby={desc ? `server-create-template-${domKey}-desc` : undefined}
                         onChange={() => change((prev) => applyTemplate(prev, value, options), ["members", "approver", "permissions"])}
                       />
                       <span
@@ -524,12 +527,12 @@ const ServerProjectCreateWizard = function () {
                       >
                         <i className={`${icon} text-[16px]`} />
                       </span>
-                      <span id={`server-create-template-${value}`} className={`min-w-0 break-words text-[13px] font-medium ${selected ? "text-primary-700" : "text-foreground-900"}`}>
+                      <span id={`server-create-template-${domKey}`} className={`min-w-0 break-words text-[13px] font-medium ${selected ? "text-primary-700" : "text-foreground-900"}`}>
                         {label}
                       </span>
                       {desc && (
                         <>
-                          <span id={`server-create-template-${value}-desc`} className="sr-only">
+                          <span id={`server-create-template-${domKey}-desc`} className="sr-only">
                             {desc}
                           </span>
                           <InfoTip text={desc} label={label} />

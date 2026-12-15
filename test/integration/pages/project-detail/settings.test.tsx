@@ -22,7 +22,7 @@ const serverDetail = (pmIds: number[]): ServerProjectDetail => ({
   code: "PRT-2026-001",
   name: "서버 프로젝트",
   status: "planned",
-  template: "itProject",
+  template: 2,
   methodology: "waterfall",
   visibility: "company",
   departments: [],
