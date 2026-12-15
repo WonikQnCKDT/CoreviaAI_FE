@@ -1,8 +1,7 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 /**
- * AI 리스크 조회·처리 — 서버 API 없음(docs/backend-requests.md 14-6 제안 형식, ERD 10 구조). 지금은 데모 API만 답한다.
- * api 모드 화면은 이 함수들을 부르지 않고 "리스크 계산 전(서버 지원 전)"으로 안내한다. 인력 편중은 overloadApi(03 명세).
+ * AI 리스크 조회·처리 — 지연 감지와 인력 편중은 서버 조회를 사용한다. 대응 제안 조회·처리는 아직 데모 API만 지원한다.
  */
 
 export type RiskGrade = "normal" | "caution" | "danger";

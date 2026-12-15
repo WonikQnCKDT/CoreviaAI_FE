@@ -44,6 +44,7 @@ export interface ServerIssue {
   reopenCount: number;
   closedAt: string | null;
   version: number;
+  createdAt: string;
   knowledgeNoteId: number | null;
 }
 
@@ -102,6 +103,7 @@ interface IssueDto {
   reopenCount?: unknown;
   closedAt?: unknown;
   version?: unknown;
+  createdAt?: unknown;
   knowledgeNoteId?: unknown;
 }
 
@@ -164,6 +166,7 @@ export const toIssue = function (dto: IssueDto | null | undefined): ServerIssue 
     reopenCount: countOf(dto.reopenCount),
     closedAt: optionalText(dto.closedAt),
     version: versionOf(dto.version),
+    createdAt: optionalText(dto.createdAt) ?? "",
     knowledgeNoteId: positiveId(dto.knowledgeNoteId),
   };
 };

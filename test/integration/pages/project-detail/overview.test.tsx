@@ -65,7 +65,7 @@ const milestone = (id: number, name: string, targetDate: string, incomplete: num
   id, name, targetDate, source: "MANUAL", dDay: 0, delayed, linkedTaskCount: 2, incompleteTaskCount: incomplete, tasks: [], version: 0,
 });
 const page = (items: unknown[]) => ({ items, nextCursor: null, hasNext: false });
-const issue = (id: number, status: string) => ({ id, projectId: 77, issueType: "BUG", severity: "MAJOR", title: `이슈 ${id}`, status, version: 0 });
+const issue = (id: number, status: string) => ({ id, projectId: 77, issueType: "BUG", severity: "MAJOR", title: `이슈 ${id}`, status, createdAt: id === 1 ? "2026-12-09T16:00:00Z" : `2026-12-${id === 2 ? "01" : "11"}T10:00:00Z`, version: 0 });
 
 const handlers = {
   "GET /api/projects/77/wbs/tasks": () =>
@@ -314,11 +314,12 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(within(attention).getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(lateTab.id);
   });
 
-  it("이슈는 미해결 수를 세고, 등록일이 없는 서버 응답이라 추이 대신 안내를 보인다. 인력 편중은 배정률로 보인다", async () => {
+  it("이슈는 미해결 수와 등록 추이를 보이고, 인력 편중은 배정률로 보인다", async () => {
     renderServer();
     const issues = section(T.issuesTitle);
     expect(await within(issues).findByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy();
-    expect(within(issues).getByText(T.issuesTrendUnsupported)).toBeTruthy();
+    expect(within(issues).getByRole("list", { name: T.issuesTrend })).toBeTruthy();
+    expect(within(issues).getByText(formatLabel(T.issuesTrendThisWeek, { count: 2 }))).toBeTruthy();
     const overload = section(T.overloadTitle);
     expect(await within(overload).findByText("이개발")).toBeTruthy();
     expect(within(overload).getByText("130%")).toBeTruthy();

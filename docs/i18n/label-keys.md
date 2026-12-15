@@ -2268,7 +2268,6 @@
 | `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
 | `risk.view.responsesTitle` | 대응 제안 | risk.view |
 | `risk.view.retry` | 다시 시도 | risk.view |
-| `risk.view.serverPending` | 지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
 | `risk.view.statusApproved` | 승인됨 | risk.view |
 | `risk.view.statusProposed` | 검토 대기 | risk.view |
 | `risk.view.statusRejected` | 거절됨 | risk.view |
@@ -2773,7 +2772,7 @@
 | `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 서버 응답에 등록일이 없어 추이를 아직 보일 수 없습니다(서버 지원 전). | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 등록일 정보가 없어 추이를 표시할 수 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendWeek` | {weeks}주 전 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTruncated` | 이슈가 많아 최근 일부만 셌습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.kindEvent` | 일정 | screen.project.projectDetailOverview |

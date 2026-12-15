@@ -5,7 +5,7 @@ import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n
 import type { TrendBucket } from "@/features/project/utils/overviewRules";
 import { formatLabel } from "@/shared/i18n/store";
 
-/** 개요 이슈 카드에 보일 값. trend가 null이면 등록일을 몰라 추이를 보일 수 없다(api: 서버 응답에 등록일 없음) */
+/** 개요 이슈 카드에 보일 값. trend가 null이면 등록일 정보가 부족해 추이를 그릴 수 없다. */
 export interface IssueSummary {
   open: number;
   trend: TrendBucket[] | null;

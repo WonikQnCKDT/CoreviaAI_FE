@@ -13,6 +13,7 @@ import OverviewOverloadCard from "@/features/project/components/overview/Overvie
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
+import { kstDateOf } from "@/features/mywork/utils/scheduleRules";
 import { projectNumberOf } from "@/features/project/utils/projectRef";
 import {
   assigneeNames,
@@ -168,8 +169,14 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
     }
     const state = data.issues.state;
     if (state.phase !== "ready") return state;
-    // 서버 이슈 응답에는 등록일이 없어 추이는 보이지 않는다(서버 지원 전)
-    return { phase: "ready", data: { open: state.data.issues.filter((issue) => issue.status !== "CLOSED").length, trend: null, truncated: state.data.truncated } };
+    return {
+      phase: "ready",
+      data: {
+        open: state.data.issues.filter((issue) => issue.status !== "CLOSED").length,
+        trend: weeklyTrend(state.data.issues.flatMap((issue) => (issue.createdAt ? [kstDateOf(issue.createdAt)] : [])), today),
+        truncated: state.data.truncated,
+      },
+    };
   }, [issueOn, isApi, issues, project.id, today, data.issues.state]);
 
   const upcoming = (
