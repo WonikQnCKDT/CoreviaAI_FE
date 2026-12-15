@@ -120,11 +120,46 @@ describe("GanttChart 마일스톤 이름 겹침", () => {
         { id: "ms-3", name: "서비스 오픈", date: "2026-12-18" },
       ],
     });
-    // 월 보기 하루 4px: 11-27 → 12-01은 16px라 이름을 숨긴다
+    // 월 보기 하루 8px: 11-27 → 12-01은 32px라 이름이 다 들어가지 않아 숨긴다
     expect(screen.getByText("개발 완료").className).toContain("sr-only");
     expect(screen.getByText("개발 완료").parentElement?.getAttribute("title")).toContain("개발 완료");
     // 마지막 마일스톤은 뒤에 겹칠 것이 없어 이름을 보인다
     expect(screen.getByText("서비스 오픈").className).toContain("truncate");
+  });
+  it("이름이 다음 마일스톤까지 다 들어가지 않으면 잘라 보이지 않고 깃발만 두며, 다 들어가는 짧은 이름은 보인다", () => {
+    renderChart({
+      view: "month",
+      milestones: [
+        // 다음까지 10일(80px): 9글자 이름은 넘쳐서 숨기고, 2글자 이름은 보인다
+        { id: "ms-1", name: "통합 테스트 완료", date: "2026-12-01" },
+        { id: "ms-2", name: "오픈", date: "2026-12-11" },
+        { id: "ms-3", name: "검수", date: "2026-12-21" },
+      ],
+    });
+    expect(screen.getByText("통합 테스트 완료").className).toContain("sr-only");
+    expect(screen.getByText("오픈").className).toContain("truncate");
+  });
+});
+
+describe("GanttChart 월 보기 읽기 쉽게", () => {
+  it("월 보기는 달 안에 주 구분 점선을 긋고, 일 보기에는 긋지 않는다", () => {
+    const { container, rerender, onChangeView } = renderChart({ view: "month" });
+    expect(container.querySelectorAll('[data-testid="gantt-week-line"]').length).toBeGreaterThan(0);
+    rerender(<GanttChart rows={rows} milestones={[]} bounds={[]} today="2026-12-03" view="day" onChangeView={onChangeView} />);
+    expect(container.querySelectorAll('[data-testid="gantt-week-line"]')).toHaveLength(0);
+  });
+
+  it("월 보기에서 하루짜리 업무도 최소 16px 막대로 보이고, 긴 업무는 하루 8px로 그린다", () => {
+    renderChart({
+      view: "month",
+      rows: [
+        { key: "task-1", type: "task", label: "하루 업무", progress: 0, start: "2026-12-02", end: "2026-12-02" },
+        { key: "task-2", type: "task", label: "열흘 업무", progress: 0, start: "2026-12-01", end: "2026-12-10" },
+      ],
+    });
+    const barOf = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} ·`) }) as HTMLElement;
+    expect(barOf("하루 업무").style.width).toBe("16px");
+    expect(barOf("열흘 업무").style.width).toBe("80px");
   });
 });
 
