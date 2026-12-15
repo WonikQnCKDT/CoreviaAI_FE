@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext";
 import { useDemoStore } from "@/stores/DemoStore";
 import { referenceToday } from "@/utils/date";
 import { projectStages } from "@/utils/stages";
-import GanttChart, { GanttLegend, type GanttChartRow } from "@/features/task/components/GanttChart";
-import GanttToolbar, { type GanttViewMode } from "@/features/task/components/GanttToolbar";
+import GanttChart, { type GanttChartRow } from "@/features/task/components/GanttChart";
+import type { GanttViewMode } from "@/features/task/components/GanttToolbar";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { childrenOf, isLateTask, rollupMap, weightedProgress } from "@/features/task/utils/taskTree";
 import ServerGanttView from "@/features/wbs/components/ServerGanttView";
@@ -29,7 +29,7 @@ function DemoGantt({ project }: { project: Project }) {
   const rows = useMemo<GanttChartRow[]>(() => {
     const list: GanttChartRow[] = [];
     const stages = projectStages(project);
-    const taskRow = (task: (typeof projectTasks)[number], indent: 0 | 1): GanttChartRow => {
+    const taskRow = (task: (typeof projectTasks)[number], indent: 0 | 1, stageKey: string | undefined): GanttChartRow => {
       const value = rollup[task.id];
       return {
         key: task.id,
@@ -39,10 +39,10 @@ function DemoGantt({ project }: { project: Project }) {
         start: value?.startDate || task.startDate,
         end: value?.endDate || task.endDate,
         indent,
+        stageKey,
         subLabel: users.find((u) => u.id === task.assigneeId)?.name,
         late: isLateTask(task, today),
         done: task.status === "done",
-        linked: task.predecessors.length > 0,
         predecessorKeys: task.predecessors,
         onOpen: () => openTask(task.id),
       };
@@ -56,27 +56,30 @@ function DemoGantt({ project }: { project: Project }) {
       const leaves = stageTasks.filter((t) => childrenOf(stageTasks, t.id).length === 0);
       if (stage.key) list.push({ key: `stage-${stage.key}`, type: "stage", label: stage.label, progress: weightedProgress(leaves) });
       roots.forEach((task) => {
-        list.push(taskRow(task, 0));
+        const stageKey = stage.key ? `stage-${stage.key}` : undefined;
+        list.push(taskRow(task, 0, stageKey));
         childrenOf(projectTasks, task.id)
           .sort((a, b) => a.order - b.order)
-          .forEach((child) => list.push(taskRow(child, 1)));
+          .forEach((child) => list.push(taskRow(child, 1, stageKey)));
       });
     });
     return list;
   }, [project, projectTasks, rollup, users, today, openTask]);
 
   return (
-    <>
-      <GanttToolbar view={view} onChangeView={setView} storageKey={`corevia-gantt-toolbar:${project.id}`} />
-      <GanttLegend />
-      <GanttChart
-        rows={rows}
-        milestones={project.milestones.map((m) => ({ id: m.id, name: m.name, date: m.date }))}
-        bounds={[project.startDate, project.endDate]}
-        today={today}
-        view={view}
-      />
-    </>
+    <GanttChart
+      rows={rows}
+      milestones={project.milestones.map((m) => ({ id: m.id, name: m.name, date: m.date }))}
+      bounds={[project.startDate, project.endDate]}
+      today={today}
+      view={view}
+      onChangeView={setView}
+      emptyAction={
+        <Link to={`/projects/${project.id}/wbs`} className="btn-outline min-h-[30px] px-3 text-[12px]">
+          {PROJECT_PROJECTDETAILGANTT_TEXT.goWbs}
+        </Link>
+      }
+    />
   );
 }
 
@@ -93,12 +96,12 @@ export default function GanttPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <WorkPlanTabs projectId={project.id} active="gantt" />
-        <span className="text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILGANTT_TEXT.johoeJeonyongIljeongSujeongeunWbseseoSuh}</span>
+        <span className="text-[10.5px] text-foreground-500">{PROJECT_PROJECTDETAILGANTT_TEXT.readOnly}</span>
       </div>
 
       {serverId !== undefined ? <ServerGanttView project={{ ...project, serverId }} /> : <DemoGantt project={project} />}
 
-      <p className="text-[10.5px] leading-4 text-foreground-500">{PROJECT_PROJECTDETAILGANTT_TEXT.makdaereulKeulrikhamyeonGongtongEopmuSan}</p>
+      <p className="text-[10.5px] leading-4 text-foreground-500">{PROJECT_PROJECTDETAILGANTT_TEXT.footnote}</p>
     </div>
   );
 }

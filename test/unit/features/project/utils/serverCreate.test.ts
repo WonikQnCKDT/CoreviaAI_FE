@@ -129,6 +129,21 @@ describe("단계 유무와 기능 선택 (BE ProjectFeature.selectableFor와 같
     expect(selectableFeatures(options(), true)).toEqual(["wbs", "kanban", "board", "deliverable"]);
   });
 
+  it("서버 순서와 상관없이 캘린더는 WBS·간트 바로 다음, Git 연동은 맨 뒤에 둔다(데모·설정 화면과 같은 순서)", () => {
+    // BE 순서 그대로: 캘린더가 Git 바로 앞에 온다
+    const serverOrder = options({
+      features: [
+        { value: "wbs", enabled: true, requiresPhases: false },
+        { value: "kanban", enabled: true, requiresPhases: false },
+        { value: "note", enabled: true, requiresPhases: false },
+        { value: "calendar", enabled: true, requiresPhases: false },
+        { value: "git", enabled: false, requiresPhases: false },
+      ],
+    });
+    expect(featureChoices(serverOrder, false).map(({ value }) => value)).toEqual(["wbs", "calendar", "kanban", "note", "git"]);
+    expect(selectableFeatures(serverOrder, false)).toEqual(["wbs", "calendar", "kanban", "note"]);
+  });
+
   it("서버가 기능을 하나도 주지 않으면 고를 기능이 없다(빈 기능 구성은 허용)", () => {
     expect(selectableFeatures(options({ features: [] }), true)).toEqual([]);
   });
