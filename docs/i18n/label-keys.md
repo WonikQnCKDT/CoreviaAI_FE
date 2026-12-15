@@ -456,6 +456,70 @@
 | `admin.usersDescription` | 계정·부서·직무·시스템 역할을 관리합니다. 사용자는 삭제하지 않고 비활성화합니다. | admin |
 | `admin.usersListAria` | 사용자 목록 | admin |
 | `admin.usersTitle` | 사용자 | admin |
+| `assistant.aiGenerated` | AI가 만든 답이에요 · 중요한 내용은 원문을 확인해 주세요 | assistant |
+| `assistant.askFailed` | 답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요. | assistant |
+| `assistant.askTimeout` | 답이 너무 늦어 멈췄어요. 다시 물어봐 주세요. | assistant |
+| `assistant.assistant` | Corevia AI | assistant |
+| `assistant.button` | AI | assistant |
+| `assistant.cardCompany` | 전사 문서 | assistant |
+| `assistant.cardFile` | 파일 | assistant |
+| `assistant.cardKb` | 지식 허브 | assistant |
+| `assistant.cardNote` | 노트 | assistant |
+| `assistant.cardVersion` | v{version} | assistant |
+| `assistant.close` | AI 패널 닫기 | assistant |
+| `assistant.contextNote` | 열린 노트 · {title} | assistant |
+| `assistant.contextRemove` | 열린 노트 빼고 묻기 | assistant |
+| `assistant.copied` | 답을 복사했어요. | assistant |
+| `assistant.copy` | 답 복사 | assistant |
+| `assistant.copyFailed` | 복사하지 못했어요. 직접 선택해 복사해 주세요. | assistant |
+| `assistant.eventAllDay` | 종일 | assistant |
+| `assistant.eventMeeting` | 회의 | assistant |
+| `assistant.eventMilestone` | 마일스톤 | assistant |
+| `assistant.eventOther` | 일정 | assistant |
+| `assistant.eventPersonal` | 개인 일정 | assistant |
+| `assistant.eventTask` | 업무 | assistant |
+| `assistant.eventUntil` | ~{date} | assistant |
+| `assistant.greeting` | 무엇을 도와드릴까요? | assistant |
+| `assistant.greetingBody` | 내가 볼 수 있는 노트, 지식 허브, 프로젝트 파일, 캘린더에서 찾아 답해요. | assistant |
+| `assistant.hint` | Enter 보내기 · Esc 닫기 | assistant |
+| `assistant.newChat` | 새 대화 | assistant |
+| `assistant.noEvidence` | 관련 자료를 찾지 못했어요. 다른 낱말로 물어봐 주세요. | assistant |
+| `assistant.open` | AI에게 물어보기 | assistant |
+| `assistant.openEvent` | 캘린더에서 보기 | assistant |
+| `assistant.openFile` | 파일 화면에서 열기 | assistant |
+| `assistant.openNote` | 노트 열기 | assistant |
+| `assistant.openSaved` | 노트 열기 | assistant |
+| `assistant.panelTitle` | Corevia AI | assistant |
+| `assistant.placeholder` | 궁금한 것을 물어보세요 | assistant |
+| `assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | assistant |
+| `assistant.resize` | AI 패널 폭 조절 | assistant |
+| `assistant.resizeHint` | 끌어서 폭 조절 · 두 번 누르면 기본 폭 | assistant |
+| `assistant.retry` | 다시 묻기 | assistant |
+| `assistant.ruleBased` | 자료에서 찾은 내용을 그대로 보여 드려요 | assistant |
+| `assistant.saved` | 내 노트에 저장했어요. | assistant |
+| `assistant.savedAnswer` | 답변 | assistant |
+| `assistant.savedQuestion` | 질문 | assistant |
+| `assistant.savedSources` | 근거 자료 | assistant |
+| `assistant.savedTitle` | AI 답변 · {question} | assistant |
+| `assistant.saveFailed` | 노트로 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요. | assistant |
+| `assistant.saveNote` | 노트로 저장 | assistant |
+| `assistant.saving` | 저장 중… | assistant |
+| `assistant.scope` | 지식 허브 · 노트 · 파일 · 캘린더 | assistant |
+| `assistant.send` | 질문 보내기 | assistant |
+| `assistant.steps` | 찾아본 곳 | assistant |
+| `assistant.suggestFile` | 요구사항 파일 찾아줘 | assistant |
+| `assistant.suggestions` | 이렇게 물어보세요 | assistant |
+| `assistant.suggestKb` | 출장 경비 정산 기준 알려줘 | assistant |
+| `assistant.suggestNote` | 주간회의 노트 찾아줘 | assistant |
+| `assistant.suggestSchedule` | 이번 주 일정 어떻게 돼? | assistant |
+| `assistant.suggestSummary` | 이 노트 요약해 줘 | assistant |
+| `assistant.tagFile` | 파일 | assistant |
+| `assistant.tagKb` | 지식 허브 | assistant |
+| `assistant.tagNote` | 노트 | assistant |
+| `assistant.tagSchedule` | 캘린더 | assistant |
+| `assistant.tagSummary` | 요약 | assistant |
+| `assistant.thinking` | 자료를 찾고 있어요… | assistant |
+| `assistant.you` | 나 | assistant |
 | `auth.accountDisabled` | 비활성화된 계정입니다. 시스템 관리자에게 문의해 주세요. | auth |
 | `auth.accountLocked` | 비밀번호를 5회 연속 잘못 입력해 계정이 잠겼습니다. 시스템 관리자에게 비밀번호 초기화를 요청해 주세요. | auth |
 | `auth.accountLockedShort` | 계정이 잠겨 있습니다. | auth |
@@ -1207,37 +1271,6 @@
 | `note.addRowBelow` | 아래에 행 추가 | note |
 | `note.addRowEnd` | 맨 아래에 행 추가 | note |
 | `note.addShare` | 공유 추가 | note |
-| `note.assistant.again` | 다시 요약 | note.assistant |
-| `note.assistant.aiDraftBadge` | AI 초안 | note.assistant |
-| `note.assistant.aiDraftNotice` | AI 초안 · 열람 가능한 노트와 승인된 지식 허브 문서만 근거로 씁니다 | note.assistant |
-| `note.assistant.answerIntro` | 찾은 문서에서 관련 내용을 골랐습니다. | note.assistant |
-| `note.assistant.ask` | AI 질문 | note.assistant |
-| `note.assistant.askFailed` | AI 답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요. | note.assistant |
-| `note.assistant.assistant` | 도우미 | note.assistant |
-| `note.assistant.close` | AI 도우미 닫기 | note.assistant |
-| `note.assistant.copied` | 요약을 복사했습니다. | note.assistant |
-| `note.assistant.copy` | 복사 | note.assistant |
-| `note.assistant.copyFailed` | 복사하지 못했습니다. 직접 선택해 복사해 주세요. | note.assistant |
-| `note.assistant.example1` | 출장 경비 정산 기준 | note.assistant |
-| `note.assistant.example2` | 신규 입사자가 첫 주에 할 일 | note.assistant |
-| `note.assistant.example3` | 정보보안 지침 | note.assistant |
-| `note.assistant.examples` | 이런 질문을 해 보세요 | note.assistant |
-| `note.assistant.noEvidence` | 관련 문서를 찾지 못했습니다. 다른 낱말로 물어보거나 범위를 바꿔 보세요. | note.assistant |
-| `note.assistant.panelTitle` | AI 도우미 | note.assistant |
-| `note.assistant.placeholder` | 궁금한 내용을 입력하세요 | note.assistant |
-| `note.assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | note.assistant |
-| `note.assistant.ruleBased` | 규칙 기반 · 실제 AI 모델 미연결 | note.assistant |
-| `note.assistant.send` | 질문 보내기 | note.assistant |
-| `note.assistant.sources` | 근거 문서 | note.assistant |
-| `note.assistant.summarize` | AI 요약 | note.assistant |
-| `note.assistant.summaryEmpty` | 요약할 내용이 없습니다. 노트에 내용을 적은 뒤 다시 요약해 주세요. | note.assistant |
-| `note.assistant.summaryMeta` | 본문 {count}자 기준 | note.assistant |
-| `note.assistant.summaryNoNote` | 노트를 열면 요약할 수 있습니다. | note.assistant |
-| `note.assistant.summaryTitle` | 핵심 내용 | note.assistant |
-| `note.assistant.tabAsk` | 질문하기 | note.assistant |
-| `note.assistant.tabSummary` | 현재 문서 요약 | note.assistant |
-| `note.assistant.thinking` | 답을 찾고 있습니다… | note.assistant |
-| `note.assistant.you` | 나 | note.assistant |
 | `note.blockStyle` | 문단 스타일 | note |
 | `note.bodyLabel` | 노트 본문 | note |
 | `note.bodyPlaceholder` | / 를 입력하면 블록을 고를 수 있습니다 | note |
