@@ -21,7 +21,7 @@ const detailDto = (features: string[]) => ({
   code: "PRT-2026-001",
   name: "서버 프로젝트",
   status: "PLANNED",
-  template: "IT_PROJECT",
+  templateId: 2,
   methodology: "WATERFALL",
   visibility: "COMPANY",
   departments: [],

@@ -184,8 +184,8 @@ describe("지식 허브 (api 모드)", () => {
     const { calls, unexpected } = apiHandlers({
       "GET /api/projects": () => jsonOk({
         items: [
-          { id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
-          { id: 78, code: "NO-NOTE-78", name: "노트 기능 없는 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+          { id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
+          { id: 78, code: "NO-NOTE-78", name: "노트 기능 없는 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" },
         ],
         nextCursor: null,
         hasNext: false,
@@ -223,7 +223,7 @@ describe("지식 허브 (api 모드)", () => {
     ];
     const { calls, unexpected } = apiHandlers({
       "GET /api/projects": () => jsonOk({
-        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
+        items: [{ id: 77, code: "NOTE-77", name: "노트 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [{ id: 5, name: "PM" }], startDate: null, endDate: null, createdAt: "2026-12-01T00:00:00Z" }],
         nextCursor: null,
         hasNext: false,
       }),

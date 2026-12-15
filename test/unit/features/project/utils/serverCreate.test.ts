@@ -31,7 +31,7 @@ import {
 const options = (overrides: Partial<CreationOptions> = {}): CreationOptions => ({
   templates: [
     {
-      value: "itProject",
+      value: 2,
       name: "IT 프로젝트 템플릿",
       defaultMethodology: "waterfall",
       defaultActors: ["pm", "biz", "dev", "qa"],
@@ -39,7 +39,7 @@ const options = (overrides: Partial<CreationOptions> = {}): CreationOptions => (
       defaultPermissions: [],
       defaultPhases: ["분석", "설계", "개발", "테스트", "이행"],
     },
-    { value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board"], defaultPhases: [], defaultPermissions: [] },
+    { value: 1, name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["kanban", "board"], defaultPhases: [], defaultPermissions: [] },
   ],
   methodologies: [
     { value: "none", enabled: true },
@@ -75,7 +75,7 @@ describe("initialForm·applyTemplate", () => {
     const form = initialForm(options(), "PRT-2026-001");
     expect(form).toMatchObject({
       code: "PRT-2026-001",
-      template: "itProject",
+      template: 2,
       methodology: "waterfall",
       actors: ["pm", "biz", "dev"],
       features: ["wbs", "kanban", "deliverable"],
@@ -85,8 +85,8 @@ describe("initialForm·applyTemplate", () => {
   });
 
   it("빈 템플릿으로 바꾸면 단계 없음과 그 기본 기능이 된다", () => {
-    const form = applyTemplate(initialForm(options(), "X1"), "empty", options());
-    expect(form).toMatchObject({ template: "empty", methodology: "none", actors: ["pm"], features: ["board"] });
+    const form = applyTemplate(initialForm(options(), "X1"), 1, options());
+    expect(form).toMatchObject({ template: 1, methodology: "none", actors: ["pm"], features: ["board"] });
   });
 
   it("템플릿 기본 운영 방식이 비활성이면 첫 활성 운영 방식을 쓴다", () => {
@@ -96,7 +96,7 @@ describe("initialForm·applyTemplate", () => {
 
   it("단계가 없는 템플릿 기본값에 단계가 필요한 기능이 있으면 자동 체크하지 않는다", () => {
     const opts = options({
-      templates: [{ value: "empty", name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["wbs", "deliverable"], defaultPhases: [], defaultPermissions: [] }],
+      templates: [{ value: 1, name: "빈 템플릿", defaultMethodology: "none", defaultActors: ["pm"], defaultFeatures: ["wbs", "deliverable"], defaultPhases: [], defaultPermissions: [] }],
     });
     expect(initialForm(opts, "X1").features).toEqual(["wbs"]);
   });
@@ -108,13 +108,13 @@ describe("단계 유무와 기능 선택 (BE ProjectFeature.selectableFor와 같
     expect(featureChoices(options(), true, ["wbs"]).find(({ value }) => value === "kanban")?.block).toBeNull();
   });
   it("폭포수 + 기본 단계가 있는 템플릿이면 단계 있음, 단계 없음 운영 방식이면 템플릿과 무관하게 단계 없음", () => {
-    expect(plannedPhases({ template: "itProject", methodology: "waterfall" }, options())).toEqual(["분석", "설계", "개발", "테스트", "이행"]);
-    expect(hasPhases({ template: "itProject", methodology: "waterfall" }, options())).toBe(true);
-    expect(plannedPhases({ template: "itProject", methodology: "none" }, options())).toEqual([]);
+    expect(plannedPhases({ template: 2, methodology: "waterfall" }, options())).toEqual(["분석", "설계", "개발", "테스트", "이행"]);
+    expect(hasPhases({ template: 2, methodology: "waterfall" }, options())).toBe(true);
+    expect(plannedPhases({ template: 2, methodology: "none" }, options())).toEqual([]);
     // 기본 단계가 없는 템플릿이면 폭포수여도 단계가 없다(서버는 단계 목록으로만 판정한다)
-    expect(hasPhases({ template: "empty", methodology: "waterfall" }, options())).toBe(false);
+    expect(hasPhases({ template: 1, methodology: "waterfall" }, options())).toBe(false);
     expect(hasPhases({ template: null, methodology: "waterfall" }, options())).toBe(false);
-    expect(hasPhases({ template: "itProject", methodology: null }, options())).toBe(false);
+    expect(hasPhases({ template: 2, methodology: null }, options())).toBe(false);
   });
 
   it("단계가 없으면 requiresPhases 기능(산출물)은 고를 수 없고 WBS 등은 고를 수 있으며, enabled=false(Git)는 늘 비활성", () => {
@@ -238,7 +238,7 @@ describe("주관 부서·멤버·게이트 승인 역할", () => {
 
   it("템플릿을 바꿔도 멤버가 쓰는 액터는 남긴다", () => {
     const form = changeMemberRoles(addMember(base(), user(11), options()), 11, ["dev"], options());
-    expect(applyTemplate(form, "empty", options()).actors).toEqual(["pm", "dev"]);
+    expect(applyTemplate(form, 1, options()).actors).toEqual(["pm", "dev"]);
   });
 
   it("승인 역할은 산출물 기능이 실제로 켜질 때만 필요하다", () => {
@@ -253,8 +253,8 @@ describe("주관 부서·멤버·게이트 승인 역할", () => {
     const form = { ...base(), gateApproverActor: "biz" as const };
     expect(toggleActor(form, "biz").gateApproverActor).toBeNull();
     expect(toggleActor(form, "dev").gateApproverActor).toBe("biz");
-    expect(applyTemplate(form, "empty", options()).gateApproverActor).toBeNull();
-    expect(applyTemplate(form, "itProject", options()).gateApproverActor).toBe("biz");
+    expect(applyTemplate(form, 1, options()).gateApproverActor).toBeNull();
+    expect(applyTemplate(form, 2, options()).gateApproverActor).toBe("biz");
   });
 
   it("멤버를 빼면 그 사람만 빠지고, 없는 사람을 빼면 그대로다", () => {
@@ -315,7 +315,7 @@ describe("toCreateInput", () => {
       endDate: null,
       departmentIds: [],
       visibility: "company",
-      template: "itProject",
+      template: 2,
       methodology: "waterfall",
       departmentType: "sw",
       actors: ["pm", "biz", "dev"],

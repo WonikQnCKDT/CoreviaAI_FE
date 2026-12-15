@@ -16,7 +16,7 @@ import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다. PM은 서버 사용자 5(로그인한 사람) */
 const summaryDto = (id: number, name: string) => ({
-  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", template: "IT_PROJECT", methodology: "WATERFALL", visibility: "COMPANY",
+  id, code: `PRJ-${id}`, name, status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY",
   departments: [], pms: [{ id: 5, name: "홍길동" }], startDate: "2026-11-01", endDate: "2099-03-31", createdAt: "2026-11-01T00:00:00Z",
 });
 const detailDto = (id: number, name: string, progress: number) => ({

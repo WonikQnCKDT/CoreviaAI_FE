@@ -105,7 +105,7 @@ describe("ServerOverloadPanel 인력 편중 (FR-AIR-03, SCRUM-137)", () => {
 });
 
 const serverDetail = (pm: boolean): ServerProjectDetail => ({
-  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: "itProject", methodology: "waterfall", visibility: "company",
+  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: 2, methodology: "waterfall", visibility: "company",
   departments: [], pms: pm ? [{ id: ME, name: "홍길동" }] : [{ id: 7, name: "김피엠" }], startDate: null, endDate: null, createdAt: "2026-11-26T00:00:00Z",
   departmentType: "sw", createdBy: pm ? ME : 7, actors: ["pm", "dev"], features: ["wbs"], progress: 0, version: 0,
 });
