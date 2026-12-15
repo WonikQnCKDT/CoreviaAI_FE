@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ganttRange, headerRows, isDay, lateDays, mondayOf, RANGE_PADDING_DAYS, stageSpans, visibleRows } from "@/features/task/utils/ganttLayout";
+import { ganttRange, headerRows, isDay, lateDays, mondayOf, RANGE_PADDING_DAYS, stageSpans, visibleRows, weekLineOffsets } from "@/features/task/utils/ganttLayout";
 
 describe("ganttRange", () => {
   it("가장 이른 날 - 여백을 월요일로 맞추고, 가장 늦은 날 + 여백까지", () => {
@@ -18,15 +18,35 @@ describe("ganttRange", () => {
 });
 
 describe("ganttRange 화면 채우기·단위 끝 맞춤", () => {
-  it("화면을 채울 최소 일수만큼 늘려, 12월에 끝나는 프로젝트도 월 보기에서 다음 해까지 이어진다", () => {
-    const range = ganttRange(["2026-08-10", "2026-12-18"], "2026-11-06", "month", 400);
+  it("주 보기는 화면을 채울 최소 일수만큼 늘려 다음 해까지 이어진다", () => {
+    const range = ganttRange(["2026-08-10", "2026-12-18"], "2026-11-06", "week", 400);
     expect(range.totalDays).toBeGreaterThanOrEqual(400);
     expect(range.end > "2027-01-01").toBe(true);
+  });
+
+  it("월 보기는 빈 달로 화면을 채우지 않고, 마지막 날짜가 든 달 뒤로 한 달만 더 보인다(12월에 끝나면 다음 해 1월까지)", () => {
+    const range = ganttRange(["2026-08-10", "2026-12-18"], "2026-11-06", "month", 400);
+    expect(range.end).toBe("2027-01-31");
+    expect(range.totalDays).toBeLessThan(400);
     expect(headerRows(range, "month").top.map((c) => c.year)).toEqual([2026, 2027]);
   });
 
-  it("월 보기는 그 달 마지막 날, 주 보기는 일요일에서 끝난다(최소 일수가 없어도)", () => {
-    expect(ganttRange(["2026-12-10"], "2026-12-10", "month").end).toBe("2026-12-31");
+  it("월 보기 경계: 여백을 더한 날이 다음 달로 넘어가면 그 달 뒤로 한 달 더(1월 28일 끝 → 3월 31일까지)", () => {
+    expect(ganttRange(["2026-01-28"], "2026-01-05", "month").end).toBe("2026-03-31");
+    // 여백을 더해도 같은 달이면 다음 달 말까지
+    expect(ganttRange(["2026-01-10"], "2026-01-05", "month").end).toBe("2026-02-28");
+  });
+
+  it("월 보기 주 구분선은 범위 시작(월요일)에서 7일마다, 범위 끝은 넘지 않는다", () => {
+    const range = ganttRange(["2026-12-10"], "2026-12-10", "month");
+    const offsets = weekLineOffsets(range);
+    expect(offsets[0]).toBe(7);
+    expect(offsets.every((offset, i) => i === 0 || offset - offsets[i - 1] === 7)).toBe(true);
+    expect(offsets[offsets.length - 1]).toBeLessThan(range.totalDays);
+    expect(weekLineOffsets({ start: "2026-12-07", end: "2026-12-13", totalDays: 7 })).toEqual([]);
+  });
+
+  it("주 보기는 일요일에서 끝난다(최소 일수가 없어도)", () => {
     expect(ganttRange(["2026-12-10"], "2026-12-10", "week").end).toBe("2026-12-20");
     expect(ganttRange(["2026-12-10"], "2026-12-10", "day").end).toBe("2026-12-17");
   });
