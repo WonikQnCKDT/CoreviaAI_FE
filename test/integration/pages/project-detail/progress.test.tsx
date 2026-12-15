@@ -7,6 +7,7 @@ import GanttPage from "@/pages/project-detail/gantt";
 import { useDemoStore } from "@/stores/DemoStore";
 import { WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import { PROJECT_MENU_TEXT } from "@/shared/i18n/catalog/menu";
+import { PROJECT_PROJECTDETAILGANTT_TEXT } from "@/features/project/i18n/literal/projectDetailGantt";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
@@ -321,6 +322,27 @@ describe("api 모드 간트 (FR-WBS-02 보기 전용, WBS와 같은 API)", () =>
     expect(calls.some((c) => c.path === "/api/projects/77/wbs/tasks")).toBe(true);
     expect(screen.queryByRole("button", { name: new RegExp(WBS_TEXT.editProgress) })).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+
+  it("열 때 마일스톤을 받아 머리줄에 이름으로 보인다", async () => {
+    const { calls } = renderServer(
+      {
+        ...baseHandlers("PM"),
+        "GET /api/projects/77/wbs/milestones": () =>
+          jsonOk({ milestones: [{ id: 1, name: "설계 완료", targetDate: "2026-12-09", delayed: false, linkedTaskCount: 0, incompleteTaskCount: 0 }] }),
+      },
+      "/projects/77/gantt",
+    );
+    expect(await screen.findByText("설계 완료")).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/projects/77/wbs/milestones")).toBe(true);
+  });
+
+  it("업무가 하나도 없으면 빈 차트에 안내와 WBS로 가는 링크를 보인다", async () => {
+    renderServer(baseHandlers("PM", []), "/projects/77/gantt");
+    expect(await screen.findByText(PROJECT_PROJECTDETAILGANTT_TEXT.emptyTitle)).toBeTruthy();
+    expect(screen.getByRole("link", { name: PROJECT_PROJECTDETAILGANTT_TEXT.goWbs }).getAttribute("href")).toBe("/projects/77/wbs");
+    // 빈 차트여도 도구 모음과 오늘 표시는 그대로
+    expect(screen.getByRole("toolbar", { name: PROJECT_PROJECTDETAILGANTT_TEXT.toolbar })).toBeTruthy();
   });
 
   it("작업을 누르면 업무 상세를 서버에서 받는다", async () => {
