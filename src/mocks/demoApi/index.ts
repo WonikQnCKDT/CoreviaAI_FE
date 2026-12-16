@@ -4,6 +4,7 @@ import { createAuthHandler, demoAuthStore, demoSessionUser } from "@/mocks/demoA
 import { createCodeHandler } from "@/mocks/demoApi/codes";
 import { createDirectoryHandler, demoDirectorySeed } from "@/mocks/demoApi/directory";
 import { createErrorLogHandler } from "@/mocks/demoApi/errorLogs";
+import type { DemoFileCopySources } from "@/mocks/demoApi/fileCopies";
 import { createFileHandler } from "@/mocks/demoApi/files";
 import { createPersonalFileHandler } from "@/mocks/demoApi/personalFiles";
 import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler, type DemoRequest, type DemoResult } from "@/mocks/demoApi/http";
@@ -47,6 +48,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     return user.systemRole === "SYSTEM_ADMIN" ? null : fail(403, DEMO_TEXT.adminOnly);
   };
   const notes = createNoteHandler(context);
+  // 파일 복사(SCRUM-209)는 프로젝트 파일과 내 파일 사이를 오가므로 두 핸들러가 원본 읽기를 서로 빌려 쓴다
+  const fileCopySources: DemoFileCopySources = {};
   const handlers: DemoAsyncHandler[] = [
     createAuthHandler(context),
     adminGate,
@@ -57,7 +60,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createErrorLogHandler(),
     createDirectoryHandler(context),
     // 파일 메뉴(/me/files, /me/file-projects). 다른 /me 처리보다 먼저 둔다
-    createPersonalFileHandler(context, fileContents),
+    createPersonalFileHandler(context, fileContents, fileCopySources),
     createMyworkHandler(context),
     // 템플릿 경로(/me/note-templates)도 /me/note로 시작하므로 노트 API보다 먼저 둔다
     createNoteTemplateHandler(context, notes),
@@ -68,7 +71,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createProjectCalendarHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),
-    createFileHandler(context, fileContents),
+    createFileHandler(context, fileContents, fileCopySources),
     createRiskHandler(context),
     createAiGovernanceHandler(),
     // AI 도우미는 다른 데모 API를 불러 자료를 찾는다(각 API의 권한 판정을 그대로 따른다). 데모 날짜 기준은 다른 데모 화면과 같은 TODAY

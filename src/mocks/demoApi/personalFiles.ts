@@ -1,4 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
+import { copyRequestOf, readCopySource, type DemoFileCopySources } from "@/mocks/demoApi/fileCopies";
 import { contentTypeOf, displayName, folderNameOf, MAX_SIZE_BYTES } from "@/mocks/demoApi/files";
 import { fileListResult } from "@/mocks/demoApi/fileQuery";
 import {
@@ -111,17 +113,18 @@ const toDto = ({ ownerId: _ownerId, ...file }: StoredFile, favorite: boolean) =>
 const toFolderDto = ({ ownerId: _ownerId, ...folder }: StoredFolder) => folder;
 
 /** 06-4 file-projects 대상: 내가 멤버(PM 포함)이고, 보관되지 않았고, 파일 기능이 켜진 프로젝트. 이름순 */
-const fileMenuProjects = (state: DemoState, me: string) =>
+const fileMenuProjects = (context: DemoContext, state: DemoState, me: string) =>
   state.projects
     .filter((project) => !project.archivedAt && demoMemberRoles(project, me).length > 0 && effectiveFeatures(project).includes("file"))
     .sort((left, right) => left.name.localeCompare(right.name, "ko") || left.id.localeCompare(right.id))
     .map((project) => {
       const pm = demoMemberRoles(project, me).includes("pm");
-      // 업로드 권한의 최종 판정은 프로젝트 파일 API가 한다. 화면은 이 값을 쓰지 않는다
-      return { projectId: toDemoNumber("project", project.id), code: project.code, name: project.name, pm, canUpload: true };
+      // 서버처럼 행위 권한(FILE_UPLOAD)으로 판정한다. 복사 창이 보낼 수 있는 프로젝트를 고를 때 쓰고, 최종 판정은 프로젝트 파일 API가 한다
+      const canUpload = demoActionGate(context, { state, project, me }, "FILE_UPLOAD").pass;
+      return { projectId: toDemoNumber("project", project.id), code: project.code, name: project.name, pm, canUpload };
     });
 
-export const createPersonalFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
+export const createPersonalFileHandler = function (context: DemoContext, contents: DemoFileStorage, sources: DemoFileCopySources = {}): DemoAsyncHandler {
   const store = storedData(context.storage, DEMO_PERSONAL_FILES_STORAGE_KEY, parse, seed);
 
   /** 본인 폴더인지. 남의 폴더는 없는 폴더와 같다 */
@@ -133,6 +136,11 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     const rawFolder = form?.get("folderId");
     const folderId = typeof rawFolder === "string" ? parsePositiveInt(rawFolder) : null;
     if (rawFolder !== null && rawFolder !== undefined && folderId === null) return fail(400, DEMO_TEXT.invalidRequest);
+    return storeFile(me, file, folderId);
+  };
+
+  /** 올리기와 복사가 같이 쓴다 */
+  const storeFile = async (me: string, file: File, folderId: number | null): Promise<DemoResult> => {
     if (file.size === 0) return fail(400, DEMO_TEXT.fileEmpty);
     if (file.size > MAX_SIZE_BYTES) return fail(413, DEMO_TEXT.fileTooLarge);
     const reserved = store.read();
@@ -162,6 +170,17 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     return ok(toDto(saved, false));
   };
 
+  /** POST /copies — 프로젝트 파일을 내 파일의 고른 폴더에 새 파일로 만든다(SCRUM-209). 내 파일끼리는 복사하지 않는다 */
+  const copyIn = async (me: string, body: unknown): Promise<DemoResult> => {
+    const request = copyRequestOf(body);
+    if (!request || request.source.space !== "PROJECT") return fail(400, DEMO_TEXT.invalidRequest);
+    if (request.folderId !== null && !ownFolder(store.read(), me, request.folderId)) return fail(404, DEMO_TEXT.folderNotFound);
+    const read = await readCopySource(sources, me, request.source);
+    if (read.ok === false) return read.result;
+    const { name, contentType, content } = read.source;
+    return storeFile(me, new File([content], name, { type: contentType }), request.folderId);
+  };
+
   const download = async (file: StoredFile): Promise<DemoResult> => {
     const seeded = SEED_CONTENTS[file.id];
     if (seeded !== undefined) return ok(new Blob([seeded], { type: file.contentType }));
@@ -171,6 +190,15 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     } catch {
       return fail(500, DEMO_TEXT.fileReadFailed);
     }
+  };
+
+  // 프로젝트로 복사할 때 내 파일을 원본으로 읽는다. 본인 파일만(남의 파일은 없는 파일과 같은 404)
+  sources.personal = async (me, fileId) => {
+    const file = store.read().files.find((item) => item.id === fileId && item.ownerId === me);
+    if (!file) return { ok: false, result: fail(404, DEMO_TEXT.personalFileNotFound) };
+    const content = await download(file);
+    if (content.ok === false) return { ok: false, result: content };
+    return { ok: true, source: { name: file.originalName, contentType: file.contentType, content: content.data as Blob } };
   };
 
   const remove = async (file: StoredFile): Promise<DemoResult> => {
@@ -247,7 +275,7 @@ export const createPersonalFileHandler = function (context: DemoContext, content
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
       // 시스템 관리자는 프로젝트 데이터를 볼 수 없다(서버도 404)
       if (isSystemAdmin(state.users.find((user) => user.id === me))) return fail(404, DEMO_TEXT.notFound);
-      return ok(fileMenuProjects(state, me));
+      return ok(fileMenuProjects(context, state, me));
     }
 
     const match = /^\/me\/files(?:\/folders\/([^/]+)|\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
@@ -267,6 +295,9 @@ export const createPersonalFileHandler = function (context: DemoContext, content
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
       const data = store.read();
       return fileListResult(data.files.filter((file) => file.ownerId === me).map((file) => toDto(file, data.favoriteIds.includes(file.id))), url.searchParams);
+    }
+    if (rawFileId === "copies" && subPath === undefined) {
+      return method === "POST" ? copyIn(me, body) : fail(404, DEMO_TEXT.notFound);
     }
     if (rawFileId === "folders" && subPath === undefined) {
       if (method === "POST") return createFolder(me, body);

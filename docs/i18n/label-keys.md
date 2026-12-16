@@ -1953,6 +1953,18 @@
 | `project.file.colName` | 파일 이름 | project.file |
 | `project.file.colSize` | 크기 | project.file |
 | `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.copied` | '{name}' 파일을 '{target}'에 복사했습니다. | project.file |
+| `project.file.copy` | 복사 | project.file |
+| `project.file.copyAria` | {name} 복사 | project.file |
+| `project.file.copyFolder` | 폴더 | project.file |
+| `project.file.copyFoldersFailed` | 폴더 목록을 불러오지 못해 폴더 없음에만 복사할 수 있습니다. | project.file |
+| `project.file.copyFoldersLoading` | 폴더를 불러오는 중입니다 | project.file |
+| `project.file.copyLead` | '{name}' 파일을 다른 곳에 복사합니다. 원본은 그대로 남습니다. | project.file |
+| `project.file.copyNoTarget` | 보낼 수 있는 곳이 없습니다. 파일을 올릴 수 있는 프로젝트가 있어야 합니다. | project.file |
+| `project.file.copyTarget` | 보낼 곳 | project.file |
+| `project.file.copyTargetsFailed` | 프로젝트 목록을 불러오지 못해 내 파일로만 보낼 수 있습니다. | project.file |
+| `project.file.copyTargetsLoading` | 보낼 수 있는 곳을 불러오는 중입니다 | project.file |
+| `project.file.copyTitle` | 파일 복사 | project.file |
 | `project.file.createdAtTitle` | {date} {time} (한국 시간) | project.file |
 | `project.file.createFolder` | 폴더 만들기 | project.file |
 | `project.file.delete` | 삭제 | project.file |

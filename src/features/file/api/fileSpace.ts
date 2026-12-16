@@ -17,6 +17,12 @@ export interface FileEntry {
   uploaderId?: number;
 }
 
+/** 파일 공간을 가리키는 값. 복사의 원본·대상과 끌어 놓기에 쓴다(SCRUM-209) */
+export type FileSpaceRef = { kind: "personal" } | { kind: "project"; projectId: number };
+
+export const sameSpace = (left: FileSpaceRef, right: FileSpaceRef) =>
+  left.kind === right.kind && (left.kind === "personal" || left.projectId === (right as { projectId: number }).projectId);
+
 export interface FileFolder {
   id: number;
   name: string;
@@ -62,6 +68,8 @@ export const fileListSearch = function (query: FileQuery, cursor: string | null)
 };
 
 export interface FileSpace<F extends FileEntry = FileEntry> {
+  /** 이 공간이 어디인지. 복사 대상에서 자기 공간을 빼고 원본을 알리는 데 쓴다 */
+  ref: FileSpaceRef;
   list: (query: FileQuery, cursor: string | null, signal: AbortSignal) => Promise<ApiResult<FilePage<F>>>;
   upload: (file: File, signal: AbortSignal) => Promise<ApiResult<F>>;
   download: (fileId: number, signal: AbortSignal) => Promise<ApiResult<Blob>>;

@@ -104,6 +104,19 @@ export const PROJECT_FILE_TEXT = defineLabels("project.file", {
   deleteLead: "'{name}' 파일을 삭제할까요?",
   deleteBody: "모든 멤버의 목록에서 사라지고 되돌릴 수 없습니다.",
   deleted: "'{name}' 파일을 삭제했습니다.",
+
+  copy: "복사",
+  copyAria: "{name} 복사",
+  copyTitle: "파일 복사",
+  copyLead: "'{name}' 파일을 다른 곳에 복사합니다. 원본은 그대로 남습니다.",
+  copyTarget: "보낼 곳",
+  copyFolder: "폴더",
+  copyTargetsLoading: "보낼 수 있는 곳을 불러오는 중입니다",
+  copyTargetsFailed: "프로젝트 목록을 불러오지 못해 내 파일로만 보낼 수 있습니다.",
+  copyNoTarget: "보낼 수 있는 곳이 없습니다. 파일을 올릴 수 있는 프로젝트가 있어야 합니다.",
+  copyFoldersLoading: "폴더를 불러오는 중입니다",
+  copyFoldersFailed: "폴더 목록을 불러오지 못해 폴더 없음에만 복사할 수 있습니다.",
+  copied: "'{name}' 파일을 '{target}'에 복사했습니다.",
 });
 
 /** 왼쪽 파일 메뉴 (06-4 파일 메뉴·개인 파일, SCRUM-206) */

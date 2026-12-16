@@ -1,4 +1,5 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { copyRequestOf, readCopySource, type DemoFileCopySources } from "@/mocks/demoApi/fileCopies";
 import { fileListResult } from "@/mocks/demoApi/fileQuery";
 import {
   everyOrNull,
@@ -26,6 +27,7 @@ import type { DemoState, Project } from "@/types";
  * 판정 순서는 서버와 같다: 공개 범위(404) → 멤버(403) → 파일 기능(404).
  * 폴더는 한 단계(parentId null)만 만든다. 만들기·옮기기는 올리기와 같은 파일 업로드 권한이 있어야 한다.
  * 즐겨찾기(SCRUM-207)는 사용자마다 따로 두고 멤버면 넣고 뺄 수 있다. 파일을 지우면 그 파일의 즐겨찾기도 지운다.
+ * 복사(SCRUM-209, POST /copies)는 이 프로젝트에 올리는 것과 같은 권한으로 받고, 원본은 fileCopies의 등록 함수로 읽는다.
  */
 export const DEMO_FILES_STORAGE_KEY = "coreviaai-demo-api-files-v1";
 
@@ -137,7 +139,7 @@ export const folderNameOf = (body: unknown): string | null => {
   return name.length > 0 && name.length <= FOLDER_NAME_MAX && !/[/\\]/.test(name) ? name : null;
 };
 
-export const createFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
+export const createFileHandler = function (context: DemoContext, contents: DemoFileStorage, sources: DemoFileCopySources = {}): DemoAsyncHandler {
   const store = storedData(context.storage, DEMO_FILES_STORAGE_KEY, parse, seed);
 
   const scopeOf = (rawProjectId: string): { state: DemoState; project: Project; me: string } | DemoResult => {
@@ -154,9 +156,14 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     return { state, project, me };
   };
 
-  const upload = async (project: Project, me: string, form: FormData | null): Promise<DemoResult> => {
+  const upload = (project: Project, me: string, form: FormData | null): Promise<DemoResult> | DemoResult => {
     const file = form?.get("file");
     if (!(file instanceof File)) return fail(400, DEMO_TEXT.invalidRequest);
+    return storeFile(project, me, file, null);
+  };
+
+  /** 올리기와 복사가 같이 쓴다 */
+  const storeFile = async (project: Project, me: string, file: File, folderId: number | null): Promise<DemoResult> => {
     if (file.size === 0) return fail(400, DEMO_TEXT.fileEmpty);
     if (file.size > MAX_SIZE_BYTES) return fail(413, DEMO_TEXT.fileTooLarge);
     // 내용을 저장하는 동안 다른 올리기가 같은 ID를 쓰지 않게 먼저 ID를 잡아 둔다
@@ -176,7 +183,7 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       sizeBytes: file.size,
       uploaderId: toDemoNumber("user", me),
       createdAt: context.now().toISOString(),
-      folderId: null,
+      folderId,
     };
     const data = store.read();
     if (!store.write({ ...data, files: [...data.files, saved] })) {
@@ -184,6 +191,30 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       return fail(500, DEMO_TEXT.storageFailed);
     }
     return ok(toDto(saved, false));
+  };
+
+  /** POST /copies — 원본(다른 프로젝트·내 파일)을 이 프로젝트의 고른 폴더에 새 파일로 만든다. 원본은 그대로 둔다 */
+  const copyIn = async (project: Project, me: string, body: unknown): Promise<DemoResult> => {
+    const request = copyRequestOf(body);
+    if (!request) return fail(400, DEMO_TEXT.invalidRequest);
+    if (request.folderId !== null && !store.read().folders.some((folder) => folder.id === request.folderId && folder.projectId === project.id)) {
+      return fail(404, DEMO_TEXT.folderNotFound);
+    }
+    const read = await readCopySource(sources, me, request.source);
+    if (read.ok === false) return read.result;
+    const { name, contentType, content } = read.source;
+    return storeFile(project, me, new File([content], name, { type: contentType }), request.folderId);
+  };
+
+  // 다른 공간의 복사가 이 프로젝트 파일을 원본으로 읽을 때. 내려받기와 같은 판정(공개 범위 → 멤버 → 기능 → 파일)
+  sources.project = async (projectId, fileId) => {
+    const scope = scopeOf(String(projectId));
+    if (!("project" in scope)) return { ok: false, result: scope };
+    const file = store.read().files.find((item) => item.id === fileId && item.projectId === scope.project.id);
+    if (!file) return { ok: false, result: fail(404, DEMO_TEXT.fileNotFound) };
+    const content = await download(file);
+    if (content.ok === false) return { ok: false, result: content };
+    return { ok: true, source: { name: file.originalName, contentType: file.contentType, content: content.data as Blob } };
   };
 
   const download = async (file: StoredFile): Promise<DemoResult> => {
@@ -283,6 +314,9 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       const userId = toDemoNumber("user", me);
       const files = data.files.filter((file) => file.projectId === project.id).map((file) => toDto(file, isFavorite(data, userId, file.id)));
       return fileListResult(files, url.searchParams);
+    }
+    if (rawFileId === "copies" && subPath === undefined) {
+      return method === "POST" ? copyIn(project, me, body) : fail(404, DEMO_TEXT.notFound);
     }
     if (rawFileId === "folders" && subPath === undefined) {
       if (method === "POST") return createFolder(project, body);

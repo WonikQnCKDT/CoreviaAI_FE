@@ -138,6 +138,7 @@ export const setProjectFileFavorite = ({ projectId, fileId, favorite }: { projec
 
 /** 파일 화면이 쓰는 프로젝트 파일 공간 */
 export const projectFileSpace = (projectId: number): FileSpace<ProjectFile> => ({
+  ref: { kind: "project", projectId },
   list: (query, cursor, signal) => fetchProjectFiles({ projectId, query, cursor, signal }),
   upload: (file, signal) => uploadProjectFile({ projectId, file, signal }),
   download: (fileId, signal) => downloadProjectFile({ projectId, fileId, signal }),

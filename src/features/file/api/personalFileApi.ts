@@ -28,6 +28,7 @@ const toFile = ({ id, originalName, sizeBytes, createdAt, folderId, favorite }: 
 });
 
 export const personalFileSpace: FileSpace = {
+  ref: { kind: "personal" },
   /** 조건(검색어·정렬·종류·즐겨찾기)에 맞는 커서 목록. 기본은 최근에 올린 순 */
   list: async (query, cursor, signal) => {
     const result = await apiRequest<FilePageDto<FileDto> | null>({ path: `${BASE}${fileListSearch(query, cursor)}`, signal });

@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   DEFAULT_FILE_QUERY,
   FILE_SEARCH_MAX,
   isDefaultFileQuery,
+  sameSpace,
   type FileEntry,
   type FileFolder,
   type FileQuery,
   type FileSpace,
+  type FileSpaceRef,
 } from "@/features/file/api/fileSpace";
+import FileCopyDialog from "@/features/file/components/FileCopyDialog";
+import { FileDropContext } from "@/features/file/components/fileDropContext";
 import FileKindIcon from "@/features/file/components/FileKindIcon";
 import FileSnackbar, { type Snack } from "@/features/file/components/FileSnackbar";
 import UploadList from "@/features/file/components/UploadList";
@@ -18,6 +22,7 @@ import { fileFailureMessage, formatFileSize, interpretListFailure, MAX_FILE_BYTE
 import { FILE_KINDS, fileKindOf, isFileKind } from "@/features/file/utils/fileKinds";
 import { FILE_KIND_VIEW } from "@/features/file/utils/fileKindView";
 import { saveBlob } from "@/features/file/utils/saveBlob";
+import { hasFileDrag, readFileDrag, writeFileDrag, type FileDrag } from "@/features/file/utils/fileDrag";
 import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
 import type { ApiFailure, ApiResult } from "@/shared/api/client";
@@ -42,6 +47,8 @@ type Notice = string | null;
 type FolderFilter = "all" | "none" | number;
 /** 이름을 바꾸는 중인 폴더와 입력값. 보던 폴더가 바뀌면 이 폴더의 입력창은 숨는다 */
 type FolderRename = { folderId: number; text: string } | null;
+/** 복사 창에 띄운 파일과 처음 고를 곳(파일 메뉴 왼쪽에 놓아 연 경우) */
+type CopyRequest = { file: FileEntry; target: FileSpaceRef | null } | null;
 
 const matchesFolder = (file: FileEntry, filter: FolderFilter) =>
   filter === "all" || (filter === "none" ? file.folderId === null : file.folderId === filter);
@@ -94,6 +101,10 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   /** 목록이 보이는 채로 조건이나 새로고침으로 다시 받는 중 */
   const [refreshing, setRefreshing] = useState(false);
   const [favoriting, setFavoriting] = useState<ReadonlySet<number>>(() => new Set());
+  const [copying, setCopying] = useState<CopyRequest>(null);
+  /** 끌고 있는 파일이 올라가 있는 폴더 칩 */
+  const [dropChip, setDropChip] = useState<string | null>(null);
+  const copyDrop = useContext(FileDropContext);
   // 커서는 받을 때의 조건에서만 쓸 수 있어, 요청은 항상 지금 조건을 이 ref에서 읽는다
   const queryRef = useRef<FileQuery>(DEFAULT_FILE_QUERY);
   const favoritingRef = useRef(new Set<number>());
@@ -142,6 +153,22 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
       downloads.clear();
     };
   }, [load]);
+
+  // 파일 메뉴 왼쪽 공간에 놓으면 이 화면의 파일인지 확인하고 복사 창을 연다. 목록은 렌더마다 바뀌어 최신 함수만 부른다
+  const openCopyFromDropRef = useRef<(drag: FileDrag, target: FileSpaceRef) => void>(() => undefined);
+  openCopyFromDropRef.current = (drag, target) => {
+    if (list.phase !== "ready" || !sameSpace(drag.source, space.ref) || sameSpace(target, space.ref)) return;
+    const file = list.items.find((item) => item.id === drag.fileId);
+    if (file) setCopying({ file, target });
+  };
+  useEffect(() => {
+    if (!copyDrop) return;
+    const handler = (drag: FileDrag, target: FileSpaceRef) => openCopyFromDropRef.current(drag, target);
+    copyDrop.current = handler;
+    return () => {
+      if (copyDrop.current === handler) copyDrop.current = null;
+    };
+  }, [copyDrop]);
 
   /** 조건이 바뀌면 목록만 처음 쪽부터 다시 받는다. 권한·폴더는 조건과 상관없어 다시 받지 않는다 */
   const applyQuery = (next: FileQuery) => {
@@ -475,6 +502,27 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     closeFolderForm();
     folderButtonRef.current?.focus();
   };
+  /** 폴더 칩에 파일을 놓으면 그 폴더로 옮긴다(전체 칩은 폴더가 아니라 받지 않는다). 다른 공간의 파일은 옮길 수 없다 */
+  const chipDropProps = (key: string, value: FolderFilter) =>
+    uploadable && value !== "all"
+      ? {
+          onDragOver: (event: DragEvent) => {
+            if (!hasFileDrag(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setDropChip(key);
+          },
+          onDragLeave: () => setDropChip((prev) => (prev === key ? null : prev)),
+          onDrop: (event: DragEvent) => {
+            event.preventDefault();
+            setDropChip(null);
+            const drag = readFileDrag(event);
+            if (!drag || !sameSpace(drag.source, space.ref)) return;
+            const file = items.find((item) => item.id === drag.fileId);
+            if (file) void moveFile(file, value === "none" ? null : value);
+          },
+        }
+      : {};
 
   return (
     <div className="space-y-4">
@@ -590,9 +638,10 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setFilter(value)}
+                  {...chipDropProps(key, value)}
                   className={`inline-flex min-h-[28px] max-w-[12rem] items-center gap-1 rounded-full border px-3 text-xs ${
                     selected ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 bg-surface text-foreground-700 hover:bg-background-100"
-                  }`}
+                  } ${dropChip === key ? "ring-2 ring-primary-400 ring-offset-1" : ""}`}
                 >
                   {typeof value === "number" && <i className="ri-folder-3-line" aria-hidden="true" />}
                   <span className="truncate">{label}</span>
@@ -719,7 +768,14 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                   const uploader = access.uploaderOf?.(file);
                   const savingFavorite = favoriting.has(file.id);
                   return (
-                    <tr key={file.id} className="border-b border-background-200 last:border-0">
+                    // 줄을 끌어 폴더 칩(옮기기)이나 파일 메뉴 왼쪽 공간(복사)에 놓는다. 키보드·터치는 폴더 선택과 복사 버튼을 쓴다
+                    <tr
+                      key={file.id}
+                      className="border-b border-background-200 last:border-0"
+                      draggable
+                      onDragStart={(event) => writeFileDrag(event, { source: space.ref, fileId: file.id })}
+                      onDragEnd={() => setDropChip(null)}
+                    >
                       <td className="td">
                         {/* 이름이 한 글자 폭으로 눌리지 않게 최소 폭을 둔다. 더 좁으면 표가 가로로 스크롤된다 */}
                         <div className="flex min-w-[15rem] items-start gap-1.5">
@@ -781,6 +837,14 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                           >
                             {busy ? PROJECT_FILE_TEXT.downloading : PROJECT_FILE_TEXT.download}
                           </button>
+                          <button
+                            type="button"
+                            className="btn-ghost whitespace-nowrap px-2 py-1 text-xs"
+                            aria-label={formatLabel(PROJECT_FILE_TEXT.copyAria, { name: file.name })}
+                            onClick={() => setCopying({ file, target: null })}
+                          >
+                            {PROJECT_FILE_TEXT.copy}
+                          </button>
                           {access.canDelete(file) && (
                             <button
                               type="button"
@@ -828,6 +892,17 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
         <p className="break-all">{target && formatLabel(PROJECT_FILE_TEXT.deleteLead, { name: target.name })}</p>
         <p>{text.deleteBody ?? PROJECT_FILE_TEXT.deleteBody}</p>
       </MemberConfirmDialog>
+
+      <FileCopyDialog
+        file={copying?.file ?? null}
+        source={space.ref}
+        initialTarget={copying?.target}
+        onClose={() => setCopying(null)}
+        onCopied={(file, targetLabel) => {
+          setCopying(null);
+          showSnack(formatLabel(PROJECT_FILE_TEXT.copied, { name: file.name, target: targetLabel }));
+        }}
+      />
 
       <MemberConfirmDialog
         open={folderTarget !== null}

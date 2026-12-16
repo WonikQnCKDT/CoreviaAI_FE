@@ -204,3 +204,136 @@ describe("내 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
     expect(screen.queryByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria })).toBeNull();
   });
 });
+
+describe("파일 복사·끌어 놓기 (SCRUM-209)", () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const withLocked = [...projectsDto, { projectId: 79, code: "PRT-2026-003", name: "읽기 전용 프로젝트", pm: false, canUpload: false }];
+  const copyHandlers = {
+    "GET /api/me/file-projects": () => jsonOk(withLocked),
+    "GET /api/projects/77/files/folders": () => jsonOk([]),
+    "GET /api/projects/78/files/folders": () => jsonOk([{ id: 21, name: "받은 자료", parentId: null }]),
+  };
+  /** jsdom에는 DataTransfer가 없어 끌기 값을 담는 최소 모양을 만든다 */
+  const dataTransfer = () => {
+    const data = new Map<string, string>();
+    const types: string[] = [];
+    return {
+      types,
+      setData: (type: string, value: string) => {
+        data.set(type, value);
+        if (!types.includes(type)) types.push(type);
+      },
+      getData: (type: string) => data.get(type) ?? "",
+      effectAllowed: "",
+      dropEffect: "",
+    };
+  };
+  const rowOf = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
+  const dialog = () => within(screen.getByRole("dialog"));
+  const targetSelect = () => dialog().getByRole("combobox", { name: PROJECT_FILE_TEXT.copyTarget }) as HTMLSelectElement;
+  const optionLabels = (select: HTMLSelectElement) => Array.from(select.options).map((option) => option.textContent);
+
+  it("api 모드: 내 파일에서 복사하면 올릴 수 있는 프로젝트만 고를 수 있고, 고른 프로젝트·폴더의 copies로 보낸다", async () => {
+    const { calls } = render("/files", { ...copyHandlers, "POST /api/projects/78/files/copies": () => jsonOk(null) });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.copyAria, "내 메모.txt") }));
+    await waitFor(() => expect(optionLabels(targetSelect())).toEqual(["서버 프로젝트", "둘째 프로젝트"]));
+    fireEvent.change(targetSelect(), { target: { value: "project-78" } });
+    const folderSelect = dialog().getByRole("combobox", { name: PROJECT_FILE_TEXT.copyFolder }) as HTMLSelectElement;
+    await waitFor(() => expect(optionLabels(folderSelect)).toEqual([PROJECT_FILE_TEXT.folderNone, "받은 자료"]));
+    fireEvent.change(folderSelect, { target: { value: "21" } });
+    fireEvent.click(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }));
+
+    expect(await screen.findByText(formatLabel(PROJECT_FILE_TEXT.copied, { name: "내 메모.txt", target: "둘째 프로젝트" }))).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const post = calls.find((call) => call.method === "POST");
+    expect(post?.path).toBe("/api/projects/78/files/copies");
+    expect(post?.body).toMatchObject({ source: { space: "PERSONAL", fileId: 3 }, folderId: 21 });
+    expect((post?.body as { requestId: string }).requestId).toMatch(UUID);
+  });
+
+  it("api 모드: 프로젝트 파일은 내 파일과 다른 프로젝트로 보낼 수 있고, 거절되면 창에 이유를 남긴 채 다시 보낼 수 있다", async () => {
+    let attempt = 0;
+    const { calls } = render("/files?project=77", {
+      ...copyHandlers,
+      "GET /api/projects/77/files": () => page([{ ...personalDto({ originalName: "설계서.pdf" }), uploaderId: ME }]),
+      "GET /api/projects/77/members": () => page([{ userId: ME, name: "홍길동", actor: "DEVELOPER", assignedTaskCount: 0 }]),
+      "GET /api/me/files/folders": () => jsonOk([]),
+      "POST /api/me/files/copies": () => (++attempt === 1 ? jsonFail(403, "원본을 볼 권한이 없습니다") : jsonOk(null)),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.copyAria, "설계서.pdf") }));
+    await waitFor(() => expect(optionLabels(targetSelect())).toEqual([FILE_MENU_TEXT.myFiles, "둘째 프로젝트"]));
+    await waitFor(() => expect(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }));
+    expect(await dialog().findByRole("alert")).toHaveProperty("textContent", "원본을 볼 권한이 없습니다");
+    fireEvent.change(targetSelect(), { target: { value: "project-78" } });
+    expect(dialog().queryByRole("alert")).toBeNull();
+    fireEvent.change(targetSelect(), { target: { value: "personal" } });
+    await waitFor(() => expect(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }));
+    expect(await screen.findByText(formatLabel(PROJECT_FILE_TEXT.copied, { name: "설계서.pdf", target: FILE_MENU_TEXT.myFiles }))).toBeTruthy();
+    const posts = calls.filter((call) => call.method === "POST");
+    expect(posts.map((call) => call.body)).toMatchObject([
+      { source: { space: "PROJECT", projectId: 77, fileId: 3 }, folderId: null },
+      { source: { space: "PROJECT", projectId: 77, fileId: 3 }, folderId: null },
+    ]);
+  });
+
+  it("api 모드: 복사할 곳이 없으면 안내하고 복사 버튼을 막는다", async () => {
+    render("/files", { "GET /api/me/file-projects": () => jsonOk([{ ...projectsDto[0], canUpload: false }]) });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.copyAria, "내 메모.txt") }));
+    expect(await dialog().findByText(PROJECT_FILE_TEXT.copyNoTarget)).toBeTruthy();
+    expect(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("api 모드: 줄을 왼쪽 프로젝트에 놓으면 그 프로젝트를 고른 복사 창이 열린다. 올릴 수 없는 프로젝트와 지금 보는 곳은 받지 않는다", async () => {
+    render("/files", copyHandlers);
+    await screen.findByText("내 메모.txt");
+    const locked = await nav().findByRole("link", { name: "읽기 전용 프로젝트" });
+    const transfer = dataTransfer();
+    fireEvent.dragStart(rowOf("내 메모.txt"), { dataTransfer: transfer });
+    // preventDefault하지 않은 dragover는 true를 돌려준다(놓을 수 없음)
+    expect(fireEvent.dragOver(locked, { dataTransfer: transfer })).toBe(true);
+    expect(fireEvent.dragOver(nav().getByRole("link", { name: FILE_MENU_TEXT.myFiles }), { dataTransfer: transfer })).toBe(true);
+    fireEvent.drop(locked, { dataTransfer: transfer });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const second = nav().getByRole("link", { name: "둘째 프로젝트" });
+    expect(fireEvent.dragOver(second, { dataTransfer: transfer })).toBe(false);
+    fireEvent.drop(second, { dataTransfer: transfer });
+    await waitFor(() => expect(targetSelect().value).toBe("project-78"));
+  });
+
+  it("api 모드: 줄을 폴더 칩에 놓으면 그 폴더로 옮기고, 전체 칩과 다른 데서 온 끌기는 받지 않는다", async () => {
+    const { calls } = render("/files", {
+      "GET /api/me/files/folders": () => jsonOk([{ id: 7, name: "자료", parentId: null }]),
+      "PATCH /api/me/files/3/folder": () => jsonOk(personalDto({ folderId: 7 })),
+    });
+    await screen.findByText("내 메모.txt");
+    const chips = within(screen.getByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria }));
+    const outside = dataTransfer();
+    outside.setData("text/plain", "다른 앱");
+    expect(fireEvent.dragOver(chips.getByRole("button", { name: "자료" }), { dataTransfer: outside })).toBe(true);
+
+    const transfer = dataTransfer();
+    fireEvent.dragStart(rowOf("내 메모.txt"), { dataTransfer: transfer });
+    expect(fireEvent.dragOver(chips.getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }), { dataTransfer: transfer })).toBe(true);
+    fireEvent.drop(chips.getByRole("button", { name: "자료" }), { dataTransfer: transfer });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.folderMoved)).toBeTruthy();
+    expect(calls.find((call) => call.method === "PATCH")).toMatchObject({ path: "/api/me/files/3/folder", body: { folderId: 7 } });
+  });
+
+  it("데모 모드: 내 파일을 프로젝트로 복사하면 그 프로젝트 파일 목록에 나온다", async () => {
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.copyAria, "개인_업무_메모.txt") }));
+    await waitFor(() => expect(optionLabels(targetSelect())).toContain("사내 업무포털 고도화"));
+    const option = Array.from(targetSelect().options).find((item) => item.textContent === "사내 업무포털 고도화");
+    fireEvent.change(targetSelect(), { target: { value: option?.value } });
+    await waitFor(() => expect(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(dialog().getByRole("button", { name: PROJECT_FILE_TEXT.copy }));
+    expect(await screen.findByText(formatLabel(PROJECT_FILE_TEXT.copied, { name: "개인_업무_메모.txt", target: "사내 업무포털 고도화" }))).toBeTruthy();
+
+    fireEvent.click(nav().getByRole("link", { name: "사내 업무포털 고도화" }));
+    const list = within(await screen.findByRole("region", { name: PROJECT_FILE_TEXT.listAria }));
+    expect(await list.findByText("개인_업무_메모.txt")).toBeTruthy();
+  });
+});
