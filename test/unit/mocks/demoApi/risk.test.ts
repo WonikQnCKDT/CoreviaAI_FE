@@ -73,7 +73,7 @@ describe("지연 감지 (FR-AIR-01, DELAY 4사유)", () => {
   });
 
   it("목표일이 7일 이내인데 연결 작업이 미완료인 마일스톤은 지연 예상(남은 일수)", async () => {
-    const milestone = must(await createMilestone({ projectId: P1, name: "검색 오픈", targetDate: "2026-11-12", taskIds: [toDemoNumber("task", "t1212")] }));
+    const milestone = must(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "검색 오픈", targetDate: "2026-11-12", taskIds: [toDemoNumber("task", "t1212")] }));
     const { items } = must(await fetchDelayDetections({ projectId: P1 }));
     expect(items.find((d) => d.reason === "milestoneAtRisk" && d.targetId === milestone.id)).toMatchObject({ targetType: "milestone", targetName: "검색 오픈", metricValue: 4 });
   });

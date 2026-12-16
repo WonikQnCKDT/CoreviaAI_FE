@@ -18,6 +18,7 @@ import WbsTaskFormDialog from "@/features/wbs/components/WbsTaskFormDialog";
 import { createCalendarTask } from "@/features/wbs/api/wbsApi";
 import { formatLabel } from "@/shared/i18n/store";
 import { weekdayLabels } from "@/utils/date";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 interface Props {
   /** 서버 프로젝트 번호 */
@@ -77,6 +78,7 @@ const periodText = (item: ProjectCalendarItem) => {
  * 일정 수정·삭제는 서버 권한 정책이 정해지기 전까지 없다. 제목은 다른 사람이 입력한 값이라 텍스트로만 그린다.
  */
 export default function ProjectCalendarView({ projectId, today, canAdd }: Props) {
+  const createKey = useRequestKey();
   const [cursor, setCursor] = useState({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -167,9 +169,16 @@ export default function ProjectCalendarView({ projectId, today, canAdd }: Props)
     if (taskBusy) return;
     setTaskBusy(true);
     setTaskError("");
-    const result = await createCalendarTask({ projectId, fields: input.fields, attributes: input.attributes, signal: actionsRef.current.signal });
+    const result = await createCalendarTask({
+      projectId,
+      fields: input.fields,
+      attributes: input.attributes,
+      requestId: createKey.keyFor(JSON.stringify(input)),
+      signal: actionsRef.current.signal,
+    });
     if (result.ok === false && result.failure.kind === "aborted") return;
     setTaskBusy(false);
+    if (result.ok === true) createKey.done();
     if (result.ok === false) {
       const view = interpretProjectCalendarFailure(result.failure);
       if (!view) return;

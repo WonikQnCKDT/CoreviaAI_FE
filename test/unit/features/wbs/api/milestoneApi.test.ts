@@ -115,20 +115,20 @@ describe("toMilestone (신뢰하지 않는 서버 값)", () => {
 describe("변경 요청", () => {
   it("등록은 이름을 다듬고 연결 작업 중복을 빼서 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/milestones": () => jsonOk(milestoneDto({ version: 0 })) });
-    const result = await createMilestone({ projectId: 7, name: "  분석 단계 종료 ", targetDate: "2026-12-10", taskIds: [101, 102, 101] });
+    const result = await createMilestone({ requestId: "test-request-id", projectId: 7, name: "  분석 단계 종료 ", targetDate: "2026-12-10", taskIds: [101, 102, 101] });
     expect(result.ok === true && result.data.id).toBe(31);
-    expect(calls[0].body).toEqual({ name: "분석 단계 종료", targetDate: "2026-12-10", taskIds: [101, 102] });
+    expect(calls[0].body).toEqual({ requestId: expect.any(String), name: "분석 단계 종료", targetDate: "2026-12-10", taskIds: [101, 102] });
   });
 
   it("등록에서 연결 작업이 없으면 빈 배열을 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/milestones": () => jsonOk(milestoneDto({ tasks: [], linkedTaskCount: 0 })) });
-    await createMilestone({ projectId: 7, name: "오픈", targetDate: "2026-12-31", taskIds: [] });
-    expect(calls[0].body).toEqual({ name: "오픈", targetDate: "2026-12-31", taskIds: [] });
+    await createMilestone({ requestId: "test-request-id", projectId: 7, name: "오픈", targetDate: "2026-12-31", taskIds: [] });
+    expect(calls[0].body).toEqual({ requestId: expect.any(String), name: "오픈", targetDate: "2026-12-31", taskIds: [] });
   });
 
   it("등록이 403(PM 전용)이면 실패를 돌려준다", async () => {
     stubFetch({ "POST /api/projects/7/wbs/milestones": () => jsonFail(403, "프로젝트 PM만 할 수 있는 작업입니다") });
-    const result = await createMilestone({ projectId: 7, name: "오픈", targetDate: "2026-12-31", taskIds: [] });
+    const result = await createMilestone({ requestId: "test-request-id", projectId: 7, name: "오픈", targetDate: "2026-12-31", taskIds: [] });
     expect(result).toMatchObject({ ok: false, failure: { kind: "http", status: 403 } });
   });
 

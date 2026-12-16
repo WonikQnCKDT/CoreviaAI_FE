@@ -22,6 +22,7 @@ import {
   type MilestoneTone,
 } from "@/features/wbs/utils/milestoneRules";
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { useRequestKey } from "@/hooks/useRequestKey";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -53,6 +54,7 @@ export default function ServerMilestonePanel({ projectId, tree, viewer, focusId 
   const [target, setTarget] = useState<MilestoneDialogTarget | null>(null);
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
+  const createKey = useRequestKey();
   const [notice, setNotice] = useState<Notice>(null);
   const busyRef = useRef(false);
   const pm = canManageMilestones(viewer);
@@ -115,8 +117,18 @@ export default function ServerMilestonePanel({ projectId, tree, viewer, focusId 
     if (current.kind === "create") {
       ok = await run(
         "create",
-        () => createMilestone({ projectId, name: input.name, targetDate: input.targetDate, taskIds: input.taskIds }),
-        saved(MILESTONE_TEXT.created, input.name),
+        () =>
+          createMilestone({
+            projectId,
+            requestId: createKey.keyFor(JSON.stringify({ projectId, name: input.name, targetDate: input.targetDate, taskIds: input.taskIds })),
+            name: input.name,
+            targetDate: input.targetDate,
+            taskIds: input.taskIds,
+          }),
+        (data) => {
+          createKey.done();
+          return saved(MILESTONE_TEXT.created, input.name)(data);
+        },
         { inDialog: true },
       );
     } else if (current.kind === "edit") {

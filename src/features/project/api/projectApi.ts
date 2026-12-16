@@ -692,13 +692,14 @@ export interface NewProjectInput {
 }
 
 /** POST /api/projects — 단계형 화면의 입력을 모아 마지막에 한 번 호출한다. 코드 중복이면 409 */
-export const createProject = async function ({ input, signal }: { input: NewProjectInput; signal?: AbortSignal }) {
+export const createProject = async function ({ input, requestId, signal }: { input: NewProjectInput; requestId: string; signal?: AbortSignal }) {
   const { name, code, startDate, endDate, departmentIds, visibility, template, methodology, departmentType, actors, features, members, gateApproverActor, permissions, phases } =
     input;
   const result = await apiRequest<ProjectDetailDto>({
     method: "POST",
     path: "/projects",
     body: {
+      requestId,
       name: name.trim(),
       code: code.trim().toUpperCase(),
       startDate: startDate || null,
@@ -1057,24 +1058,24 @@ interface PhaseGateHistoryDto {
   occurredAt: string;
 }
 /** 단계 전환은 승인 없이 진행하며 최종 권한 검사는 서버가 수행한다. */
-export const startProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/start`, signal });
+export const startProjectPhase = async function ({ projectId, phaseId, requestId, signal }: { projectId: number; phaseId: number; requestId: string; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/start`, body: { requestId }, signal });
   return mapResult(result, toPhase);
 };
-export const completeProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/complete`, signal });
+export const completeProjectPhase = async function ({ projectId, phaseId, requestId, signal }: { projectId: number; phaseId: number; requestId: string; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/complete`, body: { requestId }, signal });
   return mapResult(result, toPhase);
 };
 /** 게이트 승인 액터가 판정과 의견을 서버에 기록한다. */
 export const decideProjectPhaseGate = async function ({
-  projectId, phaseId, decision, comment, signal,
+  projectId, phaseId, requestId, decision, comment, signal,
 }: {
-  projectId: number; phaseId: number; decision: PhaseGateDecision; comment?: string; signal?: AbortSignal;
+  projectId: number; phaseId: number; requestId: string; decision: PhaseGateDecision; comment?: string; signal?: AbortSignal;
 }) {
   const result = await apiRequest<ProjectPhaseDto>({
     method: "POST",
     path: `${phasePath(projectId, phaseId)}/gate-decision`,
-    body: { decision, comment: comment?.trim() || null },
+    body: { requestId, decision, comment: comment?.trim() || null },
     signal,
   });
   return mapResult(result, toPhase);

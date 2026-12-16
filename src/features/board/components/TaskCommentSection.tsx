@@ -19,6 +19,7 @@ import {
   type MentionCandidate,
 } from "@/features/board/utils/commentRules";
 import type { WbsViewer } from "@/features/wbs/utils/wbsRules";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 interface Props {
   projectId: number;
@@ -52,6 +53,7 @@ const merge = (current: TaskComment[], incoming: TaskComment[]) => {
  * 본문은 사용자 입력이라 텍스트로만 그리고, 멘션된 사람의 '@이름'만 강조한다.
  */
 export default function TaskCommentSection({ projectId, task, viewer, members }: Props) {
+  const createKey = useRequestKey();
   const taskId = task.id;
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -124,10 +126,12 @@ export default function TaskCommentSection({ projectId, task, viewer, members }:
     if (!input) return;
     setBusy("create");
     setNotice(null);
-    const result = await createTaskComment({ projectId, taskId, ...input, signal: actionsRef.current.signal });
+    const requestId = createKey.keyFor(JSON.stringify({ taskId, ...input }));
+    const result = await createTaskComment({ projectId, taskId, ...input, requestId, signal: actionsRef.current.signal });
     if (result.ok === false && result.failure.kind === "aborted") return;
     setBusy(null);
     if (result.ok === false) return fail(result.failure);
+    createKey.done();
     setDraft(EMPTY);
     setList((current) => (current.phase === "ready" ? { ...current, items: merge(current.items, [result.data]) } : current));
     setNotice({ tone: "success", text: TASK_COMMENT_TEXT.created });

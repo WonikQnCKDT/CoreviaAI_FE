@@ -250,8 +250,9 @@ const eventBody = (input: EventInput) => ({
 });
 
 /** POST /api/me/events (201) */
-export const createEvent = async function ({ input, signal }: { input: EventInput; signal?: AbortSignal }) {
-  const result = await apiRequest<ScheduleDto>({ method: "POST", path: "/me/events", body: eventBody(input), signal });
+/** requestId는 같은 등록의 재전송을 식별한다(BE 멱등). 재시도에는 같은 값을 보낸다. */
+export const createEvent = async function ({ input, requestId, signal }: { input: EventInput; requestId: string; signal?: AbortSignal }) {
+  const result = await apiRequest<ScheduleDto>({ method: "POST", path: "/me/events", body: { requestId, ...eventBody(input) }, signal });
   return mapResult(result, (dto) => toEvent(dto));
 };
 

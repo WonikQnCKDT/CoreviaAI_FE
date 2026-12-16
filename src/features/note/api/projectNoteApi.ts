@@ -54,14 +54,21 @@ export const fetchProjectNotes = async function (projectId: number, signal?: Abo
   };
 };
 
-export function createProjectNote(projectId: number, title: string, signal?: AbortSignal): Promise<ApiResult<string>>;
-export function createProjectNote(projectId: number, folderId: number, title: string, signal?: AbortSignal): Promise<ApiResult<string>>;
-export async function createProjectNote(projectId: number, folderIdOrTitle: number | string, titleOrSignal?: string | AbortSignal, signal?: AbortSignal): Promise<ApiResult<string>> {
-  const folderId = typeof folderIdOrTitle === "number" ? folderIdOrTitle : null;
-  const title = typeof folderIdOrTitle === "string" ? folderIdOrTitle : typeof titleOrSignal === "string" ? titleOrSignal : "";
-  const requestSignal = titleOrSignal instanceof AbortSignal ? titleOrSignal : signal;
-  const body = folderId === null ? { title, content: "" } : { folderId, title, content: "" };
-  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal: requestSignal });
+export async function createProjectNote({
+  projectId,
+  folderId,
+  title,
+  requestId,
+  signal,
+}: {
+  projectId: number;
+  folderId: number | null;
+  title: string;
+  requestId: string;
+  signal?: AbortSignal;
+}): Promise<ApiResult<string>> {
+  const body = folderId === null ? { requestId, title, content: "" } : { requestId, folderId, title, content: "" };
+  const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal });
   if (result.ok === false) return result;
   return Number.isInteger(result.data) && result.data > 0 ? { ok: true, data: String(result.data) } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
 }

@@ -12,6 +12,8 @@ import {
 } from "@/features/deliverable/api/deliverableApi";
 import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
 
+const TEST_REQUEST_ID = "5c1e1f0a-0000-4000-8000-000000000001";
+
 const summaryDto = {
   id: 4,
   projectId: 77,
@@ -114,15 +116,14 @@ describe("산출물 API", () => {
       projectId: 77,
       input: { title: " 요구사항 정의서 ", description: "  ", phaseId: 3, fileId: 10, requestApproval: true },
     });
-    const version = await createDeliverableVersion({
-      projectId: 77,
+    const version = await createDeliverableVersion({ requestId: TEST_REQUEST_ID, projectId: 77,
       deliverableId: 4,
       input: { comment: "수정", fileId: 11, requestApproval: false },
     });
     expect(created.ok === true && created.data?.id).toBe(4);
     expect(calls[0].body).toEqual({ title: "요구사항 정의서", description: null, phaseId: 3, fileId: 10, requestApproval: true });
     expect(version.ok).toBe(true);
-    expect(calls[1].body).toEqual({ comment: "수정", fileId: 11, requestApproval: false });
+    expect(calls[1].body).toEqual({ requestId: TEST_REQUEST_ID, comment: "수정", fileId: 11, requestApproval: false });
   });
 
   it("승인 요청·결정·취소 경로", async () => {

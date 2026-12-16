@@ -104,8 +104,15 @@ interface SaveInput {
 }
 
 /** POST .../tasks/{taskId}/comments — 멘션 대상에게는 서버가 인앱 알림을 보낸다 */
-export const createTaskComment = async function ({ projectId, taskId, content, mentionUserIds, signal }: SaveInput) {
-  const body = { content, mentionUserIds };
+export const createTaskComment = async function ({
+  projectId,
+  taskId,
+  content,
+  mentionUserIds,
+  requestId,
+  signal,
+}: SaveInput & { requestId: string }) {
+  const body = { requestId, content, mentionUserIds };
   return commentResult(await apiRequest<TaskCommentDto>({ method: "POST", path: commentsPath(projectId, taskId), body, signal }));
 };
 

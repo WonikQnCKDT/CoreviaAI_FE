@@ -15,6 +15,8 @@ import {
 } from "@/features/wbs/api/wbsApi";
 import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
 
+const TEST_REQUEST_ID = "5c1e1f0a-0000-4000-8000-000000000001";
+
 /** BE WbsTaskResponse 모양 그대로 */
 const taskDto = (overrides: Record<string, unknown> = {}) => ({
   id: 101,
@@ -135,8 +137,9 @@ describe("toEffort", () => {
 describe("변경 요청 본문", () => {
   it("최상위 작업 등록은 phaseId를 보내고 이름을 다듬고 빈 설명은 null", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 200, tasks: [] }) });
-    await createWbsTask({ projectId: 7, parentTaskId: null, phaseId: 3, fields: FIELDS });
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7, parentTaskId: null, phaseId: 3, fields: FIELDS });
     expect(calls[0].body).toEqual({
+      requestId: TEST_REQUEST_ID,
       name: "설계",
       description: null,
       assigneeUserId: 11,
@@ -150,21 +153,20 @@ describe("변경 요청 본문", () => {
 
   it("담당자가 두 명 이상이면 첫 사람을 assigneeUserId로, 전체를 assigneeUserIds로 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 201, tasks: [] }) });
-    await createWbsTask({ projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: 12, assigneeUserIds: [12, 11] } });
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: 12, assigneeUserIds: [12, 11] } });
     expect(calls[0].body).toMatchObject({ assigneeUserId: 12, assigneeUserIds: [12, 11] });
   });
 
   it("담당자가 없으면 assigneeUserId는 null이고 assigneeUserIds는 보내지 않는다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 203, tasks: [] }) });
-    await createWbsTask({ projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: null, assigneeUserIds: [] } });
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7, parentTaskId: null, phaseId: 3, fields: { ...FIELDS, assigneeUserId: null, assigneeUserIds: [] } });
     expect(calls[0].body).toMatchObject({ assigneeUserId: null });
     expect(calls[0].body).not.toHaveProperty("assigneeUserIds");
   });
 
   it("작업 등록 시 유형·우선순위·완료 조건을 서버 코드로 보내고 빈 완료 조건은 null", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 202, tasks: [] }) });
-    await createWbsTask({
-      projectId: 7,
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7,
       parentTaskId: null,
       phaseId: 3,
       fields: FIELDS,
@@ -176,8 +178,7 @@ describe("변경 요청 본문", () => {
       completionCriteria: "통합 테스트 통과",
     });
 
-    await createWbsTask({
-      projectId: 7,
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7,
       parentTaskId: null,
       phaseId: 3,
       fields: FIELDS,
@@ -192,14 +193,13 @@ describe("변경 요청 본문", () => {
 
   it("하위작업 등록은 단계를 상위에서 물려받으므로 phaseId를 null로 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/tasks": () => jsonOk({ taskId: 201, tasks: [] }) });
-    await createWbsTask({ projectId: 7, parentTaskId: 101, phaseId: 3, fields: FIELDS });
+    await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: 7, parentTaskId: 101, phaseId: 3, fields: FIELDS });
     expect(calls[0].body).toMatchObject({ parentTaskId: 101, phaseId: null });
   });
 
   it("캘린더 업무 등록은 WBS 경로를 쓰지 않고 단계 없는 최상위 업무를 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/calendar/tasks": () => jsonOk({ taskId: 204, tasks: [taskDto({ phaseId: null, name: "설계" })] }) });
-    const result = await createCalendarTask({
-      projectId: 7,
+    const result = await createCalendarTask({ requestId: TEST_REQUEST_ID, projectId: 7,
       fields: FIELDS,
       attributes: { taskType: "task", priority: "medium", completionCriteria: "완료" },
     });

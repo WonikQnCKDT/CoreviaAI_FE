@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { interpretTodoFailure, isFirstTodo, matchesFilter, newRequestId, orderTodos, requestIdFor, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
+import { interpretTodoFailure, isFirstTodo, matchesFilter, newRequestId, orderTodos, todoCreateFingerprint, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -32,11 +32,11 @@ describe("등록 멱등 키", () => {
     expect(newRequestId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("같은 입력의 재시도는 같은 키, 입력이 바뀌면 새 키", () => {
-    const pending = { requestId: "k1", input: { title: "보고", dueDate: null } };
-    expect(requestIdFor(pending, { title: "보고", dueDate: null })).toBe("k1");
-    expect(requestIdFor(pending, { title: "보고", dueDate: "2026-12-01" })).not.toBe("k1");
-    expect(requestIdFor(null, { title: "보고", dueDate: null })).not.toBe("k1");
+  it("등록 지문은 제목 앞뒤 공백을 무시하고, 제목·마감일이 다르면 달라진다", () => {
+    const base = todoCreateFingerprint({ title: "보고", dueDate: null });
+    expect(todoCreateFingerprint({ title: " 보고 ", dueDate: null })).toBe(base);
+    expect(todoCreateFingerprint({ title: "보고", dueDate: "2026-12-01" })).not.toBe(base);
+    expect(todoCreateFingerprint({ title: "보", dueDate: null })).not.toBe(base);
   });
 });
 

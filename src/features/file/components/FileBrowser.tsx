@@ -10,6 +10,7 @@ import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
 import type { ApiFailure, ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 /** 이 공간에서 내가 할 수 있는 일. 버튼을 보일지만 정하고, 최종 판정은 서버가 한다 */
 export interface FileAccess {
@@ -48,6 +49,8 @@ interface FileBrowserProps {
  * 목록은 서버가 성공을 응답한 뒤에만 바뀐다. 파일 이름은 다른 사람이 정한 값일 수 있어 텍스트로만 그린다.
  */
 export default function FileBrowser({ space, loadAccess, listFailureOf = interpretListFailure, text = {} }: FileBrowserProps) {
+  // 폴더 이름 기준 request_id. 화면은 공간(프로젝트·사용자)마다 key로 새로 그려지므로 지문에 공간을 넣지 않는다
+  const folderKey = useRequestKey();
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [folders, setFolders] = useState<FileFolder[]>([]);
   const [folderName, setFolderName] = useState("");
@@ -131,12 +134,13 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     if (name === "" || creatingFolder) return;
     setCreatingFolder(true);
     setNotice(null);
-    const result = await space.createFolder(name);
+    const result = await space.createFolder(name, folderKey.keyFor(name));
     setCreatingFolder(false);
     if (result.ok === false) {
       setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
       return;
     }
+    folderKey.done();
     closeFolderForm();
     setFolders((prev) => byFolderName([...prev, result.data]));
     // 만든 폴더를 바로 열어 보여 준다

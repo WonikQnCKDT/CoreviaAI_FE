@@ -117,7 +117,7 @@ describe("승인 관리(관리자)", () => {
 
   it("본인이 요청한 노트는 승인할 수 없다(403)", async () => {
     asUser("u13");
-    const note = must(await noteApi.createNote({ folderId: null, title: "관리자 노트" }));
+    const note = must(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "관리자 노트" }));
     const registration = must(await hubApi.requestHubRegistration(Number(note.id)));
     expect(failureOf(await hubApi.approveRegistration(registration.id))).toMatchObject({ status: 403, message: DEMO_TEXT.hubSelfApprovalForbidden });
   });

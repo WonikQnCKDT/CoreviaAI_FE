@@ -32,7 +32,8 @@ export interface FileSpace<F extends FileEntry = FileEntry> {
   download: (fileId: number, signal: AbortSignal) => Promise<ApiResult<Blob>>;
   remove: (fileId: number) => Promise<ApiResult<null>>;
   folders: (signal: AbortSignal) => Promise<ApiResult<FileFolder[]>>;
-  createFolder: (name: string) => Promise<ApiResult<FileFolder>>;
+  /** requestId는 같은 이름의 재시도에 같은 값이다. 멱등 키를 받지 않는 공간(개인 파일 06-4)은 쓰지 않는다 */
+  createFolder: (name: string, requestId: string) => Promise<ApiResult<FileFolder>>;
   move: (fileId: number, folderId: number | null) => Promise<ApiResult<F>>;
 }
 

@@ -44,6 +44,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 import { isSystemAdmin } from "@/utils/permission";
 import "@/features/note/components/notes.css";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 interface NotesWorkspaceProps {
   /** 데모 API만 지원하는 기능(태그, 끌어서 순서 바꾸기, 노트 ↔ 노트 연결)을 쓴다 */
@@ -253,6 +254,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   });
 
   /** 버튼 작업 하나를 끝날 때까지 다시 누르지 못하게 한다(중복 생성·삭제 방지) */
+  const requestKey = useRequestKey();
   const runOnce = useCallback(async (work: () => Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -463,8 +465,14 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
 
   const createNote = (folderId: string | null) =>
     void runOnce(async () => {
-      const result = await noteApi.createNote({ folderId: folderId ?? defaultFolderId, title: NOTE_TEXT.newNote });
+      const noteFolderId = folderId ?? defaultFolderId;
+      const result = await noteApi.createNote({
+        folderId: noteFolderId,
+        title: NOTE_TEXT.newNote,
+        requestId: requestKey.keyFor(JSON.stringify({ action: "note", folderId: noteFolderId, title: NOTE_TEXT.newNote })),
+      });
       if (result.ok === false) return notifyFailure(result.failure);
+      requestKey.done();
       showCreated(result.data);
     });
 
@@ -513,8 +521,15 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     const content = editor && !editor.isDestroyed ? editor.getMarkdown() : activeNote.markdown;
     if (content.length > TEMPLATE_CONTENT_MAX) return setSaveTemplate({ ...saveTemplate, error: NOTE_TEMPLATE_TEXT.contentTooLong });
     void runOnce(async () => {
-      const result = await createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name, content });
+      const result = await createTemplate({
+        scope: "PERSONAL",
+        kind: "CUSTOM",
+        name,
+        content,
+        requestId: requestKey.keyFor(JSON.stringify({ action: "template", name, content })),
+      });
       if (result.ok === false) return notifyFailure(result.failure);
+      requestKey.done();
       setSaveTemplate(null);
       setTemplatesReloadKey((prev) => prev + 1);
       notify(NOTE_TEMPLATE_TEXT.toastSavedFromNote);
@@ -525,8 +540,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
 
   const onCreateFolder = (parentId: string | null, name: string) =>
     void runOnce(async () => {
-      const result = await noteApi.createFolder({ parentId, name });
+      const result = await noteApi.createFolder({ parentId, name, requestId: requestKey.keyFor(JSON.stringify({ action: "folder", parentId, name })) });
       if (result.ok === false) return notifyFailure(result.failure);
+      requestKey.done();
       setState((prev) => ({ ...prev, folders: [...prev.folders, result.data] }));
       setPersonalOpen(true);
       if (parentId) setExpandedIds((prev) => addUnique(prev, parentId));

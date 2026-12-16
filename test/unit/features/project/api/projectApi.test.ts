@@ -229,9 +229,9 @@ describe("생성", () => {
 
   it("명세 형식으로 보낸다: 대문자 코드, 빈 종료일 null, 중복 부서·액터 제거, 단계 생략은 템플릿 기본값", async () => {
     fetchMock.mockResolvedValue(ok(detailDto()));
-    await createProject({ input: input() });
+    await createProject({ requestId: "test-request-id", input: input() });
     expect(lastRequest()).toMatchObject({ method: "POST" });
-    expect(lastRequest().body).toEqual({
+    expect(lastRequest().body).toEqual({ requestId: expect.any(String),
       name: "구매 발주 시스템 구축",
       code: "PUR-2026",
       startDate: "2026-12-01",
@@ -251,7 +251,7 @@ describe("생성", () => {
 
   it("게이트 승인 역할과 권한은 서버 코드로 바꿔 보낸다", async () => {
     fetchMock.mockResolvedValue(ok(detailDto()));
-    await createProject({ input: input({ gateApproverActor: "biz", permissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] }) });
+    await createProject({ requestId: "test-request-id", input: input({ gateApproverActor: "biz", permissions: [{ actor: "dev", action: "wbsEdit", scope: "all" }] }) });
     expect(lastRequest().body).toMatchObject({
       gateApproverActor: "BUSINESS_OWNER",
       permissions: [{ actor: "DEVELOPER", action: "WBS_EDIT", scope: "ALL" }],
@@ -260,15 +260,15 @@ describe("생성", () => {
 
   it("단계 빈 배열은 단계 없음, 문자열 배열은 사용자 정의 단계로 보낸다", async () => {
     fetchMock.mockImplementation(async () => ok(detailDto()));
-    await createProject({ input: input({ methodology: "none", phases: [] }) });
+    await createProject({ requestId: "test-request-id", input: input({ methodology: "none", phases: [] }) });
     expect(lastRequest().body.phases).toEqual([]);
-    await createProject({ input: input({ phases: [" 기획 ", "개발"] }) });
+    await createProject({ requestId: "test-request-id", input: input({ phases: [" 기획 ", "개발"] }) });
     expect(lastRequest().body.phases).toEqual(["기획", "개발"]);
   });
 
   it("코드 중복은 409", async () => {
     fetchMock.mockResolvedValue(fail(409, "이미 사용 중인 프로젝트 코드입니다"));
-    expect(await createProject({ input: input() })).toMatchObject({ ok: false, failure: { status: 409 } });
+    expect(await createProject({ requestId: "test-request-id", input: input() })).toMatchObject({ ok: false, failure: { status: 409 } });
   });
 
   it("코드 중복 확인은 앞뒤 공백을 지워 보내고 정규화된 코드를 받는다", async () => {
