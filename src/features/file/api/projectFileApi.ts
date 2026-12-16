@@ -1,4 +1,5 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
+import { newRequestId } from "@/features/mywork/utils/todoRules";
 
 /**
  * 프로젝트 파일 API (Confluence 08 '프로젝트 파일', FR-DOC-09, SCRUM-181).
@@ -73,6 +74,20 @@ export const fetchProjectFiles = async function ({
 };
 
 /** POST multipart(파트 file) — 한 번에 한 파일. 멱등 키가 없으므로 결과를 모르는 실패를 자동으로 다시 보내지 않는다 */
+/**
+ * 같은 파일 객체·같은 프로젝트의 재시도에는 같은 requestId를 보낸다(응답 유실 뒤 재업로드가 중복 저장되지 않도록).
+ * 성공하면 버린다. 파일 객체가 바뀌면 새 requestId를 만든다.
+ */
+const pendingUploadIds = new WeakMap<File, { projectId: number; requestId: string }>();
+
+const uploadRequestIdFor = function (projectId: number, file: File): string {
+  const pending = pendingUploadIds.get(file);
+  if (pending && pending.projectId === projectId) return pending.requestId;
+  const requestId = newRequestId();
+  pendingUploadIds.set(file, { projectId, requestId });
+  return requestId;
+};
+
 export const uploadProjectFile = async function ({
   projectId,
   file,
@@ -84,7 +99,9 @@ export const uploadProjectFile = async function ({
 }): Promise<ApiResult<ProjectFile>> {
   const body = new FormData();
   body.append("file", file, file.name);
+  body.append("requestId", uploadRequestIdFor(projectId, file));
   const result = await apiRequest<ProjectFileDto>({ method: "POST", path: filesPath(projectId), body, signal, timeoutMs: FILE_TRANSFER_TIMEOUT_MS });
+  if (result.ok === true) pendingUploadIds.delete(file);
   return result.ok === true ? { ok: true, data: toFile(result.data) } : result;
 };
 
@@ -110,8 +127,8 @@ export const fetchFileFolders = async function ({
 };
 
 /** POST /folders — 이름에 슬래시가 있으면 서버가 거절한다 */
-export const createFileFolder = ({ projectId, name }: { projectId: number; name: string }) =>
-  apiRequest<FileFolder>({ method: "POST", path: `${filesPath(projectId)}/folders`, body: { name } });
+export const createFileFolder = ({ projectId, name, requestId }: { projectId: number; name: string; requestId: string }) =>
+  apiRequest<FileFolder>({ method: "POST", path: `${filesPath(projectId)}/folders`, body: { requestId, name } });
 
 /** PATCH /{fileId}/folder — folderId가 null이면 폴더 밖으로 옮긴다 */
 export const moveProjectFile = ({ projectId, fileId, folderId }: { projectId: number; fileId: number; folderId: number | null }) =>

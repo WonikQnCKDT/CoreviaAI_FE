@@ -256,13 +256,13 @@ describe("04 선후행 관계", () => {
 
 describe("04 마일스톤", () => {
   it("PM이 등록·작업 연결·삭제하고, 다른 역할은 403, 프로젝트 기간 밖 목표일은 400", async () => {
-    const created = must(await createMilestone({ projectId: P1, name: "검색 오픈", targetDate: "2026-11-30", taskIds: [task("t121")] }));
+    const created = must(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "검색 오픈", targetDate: "2026-11-30", taskIds: [task("t121")] }));
     expect(created).toMatchObject({ name: "검색 오픈", linkedTaskCount: 1, incompleteTaskCount: 1 });
     const relinked = must(await replaceMilestoneTasks({ projectId: P1, milestoneId: created.id, taskIds: [task("t1211")], version: created.version }));
     expect(relinked).toMatchObject({ linkedTaskCount: 1, incompleteTaskCount: 0 });
-    expect(statusOf(await createMilestone({ projectId: P1, name: "기간 밖", targetDate: "2027-05-01", taskIds: [] }))).toBe(400);
+    expect(statusOf(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "기간 밖", targetDate: "2027-05-01", taskIds: [] }))).toBe(400);
     as("u2");
-    expect(statusOf(await createMilestone({ projectId: P1, name: "권한 없음", targetDate: "2026-11-30", taskIds: [] }))).toBe(403);
+    expect(statusOf(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "권한 없음", targetDate: "2026-11-30", taskIds: [] }))).toBe(403);
     as("u1");
     must(await deleteMilestone({ projectId: P1, milestoneId: created.id }));
     expect(must(await fetchMilestones({ projectId: P1 })).some((m) => m.id === created.id)).toBe(false);

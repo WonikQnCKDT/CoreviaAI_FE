@@ -10,6 +10,7 @@ import { savedNoteOf } from "@/features/assistant/utils/savedNote";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 const QUESTION_MAX = 500;
 /** 키보드로 폭을 바꿀 때 한 번에 움직이는 양(px) */
@@ -138,11 +139,14 @@ export default function AssistantPanel() {
     if (window.innerWidth < ASSISTANT_SIDE_BY_SIDE_MIN) setOpen(false);
   };
 
+  const noteKey = useRequestKey();
   const saveAsNote = async (exchange: Exchange) => {
     if (!exchange.reply || exchange.save?.status === "saving" || exchange.save?.status === "saved") return;
     patch(exchange.id, { save: { status: "saving" } });
     const { title, content } = savedNoteOf(exchange.question, exchange.reply);
-    const result = await createNote({ folderId: null, title, content });
+    const requestId = noteKey.keyFor(JSON.stringify({ action: "assistant-note", exchangeId: exchange.id, title, content }));
+    const result = await createNote({ folderId: null, title, content, requestId });
+    if (result.ok) noteKey.done();
     patch(exchange.id, { save: result.ok ? { status: "saved", noteId: result.data.id } : { status: "failed" } });
     setStatus(result.ok ? T.saved : T.saveFailed);
   };

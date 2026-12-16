@@ -537,7 +537,7 @@ describe("api 모드 마일스톤 (FR-WBS-04)", () => {
     expect(await screen.findByText("'설계 종료' 마일스톤을 등록했습니다.")).toBeTruthy();
     expect(within(region).getByText("D-13")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ name: "설계 종료", targetDate: "2026-12-20", taskIds: [102, 103] });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ requestId: expect.any(String), name: "설계 종료", targetDate: "2026-12-20", taskIds: [102, 103] });
   });
 
   it("이름이 비면 서버에 보내지 않는다", async () => {

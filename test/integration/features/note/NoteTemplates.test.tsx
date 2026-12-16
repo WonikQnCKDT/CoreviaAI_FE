@@ -362,7 +362,7 @@ describe("노트 템플릿 (api 모드)", () => {
     expect(writerPreview("업무일지").textContent).toContain("인사 개편 · 로그인 API");
     fireEvent.click(createButton());
     await waitFor(() => expect(title().value).toBe("업무일지"));
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: null, worklogFields: { linkedTask: "인사 개편 · 로그인 API", progress: 40, durationMinutes: 0, completed: false } });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), folderId: null, worklogFields: { linkedTask: "인사 개편 · 로그인 API", progress: 40, durationMinutes: 0, completed: false } });
     expect(screen.queryByRole("textbox", { name: "업무일지 본문" })).toBeNull();
     expect(calls.some((call) => call.path.includes("/preview"))).toBe(false);
     expect(unexpected).toEqual([]);
@@ -381,7 +381,7 @@ describe("노트 템플릿 (api 모드)", () => {
     fireEvent.change(screen.getByLabelText(T.progress), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText(T.durationMinutes), { target: { value: "1440" } });
     fireEvent.click(createButton());
-    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: null, worklogFields: { linkedTask: null, progress: 0, durationMinutes: 1440, completed: false } }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), folderId: null, worklogFields: { linkedTask: null, progress: 0, durationMinutes: 1440, completed: false } }));
   });
 
   it("목록을 받지 못하면 왼쪽 구역과 고르기 화면 모두 다시 시도할 수 있다", async () => {
@@ -420,7 +420,7 @@ describe("노트 템플릿 (api 모드)", () => {
     fireEvent.click(within(side()).getByRole("button", { name: formatLabel(T.newTemplateIn, { name: "구매 발주" }) }));
     fireEvent.change(nameInput(), { target: { value: "스프린트 회고" } });
     saveTemplate();
-    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ scope: "PROJECT", projectId: 7, name: "스프린트 회고", content: "" }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), scope: "PROJECT", projectId: 7, name: "스프린트 회고", content: "" }));
   });
 
   it("시스템 관리자는 기본 템플릿을 노트 자리에서 관리 API로 고치고, 새 기본 템플릿은 사용자 지정 종류로 만든다", async () => {
@@ -441,6 +441,6 @@ describe("노트 템플릿 (api 모드)", () => {
     fireEvent.click(within(side()).getByRole("button", { name: formatLabel(T.newTemplateIn, { name: T.tabSystem }) }));
     fireEvent.change(nameInput(), { target: { value: "분기 회의" } });
     saveTemplate();
-    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CUSTOM", name: "분기 회의", content: "" }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), kind: "CUSTOM", name: "분기 회의", content: "" }));
   });
 });

@@ -7,6 +7,7 @@ import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { NOTE_TEMPLATE_TEXT as T } from "@/features/note/i18n/ko";
 import type { Note } from "@/features/note/types";
 import type { ApiFailure } from "@/shared/api/client";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 /** 고칠 템플릿, 또는 새로 만들 템플릿의 범위 */
 export type TemplateEditTarget = { kind: "edit"; template: NoteTemplate } | { kind: "new"; scope: TemplateScope; projectId: number | null };
@@ -37,6 +38,7 @@ export default function NoteTemplateEditor({ target, onCancel, onSaved, onChange
   const touched = useRef(false);
   const editorRef = useRef<Editor | null>(null);
 
+  const createKey = useRequestKey();
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > templateApi.TEMPLATE_NAME_MAX) return setError(T.nameInvalid);
@@ -47,14 +49,16 @@ export default function NoteTemplateEditor({ target, onCancel, onSaved, onChange
     setBusy(true);
     try {
       const input = { name: trimmed, content };
+      const requestId = createKey.keyFor(JSON.stringify({ action: "template", scope, projectId: projectId ?? null, name: trimmed, content }));
       const result = original
         ? scope === "SYSTEM"
           ? await templateApi.updateSystemTemplate({ ...input, templateId: original.id })
           : await templateApi.updateTemplate({ ...input, templateId: original.id })
         : scope === "SYSTEM"
-          ? await templateApi.createSystemTemplate(input)
-          : await templateApi.createTemplate({ ...input, scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL", projectId: projectId ?? undefined });
+          ? await templateApi.createSystemTemplate({ ...input, requestId })
+          : await templateApi.createTemplate({ ...input, requestId, scope: scope === "PROJECT" ? "PROJECT" : "PERSONAL", projectId: projectId ?? undefined });
       if (result.ok === false) return notifyFailure(result.failure);
+      createKey.done();
       onSaved(result.data, original === null);
     } finally {
       busyRef.current = false;

@@ -45,6 +45,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import type { Project } from "@/types";
 import { TODAY } from "@/utils/date";
 import { parseRouteId } from "@/utils/routeId";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type ListState =
   | { phase: "loading" }
@@ -62,6 +63,7 @@ const heldText = (iso: string) => (iso ? `${kstDateOf(iso)} ${kstTimeOf(iso)}` :
  * 화면은 서버가 성공을 응답한 뒤에만 바뀐다. 본문·결정사항은 텍스트로만 그린다.
  */
 export default function ServerMeetingsView({ project }: { project: Project & { serverId: number } }) {
+  const convertKey = useRequestKey();
   const projectId = project.serverId;
   const { mode } = useAuth();
   const { userId, readOnly } = useViewerAccess(projectId);
@@ -260,7 +262,15 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
     busyRef.current = true;
     setBusy(true);
     setConvertError("");
-    const result = await convertActionItem({ projectId, meetingId: meeting.id, actionItemId: item.id, version: meeting.version, ...value });
+    const result = await convertActionItem({
+      projectId,
+      meetingId: meeting.id,
+      actionItemId: item.id,
+      version: meeting.version,
+      requestId: convertKey.keyFor(JSON.stringify({ projectId, meetingId: meeting.id, actionItemId: item.id, version: meeting.version, ...value })),
+      ...value,
+    });
+    if (result.ok === true) convertKey.done();
     busyRef.current = false;
     setBusy(false);
     if (result.ok === true) {

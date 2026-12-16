@@ -268,7 +268,7 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
     expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderCreated, "회의록"))).toBeTruthy();
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ name: "회의록" });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ requestId: expect.any(String), name: "회의록" });
     expect(filterBar().getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(PROJECT_FILE_TEXT.folderEmpty)).toBeTruthy();
     expect(screen.queryByText("설계서.pdf")).toBeNull();
