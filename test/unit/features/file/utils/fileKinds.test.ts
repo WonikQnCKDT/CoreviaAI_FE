@@ -41,5 +41,7 @@ describe("fileListSearch", () => {
     const search = fileListSearch({ q: "  a&b=c 100% ", sort: "oldest", type: "pdf", favorite: true }, "7.abc");
     expect(Object.fromEntries(new URLSearchParams(search.slice(1)))).toEqual({ q: "a&b=c 100%", sort: "oldest", type: "pdf", favorite: "true", cursor: "7.abc" });
     expect(fileListSearch({ ...DEFAULT_FILE_QUERY, q: "   " }, "3")).toBe("?cursor=3");
+    // 검색 추천은 개수를 줄여 받는다(SCRUM-210). 주지 않으면 서버 기본값
+    expect(fileListSearch({ ...DEFAULT_FILE_QUERY, q: "메모" }, null, 5)).toBe("?q=%EB%A9%94%EB%AA%A8&size=5");
   });
 });

@@ -2,7 +2,6 @@ import { useCallback, useContext, useEffect, useRef, useState, type ChangeEvent,
 import EmptyState from "@/components/ui/EmptyState";
 import {
   DEFAULT_FILE_QUERY,
-  FILE_SEARCH_MAX,
   isDefaultFileQuery,
   sameSpace,
   type FileEntry,
@@ -14,6 +13,7 @@ import {
 import FileCopyDialog from "@/features/file/components/FileCopyDialog";
 import { FileDropContext } from "@/features/file/components/fileDropContext";
 import FileKindIcon from "@/features/file/components/FileKindIcon";
+import FileSearchBox, { SUGGEST_SIZE } from "@/features/file/components/FileSearchBox";
 import FileSnackbar, { type Snack } from "@/features/file/components/FileSnackbar";
 import UploadList from "@/features/file/components/UploadList";
 import { useFileUploads } from "@/features/file/hooks/useFileUploads";
@@ -22,7 +22,7 @@ import { fileFailureMessage, formatFileSize, interpretListFailure, MAX_FILE_BYTE
 import { FILE_KINDS, fileKindOf, isFileKind } from "@/features/file/utils/fileKinds";
 import { FILE_KIND_VIEW } from "@/features/file/utils/fileKindView";
 import { saveBlob } from "@/features/file/utils/saveBlob";
-import { hasFileDrag, readFileDrag, writeFileDrag, type FileDrag } from "@/features/file/utils/fileDrag";
+import { hasFileDrag, readFileDrag, setFileDragImage, writeFileDrag, type FileDrag } from "@/features/file/utils/fileDrag";
 import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
 import type { ApiFailure, ApiResult } from "@/shared/api/client";
@@ -189,10 +189,14 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     });
   };
 
-  const submitSearch = (event: FormEvent) => {
-    event.preventDefault();
-    const q = searchText.trim();
+  const searchFor = (q: string) => {
     if (q !== queryRef.current.q) applyQuery({ ...queryRef.current, q });
+  };
+
+  /** 검색 추천(SCRUM-210). 종류·즐겨찾기 조건은 지금 것을 따라 추천한 파일이 검색 결과에도 나오게 한다 */
+  const suggestFiles = async (q: string, signal: AbortSignal): Promise<ApiResult<FileEntry[]>> => {
+    const result = await space.list({ ...queryRef.current, q, sort: "latest" }, null, signal, SUGGEST_SIZE);
+    return result.ok === true ? { ok: true, data: result.data.items } : result;
   };
 
   /** 정렬·종류·즐겨찾기를 바꿀 때는 입력해 둔 검색어도 같이 적용해 검색창과 목록이 어긋나지 않게 한다 */
@@ -578,29 +582,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
 
       {!(items.length === 0 && !nextCursor && filter === "all" && queryIsDefault) && (
         <div role="search" aria-label={PROJECT_FILE_TEXT.searchAria} className="flex flex-wrap items-center gap-2">
-          <form className="flex min-w-0 flex-1 basis-60 items-center gap-1.5 sm:max-w-sm" onSubmit={submitSearch}>
-            <input
-              type="search"
-              className="field min-w-0 flex-1"
-              aria-label={PROJECT_FILE_TEXT.searchLabel}
-              placeholder={PROJECT_FILE_TEXT.searchPlaceholder}
-              value={searchText}
-              maxLength={FILE_SEARCH_MAX}
-              onChange={(event) => setSearchText(event.target.value)}
-            />
-            <button type="submit" className="btn-outline shrink-0">
-              <i className="ri-search-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.searchSubmit}
-            </button>
-          </form>
-          <select
-            className="field w-auto"
-            aria-label={PROJECT_FILE_TEXT.sortLabel}
-            value={query.sort}
-            onChange={(event) => changeQuery({ sort: event.target.value === "oldest" ? "oldest" : "latest" })}
-          >
-            <option value="latest">{PROJECT_FILE_TEXT.sortLatest}</option>
-            <option value="oldest">{PROJECT_FILE_TEXT.sortOldest}</option>
-          </select>
+          <FileSearchBox value={searchText} onChange={setSearchText} onSearch={searchFor} suggest={suggestFiles} />
           <select
             className="field w-auto"
             aria-label={PROJECT_FILE_TEXT.typeLabel}
@@ -623,6 +605,18 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
             }`}
           >
             <i className={query.favorite ? "ri-star-fill text-amber-500" : "ri-star-line"} aria-hidden="true" /> {PROJECT_FILE_TEXT.favoriteOnly}
+          </button>
+          {/* 정렬은 두 가지뿐이라 펼침 선택 대신 누를 때마다 바뀌는 버튼으로 둔다 */}
+          <button
+            type="button"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-background-300 bg-surface px-3 text-xs text-foreground-700 hover:bg-background-100"
+            aria-label={formatLabel(PROJECT_FILE_TEXT.sortToggleAria, {
+              current: query.sort === "latest" ? PROJECT_FILE_TEXT.sortLatest : PROJECT_FILE_TEXT.sortOldest,
+              next: query.sort === "latest" ? PROJECT_FILE_TEXT.sortOldest : PROJECT_FILE_TEXT.sortLatest,
+            })}
+            onClick={() => changeQuery({ sort: queryRef.current.sort === "latest" ? "oldest" : "latest" })}
+          >
+            <i className="ri-filter-3-line" aria-hidden="true" /> {query.sort === "latest" ? PROJECT_FILE_TEXT.sortLatest : PROJECT_FILE_TEXT.sortOldest}
           </button>
         </div>
       )}
@@ -773,7 +767,10 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                       key={file.id}
                       className="border-b border-background-200 last:border-0"
                       draggable
-                      onDragStart={(event) => writeFileDrag(event, { source: space.ref, fileId: file.id })}
+                      onDragStart={(event) => {
+                        writeFileDrag(event, { source: space.ref, fileId: file.id });
+                        setFileDragImage(event, file.name);
+                      }}
                       onDragEnd={() => setDropChip(null)}
                     >
                       <td className="td">

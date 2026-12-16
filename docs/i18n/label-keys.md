@@ -1957,7 +1957,7 @@
 | `project.file.copy` | 복사 | project.file |
 | `project.file.copyAria` | {name} 복사 | project.file |
 | `project.file.copyFolder` | 폴더 | project.file |
-| `project.file.copyFoldersFailed` | 폴더 목록을 불러오지 못해 폴더 없음에만 복사할 수 있습니다. | project.file |
+| `project.file.copyFoldersFailed` | 폴더 목록을 불러오지 못해 기본 폴더에만 복사할 수 있습니다. | project.file |
 | `project.file.copyFoldersLoading` | 폴더를 불러오는 중입니다 | project.file |
 | `project.file.copyLead` | '{name}' 파일을 다른 곳에 복사합니다. 원본은 그대로 남습니다. | project.file |
 | `project.file.copyNoTarget` | 보낼 수 있는 곳이 없습니다. 파일을 올릴 수 있는 프로젝트가 있어야 합니다. | project.file |
@@ -1982,7 +1982,7 @@
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
 | `project.file.favoriteAdded` | '{name}' 파일을 즐겨찾기에 넣었습니다. | project.file |
 | `project.file.favoriteAria` | {name} 즐겨찾기 | project.file |
-| `project.file.favoriteOnly` | 즐겨찾기만 | project.file |
+| `project.file.favoriteOnly` | 즐겨찾기 | project.file |
 | `project.file.favoriteRemoved` | '{name}' 파일을 즐겨찾기에서 뺐습니다. | project.file |
 | `project.file.filtering` | 조건에 맞는 파일을 불러오는 중입니다 | project.file |
 | `project.file.folderAll` | 전체 | project.file |
@@ -1990,8 +1990,8 @@
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
 | `project.file.folderDelete` | 폴더 삭제 | project.file |
 | `project.file.folderDeleteAria` | '{name}' 폴더 삭제 | project.file |
-| `project.file.folderDeleteBody` | 폴더만 지우고, 안에 있던 파일은 지우지 않고 '폴더 없음'으로 옮깁니다. 폴더 삭제는 되돌릴 수 없습니다. | project.file |
-| `project.file.folderDeleted` | '{name}' 폴더를 삭제했습니다. 안의 파일은 폴더 없음으로 옮겼습니다. | project.file |
+| `project.file.folderDeleteBody` | 폴더만 지우고, 안에 있던 파일은 지우지 않고 '기본 폴더'로 옮깁니다. 폴더 삭제는 되돌릴 수 없습니다. | project.file |
+| `project.file.folderDeleted` | '{name}' 폴더를 삭제했습니다. 안의 파일은 기본 폴더로 옮겼습니다. | project.file |
 | `project.file.folderDeleteLead` | '{name}' 폴더를 삭제할까요? | project.file |
 | `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
 | `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
@@ -2001,7 +2001,7 @@
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
 | `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
-| `project.file.folderNone` | 폴더 없음 | project.file |
+| `project.file.folderNone` | 기본 폴더 | project.file |
 | `project.file.folderNotFound` | '{name}' 폴더가 이미 삭제되었습니다. | project.file |
 | `project.file.folderRename` | 이름 바꾸기 | project.file |
 | `project.file.folderRenameAria` | '{name}' 폴더 이름 바꾸기 | project.file |
@@ -2030,9 +2030,12 @@
 | `project.file.sortLabel` | 정렬 | project.file |
 | `project.file.sortLatest` | 최신순 | project.file |
 | `project.file.sortOldest` | 오래된순 | project.file |
+| `project.file.sortToggleAria` | 정렬: {current}. 누르면 {next}으로 바꿉니다 | project.file |
+| `project.file.suggestAria` | 검색 추천 | project.file |
+| `project.file.suggestEmpty` | 맞는 파일이 없습니다 | project.file |
 | `project.file.title` | 파일 | project.file |
 | `project.file.tooLarge` | 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
-| `project.file.typeAll` | 모든 종류 | project.file |
+| `project.file.typeAll` | 전체 | project.file |
 | `project.file.typeArchive` | 압축 파일 | project.file |
 | `project.file.typeExcel` | 엑셀 | project.file |
 | `project.file.typeHwp` | 한글 | project.file |

@@ -55,7 +55,8 @@ export const DEFAULT_FILE_QUERY: FileQuery = { q: "", sort: "latest", type: null
 export const isDefaultFileQuery = (query: FileQuery) => query.q.trim() === "" && query.sort === "latest" && query.type === null && !query.favorite;
 
 /** 기본값이 아닌 조건만 쿼리에 넣는다. 서버가 같은 기본값을 쓰므로 빠진 값은 기본값과 같다 */
-export const fileListSearch = function (query: FileQuery, cursor: string | null): string {
+/** size를 주면 그만큼만 받는다(검색 추천, SCRUM-210). 없으면 서버 기본값 */
+export const fileListSearch = function (query: FileQuery, cursor: string | null, size?: number): string {
   const params = new URLSearchParams();
   const q = query.q.trim();
   if (q !== "") params.set("q", q);
@@ -63,6 +64,7 @@ export const fileListSearch = function (query: FileQuery, cursor: string | null)
   if (query.type !== null) params.set("type", query.type);
   if (query.favorite) params.set("favorite", "true");
   if (cursor) params.set("cursor", cursor);
+  if (size !== undefined) params.set("size", String(size));
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 };
@@ -70,7 +72,7 @@ export const fileListSearch = function (query: FileQuery, cursor: string | null)
 export interface FileSpace<F extends FileEntry = FileEntry> {
   /** 이 공간이 어디인지. 복사 대상에서 자기 공간을 빼고 원본을 알리는 데 쓴다 */
   ref: FileSpaceRef;
-  list: (query: FileQuery, cursor: string | null, signal: AbortSignal) => Promise<ApiResult<FilePage<F>>>;
+  list: (query: FileQuery, cursor: string | null, signal: AbortSignal, size?: number) => Promise<ApiResult<FilePage<F>>>;
   upload: (file: File, signal: AbortSignal) => Promise<ApiResult<F>>;
   download: (fileId: number, signal: AbortSignal) => Promise<ApiResult<Blob>>;
   remove: (fileId: number) => Promise<ApiResult<null>>;

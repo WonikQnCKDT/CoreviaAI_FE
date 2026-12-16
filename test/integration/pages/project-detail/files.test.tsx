@@ -11,6 +11,9 @@ import { useDemoStore } from "@/stores/DemoStore";
 import { permissionsDto } from "@test/support/actionPermissions";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
+/** 정렬 버튼(SCRUM-210): 최신순일 때 누르면 오래된순으로 바뀐다 */
+const SORT_TO_OLDEST = formatLabel(PROJECT_FILE_TEXT.sortToggleAria, { current: PROJECT_FILE_TEXT.sortLatest, next: PROJECT_FILE_TEXT.sortOldest });
+
 /** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
 const ME = 5;
 const FILES = "/api/projects/77/files";
@@ -505,13 +508,15 @@ describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () =>
 });
 
 describe("api 모드 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", () => {
-  const listCalls = (calls: { method: string; path: string }[]) => calls.filter((call) => call.method === "GET" && call.path.startsWith(FILES) && !call.path.startsWith(`${FILES}/`));
+  // 검색 추천(size=5) 요청은 목록 요청으로 세지 않는다
+  const listCalls = (calls: { method: string; path: string }[]) =>
+    calls.filter((call) => call.method === "GET" && call.path.startsWith(FILES) && !call.path.startsWith(`${FILES}/`) && !call.path.includes("size="));
   const lastListQuery = (calls: { method: string; path: string }[]) => {
     const all = listCalls(calls);
     return Object.fromEntries(new URL(all[all.length - 1].path, "http://localhost").searchParams);
   };
   const search = (value: string) => {
-    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    const input = screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel });
     fireEvent.change(input, { target: { value } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
   };
@@ -525,7 +530,7 @@ describe("api 모드 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", (
     await waitFor(() => expect(screen.queryByText("예산.xlsx")).toBeNull());
     expect(lastListQuery(calls)).toEqual({ q: "설계" });
 
-    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.sortLabel }), { target: { value: "oldest" } });
+    fireEvent.click(screen.getByRole("button", { name: SORT_TO_OLDEST }));
     await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계", sort: "oldest" }));
     fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }), { target: { value: "pdf" } });
     await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계", sort: "oldest", type: "pdf" }));
@@ -544,15 +549,15 @@ describe("api 모드 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", (
   it("검색어를 입력만 하고 정렬을 바꾸면 입력한 검색어도 같이 적용한다", async () => {
     const { calls } = renderApi({ [`GET ${FILES}`]: () => twoFiles() });
     await screen.findByText("예산.xlsx");
-    fireEvent.change(screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }), { target: { value: " 예산 " } });
-    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.sortLabel }), { target: { value: "oldest" } });
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel }), { target: { value: " 예산 " } });
+    fireEvent.click(screen.getByRole("button", { name: SORT_TO_OLDEST }));
     await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "예산", sort: "oldest" }));
   });
 
   it("검색창은 100자까지만 받는다", async () => {
     renderApi({ [`GET ${FILES}`]: () => twoFiles() });
     await screen.findByText("예산.xlsx");
-    expect(screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }).getAttribute("maxlength")).toBe("100");
+    expect(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel }).getAttribute("maxlength")).toBe("100");
   });
 
   it("조건에 맞는 파일이 없으면 안내와 조건 초기화를 보이고, 초기화하면 처음 목록으로 돌아간다", async () => {
@@ -564,7 +569,7 @@ describe("api 모드 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", (
     expect(screen.queryByText(PROJECT_FILE_TEXT.empty)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.resetQuery }));
     expect(await screen.findByText("예산.xlsx")).toBeTruthy();
-    expect((screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel }) as HTMLInputElement).value).toBe("");
     expect(lastListQuery(calls)).toEqual({});
   });
 
@@ -679,7 +684,7 @@ describe("데모 모드 파일 검색·즐겨찾기 (SCRUM-207)", () => {
     expect(screen.getByText("업무_분담표.csv")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
 
-    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    const input = screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel });
     fireEvent.change(input, { target: { value: "요구사항" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     await waitFor(() => expect(screen.queryByText("업무_분담표.csv")).toBeNull());

@@ -131,7 +131,7 @@ describe("내 파일 검색·즐겨찾기 (SCRUM-207)", () => {
     const { calls } = render("/files", { "PUT /api/me/files/3/favorite": () => jsonOk(null) });
     fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "내 메모.txt") }));
     await waitFor(() => expect(calls.some((call) => call.method === "PUT" && call.path === "/api/me/files/3/favorite")).toBe(true));
-    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    const input = screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel });
     fireEvent.change(input, { target: { value: "메모" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     await waitFor(() => expect(calls.some((call) => call.path === `/api/me/files?${new URLSearchParams({ q: "메모" })}`)).toBe(true));
@@ -335,5 +335,123 @@ describe("파일 복사·끌어 놓기 (SCRUM-209)", () => {
     fireEvent.click(nav().getByRole("link", { name: "사내 업무포털 고도화" }));
     const list = within(await screen.findByRole("region", { name: PROJECT_FILE_TEXT.listAria }));
     expect(await list.findByText("개인_업무_메모.txt")).toBeTruthy();
+  });
+});
+
+describe("파일 도구줄 다듬기 (SCRUM-210)", () => {
+  const box = () => screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.searchLabel }) as HTMLInputElement;
+  const toOldest = formatLabel(PROJECT_FILE_TEXT.sortToggleAria, { current: PROJECT_FILE_TEXT.sortLatest, next: PROJECT_FILE_TEXT.sortOldest });
+  const toLatest = formatLabel(PROJECT_FILE_TEXT.sortToggleAria, { current: PROJECT_FILE_TEXT.sortOldest, next: PROJECT_FILE_TEXT.sortLatest });
+  const suggestCalls = (calls: { path: string }[]) => calls.filter((call) => call.path.startsWith("/api/me/files?") && call.path.includes("size=5"));
+  const listCalls = (calls: { method: string; path: string }[]) =>
+    calls.filter((call) => call.method === "GET" && call.path.startsWith("/api/me/files") && !call.path.startsWith("/api/me/files/") && !call.path.includes("size="));
+
+  it("api 모드: 문구는 기본 폴더·전체·즐겨찾기이고, 순서는 검색·종류·즐겨찾기·정렬이다", async () => {
+    render("/files", { "GET /api/me/files/folders": () => jsonOk([{ id: 7, name: "자료", parentId: null }]) });
+    await screen.findByText("내 메모.txt");
+    const chips = within(screen.getByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria }));
+    expect(chips.getByRole("button", { name: "기본 폴더" })).toBeTruthy();
+    const type = screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }) as HTMLSelectElement;
+    expect(type.options[0].textContent).toBe("전체");
+    const controls = within(screen.getByRole("search", { name: PROJECT_FILE_TEXT.searchAria }));
+    const order = [box(), type, controls.getByRole("button", { name: "즐겨찾기" }), controls.getByRole("button", { name: toOldest })];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.queryByRole("combobox", { name: PROJECT_FILE_TEXT.sortLabel })).toBeNull();
+  });
+
+  it("api 모드: 정렬 버튼은 누를 때마다 오래된순 ↔ 최신순으로 바꿔 다시 받는다", async () => {
+    const { calls } = render("/files");
+    await screen.findByText("내 메모.txt");
+    fireEvent.click(screen.getByRole("button", { name: toOldest }));
+    await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe("/api/me/files?sort=oldest"));
+    expect(screen.getByRole("button", { name: toLatest }).textContent).toContain(PROJECT_FILE_TEXT.sortOldest);
+    fireEvent.click(screen.getByRole("button", { name: toLatest }));
+    await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe("/api/me/files"));
+  });
+
+  it("api 모드: 입력을 멈추면 맞는 파일 5개를 추천하고, 키보드로 골라 그 이름으로 검색한다", async () => {
+    const { calls } = render("/files", {
+      "GET /api/me/files": ({ url }) =>
+        url.searchParams.get("size") === "5" ? page([personalDto({ id: 8, originalName: "회의 메모.docx" })]) : page([personalDto()]),
+    });
+    await screen.findByText("내 메모.txt");
+    fireEvent.change(box(), { target: { value: "메" } });
+    fireEvent.change(box(), { target: { value: "메모" } });
+    const list = within(await screen.findByRole("listbox", { name: PROJECT_FILE_TEXT.suggestAria }));
+    // 빠르게 친 앞 글자는 보내지 않고 마지막 검색어만 한 번 보낸다
+    expect(suggestCalls(calls).map((call) => call.path)).toEqual([`/api/me/files?${new URLSearchParams({ q: "메모", size: "5" })}`]);
+    const option = list.getByRole("option", { name: /회의 메모\.docx/ });
+    expect(option.querySelector("strong")?.textContent).toBe("메모");
+    expect(box().getAttribute("aria-expanded")).toBe("true");
+
+    // 한글 조합 중의 방향키는 추천을 움직이지 않는다
+    fireEvent.keyDown(box(), { key: "ArrowDown", isComposing: true });
+    expect(option.getAttribute("aria-selected")).toBe("false");
+    fireEvent.keyDown(box(), { key: "ArrowDown" });
+    expect(option.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(box().getAttribute("aria-activedescendant")).toBe(option.id);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box().value).toBe("회의 메모.docx");
+    await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe(`/api/me/files?${new URLSearchParams({ q: "회의 메모.docx" })}`));
+  });
+
+  it("api 모드: 추천을 눌러도 검색하고, Esc는 닫기만 한다. 맞는 파일이 없으면 그렇게 알린다", async () => {
+    const { calls } = render("/files", {
+      "GET /api/me/files": ({ url }) => (url.searchParams.get("q") === "없음" ? page([]) : page([personalDto()])),
+    });
+    await screen.findByText("내 메모.txt");
+    fireEvent.change(box(), { target: { value: "없음" } });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.suggestEmpty)).toBeTruthy();
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(listCalls(calls)).toHaveLength(1);
+
+    fireEvent.change(box(), { target: { value: "내 메" } });
+    fireEvent.click(await screen.findByRole("option", { name: /내 메모\.txt/ }));
+    await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe(`/api/me/files?${new URLSearchParams({ q: "내 메모.txt" })}`));
+  });
+
+  it("api 모드: 추천을 못 받으면 창을 열지 않고, 검색 버튼은 그대로 쓴다", async () => {
+    const { calls } = render("/files", {
+      "GET /api/me/files": ({ url }) => (url.searchParams.get("size") === "5" ? jsonFail(500, "서버 오류") : page([personalDto()])),
+    });
+    await screen.findByText("내 메모.txt");
+    fireEvent.change(box(), { target: { value: "메모" } });
+    await waitFor(() => expect(suggestCalls(calls)).toHaveLength(1));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.submit(box().closest("form") as HTMLFormElement);
+    await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe(`/api/me/files?${new URLSearchParams({ q: "메모" })}`));
+  });
+
+  it("끌 때는 줄 전체가 아니라 파일 이름만 담긴 모양을 끌기 이미지로 쓴다", async () => {
+    render("/files");
+    await screen.findByText("내 메모.txt");
+    const setDragImage = vi.fn();
+    const data = new Map<string, string>();
+    const transfer = { types: [] as string[], setData: (type: string, value: string) => void data.set(type, value), getData: () => "", setDragImage, effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(screen.getByText("내 메모.txt").closest("tr") as HTMLElement, { dataTransfer: transfer });
+    expect(setDragImage).toHaveBeenCalledTimes(1);
+    const [image] = setDragImage.mock.calls[0] as [HTMLElement];
+    expect(image.tagName).toBe("DIV");
+    expect(image.textContent).toBe("내 메모.txt");
+    expect(image.querySelector("tr, td, button")).toBeNull();
+  });
+
+  it("데모 모드: 같은 화면에서 추천과 정렬 버튼이 데모 API로 동작한다", async () => {
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    await screen.findByText("개인_업무_메모.txt");
+    fireEvent.change(box(), { target: { value: "업무" } });
+    fireEvent.click(await screen.findByRole("option", { name: /개인_업무_메모\.txt/ }));
+    await waitFor(() => expect(box().value).toBe("개인_업무_메모.txt"));
+    expect(await screen.findByText("개인_업무_메모.txt", { selector: "p" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: toOldest }));
+    expect(await screen.findByRole("button", { name: toLatest })).toBeTruthy();
+    expect(screen.getByText("개인_업무_메모.txt", { selector: "p" })).toBeTruthy();
   });
 });

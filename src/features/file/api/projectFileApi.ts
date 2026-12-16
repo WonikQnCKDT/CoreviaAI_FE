@@ -50,13 +50,15 @@ export const fetchProjectFiles = async function ({
   query = DEFAULT_FILE_QUERY,
   cursor,
   signal,
+  size,
 }: {
   projectId: number;
   query?: FileQuery;
   cursor?: string | null;
   signal?: AbortSignal;
+  size?: number;
 }): Promise<ApiResult<ProjectFilePage>> {
-  const result = await apiRequest<FilePageDto<ProjectFileDto> | null>({ path: `${filesPath(projectId)}${fileListSearch(query, cursor ?? null)}`, signal });
+  const result = await apiRequest<FilePageDto<ProjectFileDto> | null>({ path: `${filesPath(projectId)}${fileListSearch(query, cursor ?? null, size)}`, signal });
   if (result.ok === false) return result;
   return { ok: true, data: toFilePage(result.data, toFile) };
 };
@@ -139,7 +141,7 @@ export const setProjectFileFavorite = ({ projectId, fileId, favorite }: { projec
 /** 파일 화면이 쓰는 프로젝트 파일 공간 */
 export const projectFileSpace = (projectId: number): FileSpace<ProjectFile> => ({
   ref: { kind: "project", projectId },
-  list: (query, cursor, signal) => fetchProjectFiles({ projectId, query, cursor, signal }),
+  list: (query, cursor, signal, size) => fetchProjectFiles({ projectId, query, cursor, signal, size }),
   upload: (file, signal) => uploadProjectFile({ projectId, file, signal }),
   download: (fileId, signal) => downloadProjectFile({ projectId, fileId, signal }),
   remove: (fileId) => deleteProjectFile({ projectId, fileId }),
