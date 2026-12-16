@@ -511,16 +511,17 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
         <EmptyState icon="ri-folder-3-line" title={text.empty ?? PROJECT_FILE_TEXT.empty} description={uploadable ? (text.emptyHint ?? PROJECT_FILE_TEXT.emptyHint) : undefined} />
       ) : (
         <section className="card overflow-hidden" aria-label={text.listAria ?? PROJECT_FILE_TEXT.listAria} aria-busy={refreshing}>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse sm:min-w-[680px]">
+          <div className="file-table-container overflow-x-auto">
+            <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="th">{PROJECT_FILE_TEXT.colName}</th>
-                  <th className="th hidden w-24 sm:table-cell">{PROJECT_FILE_TEXT.colSize}</th>
-                  {showUploader && <th className="th hidden w-36 sm:table-cell">{PROJECT_FILE_TEXT.colUploader}</th>}
-                  <th className="th hidden w-36 sm:table-cell">{PROJECT_FILE_TEXT.colCreatedAt}</th>
+                  {/* 넓은 화면에서 이름 열이 남는 폭을 다 가져가 이름과 크기 사이가 비지 않게 폭을 정한다. 남는 폭은 마지막 관리 열이 받는다 */}
+                  <th className="th w-[30rem]">{PROJECT_FILE_TEXT.colName}</th>
+                  <th className="th file-col-detail w-24">{PROJECT_FILE_TEXT.colSize}</th>
+                  {showUploader && <th className="th file-col-detail w-36">{PROJECT_FILE_TEXT.colUploader}</th>}
+                  <th className="th file-col-detail w-36">{PROJECT_FILE_TEXT.colCreatedAt}</th>
                   <th className="th w-36">{PROJECT_FILE_TEXT.colFolder}</th>
-                  <th className="th w-40">{PROJECT_FILE_TEXT.colManage}</th>
+                  <th className="th">{PROJECT_FILE_TEXT.colManage}</th>
                 </tr>
               </thead>
               <tbody>
@@ -556,7 +557,8 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                   return (
                     <tr key={file.id} className="border-b border-background-200 last:border-0">
                       <td className="td">
-                        <div className="flex items-start gap-1.5">
+                        {/* 이름이 한 글자 폭으로 눌리지 않게 최소 폭을 둔다. 더 좁으면 표가 가로로 스크롤된다 */}
+                        <div className="flex min-w-[15rem] items-start gap-1.5">
                           <button
                             type="button"
                             className="-my-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-base hover:bg-background-100"
@@ -571,16 +573,16 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                           <FileKindIcon kind={fileKindOf(file.name)} />
                           <div className="min-w-0">
                             <p className="break-all text-sm font-medium text-foreground-950">{file.name}</p>
-                            {/* 좁은 화면에서는 열을 줄여 내려받기·삭제가 옆으로 밀지 않아도 보이게 한다 */}
-                            <p className="mt-0.5 text-xs text-foreground-600 sm:hidden">
+                            {/* 표가 좁으면 크기·올린 사람·게시일 열을 숨기고 이름 아래 한 줄로 보인다 */}
+                            <p className="file-detail-line mt-0.5 text-xs text-foreground-600">
                               {[size, uploader, kstDateOf(file.createdAt)].filter((part) => part !== undefined).join(" · ")}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="td hidden text-xs tabular-nums text-foreground-600 sm:table-cell">{size}</td>
-                      {showUploader && <td className="td hidden text-xs sm:table-cell">{uploader}</td>}
-                      <td className="td hidden text-xs tabular-nums text-foreground-600 sm:table-cell">
+                      <td className="td file-col-detail text-xs tabular-nums text-foreground-600">{size}</td>
+                      {showUploader && <td className="td file-col-detail text-xs">{uploader}</td>}
+                      <td className="td file-col-detail text-xs tabular-nums text-foreground-600">
                         {/* 날짜만 보이고 정확한 시각은 마우스를 올리면 보인다 */}
                         <time dateTime={file.createdAt} title={formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: kstDateOf(file.createdAt), time: kstTimeOf(file.createdAt) })}>
                           {kstDateOf(file.createdAt)}
@@ -603,7 +605,8 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                         </select>
                       </td>
                       <td className="td">
-                        <div className="flex flex-wrap items-center gap-1">
+                        {/* 관리 열은 남는 폭을 받는 열이라, 좁아져도 버튼이 줄바꿈되지 않고 이름 열이 먼저 줄어들게 한다 */}
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             className="btn-outline whitespace-nowrap px-2 py-1 text-xs"
