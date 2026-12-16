@@ -665,8 +665,6 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
         </div>
       )}
 
-      <UploadList items={uploads.items} running={uploads.running} onCancel={uploads.cancel} onClose={uploads.clear} />
-
       {refreshing && (
         <p role="status" className="text-xs text-foreground-500">
           {PROJECT_FILE_TEXT.filtering}
@@ -811,8 +809,12 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
         </section>
       )}
 
-      {/* 스낵바마다 멈춤·되돌리는 중 상태를 새로 시작한다 */}
-      <FileSnackbar key={snack?.id ?? 0} snack={snack} onClose={() => setSnack(null)} />
+      {/* 아래 가운데 알림 묶음. 올리기 결과 위에 성공 스낵바를 쌓아 서로 가리지 않게 한다. 빈 자리는 클릭을 막지 않는다 */}
+      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[70] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2">
+        <UploadList items={uploads.items} running={uploads.running} onCancel={uploads.cancel} onClose={uploads.clear} />
+        {/* 스낵바마다 멈춤·되돌리는 중 상태를 새로 시작한다 */}
+        <FileSnackbar key={snack?.id ?? 0} snack={snack} onClose={() => setSnack(null)} />
+      </div>
 
       <MemberConfirmDialog
         open={target !== null}
