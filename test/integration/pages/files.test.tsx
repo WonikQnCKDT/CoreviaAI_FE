@@ -125,3 +125,30 @@ describe("파일 메뉴 (데모 모드)", () => {
     expect(nav().queryByRole("link", { name: "품질 문서 검색 시스템" })).toBeNull();
   });
 });
+
+describe("내 파일 검색·즐겨찾기 (SCRUM-207)", () => {
+  it("api 모드: 별은 /api/me/files/{id}/favorite로, 검색어는 q로 보낸다", async () => {
+    const { calls } = render("/files", { "PUT /api/me/files/3/favorite": () => jsonOk(null) });
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "내 메모.txt") }));
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT" && call.path === "/api/me/files/3/favorite")).toBe(true));
+    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    fireEvent.change(input, { target: { value: "메모" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(calls.some((call) => call.path === `/api/me/files?${new URLSearchParams({ q: "메모" })}`)).toBe(true));
+  });
+
+  it("데모 모드: 같은 화면에서 내 파일 즐겨찾기만 보기가 동작하고 게시일은 날짜만 보인다", async () => {
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    const list = within(await screen.findByRole("region", { name: PERSONAL_FILE_TEXT.listAria }));
+    expect(list.getByText("2026-11-04").getAttribute("title")).toBe(formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: "2026-11-04", time: "09:20" }));
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.resetQuery }));
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "개인_업무_메모.txt") }));
+    await screen.findByText(named(PROJECT_FILE_TEXT.favoriteAdded, "개인_업무_메모.txt"));
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    await waitFor(() => expect(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }).getAttribute("aria-pressed")).toBe("true"));
+    expect(await screen.findByText("개인_업무_메모.txt")).toBeTruthy();
+    expect(screen.queryByText(PROJECT_FILE_TEXT.noMatch)).toBeNull();
+  });
+});

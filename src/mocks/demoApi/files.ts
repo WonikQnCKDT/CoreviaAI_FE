@@ -1,6 +1,6 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { fileListResult } from "@/mocks/demoApi/fileQuery";
 import {
-  descendingPage,
   everyOrNull,
   fail,
   isRecord,
@@ -25,6 +25,7 @@ import type { DemoState, Project } from "@/types";
  * 목록 정보는 localStorage, 내용은 DemoFileStorage(브라우저는 IndexedDB)에 둔다.
  * 판정 순서는 서버와 같다: 공개 범위(404) → 멤버(403) → 파일 기능(404).
  * 폴더는 한 단계(parentId null)만 만든다. 만들기·옮기기는 올리기와 같은 파일 업로드 권한이 있어야 한다.
+ * 즐겨찾기(SCRUM-207)는 사용자마다 따로 두고 멤버면 넣고 뺄 수 있다. 파일을 지우면 그 파일의 즐겨찾기도 지운다.
  */
 export const DEMO_FILES_STORAGE_KEY = "coreviaai-demo-api-files-v1";
 
@@ -53,12 +54,19 @@ interface StoredFolder {
   name: string;
 }
 
+/** file_favorites 한 줄. userId는 데모 사용자 번호(1) */
+interface StoredFavorite {
+  userId: number;
+  fileId: number;
+}
+
 interface FileData {
   /** 지운 파일의 ID를 다시 쓰지 않는다 */
   nextId: number;
   files: StoredFile[];
   nextFolderId: number;
   folders: StoredFolder[];
+  favorites: StoredFavorite[];
 }
 
 /** 시드 파일 내용. 올리지 않고도 바로 내려받을 수 있게 코드에 둔다 */
@@ -75,6 +83,7 @@ const seed = (): FileData => ({
   ],
   nextFolderId: 1,
   folders: [],
+  favorites: [],
 });
 
 const parse = (raw: unknown): FileData | null => {
@@ -92,12 +101,18 @@ const parse = (raw: unknown): FileData | null => {
     (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.projectId === "string" && typeof item.name === "string",
   );
   const nextFolderId = raw.nextFolderId === undefined ? 1 : raw.nextFolderId;
-  if (!files || !folders || !Number.isInteger(nextFolderId)) return null;
+  // 즐겨찾기가 생기기 전에 저장한 데이터도 그대로 읽는다
+  const favorites = raw.favorites === undefined ? [] : everyOrNull<StoredFavorite>(
+    raw.favorites,
+    (item) => isRecord(item) && Number.isInteger(item.userId) && Number.isInteger(item.fileId),
+  );
+  if (!files || !folders || !favorites || !Number.isInteger(nextFolderId)) return null;
   return {
     nextId: raw.nextId as number,
     files: files.map((file) => ({ ...file, folderId: Number.isInteger(file.folderId) ? file.folderId : null })),
     nextFolderId: nextFolderId as number,
     folders,
+    favorites,
   };
 };
 
@@ -111,7 +126,8 @@ export const contentTypeOf = (raw: string) => {
   return /^[\w.+-]+\/[\w.+-]+$/.test(type) && type.length <= CONTENT_TYPE_MAX ? type : DEFAULT_CONTENT_TYPE;
 };
 
-const toDto = ({ projectId: _projectId, ...file }: StoredFile) => file;
+const toDto = ({ projectId: _projectId, ...file }: StoredFile, favorite: boolean) => ({ ...file, favorite });
+const isFavorite = (data: FileData, userId: number, fileId: number) => data.favorites.some((item) => item.userId === userId && item.fileId === fileId);
 const toFolderDto = ({ id, name }: StoredFolder) => ({ id, name, parentId: null });
 
 /** 서버(ProjectFileService.folderName)처럼 앞뒤 공백을 걷은 1~100자, 경로 문자(/ \)는 받지 않는다. 같은 이름은 받는다 */
@@ -167,7 +183,7 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
       await contents.remove(id).catch(() => undefined);
       return fail(500, DEMO_TEXT.storageFailed);
     }
-    return ok(toDto(saved));
+    return ok(toDto(saved, false));
   };
 
   const download = async (file: StoredFile): Promise<DemoResult> => {
@@ -184,7 +200,9 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
   const remove = async (project: Project, me: string, file: StoredFile): Promise<DemoResult> => {
     if (!demoMemberRoles(project, me).includes("pm") && file.uploaderId !== toDemoNumber("user", me)) return fail(403, DEMO_TEXT.fileDeleteForbidden);
     const data = store.read();
-    if (!store.write({ ...data, files: data.files.filter((item) => item.id !== file.id) })) return fail(500, DEMO_TEXT.storageFailed);
+    const files = data.files.filter((item) => item.id !== file.id);
+    const favorites = data.favorites.filter((item) => item.fileId !== file.id);
+    if (!store.write({ ...data, files, favorites })) return fail(500, DEMO_TEXT.storageFailed);
     // 서버처럼 목록에서 지운 뒤 내용을 지운다. 내용이 남아도 ID를 다시 쓰지 않아 보이지 않는다
     await contents.remove(file.id).catch(() => undefined);
     return ok(null);
@@ -199,25 +217,34 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     return ok(toFolderDto(folder));
   };
 
-  const moveFile = (project: Project, file: StoredFile, body: unknown): DemoResult => {
+  const moveFile = (project: Project, me: string, file: StoredFile, body: unknown): DemoResult => {
     if (!isRecord(body) || !(body.folderId === null || Number.isInteger(body.folderId))) return fail(400, DEMO_TEXT.invalidRequest);
     const folderId = body.folderId as number | null;
     const data = store.read();
     if (folderId !== null && !data.folders.some((folder) => folder.id === folderId && folder.projectId === project.id)) return fail(404, DEMO_TEXT.folderNotFound);
     const moved = { ...file, folderId };
     if (!store.write({ ...data, files: data.files.map((item) => (item.id === file.id ? moved : item)) })) return fail(500, DEMO_TEXT.storageFailed);
-    return ok(toDto(moved));
+    return ok(toDto(moved, isFavorite(data, toDemoNumber("user", me), file.id)));
+  };
+
+  /** PUT은 넣고 DELETE는 뺀다. 이미 그 상태여도 같은 204(멱등) */
+  const setFavorite = (me: string, file: StoredFile, on: boolean): DemoResult => {
+    const userId = toDemoNumber("user", me);
+    const data = store.read();
+    if (isFavorite(data, userId, file.id) === on) return ok(null);
+    const favorites = on ? [...data.favorites, { userId, fileId: file.id }] : data.favorites.filter((item) => item.userId !== userId || item.fileId !== file.id);
+    return store.write({ ...data, favorites }) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
   };
 
   return ({ method, url, form, body }) => {
-    const match = /^\/projects\/([^/]+)\/files(?:\/([^/]+)(\/download|\/folder)?)?$/.exec(url.pathname);
+    const match = /^\/projects\/([^/]+)\/files(?:\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
     if (!match) return null;
     const [, rawProjectId, rawFileId, subPath] = match;
     const scope = scopeOf(rawProjectId);
     if (!("project" in scope)) return scope;
     const { project, me } = scope;
-    // 올리기·삭제·폴더 만들기·옮기기는 파일 업로드 권한이 있어야 한다. 목록·내려받기는 멤버면 된다
-    if (method === "POST" || method === "DELETE" || method === "PATCH") {
+    // 올리기·삭제·폴더 만들기·옮기기는 파일 업로드 권한이 있어야 한다. 목록·내려받기·즐겨찾기는 멤버면 된다
+    if (subPath !== "/favorite" && (method === "POST" || method === "DELETE" || method === "PATCH")) {
       const allowed = demoActionGate(context, scope, "FILE_UPLOAD");
       if (allowed.pass === false) return allowed.result;
     }
@@ -225,8 +252,10 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     if (rawFileId === undefined) {
       if (method === "POST") return upload(project, me, form);
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
-      const page = descendingPage(store.read().files.filter((file) => file.projectId === project.id).map(toDto), url.searchParams);
-      return page ? ok(page) : fail(400, DEMO_TEXT.invalidRequest);
+      const data = store.read();
+      const userId = toDemoNumber("user", me);
+      const files = data.files.filter((file) => file.projectId === project.id).map((file) => toDto(file, isFavorite(data, userId, file.id)));
+      return fileListResult(files, url.searchParams);
     }
     if (rawFileId === "folders" && subPath === undefined) {
       if (method === "POST") return createFolder(project, body);
@@ -236,11 +265,12 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     }
     const fileId = parsePositiveInt(rawFileId);
     if (fileId === null) return fail(400, DEMO_TEXT.invalidRequest);
-    const expected = subPath === "/download" ? "GET" : subPath === "/folder" ? "PATCH" : "DELETE";
-    if (method !== expected) return fail(404, DEMO_TEXT.notFound);
+    const expected = subPath === "/download" ? ["GET"] : subPath === "/folder" ? ["PATCH"] : subPath === "/favorite" ? ["PUT", "DELETE"] : ["DELETE"];
+    if (!expected.includes(method)) return fail(404, DEMO_TEXT.notFound);
     const file = store.read().files.find((item) => item.id === fileId && item.projectId === project.id);
     if (!file) return fail(404, DEMO_TEXT.fileNotFound);
     if (subPath === "/download") return download(file);
-    return subPath === "/folder" ? moveFile(project, file, body) : remove(project, me, file);
+    if (subPath === "/favorite") return setFavorite(me, file, method === "PUT");
+    return subPath === "/folder" ? moveFile(project, me, file, body) : remove(project, me, file);
   };
 };

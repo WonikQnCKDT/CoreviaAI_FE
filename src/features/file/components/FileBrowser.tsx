@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import type { FileEntry, FileFolder, FileSpace } from "@/features/file/api/fileSpace";
+import {
+  DEFAULT_FILE_QUERY,
+  FILE_SEARCH_MAX,
+  isDefaultFileQuery,
+  type FileEntry,
+  type FileFolder,
+  type FileQuery,
+  type FileSpace,
+} from "@/features/file/api/fileSpace";
+import FileKindIcon from "@/features/file/components/FileKindIcon";
 import UploadList from "@/features/file/components/UploadList";
 import { useFileUploads } from "@/features/file/hooks/useFileUploads";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
 import { fileFailureMessage, formatFileSize, interpretListFailure, MAX_FILE_BYTES, type ListFailure } from "@/features/file/utils/projectFileRules";
+import { FILE_KINDS, fileKindOf, isFileKind } from "@/features/file/utils/fileKinds";
+import { FILE_KIND_VIEW } from "@/features/file/utils/fileKindView";
 import { saveBlob } from "@/features/file/utils/saveBlob";
 import { kstDateOf, kstTimeOf } from "@/features/mywork/utils/scheduleRules";
 import MemberConfirmDialog from "@/features/project/components/members/MemberConfirmDialog";
@@ -30,6 +41,11 @@ type FolderFilter = "all" | "none" | number;
 
 const matchesFolder = (file: FileEntry, filter: FolderFilter) =>
   filter === "all" || (filter === "none" ? file.folderId === null : file.folderId === filter);
+/** 서버 조건과 같은 판정. 방금 올린 파일을 지금 보는 목록에 넣을지 정할 때만 쓴다 */
+const matchesQuery = (file: FileEntry, query: FileQuery) =>
+  file.name.toLowerCase().includes(query.q.trim().toLowerCase()) &&
+  (query.type === null || fileKindOf(file.name) === query.type) &&
+  (!query.favorite || file.favorite);
 /** 서버는 만든 순서로 주므로 화면에서 이름순으로 맞춘다 */
 const byFolderName = (folders: FileFolder[]) => [...folders].sort((left, right) => left.name.localeCompare(right.name, "ko") || left.id - right.id);
 
@@ -44,8 +60,9 @@ interface FileBrowserProps {
 }
 
 /**
- * 파일 목록(최근순, 커서 더 보기)·올리기·내려받기·삭제·폴더 만들기·옮기기 화면.
+ * 파일 목록(커서 더 보기)·올리기·내려받기·삭제·폴더 만들기·옮기기 화면.
  * 프로젝트 파일(FR-DOC-09)과 개인 파일(SCRUM-206)이 같이 쓰고, 요청은 space가 정한다.
+ * 검색어·정렬·종류·즐겨찾기(SCRUM-207)는 서버가 거르고, 폴더 보기는 받아 둔 목록을 화면에서 거른다.
  * 목록은 서버가 성공을 응답한 뒤에만 바뀐다. 파일 이름은 다른 사람이 정한 값일 수 있어 텍스트로만 그린다.
  */
 export default function FileBrowser({ space, loadAccess, listFailureOf = interpretListFailure, text = {} }: FileBrowserProps) {
@@ -62,6 +79,14 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const [downloading, setDownloading] = useState<ReadonlySet<number>>(() => new Set());
   const [target, setTarget] = useState<FileEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [query, setQuery] = useState<FileQuery>(DEFAULT_FILE_QUERY);
+  const [searchText, setSearchText] = useState("");
+  /** 목록이 보이는 채로 조건이나 새로고침으로 다시 받는 중 */
+  const [refreshing, setRefreshing] = useState(false);
+  const [favoriting, setFavoriting] = useState<ReadonlySet<number>>(() => new Set());
+  // 커서는 받을 때의 조건에서만 쓸 수 있어, 요청은 항상 지금 조건을 이 ref에서 읽는다
+  const queryRef = useRef<FileQuery>(DEFAULT_FILE_QUERY);
+  const favoritingRef = useRef(new Set<number>());
   const inputRef = useRef<HTMLInputElement>(null);
   const folderMenuRef = useRef<HTMLDivElement>(null);
   const folderButtonRef = useRef<HTMLButtonElement>(null);
@@ -79,10 +104,12 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     listController.current = controller;
     const { signal } = controller;
     setLoadingMore(false);
+    setRefreshing(true);
     // 이미 보이는 목록은 새로 받는 동안 그대로 둔다
     setList((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
-    Promise.all([space.list(null, signal), loadAccessRef.current(signal), space.folders(signal)]).then(([page, access, folderPage]) => {
+    Promise.all([space.list(queryRef.current, null, signal), loadAccessRef.current(signal), space.folders(signal)]).then(([page, access, folderPage]) => {
       if (signal.aborted) return;
+      setRefreshing(false);
       if (folderPage.ok === true) {
         setFolders(byFolderName(folderPage.data));
         // 보던 폴더가 사라졌으면 전체로 돌아간다
@@ -104,8 +131,50 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     };
   }, [load]);
 
-  const addFile = (file: FileEntry) =>
-    setList((prev) => (prev.phase === "ready" ? { ...prev, items: [file, ...prev.items.filter((item) => item.id !== file.id)] } : prev));
+  /** 조건이 바뀌면 목록만 처음 쪽부터 다시 받는다. 권한·폴더는 조건과 상관없어 다시 받지 않는다 */
+  const applyQuery = (next: FileQuery) => {
+    queryRef.current = next;
+    setQuery(next);
+    listController.current?.abort();
+    const controller = new AbortController();
+    listController.current = controller;
+    const { signal } = controller;
+    setLoadingMore(false);
+    setRefreshing(true);
+    setNotice(null);
+    void space.list(next, null, signal).then((page) => {
+      if (signal.aborted) return;
+      setRefreshing(false);
+      if (page.ok === false) setList(listFailureRef.current(page.failure));
+      else setList((prev) => (prev.phase === "ready" ? { ...prev, ...page.data } : prev));
+    });
+  };
+
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const q = searchText.trim();
+    if (q !== queryRef.current.q) applyQuery({ ...queryRef.current, q });
+  };
+
+  /** 정렬·종류·즐겨찾기를 바꿀 때는 입력해 둔 검색어도 같이 적용해 검색창과 목록이 어긋나지 않게 한다 */
+  const changeQuery = (patch: Partial<FileQuery>) => applyQuery({ ...queryRef.current, q: searchText.trim(), ...patch });
+
+  const resetQuery = () => {
+    setSearchText("");
+    applyQuery(DEFAULT_FILE_QUERY);
+  };
+
+  /** 방금 올린 파일. 지금 조건에 맞을 때만 정렬 자리에 넣는다(오래된순은 마지막 쪽까지 받은 뒤에만 끝에 붙인다) */
+  const addFile = (file: FileEntry) => {
+    const current = queryRef.current;
+    if (!matchesQuery(file, current)) return;
+    setList((prev) => {
+      if (prev.phase !== "ready") return prev;
+      const rest = prev.items.filter((item) => item.id !== file.id);
+      if (current.sort === "latest") return { ...prev, items: [file, ...rest] };
+      return { ...prev, items: prev.nextCursor ? rest : [...rest, file] };
+    });
+  };
   const uploads = useFileUploads({ upload: space.upload, onUploaded: addFile, onStale: load });
 
   const replaceFile = (file: FileEntry) =>
@@ -175,7 +244,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     const signal = listController.current?.signal;
     if (list.phase !== "ready" || !list.nextCursor || loadingMore || !signal) return;
     setLoadingMore(true);
-    const result = await space.list(list.nextCursor, signal);
+    const result = await space.list(queryRef.current, list.nextCursor, signal);
     if (signal.aborted) return;
     setLoadingMore(false);
     if (result.ok === false) {
@@ -209,6 +278,30 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     setDownloading((prev) => new Set([...prev].filter((id) => id !== file.id)));
     if (result.ok === true) saveBlob(result.data, file.name);
     else showFileFailure(file, result.failure);
+  };
+
+  const toggleFavorite = async (file: FileEntry) => {
+    if (favoritingRef.current.has(file.id)) return;
+    favoritingRef.current.add(file.id);
+    setFavoriting(new Set(favoritingRef.current));
+    setNotice(null);
+    const next = !file.favorite;
+    const result = await space.setFavorite(file.id, next);
+    favoritingRef.current.delete(file.id);
+    setFavoriting(new Set(favoritingRef.current));
+    if (result.ok === false) {
+      showFileFailure(file, result.failure);
+      return;
+    }
+    // 즐겨찾기만 보는 중에 빼면 목록에서도 뺀다
+    if (!next && queryRef.current.favorite) {
+      setList((prev) => (prev.phase === "ready" ? { ...prev, items: prev.items.filter((item) => item.id !== file.id) } : prev));
+    } else {
+      setList((prev) =>
+        prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? { ...item, favorite: next } : item)) } : prev,
+      );
+    }
+    setNotice({ tone: "success", text: formatLabel(next ? PROJECT_FILE_TEXT.favoriteAdded : PROJECT_FILE_TEXT.favoriteRemoved, { name: file.name }) });
   };
 
   const confirmDelete = async () => {
@@ -255,6 +348,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const showUploader = access.uploaderOf !== undefined;
   const columnCount = showUploader ? 6 : 5;
   const visible = items.filter((file) => matchesFolder(file, filter));
+  const queryIsDefault = isDefaultFileQuery(query);
   const filters: { key: string; value: FolderFilter; label: string }[] = [
     { key: "all", value: "all", label: PROJECT_FILE_TEXT.folderAll },
     { key: "none", value: "none", label: PROJECT_FILE_TEXT.folderNone },
@@ -318,6 +412,57 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
         )}
       </div>
 
+      {!(items.length === 0 && !nextCursor && filter === "all" && queryIsDefault) && (
+        <div role="search" aria-label={PROJECT_FILE_TEXT.searchAria} className="flex flex-wrap items-center gap-2">
+          <form className="flex min-w-0 flex-1 basis-60 items-center gap-1.5 sm:max-w-sm" onSubmit={submitSearch}>
+            <input
+              type="search"
+              className="field min-w-0 flex-1"
+              aria-label={PROJECT_FILE_TEXT.searchLabel}
+              placeholder={PROJECT_FILE_TEXT.searchPlaceholder}
+              value={searchText}
+              maxLength={FILE_SEARCH_MAX}
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <button type="submit" className="btn-outline shrink-0">
+              <i className="ri-search-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.searchSubmit}
+            </button>
+          </form>
+          <select
+            className="field w-auto"
+            aria-label={PROJECT_FILE_TEXT.sortLabel}
+            value={query.sort}
+            onChange={(event) => changeQuery({ sort: event.target.value === "oldest" ? "oldest" : "latest" })}
+          >
+            <option value="latest">{PROJECT_FILE_TEXT.sortLatest}</option>
+            <option value="oldest">{PROJECT_FILE_TEXT.sortOldest}</option>
+          </select>
+          <select
+            className="field w-auto"
+            aria-label={PROJECT_FILE_TEXT.typeLabel}
+            value={query.type ?? ""}
+            onChange={(event) => changeQuery({ type: isFileKind(event.target.value) ? event.target.value : null })}
+          >
+            <option value="">{PROJECT_FILE_TEXT.typeAll}</option>
+            {FILE_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {FILE_KIND_VIEW[kind].label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-pressed={query.favorite}
+            onClick={() => changeQuery({ favorite: !queryRef.current.favorite })}
+            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 text-xs ${
+              query.favorite ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 bg-surface text-foreground-700 hover:bg-background-100"
+            }`}
+          >
+            <i className={query.favorite ? "ri-star-fill text-amber-500" : "ri-star-line"} aria-hidden="true" /> {PROJECT_FILE_TEXT.favoriteOnly}
+          </button>
+        </div>
+      )}
+
       {folders.length > 0 && (
         <div role="group" aria-label={PROJECT_FILE_TEXT.folderFilterAria} className="flex flex-wrap gap-1.5">
           {filters.map(({ key, value, label }) => {
@@ -356,10 +501,16 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
 
       <UploadList items={uploads.items} running={uploads.running} onCancel={uploads.cancel} onClose={uploads.clear} />
 
-      {items.length === 0 && !nextCursor && filter === "all" ? (
+      {refreshing && (
+        <p role="status" className="text-xs text-foreground-500">
+          {PROJECT_FILE_TEXT.filtering}
+        </p>
+      )}
+
+      {items.length === 0 && !nextCursor && filter === "all" && queryIsDefault ? (
         <EmptyState icon="ri-folder-3-line" title={text.empty ?? PROJECT_FILE_TEXT.empty} description={uploadable ? (text.emptyHint ?? PROJECT_FILE_TEXT.emptyHint) : undefined} />
       ) : (
-        <section className="card overflow-hidden" aria-label={text.listAria ?? PROJECT_FILE_TEXT.listAria}>
+        <section className="card overflow-hidden" aria-label={text.listAria ?? PROJECT_FILE_TEXT.listAria} aria-busy={refreshing}>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse sm:min-w-[680px]">
               <thead>
@@ -373,7 +524,18 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                 </tr>
               </thead>
               <tbody>
-                {visible.length === 0 && (
+                {visible.length === 0 && items.length === 0 && !queryIsDefault && (
+                  <tr>
+                    <td className="td py-8 text-center" colSpan={columnCount}>
+                      <p className="text-sm font-medium text-foreground-800">{PROJECT_FILE_TEXT.noMatch}</p>
+                      <p className="mt-1 text-xs text-foreground-500">{nextCursor ? PROJECT_FILE_TEXT.folderEmptyMore : PROJECT_FILE_TEXT.noMatchHint}</p>
+                      <button type="button" className="btn-outline mt-3" onClick={resetQuery}>
+                        {PROJECT_FILE_TEXT.resetQuery}
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {visible.length === 0 && !(items.length === 0 && !queryIsDefault) && (
                   <tr>
                     <td className="td py-8 text-center" colSpan={columnCount}>
                       <p className="text-sm font-medium text-foreground-800">{PROJECT_FILE_TEXT.folderEmpty}</p>
@@ -390,18 +552,38 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
                   const busy = downloading.has(file.id);
                   const size = formatFileSize(file.sizeBytes);
                   const uploader = access.uploaderOf?.(file);
+                  const savingFavorite = favoriting.has(file.id);
                   return (
                     <tr key={file.id} className="border-b border-background-200 last:border-0">
                       <td className="td">
-                        <p className="break-all text-sm font-medium text-foreground-950">{file.name}</p>
-                        {/* 좁은 화면에서는 열을 줄여 내려받기·삭제가 옆으로 밀지 않아도 보이게 한다 */}
-                        <p className="mt-0.5 text-xs text-foreground-600 sm:hidden">{uploader === undefined ? size : `${size} · ${uploader}`}</p>
+                        <div className="flex items-start gap-1.5">
+                          <button
+                            type="button"
+                            className="-my-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-base hover:bg-background-100"
+                            aria-label={formatLabel(PROJECT_FILE_TEXT.favoriteAria, { name: file.name })}
+                            aria-pressed={file.favorite}
+                            aria-busy={savingFavorite}
+                            disabled={savingFavorite}
+                            onClick={() => void toggleFavorite(file)}
+                          >
+                            <i className={file.favorite ? "ri-star-fill text-amber-500" : "ri-star-line text-foreground-400"} aria-hidden="true" />
+                          </button>
+                          <FileKindIcon kind={fileKindOf(file.name)} />
+                          <div className="min-w-0">
+                            <p className="break-all text-sm font-medium text-foreground-950">{file.name}</p>
+                            {/* 좁은 화면에서는 열을 줄여 내려받기·삭제가 옆으로 밀지 않아도 보이게 한다 */}
+                            <p className="mt-0.5 text-xs text-foreground-600 sm:hidden">
+                              {[size, uploader, kstDateOf(file.createdAt)].filter((part) => part !== undefined).join(" · ")}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="td hidden text-xs tabular-nums text-foreground-600 sm:table-cell">{size}</td>
                       {showUploader && <td className="td hidden text-xs sm:table-cell">{uploader}</td>}
                       <td className="td hidden text-xs tabular-nums text-foreground-600 sm:table-cell">
-                        <time dateTime={file.createdAt}>
-                          {kstDateOf(file.createdAt)} {kstTimeOf(file.createdAt)}
+                        {/* 날짜만 보이고 정확한 시각은 마우스를 올리면 보인다 */}
+                        <time dateTime={file.createdAt} title={formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: kstDateOf(file.createdAt), time: kstTimeOf(file.createdAt) })}>
+                          {kstDateOf(file.createdAt)}
                         </time>
                       </td>
                       <td className="td">

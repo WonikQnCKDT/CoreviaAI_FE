@@ -1,6 +1,7 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 import {
   FILE_TRANSFER_TIMEOUT_MS,
+  fileListSearch,
   toFilePage,
   type FileDto,
   type FileEntry,
@@ -17,19 +18,19 @@ import {
 const BASE = "/me/files";
 const filePath = (fileId: number) => `${BASE}/${encodeURIComponent(String(fileId))}`;
 
-const toFile = ({ id, originalName, sizeBytes, createdAt, folderId }: FileDto): FileEntry => ({
+const toFile = ({ id, originalName, sizeBytes, createdAt, folderId, favorite }: FileDto): FileEntry => ({
   id,
   name: originalName,
   sizeBytes,
   createdAt,
   folderId: folderId ?? null,
+  favorite: favorite === true,
 });
 
 export const personalFileSpace: FileSpace = {
-  /** id 내림차순(최근에 올린 순) 커서 목록 */
-  list: async (cursor, signal) => {
-    const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
-    const result = await apiRequest<FilePageDto<FileDto> | null>({ path: `${BASE}${query}`, signal });
+  /** 조건(검색어·정렬·종류·즐겨찾기)에 맞는 커서 목록. 기본은 최근에 올린 순 */
+  list: async (query, cursor, signal) => {
+    const result = await apiRequest<FilePageDto<FileDto> | null>({ path: `${BASE}${fileListSearch(query, cursor)}`, signal });
     return result.ok === true ? { ok: true, data: toFilePage(result.data, toFile) } : result;
   },
   /** multipart(파트 file) 한 번에 한 파일. 멱등 키가 없어 결과를 모르는 실패를 자동으로 다시 보내지 않는다 */
@@ -50,4 +51,5 @@ export const personalFileSpace: FileSpace = {
     const result = await apiRequest<FileDto>({ method: "PATCH", path: `${filePath(fileId)}/folder`, body: { folderId } });
     return result.ok === true ? { ok: true, data: toFile(result.data) } : result;
   },
+  setFavorite: (fileId, favorite) => apiRequest<null>({ method: favorite ? "PUT" : "DELETE", path: `${filePath(fileId)}/favorite` }),
 };

@@ -1947,12 +1947,13 @@
 | `project.file.cancelled` | 취소했습니다 | project.file |
 | `project.file.cancelUpload` | 올리기 취소 | project.file |
 | `project.file.close` | 닫기 | project.file |
-| `project.file.colCreatedAt` | 올린 일시 | project.file |
+| `project.file.colCreatedAt` | 게시일 | project.file |
 | `project.file.colFolder` | 폴더 | project.file |
 | `project.file.colManage` | 관리 | project.file |
 | `project.file.colName` | 파일 이름 | project.file |
 | `project.file.colSize` | 크기 | project.file |
 | `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.createdAtTitle` | {date} {time} (한국 시간) | project.file |
 | `project.file.createFolder` | 폴더 만들기 | project.file |
 | `project.file.delete` | 삭제 | project.file |
 | `project.file.deleteAria` | {name} 삭제 | project.file |
@@ -1967,6 +1968,11 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
+| `project.file.favoriteAdded` | '{name}' 파일을 즐겨찾기에 넣었습니다. | project.file |
+| `project.file.favoriteAria` | {name} 즐겨찾기 | project.file |
+| `project.file.favoriteOnly` | 즐겨찾기만 | project.file |
+| `project.file.favoriteRemoved` | '{name}' 파일을 즐겨찾기에서 뺐습니다. | project.file |
+| `project.file.filtering` | 조건에 맞는 파일을 불러오는 중입니다 | project.file |
 | `project.file.folderAll` | 전체 | project.file |
 | `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
@@ -1986,12 +1992,32 @@
 | `project.file.memberOnlyHint` | 파일이 필요하면 PM에게 멤버 초대를 요청해 주세요. | project.file |
 | `project.file.more` | 더 보기 | project.file |
 | `project.file.move` | 옮기기 | project.file |
+| `project.file.noMatch` | 조건에 맞는 파일이 없습니다 | project.file |
+| `project.file.noMatchHint` | 검색어나 필터를 바꿔 보세요. | project.file |
 | `project.file.notFound` | '{name}' 파일이 이미 삭제되었습니다. | project.file |
+| `project.file.resetQuery` | 조건 초기화 | project.file |
 | `project.file.resultUnknown` | 올라갔는지 확인하지 못했습니다. 목록에 없으면 다시 올려 주세요. | project.file |
 | `project.file.retry` | 다시 시도 | project.file |
+| `project.file.searchAria` | 파일 찾기 | project.file |
+| `project.file.searchLabel` | 파일 이름 검색 | project.file |
+| `project.file.searchPlaceholder` | 파일 이름으로 검색 | project.file |
+| `project.file.searchSubmit` | 검색 | project.file |
 | `project.file.serverTooLarge` | 서버가 허용하는 파일 크기를 넘었습니다. | project.file |
+| `project.file.sortLabel` | 정렬 | project.file |
+| `project.file.sortLatest` | 최신순 | project.file |
+| `project.file.sortOldest` | 오래된순 | project.file |
 | `project.file.title` | 파일 | project.file |
 | `project.file.tooLarge` | 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
+| `project.file.typeAll` | 모든 종류 | project.file |
+| `project.file.typeArchive` | 압축 파일 | project.file |
+| `project.file.typeExcel` | 엑셀 | project.file |
+| `project.file.typeHwp` | 한글 | project.file |
+| `project.file.typeImage` | 이미지 | project.file |
+| `project.file.typeLabel` | 파일 종류 | project.file |
+| `project.file.typeOther` | 기타 | project.file |
+| `project.file.typePdf` | PDF | project.file |
+| `project.file.typePpt` | 파워포인트 | project.file |
+| `project.file.typeWord` | 워드 | project.file |
 | `project.file.unavailable` | 이 프로젝트에서는 파일을 사용할 수 없습니다 | project.file |
 | `project.file.unavailableHint` | 기능 구성에서 파일을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | project.file |
 | `project.file.unknownUploader` | 알 수 없는 사용자 | project.file |

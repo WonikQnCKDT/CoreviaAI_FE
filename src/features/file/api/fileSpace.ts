@@ -1,3 +1,4 @@
+import type { FileKind } from "@/features/file/utils/fileKinds";
 import type { ApiResult } from "@/shared/api/client";
 
 /**
@@ -10,6 +11,8 @@ export interface FileEntry {
   sizeBytes: number;
   createdAt: string;
   folderId: number | null;
+  /** 내가 즐겨찾기한 파일인지(사용자마다 다르다, SCRUM-207) */
+  favorite: boolean;
   /** 프로젝트 파일에만 있다 */
   uploaderId?: number;
 }
@@ -26,8 +29,40 @@ export interface FilePage<F extends FileEntry = FileEntry> {
   nextCursor: string | null;
 }
 
+export type FileSort = "latest" | "oldest";
+
+/** 목록 조건(SCRUM-207). 커서는 같은 조건에서만 쓸 수 있어 조건이 바뀌면 처음 쪽부터 다시 받는다 */
+export interface FileQuery {
+  /** 파일 이름 검색어. 앞뒤 공백은 보내기 전에 걷고, 비면 거르지 않는다 */
+  q: string;
+  sort: FileSort;
+  /** null이면 모든 종류 */
+  type: FileKind | null;
+  /** true면 즐겨찾기한 파일만 */
+  favorite: boolean;
+}
+
+/** 검색어 최대 길이(08 명세 q 1~100자) */
+export const FILE_SEARCH_MAX = 100;
+export const DEFAULT_FILE_QUERY: FileQuery = { q: "", sort: "latest", type: null, favorite: false };
+
+export const isDefaultFileQuery = (query: FileQuery) => query.q.trim() === "" && query.sort === "latest" && query.type === null && !query.favorite;
+
+/** 기본값이 아닌 조건만 쿼리에 넣는다. 서버가 같은 기본값을 쓰므로 빠진 값은 기본값과 같다 */
+export const fileListSearch = function (query: FileQuery, cursor: string | null): string {
+  const params = new URLSearchParams();
+  const q = query.q.trim();
+  if (q !== "") params.set("q", q);
+  if (query.sort !== "latest") params.set("sort", query.sort);
+  if (query.type !== null) params.set("type", query.type);
+  if (query.favorite) params.set("favorite", "true");
+  if (cursor) params.set("cursor", cursor);
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+};
+
 export interface FileSpace<F extends FileEntry = FileEntry> {
-  list: (cursor: string | null, signal: AbortSignal) => Promise<ApiResult<FilePage<F>>>;
+  list: (query: FileQuery, cursor: string | null, signal: AbortSignal) => Promise<ApiResult<FilePage<F>>>;
   upload: (file: File, signal: AbortSignal) => Promise<ApiResult<F>>;
   download: (fileId: number, signal: AbortSignal) => Promise<ApiResult<Blob>>;
   remove: (fileId: number) => Promise<ApiResult<null>>;
@@ -35,6 +70,8 @@ export interface FileSpace<F extends FileEntry = FileEntry> {
   /** requestId는 같은 이름의 재시도에 같은 값이다. 멱등 키를 받지 않는 공간(개인 파일 06-4)은 쓰지 않는다 */
   createFolder: (name: string, requestId: string) => Promise<ApiResult<FileFolder>>;
   move: (fileId: number, folderId: number | null) => Promise<ApiResult<F>>;
+  /** 즐겨찾기 넣기(PUT)·빼기(DELETE). 둘 다 멱등이라 같은 요청을 다시 보내도 결과가 같다 */
+  setFavorite: (fileId: number, favorite: boolean) => Promise<ApiResult<null>>;
 }
 
 /** 서버 파일 응답(두 API 공통). 프로젝트 파일에는 uploaderId가 더 있다 */
@@ -45,6 +82,7 @@ export interface FileDto {
   sizeBytes: number;
   createdAt: string;
   folderId?: number | null;
+  favorite?: boolean;
   uploaderId?: number;
 }
 

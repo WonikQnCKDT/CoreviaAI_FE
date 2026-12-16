@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("api 모드 프로젝트 파일 (FR-DOC-09, SCRUM-181)", () => {
-  it("이름(텍스트로만)·크기·올린 사람·올린 일시를 보이고, 멤버에서 빠진 사람은 알 수 없는 사용자로 보인다", async () => {
+  it("이름(텍스트로만)·크기·올린 사람·게시일을 보이고, 멤버에서 빠진 사람은 알 수 없는 사용자로 보인다", async () => {
     const name = "<img src=x onerror=alert(1)>.txt";
     const { container } = renderApi({ [`GET ${FILES}`]: () => page([fileDto({ originalName: name }), fileDto({ id: 9, originalName: "옛 파일", uploaderId: 99 })]) });
     await screen.findByText(name);
@@ -90,7 +90,8 @@ describe("api 모드 프로젝트 파일 (FR-DOC-09, SCRUM-181)", () => {
     const row = within(rowOf(name));
     expect(row.getByText("1.5kB")).toBeTruthy();
     expect(row.getByText("홍길동")).toBeTruthy();
-    expect(row.getByText("2026-12-02 00:30")).toBeTruthy();
+    // 게시일은 한국 날짜만 보이고, 정확한 시각은 마우스를 올리면(title) 보인다
+    expect(row.getByText("2026-12-02").getAttribute("title")).toBe(formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: "2026-12-02", time: "00:30" }));
     expect(within(rowOf("옛 파일")).getByText(PROJECT_FILE_TEXT.unknownUploader)).toBeTruthy();
   });
 
@@ -379,6 +380,196 @@ describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () =>
     fireEvent.click(screen.getByRole("button", { name: "데모 폴더" }));
     expect(screen.getByText("업무_분담표.csv")).toBeTruthy();
     expect(screen.queryByText("통합검색_요구사항_초안.txt")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("api 모드 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", () => {
+  const listCalls = (calls: { method: string; path: string }[]) => calls.filter((call) => call.method === "GET" && call.path.startsWith(FILES) && !call.path.startsWith(`${FILES}/`));
+  const lastListQuery = (calls: { method: string; path: string }[]) => {
+    const all = listCalls(calls);
+    return Object.fromEntries(new URL(all[all.length - 1].path, "http://localhost").searchParams);
+  };
+  const search = (value: string) => {
+    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+  };
+  const twoFiles = () => page([fileDto(), fileDto({ id: 9, originalName: "예산.xlsx", favorite: true })]);
+
+  it("조건을 서버로 보내고 바뀔 때마다 처음 쪽부터 목록만 다시 받는다(권한·폴더는 다시 받지 않는다)", async () => {
+    const { calls } = renderApi({ [`GET ${FILES}`]: ({ url }) => (url.searchParams.get("q") ? page([fileDto()]) : twoFiles()) });
+    await screen.findByText("예산.xlsx");
+
+    search("  설계 ");
+    await waitFor(() => expect(screen.queryByText("예산.xlsx")).toBeNull());
+    expect(lastListQuery(calls)).toEqual({ q: "설계" });
+
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.sortLabel }), { target: { value: "oldest" } });
+    await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계", sort: "oldest" }));
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }), { target: { value: "pdf" } });
+    await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계", sort: "oldest", type: "pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계", sort: "oldest", type: "pdf", favorite: "true" }));
+    expect(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }).getAttribute("aria-pressed")).toBe("true");
+
+    // 같은 검색어를 다시 보내면 요청하지 않는다
+    const before = listCalls(calls).length;
+    search("설계");
+    expect(listCalls(calls)).toHaveLength(before);
+    expect(calls.filter((call) => call.path.startsWith("/api/projects/77/members"))).toHaveLength(1);
+    expect(calls.filter((call) => call.path === `${FILES}/folders`)).toHaveLength(1);
+  });
+
+  it("검색어를 입력만 하고 정렬을 바꾸면 입력한 검색어도 같이 적용한다", async () => {
+    const { calls } = renderApi({ [`GET ${FILES}`]: () => twoFiles() });
+    await screen.findByText("예산.xlsx");
+    fireEvent.change(screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }), { target: { value: " 예산 " } });
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.sortLabel }), { target: { value: "oldest" } });
+    await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "예산", sort: "oldest" }));
+  });
+
+  it("검색창은 100자까지만 받는다", async () => {
+    renderApi({ [`GET ${FILES}`]: () => twoFiles() });
+    await screen.findByText("예산.xlsx");
+    expect(screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }).getAttribute("maxlength")).toBe("100");
+  });
+
+  it("조건에 맞는 파일이 없으면 안내와 조건 초기화를 보이고, 초기화하면 처음 목록으로 돌아간다", async () => {
+    const { calls } = renderApi({ [`GET ${FILES}`]: ({ url }) => (url.search ? page([]) : twoFiles()) });
+    await screen.findByText("예산.xlsx");
+    search("없는 파일");
+    expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
+    // 파일이 하나도 없는 공간의 빈 화면과 구분한다
+    expect(screen.queryByText(PROJECT_FILE_TEXT.empty)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.resetQuery }));
+    expect(await screen.findByText("예산.xlsx")).toBeTruthy();
+    expect((screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel }) as HTMLInputElement).value).toBe("");
+    expect(lastListQuery(calls)).toEqual({});
+  });
+
+  it("파일이 하나도 없으면 검색 도구 없이 빈 화면만 보인다", async () => {
+    renderApi({ [`GET ${FILES}`]: () => page([]) });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.empty)).toBeTruthy();
+    expect(screen.queryByRole("search")).toBeNull();
+  });
+
+  it("더 보기는 지금 조건과 커서를 같이 보낸다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: ({ url }) => (url.searchParams.get("cursor") ? page([fileDto({ id: 8, originalName: "설계 부록.pdf" })]) : page([fileDto()], "10.k1")),
+    });
+    await screen.findByText("설계서.pdf");
+    search("설계");
+    await waitFor(() => expect(lastListQuery(calls)).toEqual({ q: "설계" }));
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.more }));
+    expect(await screen.findByText("설계 부록.pdf")).toBeTruthy();
+    expect(lastListQuery(calls)).toEqual({ q: "설계", cursor: "10.k1" });
+  });
+
+  it("파일 이름 앞에 종류 아이콘을 두고 화면 낭독기에는 종류 이름을 읽어 준다", async () => {
+    renderApi({ [`GET ${FILES}`]: () => page([fileDto(), fileDto({ id: 9, originalName: "예산.xlsx" }), fileDto({ id: 8, originalName: "README" })]) });
+    await screen.findByText("예산.xlsx");
+    expect(within(rowOf("설계서.pdf")).getByText(PROJECT_FILE_TEXT.typePdf)).toBeTruthy();
+    expect(within(rowOf("예산.xlsx")).getByText(PROJECT_FILE_TEXT.typeExcel)).toBeTruthy();
+    expect(within(rowOf("README")).getByText(PROJECT_FILE_TEXT.typeOther)).toBeTruthy();
+  });
+
+  it("별을 누르면 PUT으로 넣고 다시 누르면 DELETE로 빼며, 응답 전에는 다시 누를 수 없다", async () => {
+    let release: (() => void) | null = null;
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`PUT ${FILES}/10/favorite`]: () => new Promise<Response>((resolve) => (release = () => resolve(jsonOk(null)))),
+      [`DELETE ${FILES}/10/favorite`]: () => jsonOk(null),
+    });
+    const star = await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "설계서.pdf") });
+    expect(star.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(star);
+    fireEvent.click(star);
+    expect((star as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(release).not.toBeNull());
+    release!();
+    await waitFor(() => expect(star.getAttribute("aria-pressed")).toBe("true"));
+    expect(screen.getByText(named(PROJECT_FILE_TEXT.favoriteAdded, "설계서.pdf"))).toBeTruthy();
+    fireEvent.click(star);
+    await waitFor(() => expect(star.getAttribute("aria-pressed")).toBe("false"));
+    expect(calls.filter((call) => call.path.endsWith("/favorite")).map((call) => call.method)).toEqual(["PUT", "DELETE"]);
+  });
+
+  it("즐겨찾기만 보는 중에 별을 빼면 목록에서 빠진다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: ({ url }) => (url.searchParams.get("favorite") ? page([fileDto({ id: 9, originalName: "예산.xlsx", favorite: true })]) : twoFiles()),
+      [`DELETE ${FILES}/9/favorite`]: () => jsonOk(null),
+    });
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    await waitFor(() => expect(screen.queryByText("설계서.pdf")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "예산.xlsx") }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
+  });
+
+  it("지워진 파일에 별을 누르면(404) 알리고 목록을 다시 받는다. 서버 오류는 별을 그대로 둔다", async () => {
+    let lists = 0;
+    renderApi({
+      [`GET ${FILES}`]: () => (++lists === 1 ? twoFiles() : page([fileDto({ id: 9, originalName: "예산.xlsx", favorite: true })])),
+      [`PUT ${FILES}/10/favorite`]: () => jsonFail(404, "프로젝트 파일을 찾을 수 없습니다"),
+      [`DELETE ${FILES}/9/favorite`]: () => jsonFail(500, "서버 오류"),
+    });
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "예산.xlsx") }));
+    expect(await screen.findByText("서버 오류")).toBeTruthy();
+    expect(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "예산.xlsx") }).getAttribute("aria-pressed")).toBe("true");
+    expect(lists).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "설계서.pdf") }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.notFound, "설계서.pdf"))).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("설계서.pdf")).toBeNull());
+  });
+
+  it("조건으로 다시 받다 실패하면 오류 화면을 보이고, 다시 시도는 같은 조건으로 받는다", async () => {
+    let failed = false;
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: ({ url }) => {
+        if (url.searchParams.get("type") && !failed) {
+          failed = true;
+          return jsonFail(500, "서버 오류");
+        }
+        return twoFiles();
+      },
+    });
+    await screen.findByText("예산.xlsx");
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }), { target: { value: "excel" } });
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.retry }));
+    await screen.findByText("예산.xlsx");
+    expect(lastListQuery(calls)).toEqual({ type: "excel" });
+    expect((screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }) as HTMLSelectElement).value).toBe("excel");
+  });
+});
+
+describe("데모 모드 파일 검색·즐겨찾기 (SCRUM-207)", () => {
+  it("같은 화면에서 별·즐겨찾기만·검색·종류가 데모 API로 동작하고 서버를 부르지 않는다", async () => {
+    const { fetchMock } = stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/files", routes: ROUTES });
+    expect(await screen.findByText("업무_분담표.csv")).toBeTruthy();
+    const star = screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "업무_분담표.csv") });
+    fireEvent.click(star);
+    await waitFor(() => expect(star.getAttribute("aria-pressed")).toBe("true"));
+
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    await waitFor(() => expect(screen.queryByText("통합검색_요구사항_초안.txt")).toBeNull());
+    expect(screen.getByText("업무_분담표.csv")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+
+    const input = screen.getByRole("searchbox", { name: PROJECT_FILE_TEXT.searchLabel });
+    fireEvent.change(input, { target: { value: "요구사항" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(screen.queryByText("업무_분담표.csv")).toBeNull());
+    expect(screen.getByText("통합검색_요구사항_초안.txt")).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.typeLabel }), { target: { value: "excel" } });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.resetQuery }));
+    expect(await screen.findByText("업무_분담표.csv")).toBeTruthy();
+    expect(screen.getByText("통합검색_요구사항_초안.txt")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
