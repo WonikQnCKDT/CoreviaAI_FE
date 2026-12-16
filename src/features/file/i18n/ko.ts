@@ -37,6 +37,8 @@ export const PROJECT_FILE_TEXT = defineLabels("project.file", {
   move: "옮기기",
   loadingMore: "불러오는 중",
   close: "닫기",
+  undo: "되돌리기",
+  undone: "되돌렸습니다.",
   createFolder: "폴더 만들기",
 
   searchAria: "파일 찾기",

@@ -2020,6 +2020,8 @@
 | `project.file.typeWord` | 워드 | project.file |
 | `project.file.unavailable` | 이 프로젝트에서는 파일을 사용할 수 없습니다 | project.file |
 | `project.file.unavailableHint` | 기능 구성에서 파일을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | project.file |
+| `project.file.undo` | 되돌리기 | project.file |
+| `project.file.undone` | 되돌렸습니다. | project.file |
 | `project.file.unknownUploader` | 알 수 없는 사용자 | project.file |
 | `project.file.upload` | 파일 올리기 | project.file |
 | `project.file.uploaded` | 올렸습니다 | project.file |

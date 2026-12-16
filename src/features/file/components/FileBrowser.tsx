@@ -10,6 +10,7 @@ import {
   type FileSpace,
 } from "@/features/file/api/fileSpace";
 import FileKindIcon from "@/features/file/components/FileKindIcon";
+import FileSnackbar, { type Snack } from "@/features/file/components/FileSnackbar";
 import UploadList from "@/features/file/components/UploadList";
 import { useFileUploads } from "@/features/file/hooks/useFileUploads";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
@@ -35,7 +36,8 @@ export interface FileAccess {
 export type FileBrowserText = Partial<Record<"title" | "description" | "empty" | "emptyHint" | "listAria" | "deleteBody", string>>;
 
 type ListState = { phase: "loading" } | ListFailure | { phase: "ready"; items: FileEntry[]; nextCursor: string | null; access: FileAccess };
-type Notice = { tone: "success" | "error"; text: string } | null;
+/** 오류 안내. 놓치지 않게 닫을 때까지 남긴다. 성공 알림은 아래 스낵바로 잠깐 보인다 */
+type Notice = string | null;
 /** 목록을 어느 폴더로 좁혀 볼지. none은 폴더에 넣지 않은 파일 */
 type FolderFilter = "all" | "none" | number;
 
@@ -76,6 +78,8 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const snackIdRef = useRef(0);
   const [downloading, setDownloading] = useState<ReadonlySet<number>>(() => new Set());
   const [target, setTarget] = useState<FileEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -177,6 +181,12 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   };
   const uploads = useFileUploads({ upload: space.upload, onUploaded: addFile, onStale: load });
 
+  /** 성공 알림을 아래 스낵바로 잠깐 보인다. 되돌릴 수 있는 일(옮기기·즐겨찾기)만 undo를 준다 */
+  const showSnack = (text: string, undo?: () => Promise<void>) => {
+    snackIdRef.current += 1;
+    setSnack({ id: snackIdRef.current, text, undo });
+  };
+
   const replaceFile = (file: FileEntry) =>
     setList((prev) =>
       prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? file : item)) } : prev,
@@ -206,7 +216,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     const result = await space.createFolder(name, folderKey.keyFor(name));
     setCreatingFolder(false);
     if (result.ok === false) {
-      setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
+      setNotice(fileFailureMessage(result.failure));
       return;
     }
     folderKey.done();
@@ -214,7 +224,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     setFolders((prev) => byFolderName([...prev, result.data]));
     // 만든 폴더를 바로 열어 보여 준다
     setFilter(result.data.id);
-    setNotice({ tone: "success", text: formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: result.data.name }) });
+    showSnack(formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: result.data.name }));
   };
 
   const moveFile = async (file: FileEntry, folderId: number | null) => {
@@ -222,11 +232,20 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     setNotice(null);
     const result = await space.move(file.id, folderId);
     if (result.ok === false) {
-      setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
+      setNotice(fileFailureMessage(result.failure));
       return;
     }
     replaceFile(result.data);
-    setNotice({ tone: "success", text: PROJECT_FILE_TEXT.folderMoved });
+    const previous = file.folderId;
+    showSnack(PROJECT_FILE_TEXT.folderMoved, async () => {
+      const undone = await space.move(file.id, previous);
+      if (undone.ok === false) {
+        showFileFailure(file, undone.failure);
+        return;
+      }
+      replaceFile(undone.data);
+      showSnack(PROJECT_FILE_TEXT.undone);
+    });
   };
 
   const pickFiles = (event: ChangeEvent<HTMLInputElement>) => {
@@ -248,7 +267,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     if (signal.aborted) return;
     setLoadingMore(false);
     if (result.ok === false) {
-      setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
+      setNotice(fileFailureMessage(result.failure));
       return;
     }
     const { items, nextCursor } = result.data;
@@ -262,7 +281,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   /** 404는 파일이 지워졌거나 기능이 꺼진 경우, 403은 권한이 바뀐 경우, 응답 없음은 이미 처리됐을 수 있는 경우라 목록을 다시 받는다 */
   const showFileFailure = (file: FileEntry, failure: ApiFailure) => {
     const status = failure.kind === "http" ? failure.status : null;
-    setNotice({ tone: "error", text: status === 404 ? formatLabel(PROJECT_FILE_TEXT.notFound, { name: file.name }) : fileFailureMessage(failure) });
+    setNotice(status === 404 ? formatLabel(PROJECT_FILE_TEXT.notFound, { name: file.name }) : fileFailureMessage(failure));
     if (status === 404 || status === 403 || status === null) load();
   };
 
@@ -280,28 +299,42 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     else showFileFailure(file, result.failure);
   };
 
-  const toggleFavorite = async (file: FileEntry) => {
-    if (favoritingRef.current.has(file.id)) return;
+  /** 즐겨찾기를 서버에 저장한다. 같은 파일은 응답 전에 다시 보내지 않는다. 실패는 알리고 false */
+  const saveFavorite = async (file: FileEntry, favorite: boolean): Promise<boolean> => {
+    if (favoritingRef.current.has(file.id)) return false;
     favoritingRef.current.add(file.id);
     setFavoriting(new Set(favoritingRef.current));
     setNotice(null);
-    const next = !file.favorite;
-    const result = await space.setFavorite(file.id, next);
+    const result = await space.setFavorite(file.id, favorite);
     favoritingRef.current.delete(file.id);
     setFavoriting(new Set(favoritingRef.current));
-    if (result.ok === false) {
-      showFileFailure(file, result.failure);
-      return;
-    }
-    // 즐겨찾기만 보는 중에 빼면 목록에서도 뺀다
-    if (!next && queryRef.current.favorite) {
+    if (result.ok === false) showFileFailure(file, result.failure);
+    return result.ok;
+  };
+
+  /** 목록에 반영한다. 즐겨찾기만 보는 중에 빼면 목록에서도 빼고 true */
+  const applyFavorite = (file: FileEntry, favorite: boolean): boolean => {
+    if (!favorite && queryRef.current.favorite) {
       setList((prev) => (prev.phase === "ready" ? { ...prev, items: prev.items.filter((item) => item.id !== file.id) } : prev));
-    } else {
-      setList((prev) =>
-        prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? { ...item, favorite: next } : item)) } : prev,
-      );
+      return true;
     }
-    setNotice({ tone: "success", text: formatLabel(next ? PROJECT_FILE_TEXT.favoriteAdded : PROJECT_FILE_TEXT.favoriteRemoved, { name: file.name }) });
+    setList((prev) =>
+      prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.id === file.id ? { ...item, favorite } : item)) } : prev,
+    );
+    return false;
+  };
+
+  const toggleFavorite = async (file: FileEntry) => {
+    const next = !file.favorite;
+    if (!(await saveFavorite(file, next))) return;
+    const removed = applyFavorite(file, next);
+    showSnack(formatLabel(next ? PROJECT_FILE_TEXT.favoriteAdded : PROJECT_FILE_TEXT.favoriteRemoved, { name: file.name }), async () => {
+      if (!(await saveFavorite(file, !next))) return;
+      // 목록에서 뺀 파일은 원래 자리를 알 수 없어 지금 조건으로 다시 받는다
+      if (removed) applyQuery(queryRef.current);
+      else applyFavorite(file, !next);
+      showSnack(PROJECT_FILE_TEXT.undone);
+    });
   };
 
   const confirmDelete = async () => {
@@ -315,7 +348,7 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
       return;
     }
     setList((prev) => (prev.phase === "ready" ? { ...prev, items: prev.items.filter((item) => item.id !== target.id) } : prev));
-    setNotice({ tone: "success", text: formatLabel(PROJECT_FILE_TEXT.deleted, { name: target.name }) });
+    showSnack(formatLabel(PROJECT_FILE_TEXT.deleted, { name: target.name }));
   };
 
   if (list.phase === "loading") {
@@ -487,12 +520,10 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
 
       {notice && (
         <div
-          role={notice.tone === "error" ? "alert" : "status"}
-          className={`flex items-start justify-between gap-2 rounded-lg border border-background-300 bg-background-50 px-3.5 py-2.5 text-xs leading-5 ${
-            notice.tone === "error" ? "text-rose-700" : "text-foreground-700"
-          }`}
+          role="alert"
+          className="flex items-start justify-between gap-2 rounded-lg border border-background-300 bg-background-50 px-3.5 py-2.5 text-xs leading-5 text-rose-700"
         >
-          <span className="min-w-0 break-all">{notice.text}</span>
+          <span className="min-w-0 break-all">{notice}</span>
           <button type="button" className="shrink-0 underline underline-offset-2" onClick={() => setNotice(null)}>
             {PROJECT_FILE_TEXT.close}
           </button>
@@ -644,6 +675,9 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
           )}
         </section>
       )}
+
+      {/* 스낵바마다 멈춤·되돌리는 중 상태를 새로 시작한다 */}
+      <FileSnackbar key={snack?.id ?? 0} snack={snack} onClose={() => setSnack(null)} />
 
       <MemberConfirmDialog
         open={target !== null}

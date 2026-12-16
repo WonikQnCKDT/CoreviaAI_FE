@@ -573,3 +573,92 @@ describe("데모 모드 파일 검색·즐겨찾기 (SCRUM-207)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("성공 알림 스낵바와 되돌리기 (SCRUM-207)", () => {
+  it("즐겨찾기 알림은 아래 스낵바로 뜨고, 되돌리기는 반대 요청(DELETE)을 보내 별을 되돌린다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`PUT ${FILES}/10/favorite`]: () => jsonOk(null),
+      [`DELETE ${FILES}/10/favorite`]: () => jsonOk(null),
+    });
+    const star = await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "설계서.pdf") });
+    fireEvent.click(star);
+    expect((await screen.findByText(named(PROJECT_FILE_TEXT.favoriteAdded, "설계서.pdf"))).closest("[role=status]")).toBeTruthy();
+    // 성공은 위쪽 오류 안내(alert)로 띄우지 않는다
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.undo }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.undone)).toBeTruthy();
+    expect(star.getAttribute("aria-pressed")).toBe("false");
+    expect(calls.filter((call) => call.path.endsWith("/favorite")).map((call) => call.method)).toEqual(["PUT", "DELETE"]);
+    // 되돌린 뒤 알림에는 되돌리기가 없다
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+  });
+
+  it("즐겨찾기만 보는 중에 빼고 되돌리면 지금 조건으로 다시 받아 파일이 돌아온다", async () => {
+    let favorite = true;
+    renderApi({
+      [`GET ${FILES}`]: () => page(favorite ? [fileDto({ favorite: true })] : []),
+      [`DELETE ${FILES}/10/favorite`]: () => {
+        favorite = false;
+        return jsonOk(null);
+      },
+      [`PUT ${FILES}/10/favorite`]: () => {
+        favorite = true;
+        return jsonOk(null);
+      },
+    });
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.favoriteAria, "설계서.pdf") }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.undo }));
+    expect(await screen.findByText("설계서.pdf")).toBeTruthy();
+  });
+
+  it("폴더로 옮긴 뒤 되돌리면 원래 폴더(폴더 없음)로 다시 옮긴다. 되돌리기가 실패하면 오류 안내가 남는다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto({ folderId: null })]),
+      [`GET ${FILES}/folders`]: () => jsonOk([{ id: 3, name: "설계", parentId: null }]),
+      [`PATCH ${FILES}/10/folder`]: ({ body }) => {
+        const folderId = (body as { folderId: number | null }).folderId;
+        return folderId === null && calls.filter((call) => call.method === "PATCH").length > 2 ? jsonFail(500, "서버 오류") : jsonOk(fileDto({ folderId }));
+      },
+    });
+    const select = await screen.findByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder });
+    fireEvent.change(select, { target: { value: "3" } });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.folderMoved)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.undo }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.undone)).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder }) as HTMLSelectElement).value).toBe("");
+    expect(calls.filter((call) => call.method === "PATCH").map((call) => (call.body as { folderId: unknown }).folderId)).toEqual([3, null]);
+
+    fireEvent.change(screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder }), { target: { value: "3" } });
+    await waitFor(() => expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3));
+    fireEvent.click(await screen.findByRole("button", { name: PROJECT_FILE_TEXT.undo }));
+    expect((await screen.findByRole("alert")).textContent).toContain("서버 오류");
+  });
+
+  it("폴더 만들기·삭제 알림에는 되돌리기가 없다(폴더 삭제 API가 없고 파일 삭제는 되돌릴 수 없다)", async () => {
+    renderApi(
+      {
+        [`GET ${FILES}`]: () => page([fileDto()]),
+        [`POST ${FILES}/folders`]: () => jsonOk({ id: 4, name: "회의", parentId: null }),
+        [`DELETE ${FILES}/10`]: () => jsonOk(null),
+      },
+      "PM",
+    );
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.createFolder }));
+    const input = screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName });
+    fireEvent.change(input, { target: { value: "회의" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText(formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: "회의" }))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }));
+    fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "설계서.pdf") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.deleted, "설계서.pdf"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+  });
+});
