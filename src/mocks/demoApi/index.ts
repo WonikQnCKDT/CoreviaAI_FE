@@ -19,6 +19,7 @@ import { createProjectNoteHandler } from "@/mocks/demoApi/projectNotes";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
 import { createRiskHandler } from "@/mocks/demoApi/risk";
+import { createRiskScoreHandler } from "@/mocks/demoApi/riskScore";
 import { createTemplateHandler } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { TODAY } from "@/utils/date";
@@ -70,6 +71,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createMeetingHandler(context),
     createFileHandler(context, fileContents),
     createRiskHandler(context),
+    createRiskScoreHandler(context),
     createAiGovernanceHandler(),
     // AI 도우미는 다른 데모 API를 불러 자료를 찾는다(각 API의 권한 판정을 그대로 따른다). 데모 날짜 기준은 다른 데모 화면과 같은 TODAY
     createAssistantHandler((path) => dispatch({ method: "GET", url: new URL(path, "http://demo.invalid"), body: null, form: null }), () => TODAY),

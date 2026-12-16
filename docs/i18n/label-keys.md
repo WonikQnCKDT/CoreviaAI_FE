@@ -2228,6 +2228,195 @@
 | `project.userSearch.placeholder` | 이름으로 찾기 (2자 이상) | project.userSearch |
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
+| `risk.dashboard.actionBehind` | 계획 대비 {gap}%p · 진척률과 남은 공수 확인 | risk.dashboard |
+| `risk.dashboard.actionDelayOccurred` | 마감 {days}영업일 경과 · 남은 업무 마무리 | risk.dashboard |
+| `risk.dashboard.actionDelayRisk` | 부족 공수 {md}MD 확보 | risk.dashboard |
+| `risk.dashboard.actionPredecessor` | 선행 업무에서 전달된 지연 · 후행 일정 확인 | risk.dashboard |
+| `risk.dashboard.afterScore` | 대응안 적용 후 | risk.dashboard |
+| `risk.dashboard.aiPending` | AI 대응안은 준비 중입니다. | risk.dashboard |
+| `risk.dashboard.allAssignees` | 전체 담당자 | risk.dashboard |
+| `risk.dashboard.allTasks` | 전체 업무 | risk.dashboard |
+| `risk.dashboard.assumptionNote` | 위 값은 가정에 따른 계산 결과이며 실제 완료를 보장하지 않습니다. | risk.dashboard |
+| `risk.dashboard.baselineConfirmed` | 기준 계획 {version}을 확정했습니다. 다음 분석부터 반영됩니다. | risk.dashboard |
+| `risk.dashboard.baselineConflict` | 다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요. | risk.dashboard |
+| `risk.dashboard.baselineFailed` | 기준 계획을 확정하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.baselinePmOnly` | 기준 계획은 PM이 확정합니다. | risk.dashboard |
+| `risk.dashboard.causeNone` | 지연 없음 | risk.dashboard |
+| `risk.dashboard.causePredecessor` | 선행 업무 지연 | risk.dashboard |
+| `risk.dashboard.causeSelf` | 자체 지연 | risk.dashboard |
+| `risk.dashboard.causeTitle` | 예상 지연 원인 | risk.dashboard |
+| `risk.dashboard.changesPending` | 변경 사항 조회 API가 준비되면 직전 분석 이후 바뀐 내용을 보여 줍니다. | risk.dashboard |
+| `risk.dashboard.changesTitle` | 최근 프로젝트 변경 사항 | risk.dashboard |
+| `risk.dashboard.close` | 닫기 | risk.dashboard |
+| `risk.dashboard.colAssignee` | 담당자 | risk.dashboard |
+| `risk.dashboard.colAvailable` | W02 가용 | risk.dashboard |
+| `risk.dashboard.colCause` | 지연 원인 | risk.dashboard |
+| `risk.dashboard.colDelay` | I03 예상 지연 | risk.dashboard |
+| `risk.dashboard.colEndOver` | I12 종료 초과 | risk.dashboard |
+| `risk.dashboard.colExcess` | W03 차이 | risk.dashboard |
+| `risk.dashboard.colExpected` | 예상일 | risk.dashboard |
+| `risk.dashboard.colGap` | D05 차이 | risk.dashboard |
+| `risk.dashboard.colInherited` | I05 전달 지연 | risk.dashboard |
+| `risk.dashboard.colJudgment` | 판정 | risk.dashboard |
+| `risk.dashboard.colLoad` | W04 부하율 | risk.dashboard |
+| `risk.dashboard.colMilestone` | 마일스톤 | risk.dashboard |
+| `risk.dashboard.colMilestones` | I07 마일스톤 | risk.dashboard |
+| `risk.dashboard.colOverdue` | D11 경과 | risk.dashboard |
+| `risk.dashboard.colOwn` | I14 추가 지연 | risk.dashboard |
+| `risk.dashboard.colPlannedEnd` | 계획 마감 | risk.dashboard |
+| `risk.dashboard.colProgress` | 실제 / 계획 진척률 | risk.dashboard |
+| `risk.dashboard.colRelated` | 관련 업무 | risk.dashboard |
+| `risk.dashboard.colRequired` | W01 필요 | risk.dashboard |
+| `risk.dashboard.colScope` | 영향 범위 | risk.dashboard |
+| `risk.dashboard.colShortage` | D09 부족 MD | risk.dashboard |
+| `risk.dashboard.colSuccessors` | I06 후행 | risk.dashboard |
+| `risk.dashboard.colTarget` | 목표일 | risk.dashboard |
+| `risk.dashboard.colTask` | 업무 | risk.dashboard |
+| `risk.dashboard.confirmBaseline` | 기준 계획 확정 | risk.dashboard |
+| `risk.dashboard.criteria` | 산정 기준 | risk.dashboard |
+| `risk.dashboard.currentScore` | 현재 위험 점수 | risk.dashboard |
+| `risk.dashboard.daysValue` | {value}일 | risk.dashboard |
+| `risk.dashboard.delayDaysValue` | {value}영업일 | risk.dashboard |
+| `risk.dashboard.delayDictionary` | 파생지표 사전 | risk.dashboard |
+| `risk.dashboard.delayEmpty` | 지연 신호가 있는 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.delayProcess` | 판정 과정 보기 | risk.dashboard |
+| `risk.dashboard.description` | 카드를 선택하면 유형별 분석 결과를 볼 수 있습니다. 점수와 판정은 규칙으로 계산한 값입니다. | risk.dashboard |
+| `risk.dashboard.detail` | 상세 | risk.dashboard |
+| `risk.dashboard.detailOf` | {name} 상세 보기 | risk.dashboard |
+| `risk.dashboard.dictD03` | D03 계획 진척률: 기준일까지 지난 영업일 비율 | risk.dashboard |
+| `risk.dashboard.dictD05` | D05 진척률 차이: 실제 진척률 - 계획 진척률 | risk.dashboard |
+| `risk.dashboard.dictD09` | D09 부족 공수: 남은 공수 - 남은 기간 가용 공수(MD) | risk.dashboard |
+| `risk.dashboard.dictD11` | D11 마감 경과: 마감일 이후 지난 영업일 | risk.dashboard |
+| `risk.dashboard.dictI03` | I03 예상 지연: 예상 완료일 - 계획 완료일(영업일) | risk.dashboard |
+| `risk.dashboard.dictI05` | I05 전달 지연: 선행 업무에서 넘어온 지연 | risk.dashboard |
+| `risk.dashboard.dictI14` | I14 추가 지연: 이 업무에서 더 늦어진 일수 | risk.dashboard |
+| `risk.dashboard.dictionaryTitle` | 파생지표 사전 | risk.dashboard |
+| `risk.dashboard.dictW04` | W04 부하율: 필요 공수 ÷ 가용 공수 | risk.dashboard |
+| `risk.dashboard.download` | 리포트 다운로드 | risk.dashboard |
+| `risk.dashboard.effectDescription` | 실제 업무를 바꾸지 않고 대응안을 적용했을 때의 예상 결과입니다. | risk.dashboard |
+| `risk.dashboard.effectEmpty` | 가상 시뮬레이션을 실행하면 대응 후 예상 점수와 종료일을 보여 줍니다. | risk.dashboard |
+| `risk.dashboard.effectPmOnly` | 가상 시뮬레이션은 PM만 사용할 수 있습니다. | risk.dashboard |
+| `risk.dashboard.effectTitle` | 대응 우선순위별 예상 효과 | risk.dashboard |
+| `risk.dashboard.endDelayNotice` | 프로젝트 종료가 {days}영업일 늦어질 전망입니다. | risk.dashboard |
+| `risk.dashboard.endPlanVsExpected` | 계획 {planned} · 예상 {expected} | risk.dashboard |
+| `risk.dashboard.expectedEnd` | 예상 프로젝트 종료일 | risk.dashboard |
+| `risk.dashboard.filterAssignee` | 담당자 필터 | risk.dashboard |
+| `risk.dashboard.filterTask` | 업무 필터 | risk.dashboard |
+| `risk.dashboard.forbidden` | 이 프로젝트의 리스크 분석을 볼 권한이 없습니다. | risk.dashboard |
+| `risk.dashboard.guideDelay` | 일정 지연: 지연 발생·지연 위험·진행 부진 업무가 전체 업무에서 차지하는 비율로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guideImpact` | 일정 영향도: 프로젝트 종료 초과 영업일, 늦어지는 마일스톤, 영향받는 후행 업무로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guideLoad` | 업무 과부하: 분석 기간에 필요한 공수가 가용 공수보다 많은 담당자 비율과 최고 부하율로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guidePriority` | 대응 우선순위: 지연 발생 → 지연 위험 → 진행 부진 순, 같으면 프로젝트 종료 → 마일스톤 → 후행 업무 영향 순, 그다음 추가 지연이 큰 순입니다. | risk.dashboard |
+| `risk.dashboard.guideScore` | 위험 점수는 일정 지연(최대 30점), 업무 과부하(최대 25점), 일정 영향도(최대 45점)를 더한 값입니다. 점수가 높을수록 위험합니다. | risk.dashboard |
+| `risk.dashboard.guideTitle` | 리스크 산정 기준 | risk.dashboard |
+| `risk.dashboard.impactEmpty` | 일정 영향이 있는 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.impactLine` | 후행 {successors}건 · 마일스톤 {milestones}건 · 종료일 {end}영업일 영향 | risk.dashboard |
+| `risk.dashboard.increase` | {value}점 증가 예상 | risk.dashboard |
+| `risk.dashboard.judgeBehind` | 진행 부진 | risk.dashboard |
+| `risk.dashboard.judgeCompleted` | 완료 | risk.dashboard |
+| `risk.dashboard.judgeDelayOccurred` | 지연 발생 | risk.dashboard |
+| `risk.dashboard.judgeDelayRisk` | 지연 위험 | risk.dashboard |
+| `risk.dashboard.judgeNormal` | 정상 | risk.dashboard |
+| `risk.dashboard.kpiBehind` | 진행 부진 | risk.dashboard |
+| `risk.dashboard.kpiDelayDays` | 예상 지연일 | risk.dashboard |
+| `risk.dashboard.kpiDelayOccurred` | 지연 발생 | risk.dashboard |
+| `risk.dashboard.kpiDelayRisk` | 지연 위험 | risk.dashboard |
+| `risk.dashboard.kpiExcess` | 총 초과 공수 | risk.dashboard |
+| `risk.dashboard.kpiExpectedEnd` | 예상 종료일 | risk.dashboard |
+| `risk.dashboard.kpiOverloaded` | 과부하 위험 담당자 | risk.dashboard |
+| `risk.dashboard.kpiOverloadedValue` | {count} / {total}명 | risk.dashboard |
+| `risk.dashboard.kpiPeak` | 최고 부하율 | risk.dashboard |
+| `risk.dashboard.kpiPlannedEnd` | 계획 종료일 | risk.dashboard |
+| `risk.dashboard.loadFailed` | 리스크 분석을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.loading` | 리스크 분석을 불러오는 중입니다 | risk.dashboard |
+| `risk.dashboard.loadNormal` | 정상 | risk.dashboard |
+| `risk.dashboard.loadOver` | 과부하 위험 | risk.dashboard |
+| `risk.dashboard.mdValue` | {value}MD | risk.dashboard |
+| `risk.dashboard.meta` | {date} 업무 종료 기준 · 승인 계획 {version} | risk.dashboard |
+| `risk.dashboard.milestoneEmpty` | 마일스톤이 없습니다. | risk.dashboard |
+| `risk.dashboard.milestoneFailed` | 마일스톤을 불러오지 못했습니다. 분석 새로고침으로 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.milestoneLate` | 지연 예상 | risk.dashboard |
+| `risk.dashboard.milestoneOnTime` | 목표 내 | risk.dashboard |
+| `risk.dashboard.milestoneTitle` | 마일스톤 영향 | risk.dashboard |
+| `risk.dashboard.noChange` | 점수 변화 없음 | risk.dashboard |
+| `risk.dashboard.noInput` | 선택한 기간에 담당 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.noScore` | 미산정 | risk.dashboard |
+| `risk.dashboard.noScoreBody` | 승인된 기준 계획이 있어야 점수를 계산합니다. 기준 계획을 확정하면 다음 분석부터 점수가 나옵니다. | risk.dashboard |
+| `risk.dashboard.noScoreTitle` | 아직 위험 점수를 산정하지 않았습니다 | risk.dashboard |
+| `risk.dashboard.notFoundApi` | 리스크 분석 API를 아직 사용할 수 없습니다. 서버 배포 후 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.noWorkdays` | 선택한 기간에 남은 영업일이 없습니다. | risk.dashboard |
+| `risk.dashboard.overloadLoadFailed` | 과부하 전망을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.overloadPmOnly` | 업무 과부하는 PM만 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.partDelay` | 일정 지연 | risk.dashboard |
+| `risk.dashboard.partImpact` | 일정 영향도 | risk.dashboard |
+| `risk.dashboard.partLoad` | 업무 과부하 | risk.dashboard |
+| `risk.dashboard.partValue` | {value} / {max}점 | risk.dashboard |
+| `risk.dashboard.periodEnd` | 분석 종료일 | risk.dashboard |
+| `risk.dashboard.periodInvalid` | 분석 기간을 확인해 주세요. 시작일이 종료일보다 늦거나 90일을 넘을 수 없습니다. | risk.dashboard |
+| `risk.dashboard.periodMeta` | 분석 기간 {start} ~ {end} · {workdays}영업일 · 기준 부하율 {threshold}% | risk.dashboard |
+| `risk.dashboard.periodStart` | 분석 시작일 | risk.dashboard |
+| `risk.dashboard.pointValue` | {value}%p | risk.dashboard |
+| `risk.dashboard.priorityEmpty` | 대응이 필요한 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.priorityTitle` | 대응 우선순위 | risk.dashboard |
+| `risk.dashboard.process1` | 1. 완료한 업무는 완료로 판정합니다. | risk.dashboard |
+| `risk.dashboard.process2` | 2. 마감일이 지났으면(D11 > 0) 지연 발생입니다. | risk.dashboard |
+| `risk.dashboard.process3` | 3. 남은 공수가 남은 기간의 가용 공수보다 많으면(D09 > 0) 지연 위험입니다. | risk.dashboard |
+| `risk.dashboard.process4` | 4. 실제 진척률이 계획보다 10%p 이상 낮으면(D05 ≤ -10) 진행 부진입니다. | risk.dashboard |
+| `risk.dashboard.process5` | 5. 나머지는 정상입니다. | risk.dashboard |
+| `risk.dashboard.processTitle` | 판정 과정 | risk.dashboard |
+| `risk.dashboard.progressValue` | {actual}% / {planned}% | risk.dashboard |
+| `risk.dashboard.reduction` | {value}점 감소 예상 | risk.dashboard |
+| `risk.dashboard.refresh` | 분석 새로고침 | risk.dashboard |
+| `risk.dashboard.retry` | 다시 시도 | risk.dashboard |
+| `risk.dashboard.scopeMilestone` | 마일스톤 | risk.dashboard |
+| `risk.dashboard.scopeNone` | 영향 없음 | risk.dashboard |
+| `risk.dashboard.scopeProjectEnd` | 프로젝트 종료 | risk.dashboard |
+| `risk.dashboard.scopeSuccessor` | 후행 업무 | risk.dashboard |
+| `risk.dashboard.scopeTitle` | 영향 범위 | risk.dashboard |
+| `risk.dashboard.scoreDown` | 직전 분석 대비 {value}점 감소 | risk.dashboard |
+| `risk.dashboard.scoreHint` | 높을수록 위험 · 프로젝트 전체 기준 | risk.dashboard |
+| `risk.dashboard.scoreRestricted` | 세부 점수는 PM만 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.scoreSame` | 직전 분석과 같음 | risk.dashboard |
+| `risk.dashboard.scoreTitle` | 프로젝트 위험 점수 | risk.dashboard |
+| `risk.dashboard.scoreUnit` | / 100점 | risk.dashboard |
+| `risk.dashboard.scoreUp` | 직전 분석 대비 {value}점 증가 | risk.dashboard |
+| `risk.dashboard.scoreValue` | {value}점 | risk.dashboard |
+| `risk.dashboard.simAssumeCatchUp` | {name} · 진척률 {value}% 가정 | risk.dashboard |
+| `risk.dashboard.simAssumeHelper` | {name} · {helper} 지원 가정 | risk.dashboard |
+| `risk.dashboard.simCatchUp` | 계획 진척률({value}%)까지 진행했다고 가정 | risk.dashboard |
+| `risk.dashboard.simDescription` | 적용할 대응안을 고르세요. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
+| `risk.dashboard.simFailed` | 시뮬레이션을 실행하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.simHelper` | 지원 담당자 추가 | risk.dashboard |
+| `risk.dashboard.simInvalid` | 변경 조건을 확인해 주세요. | risk.dashboard |
+| `risk.dashboard.simNeedChange` | 대응안을 하나 이상 고르세요. (최대 {max}개) | risk.dashboard |
+| `risk.dashboard.simNoHelper` | 추가 안 함 | risk.dashboard |
+| `risk.dashboard.simNoTarget` | 시뮬레이션할 지연 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.simPeriod` | 분석 기간 | risk.dashboard |
+| `risk.dashboard.simRun` | 시뮬레이션 실행 | risk.dashboard |
+| `risk.dashboard.simRunning` | 계산 중입니다 | risk.dashboard |
+| `risk.dashboard.simTitle` | 가상 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.simulate` | 가상 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.tabCount` | {count}건 | risk.dashboard |
+| `risk.dashboard.tabDelay` | 지연 신호 | risk.dashboard |
+| `risk.dashboard.tabImpact` | 일정 영향도 | risk.dashboard |
+| `risk.dashboard.tabOverload` | 업무 과부하 | risk.dashboard |
+| `risk.dashboard.tabPeople` | {count}명 | risk.dashboard |
+| `risk.dashboard.tabRestricted` | PM 전용 | risk.dashboard |
+| `risk.dashboard.tabSummary` | 종합 현황 | risk.dashboard |
+| `risk.dashboard.timelineExpected` | 예상 완료 | risk.dashboard |
+| `risk.dashboard.timelineGap` | 일정 차이 | risk.dashboard |
+| `risk.dashboard.timelinePlan` | 계획 완료 | risk.dashboard |
+| `risk.dashboard.timelineTitle` | 계획 대비 예상 일정 | risk.dashboard |
+| `risk.dashboard.title` | AI 리스크 분석 | risk.dashboard |
+| `risk.dashboard.trendCount` | 분석 {count}회 | risk.dashboard |
+| `risk.dashboard.trendDelta` | 직전 대비 {value} | risk.dashboard |
+| `risk.dashboard.trendDescription` | 날짜를 선택하면 당시 위험 점수와 승인 계획 버전을 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.trendEmpty` | 분석 이력이 없습니다. | risk.dashboard |
+| `risk.dashboard.trendFailed` | 분석 이력을 불러오지 못했습니다. 분석 새로고침으로 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.trendPoint` | {date} 분석 {score} | risk.dashboard |
+| `risk.dashboard.trendSelected` | {date} 분석 · 승인 계획 {version} | risk.dashboard |
+| `risk.dashboard.trendTitle` | 프로젝트 위험 점수 추이 | risk.dashboard |
+| `risk.dashboard.unassigned` | 담당자 없음 | risk.dashboard |
 | `risk.overload.availableValue` | {days}일 | risk.overload |
 | `risk.overload.colAvailable` | 가용 공수(MD) | risk.overload |
 | `risk.overload.colCount` | 편중 인원 | risk.overload |
@@ -2259,38 +2448,6 @@
 | `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `risk.overload.title` | 인력 편중 | risk.overload |
 | `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
-| `risk.view.aiDraft` | AI 초안 | risk.view |
-| `risk.view.approve` | 승인 | risk.view |
-| `risk.view.approved` | '{title}' 제안을 승인해 업무에 반영했습니다. | risk.view |
-| `risk.view.decidedBy` | {name} 처리 | risk.view |
-| `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
-| `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
-| `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
-| `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
-| `risk.view.loading` | 불러오는 중입니다 | risk.view |
-| `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
-| `risk.view.metricLateDays` | {value}일 지연 | risk.view |
-| `risk.view.metricMilestone` | 목표일까지 {value}일 | risk.view |
-| `risk.view.metricMilestonePast` | 목표일 {value}일 경과 | risk.view |
-| `risk.view.notCalculated` | 리스크 계산 전 | risk.view |
-| `risk.view.reasonMilestoneAtRisk` | 마일스톤 지연 예상 | risk.view |
-| `risk.view.reasonOverdue` | 마감 경과 | risk.view |
-| `risk.view.reasonPredecessorDelay` | 선행 작업 지연 | risk.view |
-| `risk.view.reasonProgressBehind` | 진척 부족 | risk.view |
-| `risk.view.reject` | 거절 | risk.view |
-| `risk.view.rejected` | '{title}' 제안을 거절했습니다. 업무는 바뀌지 않았습니다. | risk.view |
-| `risk.view.responsesEmpty` | 대응 제안이 없습니다. | risk.view |
-| `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
-| `risk.view.responsesTitle` | 대응 제안 | risk.view |
-| `risk.view.retry` | 다시 시도 | risk.view |
-| `risk.view.statusApproved` | 승인됨 | risk.view |
-| `risk.view.statusProposed` | 검토 대기 | risk.view |
-| `risk.view.statusRejected` | 거절됨 | risk.view |
-| `risk.view.targetMilestone` | 마일스톤 | risk.view |
-| `risk.view.targetTask` | 작업 | risk.view |
-| `risk.view.typeReassign` | 담당 재배정 | risk.view |
-| `risk.view.typeReschedule` | 일정 조정 | risk.view |
-| `risk.view.typeRescope` | 범위 조정 | risk.view |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |

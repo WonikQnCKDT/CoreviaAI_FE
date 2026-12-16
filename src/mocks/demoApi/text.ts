@@ -277,6 +277,16 @@ export const DEMO_TEXT = {
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
+  /** 403 — AI 리스크 기준 계획·수동 분석·시뮬레이션은 프로젝트 PM만 */
+  riskPmOnly: "프로젝트 PM만 사용할 수 있습니다",
+  /** 404 RISK_SNAPSHOT_NOT_FOUND */
+  riskSnapshotNotFound: "선택한 분석 결과를 찾을 수 없습니다",
+  /** 400 INVALID_RISK_ANALYSIS_PERIOD */
+  riskPeriodInvalid: "분석 기간을 확인해 주세요. 시작일이 종료일보다 늦거나 90일을 넘을 수 없습니다",
+  /** 400 INVALID_RISK_SIMULATION */
+  riskSimulationInvalid: "시뮬레이션 변경 조건을 확인해 주세요",
+  /** 409 CONCURRENT_MODIFICATION — 기준 계획 */
+  riskBaselineConflict: "다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요",
   /** 인력 편중 부서 이름이 없을 때 */
   unaffiliated: "소속 없음",
 
