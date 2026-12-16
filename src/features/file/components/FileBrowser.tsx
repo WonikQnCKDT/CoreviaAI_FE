@@ -616,7 +616,12 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
             })}
             onClick={() => changeQuery({ sort: queryRef.current.sort === "latest" ? "oldest" : "latest" })}
           >
-            <i className="ri-filter-3-line" aria-hidden="true" /> {query.sort === "latest" ? PROJECT_FILE_TEXT.sortLatest : PROJECT_FILE_TEXT.sortOldest}
+            {/* 줄이 아래로 짧아지면 최신순, 뒤집어 아래로 길어지면 오래된순: 기호만 봐도 방향을 안다 */}
+            <i
+              className={`ri-filter-3-line inline-block ${query.sort === "oldest" ? "-scale-y-100" : ""}`}
+              aria-hidden="true"
+            />{" "}
+            {query.sort === "latest" ? PROJECT_FILE_TEXT.sortLatest : PROJECT_FILE_TEXT.sortOldest}
           </button>
         </div>
       )}

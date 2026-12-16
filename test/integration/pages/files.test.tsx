@@ -364,11 +364,16 @@ describe("파일 도구줄 다듬기 (SCRUM-210)", () => {
   it("api 모드: 정렬 버튼은 누를 때마다 오래된순 ↔ 최신순으로 바꿔 다시 받는다", async () => {
     const { calls } = render("/files");
     await screen.findByText("내 메모.txt");
+    // 기호는 최신순이면 그대로, 오래된순이면 위아래로 뒤집혀 방향을 보여 준다
+    const icon = (name: string) => screen.getByRole("button", { name }).querySelector("i.ri-filter-3-line");
+    expect(icon(toOldest)?.classList.contains("-scale-y-100")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: toOldest }));
     await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe("/api/me/files?sort=oldest"));
     expect(screen.getByRole("button", { name: toLatest }).textContent).toContain(PROJECT_FILE_TEXT.sortOldest);
+    expect(icon(toLatest)?.classList.contains("-scale-y-100")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: toLatest }));
     await waitFor(() => expect(listCalls(calls).at(-1)?.path).toBe("/api/me/files"));
+    expect(icon(toOldest)?.classList.contains("-scale-y-100")).toBe(false);
   });
 
   it("api 모드: 입력을 멈추면 맞는 파일 5개를 추천하고, 키보드로 골라 그 이름으로 검색한다", async () => {
