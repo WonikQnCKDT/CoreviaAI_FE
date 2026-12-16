@@ -347,6 +347,126 @@ describe("api 모드 프로젝트 파일 폴더 (SCRUM-181)", () => {
   });
 });
 
+describe("api 모드 프로젝트 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
+  const FOLDERS = `${FILES}/folders`;
+  const filterBar = () => within(screen.getByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria }));
+  const openFolder = async (name: string) => {
+    await screen.findByText("설계서.pdf");
+    fireEvent.click(filterBar().getByRole("button", { name }));
+  };
+
+  it("고른 폴더의 이름을 바꾸면 PATCH로 보내고, 폴더 줄과 폴더 칸에 새 이름이 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto({ folderId: 1 })]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      [`PATCH ${FOLDERS}/1`]: ({ body }) => jsonOk({ id: 1, name: (body as { name: string }).name, parentId: null }),
+    });
+    await openFolder("설계");
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") }));
+    const input = screen.getByRole("textbox", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") }) as HTMLInputElement;
+    expect(input.value).toBe("설계");
+    fireEvent.change(input, { target: { value: "  " } });
+    expect((screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderRenameSubmit }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: " 설계 문서 " } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderRenamed, "설계 문서"))).toBeTruthy();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ name: "설계 문서" });
+    expect(filterBar().getByRole("button", { name: "설계 문서" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(rowOf("설계서.pdf")).getByRole("option", { name: "설계 문서" })).toBeTruthy();
+    // 되돌리기는 폴더 만들기에만 있다
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+  });
+
+  it("같은 이름은 보내지 않고 닫고, Esc·취소도 보내지 않는다. 이름 규칙 위반(400)은 입력을 남긴 채 이유를 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      [`PATCH ${FOLDERS}/1`]: () => jsonFail(400, "폴더 이름을 확인해 주세요"),
+    });
+    await openFolder("설계");
+    const renameButton = () => screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") });
+    const input = () => screen.getByRole("textbox", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") }) as HTMLInputElement;
+    fireEvent.click(renameButton());
+    fireEvent.submit(input().closest("form") as HTMLFormElement);
+    expect(screen.queryByRole("textbox", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") })).toBeNull();
+    fireEvent.click(renameButton());
+    fireEvent.keyDown(input(), { key: "Escape" });
+    // 닫으면 초점이 이름 바꾸기 버튼으로 돌아온다
+    expect(document.activeElement).toBe(renameButton());
+    fireEvent.click(renameButton());
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderRenameCancel }));
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+
+    fireEvent.click(renameButton());
+    fireEvent.change(input(), { target: { value: "a/b" } });
+    fireEvent.submit(input().closest("form") as HTMLFormElement);
+    expect((await screen.findByRole("alert")).textContent).toContain("폴더 이름을 확인해 주세요");
+    expect(input().value).toBe("a/b");
+  });
+
+  it("폴더 삭제는 확인 창을 거쳐 DELETE로 보내고, 안의 파일은 폴더 없음으로 옮겨 전체 목록에 보인다", async () => {
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto({ folderId: 1 }), fileDto({ id: 11, originalName: "회의록.txt", folderId: 2 })]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }, { id: 2, name: "회의", parentId: null }]),
+      [`DELETE ${FOLDERS}/1`]: () => jsonOk(null),
+    });
+    await openFolder("설계");
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "설계") }));
+    const dialog = within(await screen.findByRole("dialog", { name: PROJECT_FILE_TEXT.folderDelete }));
+    expect(dialog.getByText(named(PROJECT_FILE_TEXT.folderDeleteLead, "설계"))).toBeTruthy();
+    expect(dialog.getByText(PROJECT_FILE_TEXT.folderDeleteBody)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderDeleted, "설계"))).toBeTruthy();
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([`${FOLDERS}/1`]);
+    expect(filterBar().queryByRole("button", { name: "설계" })).toBeNull();
+    expect(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }).getAttribute("aria-pressed")).toBe("true");
+    expect((within(rowOf("설계서.pdf")).getByRole("combobox") as HTMLSelectElement).value).toBe("");
+    expect((within(rowOf("회의록.txt")).getByRole("combobox") as HTMLSelectElement).value).toBe("2");
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+  });
+
+  it("이미 지워진 폴더(404)는 알리고 폴더·목록을 다시 받는다. 확인 창에서 취소하면 보내지 않는다", async () => {
+    let folderCalls = 0;
+    const { calls } = renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk(++folderCalls === 1 ? [{ id: 1, name: "설계", parentId: null }, { id: 2, name: "회의", parentId: null }] : [{ id: 2, name: "회의", parentId: null }]),
+      [`DELETE ${FOLDERS}/1`]: () => jsonFail(404, "폴더를 찾을 수 없습니다"),
+    });
+    await openFolder("설계");
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "설계") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "취소" }));
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "설계") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect((await screen.findByRole("alert")).textContent).toContain(named(PROJECT_FILE_TEXT.folderNotFound, "설계"));
+    await waitFor(() => expect(filterBar().queryByRole("button", { name: "설계" })).toBeNull());
+    expect(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("파일 업로드 권한이 없으면 폴더를 골라도 이름 바꾸기·삭제 버튼이 없다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+      "GET /api/projects/77/action-permissions": () => jsonOk(permissionsDto({ "DEVELOPER:FILE_UPLOAD": "NONE" })),
+    });
+    await openFolder("설계");
+    expect(screen.queryByRole("button", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "설계") })).toBeNull();
+    expect(screen.queryByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "설계") })).toBeNull();
+  });
+
+  it("전체·폴더 없음을 볼 때는 폴더 관리 버튼이 없다", async () => {
+    renderApi({
+      [`GET ${FILES}`]: () => page([fileDto()]),
+      [`GET ${FOLDERS}`]: () => jsonOk([{ id: 1, name: "설계", parentId: null }]),
+    });
+    await screen.findByText("설계서.pdf");
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.folderRename })).toBeNull();
+    fireEvent.click(filterBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderNone }));
+    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.folderDelete })).toBeNull();
+  });
+});
+
 describe("데모 모드 프로젝트 파일 (같은 화면 + 데모 API)", () => {
   it("올린 파일을 그대로 내려받고 지울 수 있으며, 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
@@ -638,11 +758,12 @@ describe("성공 알림 스낵바와 되돌리기 (SCRUM-207)", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("서버 오류");
   });
 
-  it("폴더 만들기·삭제 알림에는 되돌리기가 없다(폴더 삭제 API가 없고 파일 삭제는 되돌릴 수 없다)", async () => {
-    renderApi(
+  it("폴더 만들기 알림의 되돌리기는 만든 폴더를 지우고, 파일 삭제 알림에는 되돌리기가 없다", async () => {
+    const { calls } = renderApi(
       {
         [`GET ${FILES}`]: () => page([fileDto()]),
         [`POST ${FILES}/folders`]: () => jsonOk({ id: 4, name: "회의", parentId: null }),
+        [`DELETE ${FILES}/folders/4`]: () => jsonOk(null),
         [`DELETE ${FILES}/10`]: () => jsonOk(null),
       },
       "PM",
@@ -653,9 +774,13 @@ describe("성공 알림 스낵바와 되돌리기 (SCRUM-207)", () => {
     fireEvent.change(input, { target: { value: "회의" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(await screen.findByText(formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: "회의" }))).toBeTruthy();
-    expect(screen.queryByRole("button", { name: PROJECT_FILE_TEXT.undo })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.undo }));
+    expect(await screen.findByText(PROJECT_FILE_TEXT.undone)).toBeTruthy();
+    expect(calls.some((call) => call.method === "DELETE" && call.path === `${FILES}/folders/4`)).toBe(true);
+    // 폴더가 하나도 남지 않으면 폴더 줄이 사라지고 전체 목록으로 돌아간다
+    expect(screen.queryByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria })).toBeNull();
+    expect(screen.getByText("설계서.pdf")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }));
     fireEvent.click(await screen.findByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "설계서.pdf") }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
     expect(await screen.findByText(named(PROJECT_FILE_TEXT.deleted, "설계서.pdf"))).toBeTruthy();

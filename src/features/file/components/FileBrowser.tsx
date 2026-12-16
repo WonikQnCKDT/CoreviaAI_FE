@@ -40,6 +40,8 @@ type ListState = { phase: "loading" } | ListFailure | { phase: "ready"; items: F
 type Notice = string | null;
 /** 목록을 어느 폴더로 좁혀 볼지. none은 폴더에 넣지 않은 파일 */
 type FolderFilter = "all" | "none" | number;
+/** 이름을 바꾸는 중인 폴더와 입력값. 보던 폴더가 바뀌면 이 폴더의 입력창은 숨는다 */
+type FolderRename = { folderId: number; text: string } | null;
 
 const matchesFolder = (file: FileEntry, filter: FolderFilter) =>
   filter === "all" || (filter === "none" ? file.folderId === null : file.folderId === filter);
@@ -62,7 +64,7 @@ interface FileBrowserProps {
 }
 
 /**
- * 파일 목록(커서 더 보기)·올리기·내려받기·삭제·폴더 만들기·옮기기 화면.
+ * 파일 목록(커서 더 보기)·올리기·내려받기·삭제·폴더 만들기·이름 바꾸기·삭제(SCRUM-208)·옮기기 화면.
  * 프로젝트 파일(FR-DOC-09)과 개인 파일(SCRUM-206)이 같이 쓰고, 요청은 space가 정한다.
  * 검색어·정렬·종류·즐겨찾기(SCRUM-207)는 서버가 거르고, 폴더 보기는 받아 둔 목록을 화면에서 거른다.
  * 목록은 서버가 성공을 응답한 뒤에만 바뀐다. 파일 이름은 다른 사람이 정한 값일 수 있어 텍스트로만 그린다.
@@ -83,6 +85,10 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const [downloading, setDownloading] = useState<ReadonlySet<number>>(() => new Set());
   const [target, setTarget] = useState<FileEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [renaming, setRenaming] = useState<FolderRename>(null);
+  const [folderTarget, setFolderTarget] = useState<FileFolder | null>(null);
+  /** 폴더 이름 바꾸기·삭제 요청 중. 응답 전에는 같은 요청을 다시 보내지 않는다 */
+  const [folderSaving, setFolderSaving] = useState(false);
   const [query, setQuery] = useState<FileQuery>(DEFAULT_FILE_QUERY);
   const [searchText, setSearchText] = useState("");
   /** 목록이 보이는 채로 조건이나 새로고침으로 다시 받는 중 */
@@ -93,6 +99,8 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const favoritingRef = useRef(new Set<number>());
   const inputRef = useRef<HTMLInputElement>(null);
   const folderMenuRef = useRef<HTMLDivElement>(null);
+  // 이름 바꾸기 창을 Esc·취소로 닫으면 사라진 입력창 대신 이름 바꾸기 버튼으로 초점을 돌린다
+  const restoreRenameFocusRef = useRef(false);
   const folderButtonRef = useRef<HTMLButtonElement>(null);
   const listController = useRef<AbortController | null>(null);
   const downloadsRef = useRef(new Map<number, AbortController>());
@@ -221,10 +229,83 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
     }
     folderKey.done();
     closeFolderForm();
-    setFolders((prev) => byFolderName([...prev, result.data]));
+    const created = result.data;
+    setFolders((prev) => byFolderName([...prev, created]));
     // 만든 폴더를 바로 열어 보여 준다
-    setFilter(result.data.id);
-    showSnack(formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: result.data.name }));
+    setFilter(created.id);
+    // 되돌리기는 만든 폴더를 지운다. 그 사이 옮겨 넣은 파일은 삭제와 같이 폴더 없음으로 나온다
+    showSnack(formatLabel(PROJECT_FILE_TEXT.folderCreated, { name: created.name }), async () => {
+      const undone = await space.deleteFolder(created.id);
+      if (undone.ok === false) {
+        showFolderFailure(created, undone.failure);
+        return;
+      }
+      dropFolder(created.id);
+      showSnack(PROJECT_FILE_TEXT.undone);
+    });
+  };
+
+  /** 지운 폴더를 화면에서 뺀다. 서버가 안의 파일을 폴더 없음으로 옮기므로 받아 둔 목록도 같이 옮긴다 */
+  const dropFolder = (folderId: number) => {
+    setFolders((prev) => prev.filter((folder) => folder.id !== folderId));
+    setFilter((prev) => (prev === folderId ? "all" : prev));
+    setList((prev) =>
+      prev.phase === "ready" ? { ...prev, items: prev.items.map((item) => (item.folderId === folderId ? { ...item, folderId: null } : item)) } : prev,
+    );
+  };
+
+  /** 404는 이미 지워진 폴더, 403은 권한이 바뀐 경우, 응답 없음은 이미 처리됐을 수 있는 경우라 목록을 다시 받는다 */
+  const showFolderFailure = (folder: FileFolder, failure: ApiFailure) => {
+    const status = failure.kind === "http" ? failure.status : null;
+    setNotice(status === 404 ? formatLabel(PROJECT_FILE_TEXT.folderNotFound, { name: folder.name }) : fileFailureMessage(failure));
+    if (status === 404 || status === 403 || status === null) {
+      setRenaming(null);
+      load();
+    }
+  };
+
+  const cancelRename = () => {
+    restoreRenameFocusRef.current = true;
+    setRenaming(null);
+  };
+
+  const renameFolder = async (event: FormEvent, folder: FileFolder) => {
+    event.preventDefault();
+    const name = renaming?.text.trim() ?? "";
+    if (name === "" || folderSaving) return;
+    if (name === folder.name) {
+      cancelRename();
+      return;
+    }
+    setFolderSaving(true);
+    setNotice(null);
+    const result = await space.renameFolder(folder.id, name);
+    setFolderSaving(false);
+    // 이름 규칙 위반(400)은 입력창을 남겨 고쳐 다시 보낼 수 있게 한다
+    if (result.ok === false) {
+      showFolderFailure(folder, result.failure);
+      return;
+    }
+    restoreRenameFocusRef.current = true;
+    setRenaming(null);
+    setFolders((prev) => byFolderName(prev.map((item) => (item.id === folder.id ? result.data : item))));
+    showSnack(formatLabel(PROJECT_FILE_TEXT.folderRenamed, { name: result.data.name }));
+  };
+
+  const confirmFolderDelete = async () => {
+    if (!folderTarget || folderSaving) return;
+    const folder = folderTarget;
+    setFolderSaving(true);
+    setNotice(null);
+    const result = await space.deleteFolder(folder.id);
+    setFolderSaving(false);
+    setFolderTarget(null);
+    if (result.ok === false) {
+      showFolderFailure(folder, result.failure);
+      return;
+    }
+    dropFolder(folder.id);
+    showSnack(formatLabel(PROJECT_FILE_TEXT.folderDeleted, { name: folder.name }));
   };
 
   const moveFile = async (file: FileEntry, folderId: number | null) => {
@@ -381,6 +462,8 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
   const showUploader = access.uploaderOf !== undefined;
   const columnCount = showUploader ? 6 : 5;
   const visible = items.filter((file) => matchesFolder(file, filter));
+  const selectedFolder = typeof filter === "number" ? (folders.find((folder) => folder.id === filter) ?? null) : null;
+  const renameText = selectedFolder && renaming?.folderId === selectedFolder.id ? renaming.text : null;
   const queryIsDefault = isDefaultFileQuery(query);
   const filters: { key: string; value: FolderFilter; label: string }[] = [
     { key: "all", value: "all", label: PROJECT_FILE_TEXT.folderAll },
@@ -497,24 +580,76 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
       )}
 
       {folders.length > 0 && (
-        <div role="group" aria-label={PROJECT_FILE_TEXT.folderFilterAria} className="flex flex-wrap gap-1.5">
-          {filters.map(({ key, value, label }) => {
-            const selected = filter === value;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setFilter(value)}
-                className={`inline-flex min-h-[28px] max-w-[12rem] items-center gap-1 rounded-full border px-3 text-xs ${
-                  selected ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 bg-surface text-foreground-700 hover:bg-background-100"
-                }`}
-              >
-                {typeof value === "number" && <i className="ri-folder-3-line" aria-hidden="true" />}
-                <span className="truncate">{label}</span>
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label={PROJECT_FILE_TEXT.folderFilterAria} className="flex flex-wrap gap-1.5">
+            {filters.map(({ key, value, label }) => {
+              const selected = filter === value;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFilter(value)}
+                  className={`inline-flex min-h-[28px] max-w-[12rem] items-center gap-1 rounded-full border px-3 text-xs ${
+                    selected ? "border-primary-500 bg-primary-50 font-semibold text-primary-700" : "border-background-300 bg-surface text-foreground-700 hover:bg-background-100"
+                  }`}
+                >
+                  {typeof value === "number" && <i className="ri-folder-3-line" aria-hidden="true" />}
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {/* 고른 폴더의 이름 바꾸기·삭제. 버튼을 보일지만 정하고 최종 판정(FILE_UPLOAD·본인 폴더)은 서버가 한다 */}
+          {uploadable && selectedFolder && (
+            <div role="group" aria-label={formatLabel(PROJECT_FILE_TEXT.folderManageAria, { name: selectedFolder.name })}>
+              {renameText !== null ? (
+                <form className="flex items-center gap-1.5" onSubmit={(event) => void renameFolder(event, selectedFolder)}>
+                  <input
+                    className="field w-56 py-1 text-xs"
+                    aria-label={formatLabel(PROJECT_FILE_TEXT.folderRenameAria, { name: selectedFolder.name })}
+                    value={renameText}
+                    maxLength={100}
+                    autoFocus
+                    onChange={(event) => setRenaming({ folderId: selectedFolder.id, text: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") cancelRename();
+                    }}
+                  />
+                  <button type="submit" className="btn-primary shrink-0 px-2 py-1 text-xs" disabled={folderSaving || renameText.trim() === ""}>
+                    {PROJECT_FILE_TEXT.folderRenameSubmit}
+                  </button>
+                  <button type="button" className="btn-ghost shrink-0 px-2 py-1 text-xs" onClick={cancelRename}>
+                    {PROJECT_FILE_TEXT.folderRenameCancel}
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <button
+                    ref={(element) => {
+                      if (!element || !restoreRenameFocusRef.current) return;
+                      restoreRenameFocusRef.current = false;
+                      element.focus();
+                    }}
+                    type="button"
+                    className="btn-ghost whitespace-nowrap px-2 py-1 text-xs"
+                    aria-label={formatLabel(PROJECT_FILE_TEXT.folderRenameAria, { name: selectedFolder.name })}
+                    onClick={() => setRenaming({ folderId: selectedFolder.id, text: selectedFolder.name })}
+                  >
+                    <i className="ri-edit-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.folderRename}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost whitespace-nowrap px-2 py-1 text-xs text-rose-600"
+                    aria-label={formatLabel(PROJECT_FILE_TEXT.folderDeleteAria, { name: selectedFolder.name })}
+                    onClick={() => setFolderTarget(selectedFolder)}
+                  >
+                    <i className="ri-delete-bin-line" aria-hidden="true" /> {PROJECT_FILE_TEXT.folderDelete}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -690,6 +825,19 @@ export default function FileBrowser({ space, loadAccess, listFailureOf = interpr
       >
         <p className="break-all">{target && formatLabel(PROJECT_FILE_TEXT.deleteLead, { name: target.name })}</p>
         <p>{text.deleteBody ?? PROJECT_FILE_TEXT.deleteBody}</p>
+      </MemberConfirmDialog>
+
+      <MemberConfirmDialog
+        open={folderTarget !== null}
+        title={PROJECT_FILE_TEXT.folderDelete}
+        confirmLabel={PROJECT_FILE_TEXT.delete}
+        tone="danger"
+        submitting={folderSaving}
+        onConfirm={() => void confirmFolderDelete()}
+        onClose={() => setFolderTarget(null)}
+      >
+        <p className="break-all">{folderTarget && formatLabel(PROJECT_FILE_TEXT.folderDeleteLead, { name: folderTarget.name })}</p>
+        <p>{PROJECT_FILE_TEXT.folderDeleteBody}</p>
       </MemberConfirmDialog>
     </div>
   );

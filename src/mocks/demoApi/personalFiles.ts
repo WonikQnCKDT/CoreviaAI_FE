@@ -195,6 +195,29 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     return ok(toFolderDto(folder));
   };
 
+  /** PATCH /folders/{id} — 만들기와 같은 이름 규칙(SCRUM-208) */
+  const renameFolder = (folder: StoredFolder, body: unknown): DemoResult => {
+    const name = folderNameOf(body);
+    if (name === null) return fail(400, DEMO_TEXT.folderNameInvalid);
+    const data = store.read();
+    const renamed = { ...folder, name };
+    if (!store.write({ ...data, folders: data.folders.map((item) => (item.id === folder.id ? renamed : item)) })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(toFolderDto(renamed));
+  };
+
+  /**
+   * DELETE /folders/{id} — 폴더만 지운다(SCRUM-208). 안의 파일은 폴더 없음으로, 하위 폴더는 지운 폴더의 상위로 올린다.
+   * 화면은 하위 폴더를 만들지 않지만 API는 parentId를 받으므로 남은 폴더가 사라진 부모를 가리키지 않게 한다
+   */
+  const deleteFolder = (folder: StoredFolder): DemoResult => {
+    const data = store.read();
+    const files = data.files.map((item) => (item.folderId === folder.id ? { ...item, folderId: null } : item));
+    const folders = data.folders
+      .filter((item) => item.id !== folder.id)
+      .map((item) => (item.parentId === folder.id ? { ...item, parentId: folder.parentId } : item));
+    return store.write({ ...data, files, folders }) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
   const moveFile = (me: string, file: StoredFile, body: unknown): DemoResult => {
     if (!isRecord(body) || !(body.folderId === null || (Number.isInteger(body.folderId) && (body.folderId as number) > 0))) return fail(400, DEMO_TEXT.invalidRequest);
     const folderId = body.folderId as number | null;
@@ -227,9 +250,18 @@ export const createPersonalFileHandler = function (context: DemoContext, content
       return ok(fileMenuProjects(state, me));
     }
 
-    const match = /^\/me\/files(?:\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
+    const match = /^\/me\/files(?:\/folders\/([^/]+)|\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
     if (!match) return fail(404, DEMO_TEXT.notFound);
-    const [, rawFileId, subPath] = match;
+    const [, rawFolderId, rawFileId, subPath] = match;
+    if (rawFolderId !== undefined) {
+      if (method !== "PATCH" && method !== "DELETE") return fail(404, DEMO_TEXT.notFound);
+      const folderId = parsePositiveInt(rawFolderId);
+      if (folderId === null) return fail(400, DEMO_TEXT.invalidRequest);
+      // 남의 폴더도 없는 폴더와 같은 404
+      const folder = store.read().folders.find((item) => item.id === folderId && item.ownerId === me);
+      if (!folder) return fail(404, DEMO_TEXT.folderNotFound);
+      return method === "PATCH" ? renameFolder(folder, body) : deleteFolder(folder);
+    }
     if (rawFileId === undefined) {
       if (method === "POST") return upload(me, form);
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);

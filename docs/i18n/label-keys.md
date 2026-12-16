@@ -1976,14 +1976,26 @@
 | `project.file.folderAll` | 전체 | project.file |
 | `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
+| `project.file.folderDelete` | 폴더 삭제 | project.file |
+| `project.file.folderDeleteAria` | '{name}' 폴더 삭제 | project.file |
+| `project.file.folderDeleteBody` | 폴더만 지우고, 안에 있던 파일은 지우지 않고 '폴더 없음'으로 옮깁니다. 폴더 삭제는 되돌릴 수 없습니다. | project.file |
+| `project.file.folderDeleted` | '{name}' 폴더를 삭제했습니다. 안의 파일은 폴더 없음으로 옮겼습니다. | project.file |
+| `project.file.folderDeleteLead` | '{name}' 폴더를 삭제할까요? | project.file |
 | `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
 | `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
 | `project.file.folderEmptyMore` | 지금까지 불러온 파일 중에는 없습니다. 아래 더 보기로 이어서 확인해 주세요. | project.file |
 | `project.file.folderFilterAria` | 폴더별로 보기 | project.file |
+| `project.file.folderManageAria` | '{name}' 폴더 관리 | project.file |
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
 | `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
 | `project.file.folderNone` | 폴더 없음 | project.file |
+| `project.file.folderNotFound` | '{name}' 폴더가 이미 삭제되었습니다. | project.file |
+| `project.file.folderRename` | 이름 바꾸기 | project.file |
+| `project.file.folderRenameAria` | '{name}' 폴더 이름 바꾸기 | project.file |
+| `project.file.folderRenameCancel` | 취소 | project.file |
+| `project.file.folderRenamed` | 폴더 이름을 '{name}'(으)로 바꿨습니다. | project.file |
+| `project.file.folderRenameSubmit` | 저장 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
 | `project.file.loading` | 파일 목록을 불러오는 중입니다 | project.file |

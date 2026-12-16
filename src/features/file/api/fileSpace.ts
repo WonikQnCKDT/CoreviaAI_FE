@@ -69,6 +69,10 @@ export interface FileSpace<F extends FileEntry = FileEntry> {
   folders: (signal: AbortSignal) => Promise<ApiResult<FileFolder[]>>;
   /** requestId는 같은 이름의 재시도에 같은 값이다. 멱등 키를 받지 않는 공간(개인 파일 06-4)은 쓰지 않는다 */
   createFolder: (name: string, requestId: string) => Promise<ApiResult<FileFolder>>;
+  /** 이름 규칙은 만들기와 같다(앞뒤 공백 제거 후 1~100자, 슬래시 불가). PATCH는 멱등이라 다시 보내도 결과가 같다 */
+  renameFolder: (folderId: number, name: string) => Promise<ApiResult<FileFolder>>;
+  /** 폴더만 지우고 안의 파일은 폴더 없음으로 옮긴다(SCRUM-208). 되돌릴 수 없다 */
+  deleteFolder: (folderId: number) => Promise<ApiResult<null>>;
   move: (fileId: number, folderId: number | null) => Promise<ApiResult<F>>;
   /** 즐겨찾기 넣기(PUT)·빼기(DELETE). 둘 다 멱등이라 같은 요청을 다시 보내도 결과가 같다 */
   setFavorite: (fileId: number, favorite: boolean) => Promise<ApiResult<null>>;

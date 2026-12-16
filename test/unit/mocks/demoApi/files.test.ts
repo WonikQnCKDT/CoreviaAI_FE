@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createFileFolder,
+  deleteFileFolder,
   deleteProjectFile,
   downloadProjectFile,
   fetchFileFolders,
   fetchProjectFiles,
   moveProjectFile,
+  renameFileFolder,
   setProjectFileFavorite,
   uploadProjectFile,
 } from "@/features/file/api/projectFileApi";
@@ -214,6 +216,57 @@ describe("데모 프로젝트 파일 폴더 API", () => {
     storage.data.set(DEMO_FILES_STORAGE_KEY, JSON.stringify(old));
     expect(must(await fetchProjectFiles({ projectId: P1 })).items).toMatchObject([{ id: 1, name: "옛 파일.txt", folderId: null }]);
     expect(must(await createFileFolder({ requestId: "test-request-id", projectId: P1, name: "새 폴더" })).id).toBe(1);
+  });
+});
+
+describe("데모 프로젝트 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
+  it("이름 바꾸기는 만들기와 같은 규칙이다. 빈 이름·101자·경로 문자 400, 정확히 100자는 받고 새로고침 뒤에도 남는다", async () => {
+    const folder = must(await createFileFolder({ requestId: "r1", projectId: P1, name: "설계" }));
+    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b"]) {
+      expect(failureOf(await renameFileFolder({ projectId: P1, folderId: folder.id, name })), JSON.stringify(name)).toEqual([400, DEMO_TEXT.folderNameInvalid]);
+    }
+    expect(must(await renameFileFolder({ projectId: P1, folderId: folder.id, name: "가".repeat(100) })).name).toHaveLength(100);
+    expect(must(await renameFileFolder({ projectId: P1, folderId: folder.id, name: "  회의록 " }))).toEqual({ id: folder.id, name: "회의록", parentId: null });
+    install();
+    expect(must(await fetchFileFolders({ projectId: P1 }))).toEqual([{ id: folder.id, name: "회의록", parentId: null }]);
+  });
+
+  it("폴더를 지우면 안의 파일은 지우지 않고 폴더 없음으로 옮긴다. 다른 폴더의 파일은 그대로다", async () => {
+    const design = must(await createFileFolder({ requestId: "r1", projectId: P1, name: "설계" }));
+    const notes = must(await createFileFolder({ requestId: "r2", projectId: P1, name: "회의록" }));
+    must(await moveProjectFile({ projectId: P1, fileId: 1, folderId: design.id }));
+    must(await moveProjectFile({ projectId: P1, fileId: 2, folderId: notes.id }));
+    expect(must(await deleteFileFolder({ projectId: P1, folderId: design.id }))).toBeNull();
+    expect(must(await fetchFileFolders({ projectId: P1 })).map((folder) => folder.id)).toEqual([notes.id]);
+    expect(must(await fetchProjectFiles({ projectId: P1 })).items.map((file) => [file.id, file.folderId])).toEqual([[2, notes.id], [1, null]]);
+    // 지운 폴더로는 옮길 수 없고, 다시 지우거나 이름을 바꿔도 404
+    expect(failureOf(await moveProjectFile({ projectId: P1, fileId: 1, folderId: design.id }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: design.id }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await renameFileFolder({ projectId: P1, folderId: design.id, name: "x" }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+  });
+
+  it("없는 폴더·다른 프로젝트의 폴더는 404이고, 폴더 번호가 숫자가 아니면 400", async () => {
+    const other = must(await createFileFolder({ requestId: "r1", projectId: 3, name: "다른 프로젝트" }));
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: other.id }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await renameFileFolder({ projectId: P1, folderId: other.id, name: "x" }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: 99 }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: 0 }))[0]).toBe(400);
+    expect(must(await fetchFileFolders({ projectId: 3 }))).toHaveLength(1);
+  });
+
+  it("파일 업로드 권한이 없는 멤버는 403, 멤버가 아니면 403이고 폴더는 그대로다", async () => {
+    const folder = must(await createFileFolder({ requestId: "r1", projectId: P1, name: "설계" }));
+    state = {
+      ...state,
+      projects: state.projects.map((p) => (p.id === "p1" ? { ...p, initialActionScopes: { "DEVELOPER:FILE_UPLOAD": "NONE" } } : p)),
+    };
+    as("u2");
+    expect(failureOf(await renameFileFolder({ projectId: P1, folderId: folder.id, name: "x" }))[0]).toBe(403);
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: folder.id }))[0]).toBe(403);
+    as("u9");
+    expect(failureOf(await deleteFileFolder({ projectId: P1, folderId: folder.id }))[0]).toBe(403);
+    as("u1");
+    expect(must(await fetchFileFolders({ projectId: P1 }))).toEqual([{ id: folder.id, name: "설계", parentId: null }]);
   });
 });
 

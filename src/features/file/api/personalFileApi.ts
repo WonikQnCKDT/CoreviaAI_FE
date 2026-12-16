@@ -47,6 +47,8 @@ export const personalFileSpace: FileSpace = {
     return result.ok === true ? { ok: true, data: result.data ?? [] } : result;
   },
   createFolder: (name) => apiRequest<FileFolder>({ method: "POST", path: `${BASE}/folders`, body: { name } }),
+  renameFolder: (folderId, name) => apiRequest<FileFolder>({ method: "PATCH", path: `${BASE}/folders/${folderId}`, body: { name } }),
+  deleteFolder: (folderId) => apiRequest<null>({ method: "DELETE", path: `${BASE}/folders/${folderId}` }),
   move: async (fileId, folderId) => {
     const result = await apiRequest<FileDto>({ method: "PATCH", path: `${filePath(fileId)}/folder`, body: { folderId } });
     return result.ok === true ? { ok: true, data: toFile(result.data) } : result;

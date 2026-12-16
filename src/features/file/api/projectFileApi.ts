@@ -118,6 +118,14 @@ export const fetchFileFolders = async function ({
 export const createFileFolder = ({ projectId, name, requestId }: { projectId: number; name: string; requestId: string }) =>
   apiRequest<FileFolder>({ method: "POST", path: `${filesPath(projectId)}/folders`, body: { requestId, name } });
 
+/** PATCH /folders/{folderId} — 폴더 이름 바꾸기(SCRUM-208). 규칙은 만들기와 같다 */
+export const renameFileFolder = ({ projectId, folderId, name }: { projectId: number; folderId: number; name: string }) =>
+  apiRequest<FileFolder>({ method: "PATCH", path: `${filesPath(projectId)}/folders/${folderId}`, body: { name } });
+
+/** DELETE /folders/{folderId} — 폴더를 지우고 안의 파일은 폴더 없음으로 옮긴다(SCRUM-208) */
+export const deleteFileFolder = ({ projectId, folderId }: { projectId: number; folderId: number }) =>
+  apiRequest<null>({ method: "DELETE", path: `${filesPath(projectId)}/folders/${folderId}` });
+
 /** PATCH /{fileId}/folder — folderId가 null이면 폴더 밖으로 옮긴다 */
 export const moveProjectFile = ({ projectId, fileId, folderId }: { projectId: number; fileId: number; folderId: number | null }) =>
   apiRequest<ProjectFileDto>({ method: "PATCH", path: `${filePath(projectId, fileId)}/folder`, body: { folderId } }).then((result) =>
@@ -136,6 +144,8 @@ export const projectFileSpace = (projectId: number): FileSpace<ProjectFile> => (
   remove: (fileId) => deleteProjectFile({ projectId, fileId }),
   folders: (signal) => fetchFileFolders({ projectId, signal }),
   createFolder: (name, requestId) => createFileFolder({ projectId, name, requestId }),
+  renameFolder: (folderId, name) => renameFileFolder({ projectId, folderId, name }),
+  deleteFolder: (folderId) => deleteFileFolder({ projectId, folderId }),
   move: (fileId, folderId) => moveProjectFile({ projectId, fileId, folderId }),
   setFavorite: (fileId, favorite) => setProjectFileFavorite({ projectId, fileId, favorite }),
 });

@@ -144,6 +144,41 @@ describe("데모 개인 파일 API (/me/files)", () => {
   });
 });
 
+describe("데모 개인 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
+  it("이름 바꾸기는 만들기와 같은 규칙이다(빈 이름·101자·경로 문자 400, 100자는 받음)", async () => {
+    const folder = must(await personalFileSpace.createFolder("자료", "rid-1"));
+    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b"]) {
+      expect(failureOf(await personalFileSpace.renameFolder(folder.id, name)), JSON.stringify(name)).toEqual([400, DEMO_TEXT.folderNameInvalid]);
+    }
+    expect(must(await personalFileSpace.renameFolder(folder.id, "가".repeat(100))).name).toHaveLength(100);
+    expect(must(await personalFileSpace.renameFolder(folder.id, " 회의 자료 "))).toEqual({ id: folder.id, name: "회의 자료", parentId: null });
+  });
+
+  it("지우면 안의 파일은 폴더 없음으로 옮기고, 하위 폴더는 지운 폴더의 상위로 올린다", async () => {
+    const top = must(await personalFileSpace.createFolder("상위", "rid-1"));
+    const middle = must(await apiRequest<{ id: number }>({ method: "POST", path: "/me/files/folders", body: { name: "중간", parentId: top.id } }));
+    const child = must(await apiRequest<{ id: number }>({ method: "POST", path: "/me/files/folders", body: { name: "하위", parentId: middle.id } }));
+    must(await personalFileSpace.move(1, middle.id));
+    expect(must(await personalFileSpace.deleteFolder(middle.id))).toBeNull();
+    expect(must(await personalFileSpace.folders(signal()))).toEqual([
+      { id: top.id, name: "상위", parentId: null },
+      { id: child.id, name: "하위", parentId: top.id },
+    ]);
+    expect((await myFiles()).map((file) => [file.id, file.folderId])).toEqual([[1, null]]);
+    expect(failureOf(await personalFileSpace.deleteFolder(middle.id))).toEqual([404, DEMO_TEXT.folderNotFound]);
+  });
+
+  it("남의 폴더는 이름 바꾸기·삭제 모두 없는 폴더와 같은 404이고 그대로 남는다", async () => {
+    const folder = must(await personalFileSpace.createFolder("내 폴더", "rid-1"));
+    as("u2");
+    expect(failureOf(await personalFileSpace.renameFolder(folder.id, "가로채기"))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await personalFileSpace.deleteFolder(folder.id))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await apiRequest({ method: "GET", path: `/me/files/folders/${folder.id}` }))[0]).toBe(404);
+    as("u1");
+    expect(must(await personalFileSpace.folders(signal()))).toEqual([{ id: folder.id, name: "내 폴더", parentId: null }]);
+  });
+});
+
 describe("데모 개인 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", () => {
   const names = async (query: Partial<typeof DEFAULT_FILE_QUERY>) =>
     must(await personalFileSpace.list({ ...DEFAULT_FILE_QUERY, ...query }, null, signal())).items.map((file) => file.name);

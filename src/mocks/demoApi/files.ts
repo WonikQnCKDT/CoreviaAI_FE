@@ -217,6 +217,24 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
     return ok(toFolderDto(folder));
   };
 
+  /** PATCH /folders/{id} — 만들기와 같은 이름 규칙(SCRUM-208) */
+  const renameFolder = (folder: StoredFolder, body: unknown): DemoResult => {
+    const name = folderNameOf(body);
+    if (name === null) return fail(400, DEMO_TEXT.folderNameInvalid);
+    const data = store.read();
+    const renamed = { ...folder, name };
+    if (!store.write({ ...data, folders: data.folders.map((item) => (item.id === folder.id ? renamed : item)) })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(toFolderDto(renamed));
+  };
+
+  /** DELETE /folders/{id} — 폴더만 지우고 안의 파일은 폴더 없음으로 옮긴다(SCRUM-208). 감사 로그는 서버가 남긴다 */
+  const deleteFolder = (folder: StoredFolder): DemoResult => {
+    const data = store.read();
+    const files = data.files.map((item) => (item.folderId === folder.id ? { ...item, folderId: null } : item));
+    const folders = data.folders.filter((item) => item.id !== folder.id);
+    return store.write({ ...data, files, folders }) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
   const moveFile = (project: Project, me: string, file: StoredFile, body: unknown): DemoResult => {
     if (!isRecord(body) || !(body.folderId === null || Number.isInteger(body.folderId))) return fail(400, DEMO_TEXT.invalidRequest);
     const folderId = body.folderId as number | null;
@@ -237,18 +255,27 @@ export const createFileHandler = function (context: DemoContext, contents: DemoF
   };
 
   return ({ method, url, form, body }) => {
-    const match = /^\/projects\/([^/]+)\/files(?:\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
+    const match = /^\/projects\/([^/]+)\/files(?:\/folders\/([^/]+)|\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
     if (!match) return null;
-    const [, rawProjectId, rawFileId, subPath] = match;
+    const [, rawProjectId, rawFolderId, rawFileId, subPath] = match;
     const scope = scopeOf(rawProjectId);
     if (!("project" in scope)) return scope;
     const { project, me } = scope;
-    // 올리기·삭제·폴더 만들기·옮기기는 파일 업로드 권한이 있어야 한다. 목록·내려받기·즐겨찾기는 멤버면 된다
+    // 올리기·삭제·폴더 만들기·이름 바꾸기·폴더 삭제·옮기기는 파일 업로드 권한이 있어야 한다. 목록·내려받기·즐겨찾기는 멤버면 된다
     if (subPath !== "/favorite" && (method === "POST" || method === "DELETE" || method === "PATCH")) {
       const allowed = demoActionGate(context, scope, "FILE_UPLOAD");
       if (allowed.pass === false) return allowed.result;
     }
 
+    if (rawFolderId !== undefined) {
+      if (method !== "PATCH" && method !== "DELETE") return fail(404, DEMO_TEXT.notFound);
+      const folderId = parsePositiveInt(rawFolderId);
+      if (folderId === null) return fail(400, DEMO_TEXT.invalidRequest);
+      // 다른 프로젝트의 폴더도 없는 폴더와 같은 404
+      const folder = store.read().folders.find((item) => item.id === folderId && item.projectId === project.id);
+      if (!folder) return fail(404, DEMO_TEXT.folderNotFound);
+      return method === "PATCH" ? renameFolder(folder, body) : deleteFolder(folder);
+    }
     if (rawFileId === undefined) {
       if (method === "POST") return upload(project, me, form);
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);

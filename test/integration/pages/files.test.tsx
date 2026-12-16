@@ -152,3 +152,55 @@ describe("내 파일 검색·즐겨찾기 (SCRUM-207)", () => {
     expect(screen.queryByText(PROJECT_FILE_TEXT.noMatch)).toBeNull();
   });
 });
+
+describe("내 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
+  const folderBar = () => within(screen.getByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria }));
+
+  it("api 모드: 이름 바꾸기는 PATCH, 삭제는 DELETE /api/me/files/folders/{id}로 보내고 파일을 폴더 없음으로 옮긴다", async () => {
+    const { calls } = render("/files", {
+      "GET /api/me/files": () => page([personalDto({ folderId: 7 })]),
+      "GET /api/me/files/folders": () => jsonOk([{ id: 7, name: "자료", parentId: null }]),
+      "PATCH /api/me/files/folders/7": () => jsonOk({ id: 7, name: "회의 자료", parentId: null }),
+      "DELETE /api/me/files/folders/7": () => jsonOk(null),
+    });
+    await screen.findByText("내 메모.txt");
+    fireEvent.click(folderBar().getByRole("button", { name: "자료" }));
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "자료") }));
+    const input = screen.getByRole("textbox", { name: named(PROJECT_FILE_TEXT.folderRenameAria, "자료") });
+    fireEvent.change(input, { target: { value: "회의 자료" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderRenamed, "회의 자료"))).toBeTruthy();
+    expect(calls.find((call) => call.method === "PATCH")).toMatchObject({ path: "/api/me/files/folders/7", body: { name: "회의 자료" } });
+
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "회의 자료") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderDeleted, "회의 자료"))).toBeTruthy();
+    expect(calls.find((call) => call.method === "DELETE")?.path).toBe("/api/me/files/folders/7");
+    expect(screen.queryByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria })).toBeNull();
+    expect((screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder }) as HTMLSelectElement).value).toBe("");
+  });
+
+  it("데모 모드: 폴더를 만들고 옮긴 뒤 지우면 파일이 폴더 없음으로 나오고, 새로 그려도 그대로다", async () => {
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    await screen.findByText("개인_업무_메모.txt");
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.createFolder }));
+    const input = screen.getByRole("textbox", { name: PROJECT_FILE_TEXT.folderName });
+    fireEvent.change(input, { target: { value: "보관" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await screen.findByText(named(PROJECT_FILE_TEXT.folderCreated, "보관"));
+    fireEvent.click(folderBar().getByRole("button", { name: PROJECT_FILE_TEXT.folderAll }));
+    const select = (await screen.findByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder })) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: select.querySelector("option:last-child")?.getAttribute("value") } });
+    await screen.findByText(PROJECT_FILE_TEXT.folderMoved);
+    fireEvent.click(folderBar().getByRole("button", { name: "보관" }));
+    fireEvent.click(screen.getByRole("button", { name: named(PROJECT_FILE_TEXT.folderDeleteAria, "보관") }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: PROJECT_FILE_TEXT.delete }));
+    expect(await screen.findByText(named(PROJECT_FILE_TEXT.folderDeleted, "보관"))).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: PROJECT_FILE_TEXT.colFolder }) as HTMLSelectElement).value).toBe("");
+
+    cleanup();
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    await screen.findByText("개인_업무_메모.txt");
+    expect(screen.queryByRole("group", { name: PROJECT_FILE_TEXT.folderFilterAria })).toBeNull();
+  });
+});
