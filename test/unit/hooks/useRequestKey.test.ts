@@ -13,6 +13,15 @@ describe("useRequestKey", () => {
     expect(result.current.keyFor("same-input")).not.toBe(first);
   });
 
+  it("남은 요청 여부를 알려 주고 done()으로 비운다", () => {
+    const { result } = renderHook(() => useRequestKey());
+    expect(result.current.hasPending()).toBe(false);
+    result.current.keyFor("a");
+    expect(result.current.hasPending()).toBe(true);
+    result.current.done();
+    expect(result.current.hasPending()).toBe(false);
+  });
+
   it("입력이 바뀌면 새 request_id를 만든다", () => {
     const { result } = renderHook(() => useRequestKey());
     const first = result.current.keyFor("input-a");

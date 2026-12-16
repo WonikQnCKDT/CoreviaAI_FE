@@ -31,10 +31,9 @@ import {
   interpretMeetingFailure,
   knowledgeDocLink,
   isProtectedMeeting,
-  sameMeetingInput,
+  meetingCreateFingerprint,
   type MeetingAction,
 } from "@/features/meeting/utils/meetingRules";
-import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { kstDateOf, kstTimeOf, kstToday } from "@/features/mywork/utils/scheduleRules";
 import { fetchActionPermissions, type ActionPermission } from "@/features/project/api/actionPermissionApi";
 import { fetchAllProjectMembers, fetchProjectPhases, type ServerProjectMember, type ServerProjectPhase } from "@/features/project/api/projectApi";
@@ -83,7 +82,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const busyRef = useRef(false);
-  const pendingRef = useRef<{ requestId: string; input: MeetingInput } | null>(null);
+  const createKey = useRequestKey();
   const [convertTarget, setConvertTarget] = useState<MeetingActionItem | null>(null);
   const [convertError, setConvertError] = useState("");
   const [phases, setPhases] = useState<ServerProjectPhase[] | null>(null);
@@ -196,7 +195,7 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
       return true;
     }
     const view = interpretMeetingFailure(action, result.failure);
-    if (action === "create" && view.resetRequest) pendingRef.current = null;
+    if (action === "create" && view.resetRequest) createKey.done();
     if (inDialog && !view.reload) {
       setDialogError(view.message);
       return false;
@@ -212,11 +211,9 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
 
   const submit = async (input: MeetingInput) => {
     if (dialog === "create") {
-      const pending = pendingRef.current;
-      const requestId = pending && sameMeetingInput(pending.input, input) ? pending.requestId : newRequestId();
-      pendingRef.current = { requestId, input };
+      const requestId = createKey.keyFor(meetingCreateFingerprint(input));
       await run("create", () => createMeeting({ projectId, requestId, input }), (meeting) => {
-        pendingRef.current = null;
+        createKey.done();
         setDialog(null);
         setNotice({ tone: "success", text: formatLabel(MEETING_TEXT.created, { name: meeting.title }) });
         setSelectedId(meeting.id);
@@ -309,8 +306,8 @@ export default function ServerMeetingsView({ project }: { project: Project & { s
 
   const closeDialog = () => {
     // 결과를 모르는 등록이 있었으면 목록을 다시 받아 실제로 만들어졌는지 보이게 하고, 키는 버린다
-    if (pendingRef.current) loadList();
-    pendingRef.current = null;
+    if (createKey.hasPending()) loadList();
+    createKey.done();
     setDialog(null);
   };
 
