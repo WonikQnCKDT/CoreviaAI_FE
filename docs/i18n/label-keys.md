@@ -815,6 +815,20 @@
 | `common.ui.personUnit` | 명 | common.ui |
 | `common.ui.requiredRolePrefix` | 필요한 권한 | common.ui |
 | `common.ui.unassigned` | 미지정 | common.ui |
+| `files.menu.myFiles` | 내 파일 | files.menu |
+| `files.menu.nav` | 파일 공간 | files.menu |
+| `files.menu.projectFiles` | 프로젝트 파일 | files.menu |
+| `files.menu.projectMissing` | 이 프로젝트의 파일을 볼 수 없습니다 | files.menu |
+| `files.menu.projectMissingHint` | 멤버가 아니거나 파일 기능이 꺼진 프로젝트입니다. 왼쪽 목록에서 다시 골라 주세요. | files.menu |
+| `files.menu.projectsEmpty` | 파일을 쓰는 프로젝트가 없습니다 | files.menu |
+| `files.menu.projectsFailed` | 프로젝트 목록을 불러오지 못했습니다 | files.menu |
+| `files.menu.projectsLoading` | 프로젝트를 불러오는 중입니다 | files.menu |
+| `files.personal.deleteBody` | 목록에서 사라지고 되돌릴 수 없습니다. | files.personal |
+| `files.personal.description` | 나만 볼 수 있는 파일입니다. 파일 하나에 {size}까지 올릴 수 있습니다. | files.personal |
+| `files.personal.empty` | 올린 파일이 없습니다 | files.personal |
+| `files.personal.emptyHint` | 파일을 올리면 나만 볼 수 있게 보관됩니다. | files.personal |
+| `files.personal.listAria` | 내 파일 목록 | files.personal |
+| `files.personal.title` | 내 파일 | files.personal |
 | `i18n.language.changeFailed` | 언어를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요. | i18n.language |
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
 | `i18n.language.label` | 표시 언어 | i18n.language |
@@ -1008,6 +1022,7 @@
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.calendar` | 캘린더 | menu.nav |
+| `menu.nav.files` | 파일 | menu.nav |
 | `menu.nav.knowledge` | 지식 허브 | menu.nav |
 | `menu.nav.myWork` | 내 업무 | menu.nav |
 | `menu.nav.notes` | 노트 | menu.nav |

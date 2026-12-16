@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { FILE_MENU_TEXT, PERSONAL_FILE_TEXT, PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
+import FilesPage from "@/pages/files/page";
+import { formatLabel } from "@/shared/i18n/store";
+import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
+
+/** 왼쪽 파일 메뉴(SCRUM-206, 06-4). 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
+const ME = 5;
+const ROUTES = [{ path: "/files", element: <FilesPage /> }];
+const ADMIN = { account: { userId: 13, loginId: "admin", name: "관리자", systemRole: "admin" as const, mustChangePassword: false } };
+
+const page = (items: unknown[], nextCursor: string | null = null) => jsonOk({ items, nextCursor, hasNext: nextCursor !== null });
+const personalDto = (overrides: Record<string, unknown> = {}) => ({
+  id: 3, originalName: "내 메모.txt", contentType: "text/plain", sizeBytes: 2048, folderId: null, createdAt: "2026-12-01T15:30:00Z", ...overrides,
+});
+const projectsDto = [
+  { projectId: 77, code: "PRT-2026-001", name: "서버 프로젝트", pm: false, canUpload: true },
+  { projectId: 78, code: "PRT-2026-002", name: "둘째 프로젝트", pm: true, canUpload: true },
+];
+const personalHandlers = {
+  "GET /api/me/files": () => page([personalDto()]),
+  "GET /api/me/files/folders": () => jsonOk([]),
+};
+
+const render = (route: string, handlers: Parameters<typeof stubFetch>[0] = {}, auth = {}) => {
+  const stub = stubFetch({ "GET /api/me/file-projects": () => jsonOk(projectsDto), ...personalHandlers, ...handlers });
+  renderApp({ mode: "api", route, routes: ROUTES, auth });
+  return stub;
+};
+const nav = () => within(screen.getByRole("navigation", { name: FILE_MENU_TEXT.nav }));
+const named = (template: string, name: string) => formatLabel(template, { name });
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("파일 메뉴 (api 모드)", () => {
+  it("처음에는 내 파일을 열고, 올린 사람 열 없이 내려받기·삭제를 보이며 내가 멤버인 프로젝트를 왼쪽에 둔다", async () => {
+    const { unexpected } = render("/files");
+    const list = within(await screen.findByRole("region", { name: PERSONAL_FILE_TEXT.listAria }));
+    expect(list.getByText("내 메모.txt")).toBeTruthy();
+    expect(list.queryByText(PROJECT_FILE_TEXT.colUploader)).toBeNull();
+    expect(list.getByRole("button", { name: named(PROJECT_FILE_TEXT.deleteAria, "내 메모.txt") })).toBeTruthy();
+    expect(nav().getByRole("link", { name: FILE_MENU_TEXT.myFiles }).getAttribute("aria-current")).toBe("page");
+    expect(await nav().findByRole("link", { name: "서버 프로젝트" })).toBeTruthy();
+    expect(nav().getByRole("link", { name: "둘째 프로젝트" }).getAttribute("href")).toBe("/files?project=78");
+    expect(unexpected).toEqual([]);
+  });
+
+  it("내 파일 올리기는 /api/me/files로 보내고, 성공하면 목록 맨 앞에 넣는다", async () => {
+    const { calls } = render("/files", { "POST /api/me/files": () => jsonOk(personalDto({ id: 4, originalName: "새 파일.txt" })) });
+    await screen.findByText("내 메모.txt");
+    fireEvent.change(screen.getByLabelText(PROJECT_FILE_TEXT.uploadInput), { target: { files: [new File(["내용"], "새 파일.txt", { type: "text/plain" })] } });
+    const list = within(screen.getByRole("region", { name: PERSONAL_FILE_TEXT.listAria }));
+    await waitFor(() => expect(list.getAllByRole("row")[1].textContent).toContain("새 파일.txt"));
+    const post = calls.find((call) => call.method === "POST");
+    expect(post?.path).toBe("/api/me/files");
+    expect(((post?.body as FormData).get("file") as File).name).toBe("새 파일.txt");
+  });
+
+  it("내 파일을 못 받으면(아직 서버에 없는 API의 404 포함) 프로젝트 문구가 아닌 다시 시도를 보인다", async () => {
+    let attempt = 0;
+    render("/files", { "GET /api/me/files": () => (++attempt === 1 ? jsonFail(404, "페이지를 찾을 수 없습니다") : page([])) });
+    expect(await screen.findByText(PROJECT_FILE_TEXT.loadFailed)).toBeTruthy();
+    expect(screen.queryByText(PROJECT_FILE_TEXT.unavailable)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.retry }));
+    expect(await screen.findByText(PERSONAL_FILE_TEXT.empty)).toBeTruthy();
+  });
+
+  it("?project=번호면 그 프로젝트 파일 화면(올린 사람 포함)을 연다", async () => {
+    const { calls } = render("/files?project=77", {
+      "GET /api/projects/77/files": () => page([{ ...personalDto({ originalName: "설계서.pdf" }), uploaderId: ME }]),
+      "GET /api/projects/77/files/folders": () => jsonOk([]),
+      "GET /api/projects/77/members": () => page([{ userId: ME, name: "홍길동", actor: "DEVELOPER", assignedTaskCount: 0 }]),
+    });
+    const list = within(await screen.findByRole("region", { name: PROJECT_FILE_TEXT.listAria }));
+    expect(list.getByText("설계서.pdf")).toBeTruthy();
+    expect(list.getByText("홍길동")).toBeTruthy();
+    expect((await nav().findByRole("link", { name: "서버 프로젝트" })).getAttribute("aria-current")).toBe("page");
+    expect(calls.some((call) => call.path.startsWith("/api/me/files"))).toBe(false);
+  });
+
+  it("목록에 없는 프로젝트 번호는 요청하지 않고 볼 수 없다고 알린다. 형식이 틀린 번호는 내 파일로 연다", async () => {
+    const { calls } = render("/files?project=999");
+    expect(await screen.findByText(FILE_MENU_TEXT.projectMissing)).toBeTruthy();
+    expect(calls.some((call) => call.path.startsWith("/api/projects/999"))).toBe(false);
+    cleanup();
+
+    render("/files?project=../1");
+    expect(await screen.findByRole("region", { name: PERSONAL_FILE_TEXT.listAria })).toBeTruthy();
+  });
+
+  it("프로젝트 목록을 못 받아도 내 파일은 쓸 수 있다", async () => {
+    render("/files", { "GET /api/me/file-projects": () => jsonFail(500, "서버 오류") });
+    expect(await nav().findByText(FILE_MENU_TEXT.projectsFailed)).toBeTruthy();
+    expect(await screen.findByText("내 메모.txt")).toBeTruthy();
+  });
+
+  it("멤버인 프로젝트가 없으면 비었다고 보인다", async () => {
+    render("/files", { "GET /api/me/file-projects": () => jsonOk([]) });
+    expect(await nav().findByText(FILE_MENU_TEXT.projectsEmpty)).toBeTruthy();
+  });
+
+  it("시스템 관리자는 내 파일만 보고 프로젝트 목록을 요청하지 않는다(?project도 무시)", async () => {
+    const { calls } = render("/files?project=77", {}, ADMIN);
+    expect(await screen.findByText("내 메모.txt")).toBeTruthy();
+    expect(screen.queryByText(FILE_MENU_TEXT.projectFiles)).toBeNull();
+    expect(calls.map((call) => call.path).filter((path) => path.includes("project"))).toEqual([]);
+  });
+});
+
+describe("파일 메뉴 (데모 모드)", () => {
+  it("데모 API로 같은 화면을 그린다: 김서연의 개인 파일과 멤버인 프로젝트", async () => {
+    renderApp({ mode: "demo", route: "/files", routes: ROUTES });
+    expect(await screen.findByText("개인_업무_메모.txt")).toBeTruthy();
+    expect(await nav().findByRole("link", { name: "사내 업무포털 고도화" })).toBeTruthy();
+    expect(nav().queryByRole("link", { name: "품질 문서 검색 시스템" })).toBeNull();
+  });
+});

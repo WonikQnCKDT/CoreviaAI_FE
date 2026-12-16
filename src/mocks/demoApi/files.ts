@@ -29,7 +29,7 @@ import type { DemoState, Project } from "@/types";
 export const DEMO_FILES_STORAGE_KEY = "coreviaai-demo-api-files-v1";
 
 /** 서버 app.file-storage.max-size-bytes 기본값 */
-const MAX_SIZE_BYTES = 20_971_520;
+export const MAX_SIZE_BYTES = 20_971_520;
 const NAME_MAX = 255;
 const CONTENT_TYPE_MAX = 100;
 const DEFAULT_CONTENT_TYPE = "application/octet-stream";
@@ -102,11 +102,11 @@ const parse = (raw: unknown): FileData | null => {
 };
 
 /** 서버처럼 경로와 제어 문자를 걷어낸 표시용 이름. 비면 "file" */
-const displayName = (raw: string) => {
+export const displayName = (raw: string) => {
   const base = raw.slice(Math.max(raw.lastIndexOf("/"), raw.lastIndexOf("\\")) + 1);
   return base.replace(/\p{Cc}/gu, "").trim().slice(0, NAME_MAX) || "file";
 };
-const contentTypeOf = (raw: string) => {
+export const contentTypeOf = (raw: string) => {
   const type = raw.split(";")[0].trim();
   return /^[\w.+-]+\/[\w.+-]+$/.test(type) && type.length <= CONTENT_TYPE_MAX ? type : DEFAULT_CONTENT_TYPE;
 };
@@ -115,7 +115,7 @@ const toDto = ({ projectId: _projectId, ...file }: StoredFile) => file;
 const toFolderDto = ({ id, name }: StoredFolder) => ({ id, name, parentId: null });
 
 /** 서버(ProjectFileService.folderName)처럼 앞뒤 공백을 걷은 1~100자, 경로 문자(/ \)는 받지 않는다. 같은 이름은 받는다 */
-const folderNameOf = (body: unknown): string | null => {
+export const folderNameOf = (body: unknown): string | null => {
   if (!isRecord(body) || typeof body.name !== "string") return null;
   const name = body.name.trim();
   return name.length > 0 && name.length <= FOLDER_NAME_MAX && !/[/\\]/.test(name) ? name : null;

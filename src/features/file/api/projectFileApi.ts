@@ -1,5 +1,15 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
+import {
+  FILE_TRANSFER_TIMEOUT_MS,
+  toFilePage,
+  type FileDto,
+  type FileEntry,
+  type FileFolder,
+  type FilePage,
+  type FilePageDto,
+  type FileSpace,
+} from "@/features/file/api/fileSpace";
 
 /**
  * 프로젝트 파일 API (Confluence 08 '프로젝트 파일', FR-DOC-09, SCRUM-181).
@@ -7,39 +17,16 @@ import { newRequestId } from "@/features/mywork/utils/todoRules";
  * 폴더 만들기·목록·같은 프로젝트 안 이동은 SCRUM-181.
  */
 
-interface ProjectFileDto {
-  id: number;
-  originalName: string;
-  contentType: string;
-  sizeBytes: number;
+export type { FileFolder } from "@/features/file/api/fileSpace";
+export { FILE_TRANSFER_TIMEOUT_MS } from "@/features/file/api/fileSpace";
+
+export interface ProjectFile extends FileEntry {
   uploaderId: number;
-  createdAt: string;
-  folderId?: number | null;
 }
 
-export interface ProjectFile {
-  id: number;
-  name: string;
-  sizeBytes: number;
-  uploaderId: number;
-  createdAt: string;
-  folderId: number | null;
-}
+export type ProjectFilePage = FilePage<ProjectFile>;
 
-export interface FileFolder {
-  id: number;
-  name: string;
-  parentId: number | null;
-}
-
-export interface ProjectFilePage {
-  items: ProjectFile[];
-  /** 다음 쪽이 없으면 null */
-  nextCursor: string | null;
-}
-
-/** 파일 본문이 오가는 요청의 제한 시간. 느린 회선에서 20MiB를 주고받을 수 있게 nginx의 proxy_read_timeout(300초)과 같게 둔다 */
-export const FILE_TRANSFER_TIMEOUT_MS = 300_000;
+type ProjectFileDto = FileDto & { uploaderId: number };
 
 const filesPath = (projectId: number) => `/projects/${encodeURIComponent(String(projectId))}/files`;
 const filePath = (projectId: number, fileId: number) => `${filesPath(projectId)}/${encodeURIComponent(String(fileId))}`;
@@ -64,16 +51,11 @@ export const fetchProjectFiles = async function ({
   signal?: AbortSignal;
 }): Promise<ApiResult<ProjectFilePage>> {
   const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
-  const result = await apiRequest<{ items: ProjectFileDto[] | null; nextCursor: string | null; hasNext: boolean } | null>({
-    path: `${filesPath(projectId)}${query}`,
-    signal,
-  });
+  const result = await apiRequest<FilePageDto<ProjectFileDto> | null>({ path: `${filesPath(projectId)}${query}`, signal });
   if (result.ok === false) return result;
-  const { items, nextCursor, hasNext } = result.data ?? { items: null, nextCursor: null, hasNext: false };
-  return { ok: true, data: { items: (items ?? []).map(toFile), nextCursor: hasNext ? nextCursor : null } };
+  return { ok: true, data: toFilePage(result.data, toFile) };
 };
 
-/** POST multipart(파트 file) — 한 번에 한 파일. 멱등 키가 없으므로 결과를 모르는 실패를 자동으로 다시 보내지 않는다 */
 /**
  * 같은 파일 객체·같은 프로젝트의 재시도에는 같은 requestId를 보낸다(응답 유실 뒤 재업로드가 중복 저장되지 않도록).
  * 성공하면 버린다. 파일 객체가 바뀌면 새 requestId를 만든다.
@@ -88,6 +70,7 @@ const uploadRequestIdFor = function (projectId: number, file: File): string {
   return requestId;
 };
 
+/** POST multipart(파트 file·requestId) — 한 번에 한 파일. 결과를 모르는 실패를 자동으로 다시 보내지 않는다 */
 export const uploadProjectFile = async function ({
   projectId,
   file,
@@ -135,3 +118,14 @@ export const moveProjectFile = ({ projectId, fileId, folderId }: { projectId: nu
   apiRequest<ProjectFileDto>({ method: "PATCH", path: `${filePath(projectId, fileId)}/folder`, body: { folderId } }).then((result) =>
     result.ok === true ? { ok: true as const, data: toFile(result.data) } : result,
   );
+
+/** 파일 화면이 쓰는 프로젝트 파일 공간 */
+export const projectFileSpace = (projectId: number): FileSpace<ProjectFile> => ({
+  list: (cursor, signal) => fetchProjectFiles({ projectId, cursor, signal }),
+  upload: (file, signal) => uploadProjectFile({ projectId, file, signal }),
+  download: (fileId, signal) => downloadProjectFile({ projectId, fileId, signal }),
+  remove: (fileId) => deleteProjectFile({ projectId, fileId }),
+  folders: (signal) => fetchFileFolders({ projectId, signal }),
+  createFolder: (name, requestId) => createFileFolder({ projectId, name, requestId }),
+  move: (fileId, folderId) => moveProjectFile({ projectId, fileId, folderId }),
+});

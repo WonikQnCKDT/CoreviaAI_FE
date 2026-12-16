@@ -11,6 +11,7 @@ export const NAV_TEXT = defineLabels("menu.nav", {
   knowledge: "지식 허브",
   notes: "노트",
   calendar: "캘린더",
+  files: "파일",
   portfolio: "전체 현황",
   admin: "시스템 관리",
   projectAdmin: "프로젝트 관리",

@@ -1,4 +1,4 @@
-import type { ProjectFile } from "@/features/file/api/projectFileApi";
+import type { FileEntry } from "@/features/file/api/fileSpace";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
 import { commonFailureMessage } from "@/features/auth/utils/authFailure";
 import { canDo } from "@/features/project/utils/actionScopes";
@@ -37,7 +37,7 @@ export const uploadBlockReason = function (file: Pick<File, "size">): string | n
 export const canUploadFile = (viewer: WbsViewer) => canDo(viewer.scopes, "fileUpload");
 
 /** 삭제 버튼을 보일지. 올릴 수 있는 사람 중 올린 사람 또는 PM(BE ProjectFileService.delete) */
-export const canDeleteFile = (viewer: WbsViewer, file: Pick<ProjectFile, "uploaderId">): boolean =>
+export const canDeleteFile = (viewer: WbsViewer, file: Pick<FileEntry, "uploaderId">): boolean =>
   canUploadFile(viewer) && viewer.userId !== null && (file.uploaderId === viewer.userId || isWbsPm(viewer));
 
 const statusOf = (failure: ApiFailure) => (failure.kind === "http" ? failure.status : null);

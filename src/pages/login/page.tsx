@@ -42,7 +42,7 @@ function resolveAccessPath(path: string | null, user: User, projects: Project[])
     if (!project || !canViewProject(project, user)) return "/projects";
     return path;
   }
-  if (path === "/" || path === "/projects" || path === "/knowledge" || path === "/notes" || path === "/calendar") return path;
+  if (path === "/" || path === "/projects" || path === "/knowledge" || path === "/notes" || path === "/calendar" || path === "/files") return path;
   if (path.startsWith("/knowledge/")) return path;
   return "/";
 }
