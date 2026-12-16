@@ -120,7 +120,8 @@ export const validateMeetingForm = function (form: MeetingForm, allowedUserIds: 
 };
 
 /** 같은 입력의 재시도면 같은 requestId(서버가 기존 회의록을 돌려준다), 아니면 새 키 */
-export const sameMeetingInput = (a: MeetingInput, b: MeetingInput) => JSON.stringify(a) === JSON.stringify(b);
+/** 등록 요청 지문. 입력이 같으면 useRequestKey가 같은 requestId를 돌려준다. */
+export const meetingCreateFingerprint = (input: MeetingInput): string => JSON.stringify(input);
 
 /* =====================================================================
  * 실패 해석 (status 기준, 오류 본문에 code 없음)

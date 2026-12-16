@@ -30,17 +30,11 @@ export const newRequestId = function (): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 };
 
-export interface PendingCreate {
-  requestId: string;
-  input: TodoInput;
-}
-
 /**
- * 같은 입력을 다시 보내면(네트워크·시간 초과 뒤 재시도) 같은 requestId를 쓴다. 서버가 중복 없이 최초 결과를 준다.
- * 입력이 바뀌면 새 requestId를 만든다(같은 키·다른 입력은 409 TODO_REQUEST_CONFLICT).
+ * 등록 요청 지문. 서버가 같은 요청으로 볼 입력(공백을 뺀 제목, 마감일)으로 만든다.
+ * 같은 지문이면 useRequestKey가 같은 requestId를 돌려주고, 바뀌면 새 값을 만든다.
  */
-export const requestIdFor = (pending: PendingCreate | null, input: TodoInput): string =>
-  pending && pending.input.title === input.title && pending.input.dueDate === input.dueDate ? pending.requestId : newRequestId();
+export const todoCreateFingerprint = (input: TodoInput): string => JSON.stringify([input.title.trim(), input.dueDate ?? null]);
 
 /* ===== 필터·집계 ===== */
 
@@ -104,7 +98,7 @@ export const interpretTodoFailure = function (action: TodoAction, failure: ApiFa
   if (status === 400) return { message: failure.message || TODO_TEXT.invalid, reload: false, resetRequest: action === "create" };
   if (status === 404) return { message: TODO_TEXT.notFound, reload: true, resetRequest: false };
   if (status === 409) {
-    // 등록 409: TODO_REQUEST_CONFLICT·TODO_DELETED·CONCURRENT_MODIFICATION — 어느 쪽이든 새 키로 다시 등록해야 한다
+    // 등록 409: REQUEST_ID_CONFLICT·CONCURRENT_MODIFICATION — 어느 쪽이든 새 키로 다시 등록해야 한다
     if (action === "create") return { message: TODO_TEXT.createConflict, reload: true, resetRequest: true };
     return { message: TODO_TEXT.concurrent, reload: true, resetRequest: false };
   }

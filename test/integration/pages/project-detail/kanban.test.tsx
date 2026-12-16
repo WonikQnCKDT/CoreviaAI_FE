@@ -574,7 +574,7 @@ describe("api 모드 업무 코멘트·멘션 (FR-TSK-06)", () => {
     expect(box.value).toBe("확인 부탁 @이개발 ");
     fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
     expect(await within(dialog).findByText(TASK_COMMENT_TEXT.created)).toBeTruthy();
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ content: "확인 부탁 @이개발", mentionUserIds: [11] });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ requestId: expect.any(String), content: "확인 부탁 @이개발", mentionUserIds: [11] });
     expect(within(dialog).getByText("@이개발")).toBeTruthy();
     expect(input(dialog).value).toBe("");
   });
@@ -594,7 +594,7 @@ describe("api 모드 업무 코멘트·멘션 (FR-TSK-06)", () => {
     type(box, "멘션 없이");
     fireEvent.click(within(dialog).getByRole("button", { name: TASK_COMMENT_TEXT.submit }));
     await within(dialog).findByText(TASK_COMMENT_TEXT.created);
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ content: "멘션 없이", mentionUserIds: [] });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ requestId: expect.any(String), content: "멘션 없이", mentionUserIds: [] });
   });
 
   it("빈 본문·4,001자는 보내지 않고 안내한다. 4,000자는 보낸다", async () => {

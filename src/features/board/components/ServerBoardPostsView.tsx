@@ -29,6 +29,7 @@ import { canContributeToProject } from "@/utils/permission";
 import type { ApiFailure } from "@/shared/api/client";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type ListState =
   | { phase: "loading" }
@@ -77,6 +78,7 @@ function RowAction({ label, icon, disabled, pressed, danger, onClick }: { label:
 
 /** 서버 게시판(FR-DOC-04). 첨부는 파일을 고르면 프로젝트 파일로 올린 뒤 그 id를 붙인다. */
 export default function ServerBoardPostsView({ projectId, project, access }: { projectId: number; project: Project; access: ActionAccess }) {
+  const createKey = useRequestKey();
   const { currentUser } = useDemoStore();
   const participant = canContributeToProject(project, currentUser);
   const { userId, readOnly } = useViewerAccess(projectId);
@@ -208,7 +210,7 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
     setPending(true);
     setNotice(null);
     const result = postId === null
-      ? await createBoardPost({ projectId, input })
+      ? await createBoardPost({ projectId, input, requestId: createKey.keyFor(JSON.stringify({ projectId, input })) })
       : await updateBoardPost({ projectId, postId, version, input });
     writing.current = false;
     if (!alive.current) return;
@@ -217,6 +219,7 @@ export default function ServerBoardPostsView({ projectId, project, access }: { p
       showFailure(result.failure);
       return;
     }
+    if (postId === null) createKey.done();
     mergePost(result.data);
     setFormOpen(false);
   };

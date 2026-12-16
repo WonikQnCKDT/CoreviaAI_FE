@@ -237,17 +237,20 @@ export const createDeliverableVersion = async function ({
   projectId,
   deliverableId,
   input,
+  requestId,
   signal,
 }: {
   projectId: number;
   deliverableId: number;
   input: CreateDeliverableVersionInput;
+  requestId: string;
   signal?: AbortSignal;
 }): Promise<ApiResult<DeliverableDetail | null>> {
   const result = await apiRequest<unknown>({
     method: "POST",
     path: `${deliverablePath(projectId, deliverableId)}/versions`,
     body: {
+      requestId,
       comment: blankToNull(input.comment),
       fileId: input.fileId,
       requestApproval: input.requestApproval,

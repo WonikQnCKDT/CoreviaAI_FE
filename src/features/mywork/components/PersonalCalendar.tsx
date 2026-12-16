@@ -23,6 +23,7 @@ import { coveredDates, emptyEventForm, formFromEvent, interpretScheduleFailure, 
 import { formatLabel } from "@/shared/i18n/store";
 import { addDays, formatDate, monthMatrix, startOfWeek, weekdayLabels, weekdayOf } from "@/utils/date";
 import { projectColor, projectColorKeyOf } from "@/utils/ui";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type LoadState =
   | { phase: "loading" }
@@ -77,6 +78,7 @@ interface Props {
  * 일정·할 일 추가는 달력 위(오늘)와 날짜 창(고른 날) 두 곳에 둔다. 저장은 서버 성공 뒤 목록을 다시 받아 반영한다.
  */
 export default function PersonalCalendar({ today, initialDate, initialEventId, focusWeek = false, todos, todosFailed, reloadTodos, projectName, onOpenWorklog }: Props) {
+  const createKey = useRequestKey();
   const { mode } = useAuth();
   const [cursor, setCursor] = useState(() => {
     const base = initialDate ?? today;
@@ -172,10 +174,16 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
     busyRef.current = true;
     setEventBusy(true);
     setEventError("");
-    const result = eventDialog.mode === "create" ? await createEvent({ input }) : await updateEvent({ eventId: eventDialog.event.id, input });
+    const isCreate = eventDialog.mode === "create";
+    const result = isCreate
+      ? await createEvent({ input, requestId: createKey.keyFor(JSON.stringify(input)) })
+      : await updateEvent({ eventId: eventDialog.event.id, input });
     busyRef.current = false;
     setEventBusy(false);
-    if (result.ok === true) return finishEvent(true, formatLabel(eventDialog.mode === "create" ? SCHEDULE_TEXT.created : SCHEDULE_TEXT.updated, { name: input.title }), false);
+    if (result.ok === true) {
+      if (isCreate) createKey.done();
+      return finishEvent(true, formatLabel(isCreate ? SCHEDULE_TEXT.created : SCHEDULE_TEXT.updated, { name: input.title }), false);
+    }
     const failure = interpretScheduleFailure("saveEvent", result.failure);
     finishEvent(false, failure.message, failure.reload);
   };

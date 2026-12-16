@@ -219,7 +219,7 @@ describe("날짜 창", () => {
     fireEvent.change(within(form).getByRole("textbox", { name: SCHEDULE_TEXT.titleLabel }), { target: { value: "새 일정" } });
     fireEvent.click(within(form).getByRole("button", { name: SCHEDULE_TEXT.save }));
     expect(await screen.findByText("'새 일정' 일정을 추가했습니다.")).toBeTruthy();
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ title: "새 일정", startAt: "2026-12-10T00:00:00.000Z", endAt: "2026-12-10T01:00:00.000Z", allDay: false, memo: null });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ requestId: expect.any(String), title: "새 일정", startAt: "2026-12-10T00:00:00.000Z", endAt: "2026-12-10T01:00:00.000Z", allDay: false, memo: null });
     await waitFor(() => expect(eventCalls).toBe(2));
   });
 

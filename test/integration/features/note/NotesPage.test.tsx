@@ -744,7 +744,7 @@ describe("노트 화면 (api 모드)", () => {
     expect(await screen.findByText(NOTE_TEXT.emptyTitle)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
     await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 1, title: "새 노트", content: "" });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), folderId: 1, title: "새 노트", content: "" });
   });
 
   it("업무를 연결하면 TASK로 보내고, 연결을 해제하면 연결 ID로 지운다", async () => {

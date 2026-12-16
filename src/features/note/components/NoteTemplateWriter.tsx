@@ -9,6 +9,7 @@ import { fillTemplate } from "@/features/note/utils/templateFill";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 interface NoteTemplateWriterProps {
   template: NoteTemplate;
@@ -82,13 +83,22 @@ export default function NoteTemplateWriter({ template, folderId, folderOptions, 
         : { ...prev, taskId: task.id, linkedTask: linkedTaskName(projectName, task.title), progress: prev.progress.trim() ? prev.progress : String(task.progress) },
     );
 
+  const requestKey = useRequestKey();
   const create = async () => {
     if (busyRef.current || (isWorklog && !worklogValue)) return;
     busyRef.current = true;
     setBusy(true);
     try {
-      const result = await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: isWorklog ? null : targetFolderId, title: "", worklog: worklogValue ?? undefined });
+      const folderForNote = isWorklog ? null : targetFolderId;
+      const result = await templateApi.createNoteFromTemplate({
+        templateId: template.id,
+        folderId: folderForNote,
+        title: "",
+        worklog: worklogValue ?? undefined,
+        requestId: requestKey.keyFor(JSON.stringify({ action: "from-template", templateId: template.id, folderId: folderForNote, worklog: worklogValue ?? null })),
+      });
       if (result.ok === false) return notifyFailure(result.failure);
+      requestKey.done();
       onNoteCreated(result.data);
       notify(T.toastNoteCreated);
     } finally {

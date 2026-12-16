@@ -118,14 +118,16 @@ export interface TemplateCreateInput {
   kind?: TemplateKind;
   name: string;
   content: string;
+  requestId: string;
 }
 
-export const createTemplate = async ({ scope, projectId, kind, name, content }: TemplateCreateInput) =>
+export const createTemplate = async ({ scope, projectId, kind, name, content, requestId }: TemplateCreateInput) =>
   one(
     await apiRequest<NoteTemplateDto>({
       method: "POST",
       path: "/me/note-templates",
       body: {
+        requestId,
         scope,
         projectId: scope === "PROJECT" ? (projectId ?? null) : null,
         ...(kind ? { kind } : {}),
@@ -181,13 +183,16 @@ export const createNoteFromTemplate = async function ({
   folderId,
   title,
   worklog,
+  requestId,
 }: {
   templateId: string;
   folderId: string | null;
   title: string;
   worklog?: WorklogFields;
+  requestId: string;
 }): Promise<ApiResult<Note>> {
   const body: Record<string, unknown> = {
+    requestId,
     folderId: folderId === null ? null : Number(folderId),
   };
   if (title.trim()) body.title = title.trim();
@@ -211,8 +216,8 @@ export const createNoteFromTemplate = async function ({
 /* ===== 시스템 기본 템플릿 관리(시스템 관리자만. 서버 /api/admin/note-templates) ===== */
 
 /** 서버는 기본 템플릿 종류를 필수로 받는다. 화면은 종류를 고르게 하지 않아 CUSTOM(사용자 지정)으로 보낸다 */
-export const createSystemTemplate = async ({ kind = "CUSTOM", name, content }: { kind?: TemplateKind; name: string; content: string }) =>
-  one(await apiRequest<NoteTemplateDto>({ method: "POST", path: "/admin/note-templates", body: { kind, name: name.trim(), content } }));
+export const createSystemTemplate = async ({ kind = "CUSTOM", name, content, requestId }: { kind?: TemplateKind; name: string; content: string; requestId: string }) =>
+  one(await apiRequest<NoteTemplateDto>({ method: "POST", path: "/admin/note-templates", body: { requestId, kind, name: name.trim(), content } }));
 
 export const updateSystemTemplate = async ({ templateId, name, content }: { templateId: string; name: string; content: string }) =>
   one(await apiRequest<NoteTemplateDto>({ method: "PATCH", path: `/admin/note-templates/${enc(templateId)}`, body: { name: name.trim(), content } }));

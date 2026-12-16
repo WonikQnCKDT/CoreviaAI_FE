@@ -184,7 +184,7 @@ describe("08 AI 회의록 정리", () => {
 
 describe("제안 API: 액션아이템 → 업무 (FR-DOC-03)", () => {
   const convert = (item: string, extra: Partial<Parameters<typeof convertActionItem>[0]> = {}) =>
-    convertActionItem({ projectId: P1, meetingId: meetingNo("mt1"), actionItemId: itemNo(item), version: 0, assigneeUserId: user("u1"), dueDate: "2026-11-12", estimatedEffort: 2, phaseId: 102, ...extra });
+    convertActionItem({ requestId: "test-request-id", projectId: P1, meetingId: meetingNo("mt1"), actionItemId: itemNo(item), version: 0, assigneeUserId: user("u1"), dueDate: "2026-11-12", estimatedEffort: 2, phaseId: 102, ...extra });
 
   it("PM이 승인하면 WBS 업무가 생기고 액션아이템이 업무 전환 상태가 된다", async () => {
     const result = must(await convert("ma2"));

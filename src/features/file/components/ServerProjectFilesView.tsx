@@ -23,6 +23,7 @@ import { useViewerAccess } from "@/features/project/hooks/useViewerAccess";
 import { wbsViewerOf } from "@/features/wbs/utils/wbsRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type ListState =
   | { phase: "loading" }
@@ -43,6 +44,7 @@ const byFolderName = (folders: FileFolder[]) => [...folders].sort((left, right) 
  * 폴더 만들기와 같은 프로젝트 안 이동은 서버 폴더 API를 쓴다.
  */
 export default function ServerProjectFilesView({ projectId }: { projectId: number }) {
+  const folderKey = useRequestKey();
   const { userId, readOnly } = useViewerAccess(projectId);
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [folders, setFolders] = useState<FileFolder[]>([]);
@@ -129,12 +131,13 @@ export default function ServerProjectFilesView({ projectId }: { projectId: numbe
     if (name === "" || creatingFolder) return;
     setCreatingFolder(true);
     setNotice(null);
-    const result = await createFileFolder({ projectId, name });
+    const result = await createFileFolder({ projectId, name, requestId: folderKey.keyFor(JSON.stringify({ projectId, name })) });
     setCreatingFolder(false);
     if (result.ok === false) {
       setNotice({ tone: "error", text: fileFailureMessage(result.failure) });
       return;
     }
+    folderKey.done();
     closeFolderForm();
     setFolders((prev) => byFolderName([...prev, result.data]));
     // 만든 폴더를 바로 열어 보여 준다

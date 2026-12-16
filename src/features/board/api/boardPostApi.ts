@@ -146,14 +146,17 @@ export const fetchBoardPosts = async function ({
 export const createBoardPost = async function ({
   projectId,
   input,
+  requestId,
   signal,
 }: {
   projectId: number;
   input: BoardPostInput;
+  requestId: string;
   signal?: AbortSignal;
 }) {
-  const body = toSaveBoardPost(input);
-  if (!body) return rejected();
+  const saved = toSaveBoardPost(input);
+  if (!saved) return rejected();
+  const body = { requestId, ...saved };
   return mappedPost(await apiRequest<unknown>({ method: "POST", path: postsPath(projectId), body, signal }));
 };
 

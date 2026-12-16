@@ -10,6 +10,7 @@ import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/feature
 import { groupByDepartment } from "@/features/note/utils/companyFolders";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 /** 노트 화면에서 지금 보고 있는 읽기 전용 문서(지식 허브 문서, 회사 문서, 남이 공유한 프로젝트 노트) */
 export type SideDocKey = `entry:${number}` | `company:${number}` | `shared:${string}`;
@@ -206,6 +207,7 @@ type ProjectFolderDialog = { mode: "rename"; folder: ProjectNoteFolder; name: st
 
 /** 프로젝트 폴더와 그 안의 기본 분류·노트를 표시한다. */
 function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
+  const createKey = useRequestKey();
   const [open, setOpen] = useState(focused);
   const rowRef = useRef<HTMLLIElement | null>(null);
   const autoOpened = useRef(!focused);
@@ -239,9 +241,15 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
   const create = async (folder: ProjectNoteFolder) => {
     if (creatingFolderId !== null) return;
     setCreatingFolderId(folder.id);
-    const result = await createProjectNote(projectId, folder.id, S.newProjectNoteTitle);
+    const result = await createProjectNote({
+      projectId,
+      folderId: folder.id,
+      title: S.newProjectNoteTitle,
+      requestId: createKey.keyFor(JSON.stringify({ projectId, folderId: folder.id, title: S.newProjectNoteTitle })),
+    });
     setCreatingFolderId(null);
     if (result.ok === false) return notifyFailure(result.failure);
+    createKey.done();
     load();
     onCreated(result.data);
   };

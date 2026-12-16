@@ -17,7 +17,7 @@ import {
   formFromMeeting,
   interpretMeetingFailure,
   isProtectedMeeting,
-  sameMeetingInput,
+  meetingCreateFingerprint,
   validateMeetingForm,
 } from "@/features/meeting/utils/meetingRules";
 import { viewerOf } from "@test/support/actionPermissions";
@@ -116,8 +116,8 @@ describe("폼 검증·변환", () => {
     const b = validateMeetingForm({ ...base }, []);
     const c = validateMeetingForm({ ...base, title: "다른 제목" }, []);
     if (a.ok !== true || b.ok !== true || c.ok !== true) throw new Error("통과해야 한다");
-    expect(sameMeetingInput(a.input, b.input)).toBe(true);
-    expect(sameMeetingInput(a.input, c.input)).toBe(false);
+    expect(meetingCreateFingerprint(a.input)).toBe(meetingCreateFingerprint(b.input));
+    expect(meetingCreateFingerprint(a.input)).not.toBe(meetingCreateFingerprint(c.input));
   });
 });
 

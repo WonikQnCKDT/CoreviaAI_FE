@@ -56,6 +56,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import { clearUnsavedGuard, setUnsavedGuard } from "@/utils/navGuard";
 import { today } from "@/utils/date";
 import type { Visibility } from "@/types";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 /** 목록 화면이 생성 성공 안내를 띄우려고 받는 내비게이션 state */
 export interface ProjectCreatedState {
@@ -132,6 +133,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
  */
 
 const ServerProjectCreateWizard = function () {
+  const createKey = useRequestKey();
   const navigate = useNavigate();
   const { account } = useAuth();
   const { projects, syncServerProjectDetail } = useDemoStore();
@@ -286,7 +288,7 @@ const ServerProjectCreateWizard = function () {
     const controller = new AbortController();
     actionController.current = controller;
     setSubmit({ phase: "submitting" });
-    const result = await createProject({ input, signal: controller.signal });
+    const result = await createProject({ input, requestId: createKey.keyFor(JSON.stringify(input)), signal: controller.signal });
     if (controller.signal.aborted) return;
     if (result.ok === false) {
       const { message, field } = interpretCreateFailure(result.failure);
@@ -297,6 +299,7 @@ const ServerProjectCreateWizard = function () {
       setSubmit(field ? { phase: "idle" } : { phase: "failed", message });
       return;
     }
+    createKey.done();
     // 서버가 만든 프로젝트를 바로 화면 목록에 넣고, 목록 화면에서 서버 목록을 다시 받는다.
     syncServerProjectDetail({ detail: result.data, phases: null, members: null });
     clearUnsavedGuard(unsavedMessage);

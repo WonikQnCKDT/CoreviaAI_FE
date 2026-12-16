@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { createTodo, deleteTodo, updateTodo, type TodoInput, type TodoItem } from "@/features/mywork/api/todoApi";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { interpretTodoFailure, requestIdFor, type PendingCreate, type TodoAction } from "@/features/mywork/utils/todoRules";
+import { interpretTodoFailure, todoCreateFingerprint, type TodoAction } from "@/features/mywork/utils/todoRules";
+import { useRequestKey } from "@/hooks/useRequestKey";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -19,7 +20,7 @@ export const useTodoMutations = function (reload: () => void) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<TodoNotice>(null);
   const busyRef = useRef(false);
-  const pendingRef = useRef<PendingCreate | null>(null);
+  const createKey = useRequestKey();
 
   const run = async function <T>(action: TodoAction, request: () => Promise<ApiResult<T>>, success: string, inDialog: boolean): Promise<boolean> {
     if (busyRef.current) return false;
@@ -35,7 +36,7 @@ export const useTodoMutations = function (reload: () => void) {
       return true;
     }
     const view = interpretTodoFailure(action, result.failure);
-    if (action === "create" && view.resetRequest) pendingRef.current = null;
+    if (action === "create" && view.resetRequest) createKey.done();
     if (view.reload) reload();
     if (inDialog && !view.reload) setDialogError(view.message);
     else {
@@ -48,11 +49,10 @@ export const useTodoMutations = function (reload: () => void) {
   const submitDialog = async (input: TodoInput) => {
     if (!dialog) return;
     if (dialog.kind === "create") {
-      const requestId = requestIdFor(pendingRef.current, input);
-      pendingRef.current = { requestId, input };
+      const requestId = createKey.keyFor(todoCreateFingerprint(input));
       const ok = await run("create", () => createTodo({ requestId, input }), formatLabel(TODO_TEXT.created, { name: input.title }), true);
       if (ok) {
-        pendingRef.current = null;
+        createKey.done();
         setDialog(null);
       }
       return;
@@ -82,8 +82,8 @@ export const useTodoMutations = function (reload: () => void) {
    * 결과를 모르는 등록(네트워크·시간 초과)이 있었으면 목록을 다시 받아 실제로 만들어졌는지 보이게 한다.
    */
   const closeDialog = () => {
-    if (pendingRef.current) reload();
-    pendingRef.current = null;
+    if (createKey.hasPending()) reload();
+    createKey.done();
     setDialog(null);
   };
 
