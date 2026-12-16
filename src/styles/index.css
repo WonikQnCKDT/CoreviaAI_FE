@@ -263,6 +263,26 @@ h1, h2, h3, h4, h5, h6 {
     }
   }
 
+  /*
+   * 파일 표: 표가 놓인 폭(사이드바에 따라 달라 화면 폭이 아니라 컨테이너 폭)이 좁으면
+   * 크기·올린 사람·게시일 열을 숨기고 파일 이름 아래 한 줄로 보인다. 모든 열이 들어가는 폭은 약 930px이다.
+   */
+  .file-table-container {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 959px) {
+    .file-col-detail {
+      display: none;
+    }
+  }
+
+  @container (min-width: 960px) {
+    .file-detail-line {
+      display: none;
+    }
+  }
+
   /* ---------- motion ---------- */
   @keyframes dialog-in {
     from {

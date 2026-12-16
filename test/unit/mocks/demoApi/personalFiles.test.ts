@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fetchFileMenuProjects } from "@/features/file/api/fileMenuApi";
+import { DEFAULT_FILE_QUERY } from "@/features/file/api/fileSpace";
 import { personalFileSpace } from "@/features/file/api/personalFileApi";
 import { fetchProjectFiles } from "@/features/file/api/projectFileApi";
 import { createDemoApi } from "@/mocks/demoApi";
+import { DEMO_PERSONAL_FILES_STORAGE_KEY } from "@/mocks/demoApi/personalFiles";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest, installDemoTransport } from "@/shared/api/client";
 import { memoryDemoFileStorage, type DemoFileStorage } from "@/shared/demo/demoFileStorage";
@@ -42,7 +44,7 @@ const must = function <T>(result: { ok: true; data: T } | { ok: false }): T {
   if (!result.ok) throw new Error(`요청 실패: ${JSON.stringify(result)}`);
   return result.data;
 };
-const myFiles = async () => must(await personalFileSpace.list(null, signal())).items;
+const myFiles = async () => must(await personalFileSpace.list(DEFAULT_FILE_QUERY, null, signal())).items;
 
 beforeEach(() => {
   resetDemoIds();
@@ -139,5 +141,68 @@ describe("데모 개인 파일 API (/me/files)", () => {
     form.append("file", textFile("폴더로.txt"));
     form.append("folderId", String(folder.id));
     expect(failureOf(await apiRequest({ method: "POST", path: "/me/files", body: form }))).toEqual([404, DEMO_TEXT.folderNotFound]);
+  });
+});
+
+describe("데모 개인 파일 폴더 이름 바꾸기·삭제 (SCRUM-208)", () => {
+  it("이름 바꾸기는 만들기와 같은 규칙이다(빈 이름·101자·경로 문자 400, 100자는 받음)", async () => {
+    const folder = must(await personalFileSpace.createFolder("자료", "rid-1"));
+    for (const name of ["", "   ", "가".repeat(101), "a/b", "a\\b"]) {
+      expect(failureOf(await personalFileSpace.renameFolder(folder.id, name)), JSON.stringify(name)).toEqual([400, DEMO_TEXT.folderNameInvalid]);
+    }
+    expect(must(await personalFileSpace.renameFolder(folder.id, "가".repeat(100))).name).toHaveLength(100);
+    expect(must(await personalFileSpace.renameFolder(folder.id, " 회의 자료 "))).toEqual({ id: folder.id, name: "회의 자료", parentId: null });
+  });
+
+  it("지우면 안의 파일은 폴더 없음으로 옮기고, 하위 폴더는 지운 폴더의 상위로 올린다", async () => {
+    const top = must(await personalFileSpace.createFolder("상위", "rid-1"));
+    const middle = must(await apiRequest<{ id: number }>({ method: "POST", path: "/me/files/folders", body: { name: "중간", parentId: top.id } }));
+    const child = must(await apiRequest<{ id: number }>({ method: "POST", path: "/me/files/folders", body: { name: "하위", parentId: middle.id } }));
+    must(await personalFileSpace.move(1, middle.id));
+    expect(must(await personalFileSpace.deleteFolder(middle.id))).toBeNull();
+    expect(must(await personalFileSpace.folders(signal()))).toEqual([
+      { id: top.id, name: "상위", parentId: null },
+      { id: child.id, name: "하위", parentId: top.id },
+    ]);
+    expect((await myFiles()).map((file) => [file.id, file.folderId])).toEqual([[1, null]]);
+    expect(failureOf(await personalFileSpace.deleteFolder(middle.id))).toEqual([404, DEMO_TEXT.folderNotFound]);
+  });
+
+  it("남의 폴더는 이름 바꾸기·삭제 모두 없는 폴더와 같은 404이고 그대로 남는다", async () => {
+    const folder = must(await personalFileSpace.createFolder("내 폴더", "rid-1"));
+    as("u2");
+    expect(failureOf(await personalFileSpace.renameFolder(folder.id, "가로채기"))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await personalFileSpace.deleteFolder(folder.id))).toEqual([404, DEMO_TEXT.folderNotFound]);
+    expect(failureOf(await apiRequest({ method: "GET", path: `/me/files/folders/${folder.id}` }))[0]).toBe(404);
+    as("u1");
+    expect(must(await personalFileSpace.folders(signal()))).toEqual([{ id: folder.id, name: "내 폴더", parentId: null }]);
+  });
+});
+
+describe("데모 개인 파일 검색·정렬·종류·즐겨찾기 (SCRUM-207)", () => {
+  const names = async (query: Partial<typeof DEFAULT_FILE_QUERY>) =>
+    must(await personalFileSpace.list({ ...DEFAULT_FILE_QUERY, ...query }, null, signal())).items.map((file) => file.name);
+
+  it("검색어·종류·오래된순을 프로젝트 파일과 같은 규칙으로 거른다", async () => {
+    must(await personalFileSpace.upload(textFile("예산.XLSX"), signal()));
+    must(await personalFileSpace.upload(textFile("업무 계획.docx"), signal()));
+    expect(await names({ q: "업무" })).toEqual(["업무 계획.docx", "개인_업무_메모.txt"]);
+    expect(await names({ type: "excel" })).toEqual(["예산.XLSX"]);
+    expect(await names({ sort: "oldest" })).toEqual(["개인_업무_메모.txt", "예산.XLSX", "업무 계획.docx"]);
+    expect(failureOf(await apiRequest({ path: `/me/files?q=${"a".repeat(101)}` }))[0]).toBe(400);
+  });
+
+  it("본인 파일만 즐겨찾기할 수 있고, 남의 파일은 없는 파일과 같은 404다. 지운 파일은 즐겨찾기에서도 빠진다", async () => {
+    expect(must(await personalFileSpace.setFavorite(1, true))).toBeNull();
+    must(await personalFileSpace.setFavorite(1, true));
+    expect(must(await personalFileSpace.list(DEFAULT_FILE_QUERY, null, signal())).items[0].favorite).toBe(true);
+    expect(await names({ favorite: true })).toEqual(["개인_업무_메모.txt"]);
+    as("u2");
+    expect(failureOf(await personalFileSpace.setFavorite(1, true))).toEqual([404, DEMO_TEXT.personalFileNotFound]);
+    expect(failureOf(await personalFileSpace.setFavorite(1, false))).toEqual([404, DEMO_TEXT.personalFileNotFound]);
+    as("u1");
+    must(await personalFileSpace.remove(1));
+    const saved = JSON.parse(storage.data.get(DEMO_PERSONAL_FILES_STORAGE_KEY) ?? "{}");
+    expect(saved.favoriteIds).toEqual([]);
   });
 });

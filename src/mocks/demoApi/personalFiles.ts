@@ -1,7 +1,9 @@
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
+import { demoActionGate } from "@/mocks/demoApi/actionGate";
+import { copyRequestOf, readCopySource, type DemoFileCopySources } from "@/mocks/demoApi/fileCopies";
 import { contentTypeOf, displayName, folderNameOf, MAX_SIZE_BYTES } from "@/mocks/demoApi/files";
+import { fileListResult } from "@/mocks/demoApi/fileQuery";
 import {
-  descendingPage,
   everyOrNull,
   fail,
   isRecord,
@@ -24,6 +26,7 @@ import { isSystemAdmin } from "@/utils/permission";
  * 데모 파일 메뉴 API — 06-4 명세(SCRUM-206): 내 프로젝트 목록(/me/file-projects)과 개인 파일(/me/files).
  * 개인 파일은 로그인한 본인 것만 다루고(시스템 관리자 포함), 남의 파일·폴더나 없는 것은 같은 404다.
  * 목록 정보는 localStorage, 내용은 프로젝트 파일과 같은 DemoFileStorage에 "personal-ID" 키로 둔다.
+ * 즐겨찾기(SCRUM-207, user_file_favorites)는 본인 파일에만 넣을 수 있고, 파일을 지우면 같이 지운다.
  */
 export const DEMO_PERSONAL_FILES_STORAGE_KEY = "coreviaai-demo-api-personal-files-v1";
 
@@ -51,6 +54,8 @@ interface PersonalFileData {
   files: StoredFile[];
   nextFolderId: number;
   folders: StoredFolder[];
+  /** 즐겨찾기한 본인 파일 ID. 파일이 본인 것이라 파일 ID만으로 사용자가 정해진다 */
+  favoriteIds: number[];
 }
 
 const contentKey = (fileId: number) => `personal-${fileId}`;
@@ -74,6 +79,7 @@ const seed = (): PersonalFileData => ({
   ],
   nextFolderId: 1,
   folders: [],
+  favoriteIds: [],
 });
 
 const isNullableId = (value: unknown) => value === null || value === undefined || Number.isInteger(value);
@@ -91,30 +97,34 @@ const parse = (raw: unknown): PersonalFileData | null => {
     raw.folders,
     (item) => isRecord(item) && Number.isInteger(item.id) && isNullableId(item.parentId) && typeof item.ownerId === "string" && typeof item.name === "string",
   );
-  if (!files || !folders) return null;
+  // 즐겨찾기가 생기기 전에 저장한 데이터도 그대로 읽는다
+  const favoriteIds = raw.favoriteIds === undefined ? [] : everyOrNull<number>(raw.favoriteIds, Number.isInteger);
+  if (!files || !folders || !favoriteIds) return null;
   return {
     nextId: raw.nextId as number,
     nextFolderId: raw.nextFolderId as number,
     files: files.map((file) => ({ ...file, folderId: file.folderId ?? null })),
     folders: folders.map((folder) => ({ ...folder, parentId: folder.parentId ?? null })),
+    favoriteIds,
   };
 };
 
-const toDto = ({ ownerId: _ownerId, ...file }: StoredFile) => file;
+const toDto = ({ ownerId: _ownerId, ...file }: StoredFile, favorite: boolean) => ({ ...file, favorite });
 const toFolderDto = ({ ownerId: _ownerId, ...folder }: StoredFolder) => folder;
 
 /** 06-4 file-projects 대상: 내가 멤버(PM 포함)이고, 보관되지 않았고, 파일 기능이 켜진 프로젝트. 이름순 */
-const fileMenuProjects = (state: DemoState, me: string) =>
+const fileMenuProjects = (context: DemoContext, state: DemoState, me: string) =>
   state.projects
     .filter((project) => !project.archivedAt && demoMemberRoles(project, me).length > 0 && effectiveFeatures(project).includes("file"))
     .sort((left, right) => left.name.localeCompare(right.name, "ko") || left.id.localeCompare(right.id))
     .map((project) => {
       const pm = demoMemberRoles(project, me).includes("pm");
-      // 업로드 권한의 최종 판정은 프로젝트 파일 API가 한다. 화면은 이 값을 쓰지 않는다
-      return { projectId: toDemoNumber("project", project.id), code: project.code, name: project.name, pm, canUpload: true };
+      // 서버처럼 행위 권한(FILE_UPLOAD)으로 판정한다. 복사 창이 보낼 수 있는 프로젝트를 고를 때 쓰고, 최종 판정은 프로젝트 파일 API가 한다
+      const canUpload = demoActionGate(context, { state, project, me }, "FILE_UPLOAD").pass;
+      return { projectId: toDemoNumber("project", project.id), code: project.code, name: project.name, pm, canUpload };
     });
 
-export const createPersonalFileHandler = function (context: DemoContext, contents: DemoFileStorage): DemoAsyncHandler {
+export const createPersonalFileHandler = function (context: DemoContext, contents: DemoFileStorage, sources: DemoFileCopySources = {}): DemoAsyncHandler {
   const store = storedData(context.storage, DEMO_PERSONAL_FILES_STORAGE_KEY, parse, seed);
 
   /** 본인 폴더인지. 남의 폴더는 없는 폴더와 같다 */
@@ -126,6 +136,11 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     const rawFolder = form?.get("folderId");
     const folderId = typeof rawFolder === "string" ? parsePositiveInt(rawFolder) : null;
     if (rawFolder !== null && rawFolder !== undefined && folderId === null) return fail(400, DEMO_TEXT.invalidRequest);
+    return storeFile(me, file, folderId);
+  };
+
+  /** 올리기와 복사가 같이 쓴다 */
+  const storeFile = async (me: string, file: File, folderId: number | null): Promise<DemoResult> => {
     if (file.size === 0) return fail(400, DEMO_TEXT.fileEmpty);
     if (file.size > MAX_SIZE_BYTES) return fail(413, DEMO_TEXT.fileTooLarge);
     const reserved = store.read();
@@ -152,7 +167,18 @@ export const createPersonalFileHandler = function (context: DemoContext, content
       await contents.remove(contentKey(id)).catch(() => undefined);
       return fail(500, DEMO_TEXT.storageFailed);
     }
-    return ok(toDto(saved));
+    return ok(toDto(saved, false));
+  };
+
+  /** POST /copies — 프로젝트 파일을 내 파일의 고른 폴더에 새 파일로 만든다(SCRUM-209). 내 파일끼리는 복사하지 않는다 */
+  const copyIn = async (me: string, body: unknown): Promise<DemoResult> => {
+    const request = copyRequestOf(body);
+    if (!request || request.source.space !== "PROJECT") return fail(400, DEMO_TEXT.invalidRequest);
+    if (request.folderId !== null && !ownFolder(store.read(), me, request.folderId)) return fail(404, DEMO_TEXT.folderNotFound);
+    const read = await readCopySource(sources, me, request.source);
+    if (read.ok === false) return read.result;
+    const { name, contentType, content } = read.source;
+    return storeFile(me, new File([content], name, { type: contentType }), request.folderId);
   };
 
   const download = async (file: StoredFile): Promise<DemoResult> => {
@@ -166,9 +192,20 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     }
   };
 
+  // 프로젝트로 복사할 때 내 파일을 원본으로 읽는다. 본인 파일만(남의 파일은 없는 파일과 같은 404)
+  sources.personal = async (me, fileId) => {
+    const file = store.read().files.find((item) => item.id === fileId && item.ownerId === me);
+    if (!file) return { ok: false, result: fail(404, DEMO_TEXT.personalFileNotFound) };
+    const content = await download(file);
+    if (content.ok === false) return { ok: false, result: content };
+    return { ok: true, source: { name: file.originalName, contentType: file.contentType, content: content.data as Blob } };
+  };
+
   const remove = async (file: StoredFile): Promise<DemoResult> => {
     const data = store.read();
-    if (!store.write({ ...data, files: data.files.filter((item) => item.id !== file.id) })) return fail(500, DEMO_TEXT.storageFailed);
+    const files = data.files.filter((item) => item.id !== file.id);
+    const favoriteIds = data.favoriteIds.filter((id) => id !== file.id);
+    if (!store.write({ ...data, files, favoriteIds })) return fail(500, DEMO_TEXT.storageFailed);
     await contents.remove(contentKey(file.id)).catch(() => undefined);
     return ok(null);
   };
@@ -186,6 +223,29 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     return ok(toFolderDto(folder));
   };
 
+  /** PATCH /folders/{id} — 만들기와 같은 이름 규칙(SCRUM-208) */
+  const renameFolder = (folder: StoredFolder, body: unknown): DemoResult => {
+    const name = folderNameOf(body);
+    if (name === null) return fail(400, DEMO_TEXT.folderNameInvalid);
+    const data = store.read();
+    const renamed = { ...folder, name };
+    if (!store.write({ ...data, folders: data.folders.map((item) => (item.id === folder.id ? renamed : item)) })) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(toFolderDto(renamed));
+  };
+
+  /**
+   * DELETE /folders/{id} — 폴더만 지운다(SCRUM-208). 안의 파일은 폴더 없음으로, 하위 폴더는 지운 폴더의 상위로 올린다.
+   * 화면은 하위 폴더를 만들지 않지만 API는 parentId를 받으므로 남은 폴더가 사라진 부모를 가리키지 않게 한다
+   */
+  const deleteFolder = (folder: StoredFolder): DemoResult => {
+    const data = store.read();
+    const files = data.files.map((item) => (item.folderId === folder.id ? { ...item, folderId: null } : item));
+    const folders = data.folders
+      .filter((item) => item.id !== folder.id)
+      .map((item) => (item.parentId === folder.id ? { ...item, parentId: folder.parentId } : item));
+    return store.write({ ...data, files, folders }) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
+  };
+
   const moveFile = (me: string, file: StoredFile, body: unknown): DemoResult => {
     if (!isRecord(body) || !(body.folderId === null || (Number.isInteger(body.folderId) && (body.folderId as number) > 0))) return fail(400, DEMO_TEXT.invalidRequest);
     const folderId = body.folderId as number | null;
@@ -193,7 +253,15 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     if (folderId !== null && !ownFolder(data, me, folderId)) return fail(404, DEMO_TEXT.folderNotFound);
     const moved = { ...file, folderId };
     if (!store.write({ ...data, files: data.files.map((item) => (item.id === file.id ? moved : item)) })) return fail(500, DEMO_TEXT.storageFailed);
-    return ok(toDto(moved));
+    return ok(toDto(moved, data.favoriteIds.includes(file.id)));
+  };
+
+  /** PUT은 넣고 DELETE는 뺀다. 이미 그 상태여도 같은 204(멱등) */
+  const setFavorite = (file: StoredFile, on: boolean): DemoResult => {
+    const data = store.read();
+    if (data.favoriteIds.includes(file.id) === on) return ok(null);
+    const favoriteIds = on ? [...data.favoriteIds, file.id] : data.favoriteIds.filter((id) => id !== file.id);
+    return store.write({ ...data, favoriteIds }) ? ok(null) : fail(500, DEMO_TEXT.storageFailed);
   };
 
   return ({ method, url, form, body }) => {
@@ -207,17 +275,29 @@ export const createPersonalFileHandler = function (context: DemoContext, content
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
       // 시스템 관리자는 프로젝트 데이터를 볼 수 없다(서버도 404)
       if (isSystemAdmin(state.users.find((user) => user.id === me))) return fail(404, DEMO_TEXT.notFound);
-      return ok(fileMenuProjects(state, me));
+      return ok(fileMenuProjects(context, state, me));
     }
 
-    const match = /^\/me\/files(?:\/([^/]+)(\/download|\/folder)?)?$/.exec(url.pathname);
+    const match = /^\/me\/files(?:\/folders\/([^/]+)|\/([^/]+)(\/download|\/folder|\/favorite)?)?$/.exec(url.pathname);
     if (!match) return fail(404, DEMO_TEXT.notFound);
-    const [, rawFileId, subPath] = match;
+    const [, rawFolderId, rawFileId, subPath] = match;
+    if (rawFolderId !== undefined) {
+      if (method !== "PATCH" && method !== "DELETE") return fail(404, DEMO_TEXT.notFound);
+      const folderId = parsePositiveInt(rawFolderId);
+      if (folderId === null) return fail(400, DEMO_TEXT.invalidRequest);
+      // 남의 폴더도 없는 폴더와 같은 404
+      const folder = store.read().folders.find((item) => item.id === folderId && item.ownerId === me);
+      if (!folder) return fail(404, DEMO_TEXT.folderNotFound);
+      return method === "PATCH" ? renameFolder(folder, body) : deleteFolder(folder);
+    }
     if (rawFileId === undefined) {
       if (method === "POST") return upload(me, form);
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
-      const page = descendingPage(store.read().files.filter((file) => file.ownerId === me).map(toDto), url.searchParams);
-      return page ? ok(page) : fail(400, DEMO_TEXT.invalidRequest);
+      const data = store.read();
+      return fileListResult(data.files.filter((file) => file.ownerId === me).map((file) => toDto(file, data.favoriteIds.includes(file.id))), url.searchParams);
+    }
+    if (rawFileId === "copies" && subPath === undefined) {
+      return method === "POST" ? copyIn(me, body) : fail(404, DEMO_TEXT.notFound);
     }
     if (rawFileId === "folders" && subPath === undefined) {
       if (method === "POST") return createFolder(me, body);
@@ -227,12 +307,13 @@ export const createPersonalFileHandler = function (context: DemoContext, content
     }
     const fileId = parsePositiveInt(rawFileId);
     if (fileId === null) return fail(400, DEMO_TEXT.invalidRequest);
-    const expected = subPath === "/download" ? "GET" : subPath === "/folder" ? "PATCH" : "DELETE";
-    if (method !== expected) return fail(404, DEMO_TEXT.notFound);
+    const expected = subPath === "/download" ? ["GET"] : subPath === "/folder" ? ["PATCH"] : subPath === "/favorite" ? ["PUT", "DELETE"] : ["DELETE"];
+    if (!expected.includes(method)) return fail(404, DEMO_TEXT.notFound);
     // 남의 파일도 없는 파일과 같은 404
     const file = store.read().files.find((item) => item.id === fileId && item.ownerId === me);
     if (!file) return fail(404, DEMO_TEXT.personalFileNotFound);
     if (subPath === "/download") return download(file);
+    if (subPath === "/favorite") return setFavorite(file, method === "PUT");
     return subPath === "/folder" ? moveFile(me, file, body) : remove(file);
   };
 };
