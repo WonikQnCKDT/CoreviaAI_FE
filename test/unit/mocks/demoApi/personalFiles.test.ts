@@ -126,10 +126,10 @@ describe("데모 개인 파일 API (/me/files)", () => {
   });
 
   it("폴더는 본인 것만 보이고, 남의 폴더로는 옮기거나 올릴 수 없다(404)", async () => {
-    const folder = must(await personalFileSpace.createFolder("  회의 자료  "));
+    const folder = must(await personalFileSpace.createFolder("  회의 자료  ", "rid-1"));
     expect(folder).toEqual({ id: 1, name: "회의 자료", parentId: null });
     expect(must(await personalFileSpace.move(1, folder.id)).folderId).toBe(folder.id);
-    expect(failureOf(await personalFileSpace.createFolder("a/b"))[0]).toBe(400);
+    expect(failureOf(await personalFileSpace.createFolder("a/b", "rid-2"))[0]).toBe(400);
 
     as("u2");
     expect(must(await personalFileSpace.folders(signal()))).toEqual([]);
