@@ -1,52 +1,60 @@
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
-import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
-import { workMetaStore } from "@/mocks/demoApi/workMeta";
-import { addDays, displayScore, isWorkday, nextWorkday, runRiskEngine, type EngineInput, type EngineResult, type EngineTask } from "@/mocks/demoApi/riskEngine";
+import { displayScore, nextWorkday, runRiskEngine, type EngineInput, type EngineResult, type EngineTask } from "@/mocks/demoApi/riskEngine";
+import { BASE_DATE, calculatedAt, canViewRiskDetail, createDemoRiskModel, defaultPeriod, RULE_VERSION, SCORE_VERSION } from "@/mocks/demoApi/riskModel";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, Project } from "@/types";
-import { TODAY } from "@/utils/date";
 
 /**
- * 데모 AI 리스크 점수 API — Confluence 10·10-1 경로와 응답 모양을 데모 데이터로 흉내 낸다(SCRUM-89).
+ * 데모 AI 리스크 API — Confluence 10·10-1 경로·응답 모양·권한을 데모 데이터로 흉내 낸다(SCRUM-89).
  * - GET .../risk-score(?snapshotId, includeTasks), GET .../risk-score/history
  * - GET·POST .../risk-baseline, GET .../risk-overloads/preview
- * - POST .../risk-analyses, POST .../risk-analyses/{id}/simulations
- * 마일스톤 연결은 workMeta(데모 마일스톤 API와 같은 저장값)를 따른다. 계산은 riskEngine.ts의 데모 규칙이며 LLM을 쓰지 않는다. 기준 계획·수동 분석은 새로고침하면 처음 상태로 돌아간다.
+ * - POST·GET .../risk-analyses, GET .../risk-analyses/{id}
+ * - POST .../risk-analyses/{id}/simulations, GET .../recommendations, POST .../recommendations/explanations
+ * - POST·GET .../risk-analyses/{id}/scenarios, GET .../scenarios/{scenarioId}, POST .../scenarios/compare
+ * - POST .../risk-response(?snapshotId), GET .../risk-report(?snapshotId)
+ * 권한: 총점·요약은 프로젝트를 볼 수 있는 사람, 상세(세부 점수·시뮬레이션·추천·대응안·시나리오 조회·리포트)는 공개 범위 안 내부 사용자,
+ * 기준 계획·수동 분석·시나리오 저장은 PM. 계산은 riskEngine.ts 규칙이며 LLM을 쓰지 않는다(source RULE_BASED).
+ * 기준 계획·수동 분석·시나리오는 메모리에만 두어 새로고침하면 처음 상태로 돌아간다.
  */
 
-/** 기준일 = 데모 오늘의 전날(명세: KST 현재일의 전날) */
-const BASE_DATE = addDays(TODAY, -1);
-/** 공식 이력으로 보여 줄 분석 횟수(기준일까지 영업일마다 1회) */
-const HISTORY_COUNT = 4;
 const MAX_PERIOD_DAYS = 90;
 const MAX_CHANGES = 30;
-const RULE_VERSION = "DEMO-1";
-const SCORE_VERSION = "S1";
+const MAX_MANUAL_PAGE = 10_000;
+const MAX_MANUAL_SIZE = 100;
+const MAX_SCENARIO_SIZE = 50;
+const MAX_NAME = 100;
+const MIN_COMPARE = 2;
+const MAX_COMPARE = 5;
+/** 추천 후보는 지연 신호 업무 상위 몇 개까지만 평가한다(서버의 탐색 제한 흉내) */
+const MAX_CANDIDATES = 5;
+/** 대응안은 유형마다 이만큼까지 */
+const RESPONSE_PER_TYPE = 3;
 const DAY = 86_400_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 const spanDays = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY) + 1;
-/** 기준일 다음 5영업일(명세의 기본 분석 기간) */
-const defaultPeriod = (base: string) => {
-  const start = nextWorkday(base);
-  let end = start;
-  for (let i = 1; i < 5; i += 1) end = nextWorkday(end);
-  return { start, end };
-};
-/** 기준일까지의 최근 영업일 n개(오래된 것부터) */
-const recentWorkdays = (base: string, n: number) => {
-  const out: string[] = [];
-  for (let d = base; out.length < n; d = addDays(d, -1)) if (isWorkday(d)) out.unshift(d);
-  return out;
+const isIdList = (v: unknown): v is number[] => Array.isArray(v) && v.every((id) => typeof id === "number" && Number.isInteger(id));
+const round1 = (n: number) => Math.round(n * 10) / 10;
+/** page·size 쿼리. 없으면 기본값, 범위를 벗어나면 null */
+const intParam = (raw: string | null, fallback: number, min: number, max: number) => {
+  if (raw === null) return fallback;
+  const n = Number(raw);
+  return /^\d+$/.test(raw) && n >= min && n <= max ? n : null;
 };
 
 interface Scope {
   state: DemoState;
   project: Project;
   projectNumber: number;
+  me: number;
   pm: boolean;
+  /** 리스크 상세 열람(공개 범위 안 내부 사용자) */
+  detail: boolean;
+  exec: boolean;
 }
 
 interface Baseline {
@@ -55,16 +63,55 @@ interface Baseline {
 }
 
 interface Manual {
+  snapshotId: number;
   projectNumber: number;
+  requestedBy: number;
+  calculatedAt: string;
   input: EngineInput;
 }
 
+interface Simulation {
+  before: { riskScore: number };
+  after: { riskScore: number; projectExpectedEnd: string; projectDelayDays: number };
+  riskReduction: number;
+  displayRiskReduction: number;
+}
+
+interface Scenario {
+  scenarioId: number;
+  projectNumber: number;
+  baseSnapshotId: number;
+  requestId: string;
+  name: string;
+  createdBy: number;
+  createdAt: string;
+  changes: unknown[];
+  simulation: Simulation & Record<string, unknown>;
+}
+
+/** 아주 작은 PDF(데모 리포트). 실제 서버 리포트처럼 내용을 채우지는 않는다 */
+const demoPdf = (title: string) => {
+  const stream = `BT /F1 18 Tf 72 720 Td (${title.replace(/[()\\]/g, "")}) Tj ET`;
+  return [
+    "%PDF-1.4",
+    "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj",
+    "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj",
+    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj",
+    `4 0 obj<</Length ${stream.length}>>stream\n${stream}\nendstream endobj`,
+    "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj",
+    "trailer<</Root 1 0 R>>",
+    "%%EOF",
+  ].join("\n");
+};
+
 export const createRiskScoreHandler = function (context: DemoContext): DemoHandler {
+  const model = createDemoRiskModel(context);
   // 기준 계획: 데모 프로젝트는 시작 시점에 V1이 승인된 것으로 둔다
-  const workMeta = workMetaStore(context);
   const baselines = new Map<number, Baseline>();
   const manuals = new Map<number, Manual>();
+  const scenarios = new Map<number, Scenario>();
   let nextManualId = 9001;
+  let nextScenarioId = 1;
 
   const scopeOf = (raw: string): Scope | DemoResult => {
     const bridge = demoStoreBridge();
@@ -75,10 +122,15 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     const project = state.projects.find((p) => p.id === fromDemoNumber("project", projectNumber));
     if (!project || !canSeeDemoProject(context, state, project, state.currentUserId)) return fail(404, DEMO_TEXT.projectNotFound);
     const me = state.currentUserId;
+    const user = state.users.find((u) => u.id === me);
     const pm = project.pmId === me || project.members.some((m) => m.userId === me && m.role === "pm");
-    return { state, project, projectNumber, pm };
+    return { state, project, projectNumber, me: toDemoNumber("user", me), pm, detail: canViewRiskDetail(user), exec: user?.systemRole === "exec" };
   };
   const isScope = (v: Scope | DemoResult): v is Scope => "project" in v;
+  const detailOnly = () => fail(403, DEMO_TEXT.riskDetailForbidden, "PROJECT_ACTION_FORBIDDEN");
+  const pmOnly = () => fail(403, DEMO_TEXT.riskPmOnly, "PROJECT_PM_ONLY");
+  const snapshotMissing = () => fail(404, DEMO_TEXT.riskSnapshotNotFound, "RISK_SNAPSHOT_NOT_FOUND");
+  const scenarioMissing = () => fail(404, DEMO_TEXT.riskScenarioNotFound, "RISK_SCENARIO_NOT_FOUND");
 
   const baselineOf = (scope: Scope): Baseline => {
     const found = baselines.get(scope.projectNumber);
@@ -88,71 +140,47 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     return seeded;
   };
 
-  const inputOf = (scope: Scope, base: string, period = defaultPeriod(base)): EngineInput => {
-    const all = scope.state.tasks.filter((t) => t.projectId === scope.project.id && !t.personal);
-    const leaves = all.filter((t) => !all.some((c) => c.parentId === t.id));
-    const tasks: EngineTask[] = leaves.map((t) => ({
-      id: toDemoNumber("task", t.id),
-      assigneeIds: (t.assigneeIds?.length ? t.assigneeIds : t.assigneeId ? [t.assigneeId] : []).map((u) => toDemoNumber("user", u)),
-      startDate: t.startDate,
-      endDate: t.endDate,
-      estimate: Math.max(0, t.estimate || 0),
-      progress: Math.min(100, Math.max(0, t.progress || 0)),
-      done: t.status === "done" || t.progress >= 100,
-      predecessorIds: t.predecessors.filter((p) => leaves.some((l) => l.id === p)).map((p) => toDemoNumber("task", p)),
-    }));
-    // 마일스톤 연결 작업은 데모 마일스톤 API와 같은 저장값을 쓴다. 상위 작업이 연결됐으면 그 아래 말단 작업으로 펼친다
-    const links = workMeta.read().milestoneTasks;
-    const leavesUnder = (id: string): string[] => (leaves.some((l) => l.id === id) ? [id] : all.filter((c) => c.parentId === id).flatMap((c) => leavesUnder(c.id)));
-    const milestones = scope.project.milestones.map((m, i) => ({
-      id: i + 1,
-      targetDate: m.date,
-      taskIds: [...new Set((links[m.id] ?? []).flatMap(leavesUnder))].map((id) => toDemoNumber("task", id)),
-    }));
-    return { baseDate: base, projectEnd: scope.project.endDate, periodStart: period.start, periodEnd: period.end, tasks, milestones };
-  };
-
   const basisDto = (r: EngineResult, scope: Scope) => {
     const head = { scoreVersion: SCORE_VERSION, planVersion: `V${baselineOf(scope).version}`, approvedEnd: scope.project.endDate };
-    return scope.pm ? { ...head, ...r.basis } : head;
-  };
-  const summaryDto = (r: EngineResult, scope: Scope) => {
-    const count = (code: string) => r.tasks.filter((t) => t.delayJudgment === code).length;
-    const impact = (code: string) => r.tasks.filter((t) => t.impactStatus === code).length;
+    if (!scope.detail) return head;
+    const input = model.inputOf(scope.state, scope.project, BASE_DATE);
     return {
-      taskCount: r.tasks.length,
-      delayOccurred: count("DELAY_OCCURRED"),
-      delayRisk: count("DELAY_RISK"),
-      progressBehind: count("PROGRESS_BEHIND"),
-      normal: count("NORMAL"),
-      completed: count("COMPLETED"),
-      overloadedCount: scope.pm ? r.basis.overloaded : null,
-      projectEndImpact: impact("PROJECT_END"),
-      milestoneImpact: impact("MILESTONE"),
-      successorImpact: impact("SUCCESSOR"),
-      plannedEnd: scope.project.endDate,
-      expectedEnd: r.expectedEnd,
-      projectDelayDays: r.projectDelayDays,
+      ...head,
+      approvedTasks: input.tasks.length,
+      approvedAssignees: new Set(input.tasks.flatMap((t) => t.assigneeIds)).size,
+      approvedMilestones: input.milestones.length,
+      ...r.basis,
     };
   };
   const scoreDto = (scope: Scope, snapshotId: number, base: string, r: EngineResult, includeTasks: boolean) => ({
     projectId: scope.projectNumber,
     snapshotId,
     baseDate: base,
-    calculatedAt: `${base}T09:05:00Z`,
+    calculatedAt: calculatedAt(base),
     ruleVersion: RULE_VERSION,
     riskScore: displayScore(r.exactScore),
     scoreBasis: basisDto(r, scope),
-    summary: summaryDto(r, scope),
-    ...(includeTasks ? { tasks: r.tasks } : {}),
+    summary: model.summaryDto(r, scope.project, scope.detail),
+    // 업무별 상세(공수 포함)는 리스크 상세 열람 권한이 있을 때만
+    ...(includeTasks && scope.detail ? { tasks: r.tasks } : {}),
   });
 
-  /** 공식 이력: 기준일까지 최근 영업일마다 한 번. ID는 프로젝트 번호에 묶는다 */
-  const history = (scope: Scope) =>
-    recentWorkdays(BASE_DATE, HISTORY_COUNT).map((base, i) => ({ snapshotId: scope.projectNumber * 100 + i + 1, base, result: runRiskEngine(inputOf(scope, base)) }));
+  /** 공식(생략 시 최신) 또는 같은 프로젝트의 수동 분석 입력. 없으면 null */
+  const snapshotInput = (scope: Scope, rawId: string | null): { snapshotId: number; input: EngineInput } | null => {
+    if (rawId === null) {
+      const latest = model.latest(scope.state, scope.project);
+      return latest ? { snapshotId: latest.snapshotId, input: model.inputOf(scope.state, scope.project, latest.base) } : null;
+    }
+    const id = parsePositiveInt(rawId);
+    if (id === null) return null;
+    const manual = manuals.get(id);
+    if (manual) return manual.projectNumber === scope.projectNumber ? { snapshotId: id, input: manual.input } : null;
+    const official = model.history(scope.state, scope.project).find((h) => h.snapshotId === id);
+    return official ? { snapshotId: id, input: model.inputOf(scope.state, scope.project, official.base) } : null;
+  };
 
   const score = (scope: Scope, query: URLSearchParams): DemoResult => {
-    const list = history(scope);
+    const list = model.history(scope.state, scope.project);
     const raw = query.get("snapshotId");
     const includeTasks = query.get("includeTasks") === "true";
     if (raw === null) {
@@ -160,20 +188,21 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
       return ok(latest ? scoreDto(scope, latest.snapshotId, latest.base, latest.result, includeTasks) : null);
     }
     const found = list.find((h) => String(h.snapshotId) === raw);
-    return found ? ok(scoreDto(scope, found.snapshotId, found.base, found.result, includeTasks)) : fail(404, DEMO_TEXT.riskSnapshotNotFound, "RISK_SNAPSHOT_NOT_FOUND");
+    return found ? ok(scoreDto(scope, found.snapshotId, found.base, found.result, includeTasks)) : snapshotMissing();
   };
 
   const historyList = (scope: Scope): DemoResult => {
     const planVersion = `V${baselineOf(scope).version}`;
-    const items = history(scope)
+    const items = model
+      .history(scope.state, scope.project)
       .reverse()
-      .map((h) => ({ snapshotId: h.snapshotId, baseDate: h.base, calculatedAt: `${h.base}T09:05:00Z`, riskScore: displayScore(h.result.exactScore), planVersion, scoreVersion: SCORE_VERSION, ruleVersion: RULE_VERSION }));
+      .map((h) => ({ snapshotId: h.snapshotId, baseDate: h.base, calculatedAt: calculatedAt(h.base), riskScore: displayScore(h.result.exactScore), planVersion, scoreVersion: SCORE_VERSION, ruleVersion: RULE_VERSION }));
     return ok({ items, nextCursor: null, hasNext: false });
   };
 
   const baselineDto = (scope: Scope) => {
     const b = baselineOf(scope);
-    const input = inputOf(scope, BASE_DATE);
+    const input = model.inputOf(scope.state, scope.project, BASE_DATE);
     return {
       version: b.version,
       plannedEnd: scope.project.endDate,
@@ -199,18 +228,29 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     return { start, end };
   };
 
+  const userNames = (scope: Scope) => new Map(scope.state.users.map((u) => [toDemoNumber("user", u.id), u.name]));
+  const taskNames = (scope: Scope) => new Map(scope.state.tasks.filter((t) => t.projectId === scope.project.id).map((t) => [toDemoNumber("task", t.id), t.name]));
+
   const preview = (scope: Scope, query: URLSearchParams): DemoResult => {
-    if (!scope.pm) return fail(403, DEMO_TEXT.riskPmOnly);
+    if (!scope.detail && !scope.exec) return fail(403, DEMO_TEXT.overloadForbidden, "OVERLOAD_VIEW_FORBIDDEN");
     const period = readPeriod(query.get("startDate"), query.get("endDate"));
     if (!period) return fail(400, DEMO_TEXT.riskPeriodInvalid, "INVALID_RISK_ANALYSIS_PERIOD");
-    const r = runRiskEngine(inputOf(scope, BASE_DATE, period));
-    const names = new Map(scope.state.users.map((u) => [toDemoNumber("user", u.id), u.name]));
+    const r = runRiskEngine(model.inputOf(scope.state, scope.project, BASE_DATE, period));
+    const names = userNames(scope);
     const status = r.workdays === 0 ? "NO_REMAINING_WORKDAYS" : r.persons.length === 0 ? "NO_INPUT" : "READY";
+    const ready = status === "READY";
+    // 경영진은 담당자 대신 부서별 과부하 인원만 본다(10 과부하 전망 scope DEPARTMENTS)
+    const deptOf = (userId: number) => scope.state.users.find((u) => toDemoNumber("user", u.id) === userId)?.dept || DEMO_TEXT.unaffiliated;
+    const departments = [...new Set(r.persons.map((p) => deptOf(p.userId)))].map((name, i) => ({
+      departmentId: i + 1,
+      name,
+      overloadedCount: r.persons.filter((p) => deptOf(p.userId) === name && p.judgment === "OVERLOAD_RISK").length,
+    }));
     return ok({
       projectId: scope.projectNumber,
-      scope: "ASSIGNEES",
+      scope: scope.detail ? "ASSIGNEES" : "DEPARTMENTS",
       baseDate: BASE_DATE,
-      calculatedAt: `${BASE_DATE}T09:05:00Z`,
+      calculatedAt: calculatedAt(BASE_DATE),
       startDate: period.start,
       endDate: period.end,
       effectiveStartDate: r.effectiveStart,
@@ -219,22 +259,99 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
       status,
       thresholdPercent: 100,
       assigneeCount: r.persons.length,
-      overloadedCount: status === "READY" ? r.basis.overloaded : null,
-      assignees: status === "READY" ? r.persons.map((p) => ({ ...p, name: names.get(p.userId) ?? "" })) : [],
-      departments: [],
+      overloadedCount: ready ? r.basis.overloaded : null,
+      assignees: ready && scope.detail ? r.persons.map((p) => ({ ...p, name: names.get(p.userId) ?? "" })) : [],
+      departments: ready && !scope.detail ? departments : [],
     });
   };
 
+  const analysisDto = (scope: Scope, manual: Manual) => {
+    const r = runRiskEngine(manual.input);
+    return {
+      snapshotId: manual.snapshotId,
+      projectId: scope.projectNumber,
+      baseDate: manual.input.baseDate,
+      startDate: manual.input.periodStart,
+      endDate: manual.input.periodEnd,
+      workdays: r.workdays,
+      result: scoreDto(scope, manual.snapshotId, manual.input.baseDate, r, true),
+    };
+  };
+
   const analyze = (scope: Scope, body: unknown): DemoResult => {
-    if (!scope.pm) return fail(403, DEMO_TEXT.riskPmOnly);
+    if (!scope.pm) return pmOnly();
     const b = isRecord(body) ? body : {};
     const period = b.startDate === undefined && b.endDate === undefined ? defaultPeriod(BASE_DATE) : readPeriod(b.startDate, b.endDate);
     if (!period) return fail(400, DEMO_TEXT.riskPeriodInvalid, "INVALID_RISK_ANALYSIS_PERIOD");
-    const input = inputOf(scope, BASE_DATE, period);
-    const snapshotId = nextManualId++;
-    manuals.set(snapshotId, { projectNumber: scope.projectNumber, input });
-    const r = runRiskEngine(input);
-    return ok({ snapshotId, projectId: scope.projectNumber, baseDate: BASE_DATE, startDate: period.start, endDate: period.end, workdays: r.workdays, result: scoreDto(scope, snapshotId, BASE_DATE, r, true) });
+    const manual: Manual = {
+      snapshotId: nextManualId++,
+      projectNumber: scope.projectNumber,
+      requestedBy: scope.me,
+      calculatedAt: context.now().toISOString(),
+      input: model.inputOf(scope.state, scope.project, BASE_DATE, period),
+    };
+    manuals.set(manual.snapshotId, manual);
+    return ok(analysisDto(scope, manual));
+  };
+
+  const manualList = (scope: Scope, query: URLSearchParams): DemoResult => {
+    if (!scope.pm) return pmOnly();
+    const page = intParam(query.get("page"), 0, 0, MAX_MANUAL_PAGE);
+    const size = intParam(query.get("size"), 20, 1, MAX_MANUAL_SIZE);
+    if (page === null || size === null) return fail(400, DEMO_TEXT.invalidRequest, "INVALID_RISK_HISTORY_SIZE");
+    const items = [...manuals.values()]
+      .filter((m) => m.projectNumber === scope.projectNumber)
+      .sort((a, b) => b.snapshotId - a.snapshotId)
+      .slice(page * size, page * size + size)
+      .map((m) => {
+        const r = runRiskEngine(m.input);
+        return {
+          snapshotId: m.snapshotId,
+          baseDate: m.input.baseDate,
+          calculatedAt: m.calculatedAt,
+          requestedBy: m.requestedBy,
+          startDate: m.input.periodStart,
+          endDate: m.input.periodEnd,
+          workdays: r.workdays,
+          riskScore: displayScore(r.exactScore),
+          planVersion: `V${baselineOf(scope).version}`,
+          scoreVersion: SCORE_VERSION,
+          ruleVersion: RULE_VERSION,
+          projectExpectedEnd: r.expectedEnd,
+        };
+      });
+    return ok({ page, size, items });
+  };
+
+  /** 가상 변경을 입력에 적용한다. 잘못된 변경이 하나라도 있으면 null. ADD_TASK는 데모에서 받지 않는다 */
+  const applyChanges = (input: EngineInput, changes: unknown[]): EngineInput | null => {
+    const tasks: EngineTask[] = input.tasks.map((t) => ({ ...t, assigneeIds: [...t.assigneeIds], predecessorIds: [...t.predecessorIds] }));
+    let projectEnd = input.projectEnd;
+    for (const c of changes) {
+      if (!isRecord(c)) return null;
+      if (c.type === "PROJECT_END") {
+        if (!isDate(c.endDate)) return null;
+        projectEnd = c.endDate;
+        continue;
+      }
+      const task = tasks.find((t) => t.id === c.taskId);
+      if (!task || task.done) return null;
+      if (c.type === "PROGRESS" && typeof c.progressPercent === "number" && c.progressPercent >= 0 && c.progressPercent <= 100) {
+        task.progress = c.progressPercent;
+        // 100%로 가정하면 완료로 본다(남은 공수 0)
+        task.done = c.progressPercent === 100;
+      } else if (c.type === "ESTIMATED_MD" && typeof c.estimatedMd === "number" && c.estimatedMd >= 0) task.estimate = c.estimatedMd;
+      else if (c.type === "ASSIGNEES" && isIdList(c.assigneeIds) && c.assigneeIds.length > 0) task.assigneeIds = [...new Set(c.assigneeIds)];
+      else if (c.type === "TASK_DATES" && isDate(c.startDate) && isDate(c.endDate) && c.startDate <= c.endDate) {
+        task.startDate = c.startDate;
+        task.endDate = c.endDate;
+      } else if (c.type === "PREDECESSORS" && isIdList(c.predecessorIds) && !c.predecessorIds.includes(task.id)) task.predecessorIds = [...new Set(c.predecessorIds)];
+      else if (c.type === "SUPPORT" && isIdList(c.assigneeIds) && c.assigneeIds.length === 1 && typeof c.estimatedMd === "number" && c.estimatedMd > 0 && isDate(c.startDate)) {
+        // 데모: 지원 인력은 담당자 한 명이 늘어난 것으로 계산한다
+        task.assigneeIds = [...new Set([...task.assigneeIds, c.assigneeIds[0]])];
+      } else return null;
+    }
+    return { ...input, projectEnd, tasks };
   };
 
   const side = (r: EngineResult) => ({
@@ -250,61 +367,323 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     affectedSuccessors: r.affectedSuccessors,
   });
 
-  const simulate = (scope: Scope, rawId: string, body: unknown): DemoResult => {
-    if (!scope.pm) return fail(403, DEMO_TEXT.riskPmOnly);
-    const manual = manuals.get(Number(rawId));
-    if (!manual || manual.projectNumber !== scope.projectNumber) return fail(404, DEMO_TEXT.riskSnapshotNotFound, "RISK_SNAPSHOT_NOT_FOUND");
-    const changes = isRecord(body) && Array.isArray(body.changes) ? body.changes : null;
-    const invalid = () => fail(400, DEMO_TEXT.riskSimulationInvalid, "INVALID_RISK_SIMULATION");
-    if (!changes || changes.length < 1 || changes.length > MAX_CHANGES) return invalid();
-    const tasks = manual.input.tasks.map((t) => ({ ...t }));
-    for (const c of changes) {
-      const task = isRecord(c) ? tasks.find((t) => t.id === c.taskId) : undefined;
-      if (!isRecord(c) || !task || task.done) return invalid();
-      if (c.type === "PROGRESS" && typeof c.progressPercent === "number" && c.progressPercent >= 0 && c.progressPercent <= 100) {
-        task.progress = c.progressPercent;
-        // 100%로 가정하면 완료로 본다(남은 공수 0)
-        task.done = c.progressPercent === 100;
-      }
-      else if (c.type === "ESTIMATED_MD" && typeof c.estimatedMd === "number" && c.estimatedMd >= 0) task.estimate = c.estimatedMd;
-      else if (c.type === "ASSIGNEES" && Array.isArray(c.assigneeIds) && c.assigneeIds.length > 0 && c.assigneeIds.every((id) => typeof id === "number")) task.assigneeIds = [...new Set(c.assigneeIds as number[])];
-      else return invalid();
-    }
-    const before = runRiskEngine(manual.input);
-    const after = runRiskEngine({ ...manual.input, tasks });
-    const reduction = Math.round((before.exactScore - after.exactScore) * 10) / 10;
-    return ok({
-      snapshotId: Number(rawId),
+  const simulationDto = (scope: Scope, snapshotId: number, input: EngineInput, changes: unknown[], after: EngineInput) => {
+    const b = runRiskEngine(input);
+    const a = runRiskEngine(after);
+    return {
+      snapshotId,
       projectId: scope.projectNumber,
-      baseDate: manual.input.baseDate,
-      startDate: manual.input.periodStart,
-      endDate: manual.input.periodEnd,
+      baseDate: input.baseDate,
+      startDate: input.periodStart,
+      endDate: input.periodEnd,
       planVersion: `V${baselineOf(scope).version}`,
       ruleVersion: RULE_VERSION,
       changes,
-      before: side(before),
-      after: side(after),
-      riskReduction: reduction,
-      displayRiskReduction: displayScore(before.exactScore) - displayScore(after.exactScore),
+      before: side(b),
+      after: side(a),
+      riskReduction: round1(b.exactScore - a.exactScore),
+      displayRiskReduction: displayScore(b.exactScore) - displayScore(a.exactScore),
+      tasks: a.tasks.map(({ taskId, delayJudgment, impactStatus, impactCause, zeroCapacity, d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, i01, i02, i03, i05, i06, i07, i12, i14 }) => ({
+        taskId,
+        delayJudgment,
+        impactStatus,
+        impactCause,
+        delay: { d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, zeroCapacity },
+        impact: { i01, i02, i03, i05Inbound: i05, i06, i07, i12, i14 },
+      })),
+      persons: a.persons.map((p) => ({ personId: p.userId, w01: p.requiredMd, w02: p.availableMd, w03: p.excessMd, w04: p.loadPct, judgment: p.judgment })),
+    };
+  };
+
+  const readChanges = (body: unknown) => {
+    const changes = isRecord(body) && Array.isArray(body.changes) ? body.changes : null;
+    return changes && changes.length >= 1 && changes.length <= MAX_CHANGES ? changes : null;
+  };
+
+  const simulate = (scope: Scope, rawId: string, body: unknown): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const changes = readChanges(body);
+    const after = changes ? applyChanges(snap.input, changes) : null;
+    if (!changes || !after) return fail(400, DEMO_TEXT.riskSimulationInvalid, "INVALID_RISK_SIMULATION");
+    return ok(simulationDto(scope, snap.snapshotId, snap.input, changes, after));
+  };
+
+  /** 정량 추천: 지연 신호 업무마다 가장 한가한 다른 멤버를 지원으로 넣어 실제로 다시 계산한다(진척률·공수 수정은 후보에서 뺀다) */
+  const rankRecommendations = (scope: Scope, input: EngineInput) => {
+    const before = runRiskEngine(input);
+    const tasksById = taskNames(scope);
+    const usersById = userNames(scope);
+    const load = new Map(before.persons.map((p) => [p.userId, p.loadPct ?? 0]));
+    const members = [...new Set([scope.project.pmId, ...scope.project.members.map((m) => m.userId)])].map((id) => toDemoNumber("user", id));
+    const signals = before.tasks
+      .filter((t) => t.delayJudgment === "DELAY_OCCURRED" || t.delayJudgment === "DELAY_RISK" || t.delayJudgment === "PROGRESS_BEHIND")
+      .sort((a, b) => b.i12 - a.i12 || b.d11 - a.d11 || b.d09 - a.d09 || a.taskId - b.taskId);
+    const supportStart = nextWorkday(input.baseDate);
+    const ranked = signals.slice(0, MAX_CANDIDATES).flatMap((t) => {
+      const source = input.tasks.find((x) => x.id === t.taskId) as EngineTask;
+      const helper = members.filter((u) => !source.assigneeIds.includes(u)).sort((a, b) => (load.get(a) ?? 0) - (load.get(b) ?? 0) || a - b)[0];
+      if (helper === undefined) return [];
+      const md = Math.max(1, Math.min(5, Math.round(t.d06 / 2)));
+      const changes = [{ type: "SUPPORT", taskId: t.taskId, assigneeIds: [helper], estimatedMd: md, startDate: supportStart }];
+      const after = runRiskEngine(applyChanges(input, changes) as EngineInput);
+      const beforeScore = displayScore(before.exactScore);
+      const afterScore = displayScore(after.exactScore);
+      return [
+        {
+          params: { task: tasksById.get(t.taskId) ?? "", helper: usersById.get(helper) ?? "", start: supportStart, md, before: beforeScore, after: afterScore },
+          assessment: {
+            candidate: { candidateId: `support-${t.taskId}-${helper}`, title: "", changes },
+            status: after.exactScore < before.exactScore ? "IMPROVED" : after.exactScore > before.exactScore ? "WORSENED" : "NO_CHANGE",
+            impactScope: t.impactStatus,
+            beforeScore: before.exactScore,
+            afterScore: after.exactScore,
+            riskReduction: round1(before.exactScore - after.exactScore),
+            displayBeforeScore: beforeScore,
+            displayAfterScore: afterScore,
+            displayRiskReduction: beforeScore - afterScore,
+            beforeExpectedEnd: before.expectedEnd,
+            afterExpectedEnd: after.expectedEnd,
+            beforeDelayDays: before.projectDelayDays,
+            afterDelayDays: after.projectDelayDays,
+          },
+        },
+      ];
+    });
+    ranked.forEach((r) => (r.assessment.candidate.title = demoText(DEMO_TEXT.riskCandidateSupport, r.params)));
+    ranked.sort((a, b) => b.assessment.riskReduction - a.assessment.riskReduction || a.assessment.afterDelayDays - b.assessment.afterDelayDays);
+    return { before, ranked, searchLimited: signals.length > MAX_CANDIDATES };
+  };
+
+  const recommendationView = (scope: Scope, snapshotId: number, input: EngineInput) => {
+    const { before, ranked, searchLimited } = rankRecommendations(scope, input);
+    return {
+      ranked,
+      view: {
+        projectId: scope.projectNumber,
+        snapshotId,
+        baseDate: input.baseDate,
+        riskScore: displayScore(before.exactScore),
+        exactRiskScore: before.exactScore,
+        projectExpectedEnd: before.expectedEnd,
+        projectDelayDays: before.projectDelayDays,
+        scoreAvailable: true,
+        evaluatedCount: ranked.length,
+        searchLimited,
+        recommendations: ranked.map((r, i) => ({ priority: i + 1, assessment: r.assessment })),
+      },
+    };
+  };
+
+  const recommendations = (scope: Scope, rawId: string): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    return snap ? ok(recommendationView(scope, snap.snapshotId, snap.input).view) : snapshotMissing();
+  };
+
+  const explanations = (scope: Scope, rawId: string): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const { view, ranked } = recommendationView(scope, snap.snapshotId, snap.input);
+    return ok({
+      analysis: view,
+      source: "RULE_BASED",
+      explanations: ranked.map((r, i) => ({
+        candidateId: r.assessment.candidate.candidateId,
+        priority: i + 1,
+        rationale: demoText(DEMO_TEXT.riskRationaleSupport, r.params),
+        assumption: demoText(DEMO_TEXT.riskAssumptionSupport, r.params),
+      })),
     });
   };
 
+  const riskResponse = (scope: Scope, query: URLSearchParams): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, query.get("snapshotId"));
+    if (!snap) return snapshotMissing();
+    const r = runRiskEngine(snap.input);
+    const tasksById = taskNames(scope);
+    const usersById = userNames(scope);
+    const delays = r.tasks.filter((t) => t.delayJudgment === "DELAY_OCCURRED" || t.delayJudgment === "DELAY_RISK").sort((a, b) => b.d11 - a.d11 || b.d09 - a.d09);
+    const overloads = r.persons.filter((p) => p.judgment === "OVERLOAD_RISK").sort((a, b) => (b.loadPct ?? 0) - (a.loadPct ?? 0));
+    const impacts = r.tasks.filter((t) => t.impactStatus === "PROJECT_END" || t.impactStatus === "MILESTONE").sort((a, b) => b.i12 - a.i12 || b.i06 - a.i06);
+    const assumption = DEMO_TEXT.riskResponseAssumption;
+    const items = [
+      ...delays.slice(0, RESPONSE_PER_TYPE).map((t, i) => ({
+        type: "DELAY",
+        priority: i + 1,
+        targetId: t.taskId,
+        judgment: t.delayJudgment,
+        evidence: demoText(DEMO_TEXT.riskResponseDelayEvidence, { task: tasksById.get(t.taskId) ?? "", actual: t.d04, planned: t.d03, expected: t.i02 }),
+        action: DEMO_TEXT.riskResponseDelayAction,
+        assumption,
+      })),
+      ...overloads.slice(0, RESPONSE_PER_TYPE).map((p, i) => ({
+        type: "OVERLOAD",
+        priority: i + 1,
+        targetId: p.userId,
+        judgment: p.judgment,
+        evidence: demoText(DEMO_TEXT.riskResponseOverloadEvidence, { name: usersById.get(p.userId) ?? "", required: p.requiredMd, available: p.availableMd, load: p.loadPct ?? "-" }),
+        action: DEMO_TEXT.riskResponseOverloadAction,
+        assumption,
+      })),
+      ...impacts.slice(0, RESPONSE_PER_TYPE).map((t, i) => ({
+        type: "IMPACT",
+        priority: i + 1,
+        targetId: t.taskId,
+        judgment: t.impactStatus,
+        evidence: demoText(DEMO_TEXT.riskResponseImpactEvidence, { task: tasksById.get(t.taskId) ?? "", successors: t.i06, milestones: t.i07 }),
+        action: DEMO_TEXT.riskResponseImpactAction,
+        assumption,
+      })),
+    ];
+    return ok({
+      projectId: scope.projectNumber,
+      snapshotId: snap.snapshotId,
+      baseDate: snap.input.baseDate,
+      riskScore: displayScore(r.exactScore),
+      source: "RULE_BASED",
+      sourceUrl: null,
+      delayCandidateCount: delays.length,
+      overloadCandidateCount: overloads.length,
+      impactCandidateCount: impacts.length,
+      recommendations: items,
+    });
+  };
+
+  const scenarioView = (s: Scenario) => ({ scenarioId: s.scenarioId, projectId: s.projectNumber, baseSnapshotId: s.baseSnapshotId, name: s.name, createdBy: s.createdBy, createdAt: s.createdAt, simulation: s.simulation });
+  const scenarioSummary = (s: Scenario) => ({
+    scenarioId: s.scenarioId,
+    baseSnapshotId: s.baseSnapshotId,
+    name: s.name,
+    createdBy: s.createdBy,
+    createdAt: s.createdAt,
+    beforeRiskScore: s.simulation.before.riskScore,
+    afterRiskScore: s.simulation.after.riskScore,
+    riskReduction: s.simulation.riskReduction,
+    displayRiskReduction: s.simulation.displayRiskReduction,
+    afterExpectedEnd: s.simulation.after.projectExpectedEnd,
+    afterDelayDays: s.simulation.after.projectDelayDays,
+  });
+  const scenariosOf = (scope: Scope, snapshotId: number) => [...scenarios.values()].filter((s) => s.projectNumber === scope.projectNumber && s.baseSnapshotId === snapshotId);
+
+  const saveScenario = (scope: Scope, rawId: string, body: unknown): DemoResult => {
+    if (!scope.pm) return pmOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const b = isRecord(body) ? body : {};
+    const name = typeof b.name === "string" ? b.name.trim() : "";
+    const changes = readChanges(b);
+    if (typeof b.requestId !== "string" || !UUID.test(b.requestId) || name.length < 1 || name.length > MAX_NAME || !changes) return fail(400, DEMO_TEXT.riskScenarioInvalid, "INVALID_RISK_SIMULATION");
+    const same = [...scenarios.values()].find((s) => s.projectNumber === scope.projectNumber && s.requestId === b.requestId);
+    if (same) {
+      // 같은 요청 번호 재전송: 같은 내용이면 저장된 결과를 그대로, 다르면 409
+      const identical = same.baseSnapshotId === snap.snapshotId && same.name === name && JSON.stringify(same.changes) === JSON.stringify(changes);
+      return identical ? ok(scenarioView(same)) : fail(409, DEMO_TEXT.riskRequestIdConflict, "REQUEST_ID_CONFLICT");
+    }
+    const after = applyChanges(snap.input, changes);
+    if (!after) return fail(400, DEMO_TEXT.riskSimulationInvalid, "INVALID_RISK_SIMULATION");
+    const saved: Scenario = {
+      scenarioId: nextScenarioId++,
+      projectNumber: scope.projectNumber,
+      baseSnapshotId: snap.snapshotId,
+      requestId: b.requestId,
+      name,
+      createdBy: scope.me,
+      createdAt: context.now().toISOString(),
+      changes,
+      simulation: simulationDto(scope, snap.snapshotId, snap.input, changes, after),
+    };
+    scenarios.set(saved.scenarioId, saved);
+    return ok(scenarioView(saved));
+  };
+
+  const scenarioList = (scope: Scope, rawId: string, query: URLSearchParams): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const page = intParam(query.get("page"), 0, 0, MAX_MANUAL_PAGE);
+    const size = intParam(query.get("size"), 20, 1, MAX_SCENARIO_SIZE);
+    if (page === null || size === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const all = scenariosOf(scope, snap.snapshotId).sort((a, b) => b.scenarioId - a.scenarioId);
+    return ok({ items: all.slice(page * size, page * size + size).map(scenarioSummary), page, size, totalElements: all.length, totalPages: Math.ceil(all.length / size) });
+  };
+
+  const scenarioDetail = (scope: Scope, rawId: string, rawScenario: string): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const found = scenariosOf(scope, snap.snapshotId).find((s) => String(s.scenarioId) === rawScenario);
+    return found ? ok(scenarioView(found)) : scenarioMissing();
+  };
+
+  const compare = (scope: Scope, rawId: string, body: unknown): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, rawId);
+    if (!snap) return snapshotMissing();
+    const ids = isRecord(body) ? body.scenarioIds : null;
+    if (!isIdList(ids) || new Set(ids).size !== ids.length || ids.length < MIN_COMPARE || ids.length > MAX_COMPARE) return fail(400, DEMO_TEXT.riskScenarioCompareInvalid, "RISK_SCENARIO_COMPARE_INVALID");
+    const own = scenariosOf(scope, snap.snapshotId);
+    const picked = ids.map((id) => own.find((s) => s.scenarioId === id));
+    if (picked.some((s) => !s)) return scenarioMissing();
+    const list = picked as Scenario[];
+    const max = Math.max(...list.map((s) => s.simulation.displayRiskReduction));
+    return ok({
+      projectId: scope.projectNumber,
+      baseSnapshotId: snap.snapshotId,
+      scenarioCount: list.length,
+      maxRiskReduction: max,
+      bestScenarioIds: list.filter((s) => s.simulation.displayRiskReduction === max).map((s) => s.scenarioId),
+      scenarios: list.map(scenarioView),
+    });
+  };
+
+  const report = (scope: Scope, query: URLSearchParams): DemoResult => {
+    if (!scope.detail) return detailOnly();
+    const snap = snapshotInput(scope, query.get("snapshotId"));
+    if (!snap) return snapshotMissing();
+    return ok(new Blob([demoPdf(`CoreviaAI AI Risk Report - project ${scope.projectNumber} - ${snap.input.baseDate} (demo)`)], { type: "application/pdf" }));
+  };
+
+  const RESOURCES = ["risk-score", "risk-baseline", "risk-overloads", "risk-analyses", "risk-response", "risk-report"];
+
   return ({ method, url, body }) => {
-    const match = /^\/projects\/([^/]+)\/(risk-score(?:\/history)?|risk-baseline|risk-overloads\/preview|risk-analyses)(?:\/([^/]+)(\/simulations)?)?$/.exec(url.pathname);
-    if (!match) return null;
-    const [, rawProject, resource, rawId, simulations] = match;
+    const match = /^\/projects\/([^/]+)\/(risk-[a-z-]+)((?:\/[^/]+)*)$/.exec(url.pathname);
+    if (!match || !RESOURCES.includes(match[2])) return null;
+    const [, rawProject, resource, rest] = match;
+    const parts = rest.split("/").filter(Boolean);
+    // risk-overloads(최신 공식 과부하)는 프로젝트 설정 데모 API가 답한다
+    if (resource === "risk-overloads" && parts[0] !== "preview") return null;
     const scope = scopeOf(rawProject);
     if (!isScope(scope)) return scope;
-    if (resource === "risk-score" && !rawId) return method === "GET" ? score(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
-    if (resource === "risk-score/history" && !rawId) return method === "GET" ? historyList(scope) : fail(404, DEMO_TEXT.notFound);
-    if (resource === "risk-baseline" && !rawId) {
-      if (!scope.pm) return fail(403, DEMO_TEXT.riskPmOnly);
-      if (method === "GET") return ok(baselineDto(scope));
-      return method === "POST" ? confirmBaseline(scope, body) : fail(404, DEMO_TEXT.notFound);
+    const only = (expected: string, run: () => DemoResult) => (method === expected ? run() : fail(404, DEMO_TEXT.notFound));
+    const path = parts.join("/");
+    if (resource === "risk-score" && path === "") return only("GET", () => score(scope, url.searchParams));
+    if (resource === "risk-score" && path === "history") return only("GET", () => historyList(scope));
+    if (resource === "risk-baseline" && path === "") {
+      if (!scope.pm) return pmOnly();
+      return method === "GET" ? ok(baselineDto(scope)) : only("POST", () => confirmBaseline(scope, body));
     }
-    if (resource === "risk-overloads/preview" && !rawId) return method === "GET" ? preview(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
-    if (resource === "risk-analyses" && !rawId) return method === "POST" ? analyze(scope, body) : fail(404, DEMO_TEXT.notFound);
-    if (resource === "risk-analyses" && rawId && simulations) return method === "POST" ? simulate(scope, rawId, body) : fail(404, DEMO_TEXT.notFound);
+    if (resource === "risk-overloads" && path === "preview") return only("GET", () => preview(scope, url.searchParams));
+    if (resource === "risk-response" && path === "") return only("POST", () => riskResponse(scope, url.searchParams));
+    if (resource === "risk-report" && path === "") return only("GET", () => report(scope, url.searchParams));
+    if (resource !== "risk-analyses") return fail(404, DEMO_TEXT.notFound);
+    const [rawId, sub, third, fourth] = parts;
+    if (!rawId) return method === "POST" ? analyze(scope, body) : only("GET", () => manualList(scope, url.searchParams));
+    if (fourth !== undefined) return fail(404, DEMO_TEXT.notFound);
+    if (!sub) {
+      if (!scope.pm) return pmOnly();
+      const manual = manuals.get(Number(rawId));
+      return only("GET", () => (manual && manual.projectNumber === scope.projectNumber ? ok(analysisDto(scope, manual)) : snapshotMissing()));
+    }
+    if (sub === "simulations" && !third) return only("POST", () => simulate(scope, rawId, body));
+    if (sub === "recommendations" && !third) return only("GET", () => recommendations(scope, rawId));
+    if (sub === "recommendations" && third === "explanations") return only("POST", () => explanations(scope, rawId));
+    if (sub === "scenarios" && !third) return method === "POST" ? saveScenario(scope, rawId, body) : only("GET", () => scenarioList(scope, rawId, url.searchParams));
+    if (sub === "scenarios" && third === "compare") return only("POST", () => compare(scope, rawId, body));
+    if (sub === "scenarios" && third) return only("GET", () => scenarioDetail(scope, rawId, third));
     return fail(404, DEMO_TEXT.notFound);
   };
 };

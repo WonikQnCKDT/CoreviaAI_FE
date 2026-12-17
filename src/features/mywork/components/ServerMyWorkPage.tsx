@@ -15,6 +15,8 @@ import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
+import MyWeeklyLoadCard from "@/features/mywork/components/MyWeeklyLoadCard";
+import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
@@ -109,6 +111,14 @@ export default function ServerMyWorkPage() {
     return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
   });
   const { dialog, dialogError, busy, notice, submitDialog, toggleDone, remove, closeDialog, openCreate, openEdit } = useTodoMutations(reload);
+  /** 진척률 저장 결과 안내. 저장하면 목록과 내 공수 카드를 다시 받는다 */
+  const [progressNotice, setProgressNotice] = useState<string | null>(null);
+  const [loadKey, setLoadKey] = useState(0);
+  const onProgressSaved = (message: string) => {
+    setProgressNotice(message);
+    setLoadKey((n) => n + 1);
+    reload();
+  };
 
   const setFilter = (next: TaskFilter) => {
     setFilterState(next);
@@ -240,6 +250,8 @@ export default function ServerMyWorkPage() {
                     </Badge>
                     {item.projectId !== null && <span>{projectName(item.projectId)}</span>}
                     {item.taskStatus && <StatusBadge status={item.taskStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.taskStatus])} />}
+                    <TodoJudgmentLink item={item} />
+                    <TodoProgress item={item} onSaved={onProgressSaved} onReload={() => reload()} />
                   </div>
                 </div>
                 {dueBadge(item)}
@@ -312,7 +324,13 @@ export default function ServerMyWorkPage() {
       )}
 
       {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} />}
+      {tab === "todo" && progressNotice && (
+        <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-caption text-success">
+          {progressNotice}
+        </p>
+      )}
       {tab === "todo" && !nothingYet && kpiCards}
+      {tab === "todo" && ready && !nothingYet && <MyWeeklyLoadCard key={loadKey} />}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <div ref={listRef} className="scroll-mt-4 xl:col-span-2">

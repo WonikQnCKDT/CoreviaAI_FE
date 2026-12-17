@@ -17,11 +17,11 @@ const serverDetail = (pm: boolean): ServerProjectDetail => ({
   departments: [], pms: pm ? [{ id: ME, name: "홍길동" }] : [{ id: 7, name: "김피엠" }], startDate: null, endDate: null, createdAt: "2026-11-26T00:00:00Z",
   departmentType: "sw", createdBy: pm ? ME : 7, actors: ["pm", "dev"], features: ["wbs"], progress: 0, version: 0,
 });
-const SeedServerProject = ({ children, pm }: { children: ReactNode; pm: boolean }) => {
+const SeedServerProject = ({ children, pm, exec = false }: { children: ReactNode; pm: boolean; exec?: boolean }) => {
   const { syncServerProjectDetail, updateUser, currentUser } = useDemoStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    updateUser(currentUser.id, { serverUserId: ME });
+    updateUser(currentUser.id, { serverUserId: ME, ...(exec ? { systemRole: "exec" as const } : {}) });
     syncServerProjectDetail({
       detail: serverDetail(pm),
       phases: [],
@@ -56,15 +56,30 @@ const previewDto = {
   assignees: [{ userId: 11, name: "개발자1", requiredMd: 7, availableMd: 5, excessMd: 2, loadPct: 140, judgment: "OVERLOAD_RISK" }], departments: [],
 };
 
-const renderServer = (pm: boolean, handlers: Parameters<typeof stubFetch>[0]) => {
+const recommendationDto = {
+  snapshotId: 300, scoreAvailable: true, evaluatedCount: 1, searchLimited: false,
+  recommendations: [{
+    priority: 1,
+    assessment: {
+      candidate: { candidateId: "c-1", title: "API 개발에 개발자2 지원 투입", changes: [{ type: "SUPPORT", taskId: 1, assigneeIds: [12], estimatedMd: 2, startDate: "2026-12-10" }] },
+      status: "IMPROVED", displayBeforeScore: 40, displayAfterScore: 28, displayRiskReduction: 12, beforeExpectedEnd: "2026-12-21", afterExpectedEnd: "2026-12-18", beforeDelayDays: 1, afterDelayDays: 0,
+    },
+  }],
+};
+const emptyScenarios = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+const simulationDto = { snapshotId: 300, before: { riskScore: 40, projectExpectedEnd: "2026-12-21" }, after: { riskScore: 28, projectExpectedEnd: "2026-12-18" }, displayRiskReduction: 12 };
+
+const renderServer = (pm: boolean, handlers: Parameters<typeof stubFetch>[0], { exec = false, route = "/projects/77/risk" }: { exec?: boolean; route?: string } = {}) => {
   const stub = stubFetch({
     "GET /api/projects/77/risk-score/history": () => jsonOk(historyDto),
     "GET /api/projects/77/wbs/tasks": () => jsonOk(wbsDto),
     "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
     "GET /api/projects/77/risk-overloads/preview": () => jsonOk(previewDto),
+    "GET /api/projects/77/risk-analyses/300/recommendations": () => jsonOk(recommendationDto),
+    "GET /api/projects/77/risk-analyses/300/scenarios": () => jsonOk(emptyScenarios),
     ...handlers,
   });
-  renderApp({ mode: "api", route: "/projects/77/risk", routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }], wrap: (tree) => <SeedServerProject pm={pm}>{tree}</SeedServerProject> });
+  renderApp({ mode: "api", route, routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }], wrap: (tree) => <SeedServerProject pm={pm} exec={exec}>{tree}</SeedServerProject> });
   return stub;
 };
 
@@ -103,15 +118,160 @@ describe("api 모드", () => {
     expect(calls.length).toBe(before);
   });
 
-  it("PM이 아니면 세부 점수 대신 제한 안내, 과부하는 PM 전용, 과부하 전망·시뮬레이션은 부르지 않는다", async () => {
-    const { calls } = renderServer(false, { "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(false)) });
+  it("경영진: 세부 점수 대신 제한 안내, 과부하·시뮬레이션·추천·리포트는 내부 사용자 전용이라 부르지 않는다", async () => {
+    const { calls } = renderServer(false, { "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(false)) }, { exec: true });
     expect(await screen.findByText(T.scoreRestricted)).toBeTruthy();
     expect(screen.queryByText(formatLabel(T.partValue, { value: "0", max: 30 }))).toBeNull();
     expect(screen.getByText(T.effectPmOnly)).toBeTruthy();
+    expect(screen.getByText(T.detailOnly)).toBeTruthy();
     expect((screen.getByRole("button", { name: T.simulate }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: T.download })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(T.tabOverload) }));
     expect(screen.getByText(T.overloadPmOnly)).toBeTruthy();
-    expect(calls.some((c) => c.path.includes("risk-overloads"))).toBe(false);
+    expect(calls.some((c) => c.path.includes("risk-overloads") || c.path.includes("recommendations") || c.path.includes("scenarios"))).toBe(false);
+  });
+
+  it("PM이 아닌 내부 사용자: 세부 점수·과부하를 보고, 시뮬레이션은 수동 분석 없이 공식 분석에 바로 하며 시나리오 저장은 PM 전용", async () => {
+    const { calls } = renderServer(false, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
+    });
+    expect(await screen.findByText(formatLabel(T.partValue, { value: "9", max: 30 }))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.simulate }));
+    const dialog = await screen.findByRole("dialog", { name: T.simTitle });
+    fireEvent.click(within(dialog).getByLabelText(formatLabel(T.simCatchUp, { value: "80" })));
+    fireEvent.click(within(dialog).getByRole("button", { name: T.simRun }));
+    expect(await screen.findByText(formatLabel(T.reduction, { value: "12" }))).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST" && c.path === "/api/projects/77/risk-analyses")).toBe(false);
+    expect(screen.getByText(T.scenarioPmOnly)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: T.scenarioSave })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: new RegExp(T.tabOverload) }));
+    expect(await screen.findByText(T.loadOver)).toBeTruthy();
+  });
+
+  it("개선 추천: 우선순위에 '−N점 예상'을 붙이고, 근거를 요청하면 출처와 함께 보인다. 추천으로 바로 시뮬레이션한다", async () => {
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-analyses/300/recommendations/explanations": () =>
+        jsonOk({ source: "LLM", explanations: [{ candidateId: "c-1", priority: 1, rationale: "남은 공수를 나눕니다", assumption: "개발자2가 2MD를 씁니다" }] }),
+      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
+    });
+    const reduction = formatLabel(T.expectedReduction, { value: "12" });
+    expect((await screen.findAllByText(reduction)).length).toBe(2);
+    expect(screen.getByText("API 개발에 개발자2 지원 투입")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.recExplain }));
+    expect(await screen.findByText("남은 공수를 나눕니다")).toBeTruthy();
+    expect(screen.getByText(T.sourceLlm)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.recSimulate }));
+    expect(await screen.findByText(formatLabel(T.reduction, { value: "12" }))).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith("/simulations"))?.body).toEqual({ changes: recommendationDto.recommendations[0].assessment.candidate.changes });
+  });
+
+  it("개선 추천 실패는 실패로 알리고 다시 시도할 수 있다", async () => {
+    let attempts = 0;
+    renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "GET /api/projects/77/risk-analyses/300/recommendations": () => {
+        attempts += 1;
+        return attempts === 1 ? jsonFail(500, "error") : jsonOk({ ...recommendationDto, recommendations: [] });
+      },
+    });
+    expect(await screen.findByText(T.recFailed)).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("region", { name: T.recTitle })).getByRole("button", { name: T.retry }));
+    expect(await screen.findByText(T.recEmpty)).toBeTruthy();
+  });
+
+  it("AI 대응안은 누를 때만 부르고, 유형별 근거·대응·가정을 보인다. 실패하면 알린다", async () => {
+    let attempts = 0;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-response": () => {
+        attempts += 1;
+        return attempts === 1
+          ? jsonFail(503, "busy")
+          : jsonOk({ snapshotId: 300, baseDate: "2026-12-09", source: "RULE_BASED", delayCandidateCount: 1, overloadCandidateCount: 0, impactCandidateCount: 0, recommendations: [{ type: "DELAY", priority: 1, targetId: 1, judgment: "DELAY_OCCURRED", evidence: "API 개발 마감 경과", action: "지원 인력 배정", assumption: "주 5일 근무" }] });
+      },
+    });
+    const button = await screen.findByRole("button", { name: T.responseRequest });
+    expect(calls.some((c) => c.path.includes("risk-response"))).toBe(false);
+    fireEvent.click(button);
+    expect(await screen.findByText(T.responseFailed)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.responseRequest }));
+    expect(await screen.findByText("API 개발 마감 경과")).toBeTruthy();
+    expect(screen.getByText("지원 인력 배정")).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/projects/77/risk-response?snapshotId=300")).toHaveLength(2);
+  });
+
+  it("리포트 다운로드는 서버 PDF를 받고, 실패하면 알린다", async () => {
+    const createObjectURL = vi.fn(() => "blob:report");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    let attempts = 0;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "GET /api/projects/77/risk-report": () => {
+        attempts += 1;
+        return attempts === 1 ? jsonFail(404, "FEATURE_DISABLED") : new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf" } });
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: T.download }));
+    expect(await screen.findByText(T.downloadFailed)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.download }));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+    expect(calls.filter((c) => c.path === "/api/projects/77/risk-report?snapshotId=300")).toHaveLength(2);
+  });
+
+  it("PM 시나리오: 시뮬레이션 결과를 이름 붙여 저장하면(같은 requestId로 재시도) 목록을 다시 받고, 2개를 골라 비교한다", async () => {
+    let saved = false;
+    const summary = (id: number, name: string, reduction: number) => ({ scenarioId: id, name, createdAt: "2026-12-10T01:00:00Z", beforeRiskScore: 40, afterRiskScore: 40 - reduction, displayRiskReduction: reduction, afterExpectedEnd: "2026-12-18", afterDelayDays: 0 });
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
+      "POST /api/projects/77/risk-analyses/300/scenarios": () => {
+        if (!saved) {
+          saved = true;
+          return jsonFail(503, "busy");
+        }
+        return jsonOk({ scenarioId: 2, name: "지원 투입" });
+      },
+      "GET /api/projects/77/risk-analyses/300/scenarios": () => jsonOk(saved ? { items: [summary(2, "지원 투입", 12), summary(1, "일정 조정", 5)], page: 0, size: 20, totalElements: 2, totalPages: 1 } : emptyScenarios),
+      "POST /api/projects/77/risk-analyses/300/scenarios/compare": () => jsonOk({ maxRiskReduction: 12, bestScenarioIds: [2], scenarios: [summary(2, "지원 투입", 12), summary(1, "일정 조정", 5)] }),
+    });
+    expect(await screen.findByText(T.scenarioEmpty)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.recSimulate }));
+    const name = await screen.findByLabelText(T.scenarioName);
+    fireEvent.click(screen.getByRole("button", { name: T.scenarioSave }));
+    expect(await screen.findByText(T.scenarioNameInvalid)).toBeTruthy();
+    fireEvent.change(name, { target: { value: "지원 투입" } });
+    fireEvent.click(screen.getByRole("button", { name: T.scenarioSave }));
+    expect(await screen.findByText(T.scenarioSaveFailed)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.scenarioSave }));
+    expect(await screen.findByText(formatLabel(T.scenarioSaved, { name: "지원 투입" }))).toBeTruthy();
+    const posts = calls.filter((c) => c.method === "POST" && c.path === "/api/projects/77/risk-analyses/300/scenarios");
+    expect(posts).toHaveLength(2);
+    expect((posts[0].body as { requestId: string }).requestId).toBe((posts[1].body as { requestId: string }).requestId);
+    expect(posts[1].body).toMatchObject({ name: "지원 투입", changes: recommendationDto.recommendations[0].assessment.candidate.changes });
+    fireEvent.click(await screen.findByLabelText(formatLabel(T.scenarioSelect, { name: "지원 투입" })));
+    const compare = screen.getByRole("button", { name: formatLabel(T.scenarioCompare, { count: 1 }) }) as HTMLButtonElement;
+    expect(compare.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(formatLabel(T.scenarioSelect, { name: "일정 조정" })));
+    fireEvent.click(screen.getByRole("button", { name: formatLabel(T.scenarioCompare, { count: 2 }) }));
+    expect(await screen.findByText(T.scenarioBest)).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith("/scenarios/compare"))?.body).toEqual({ scenarioIds: [2, 1] });
+  });
+
+  it("주소의 tab·taskId·snapshotId로 연다. 없는 분석이면 최신 분석으로 대신하고 알린다", async () => {
+    const { calls } = renderServer(
+      true,
+      {
+        "GET /api/projects/77/risk-score": ({ url }) => (url.searchParams.get("snapshotId") === "999" ? jsonFail(404, "RISK_SNAPSHOT_NOT_FOUND") : jsonOk(scoreDto(true))),
+      },
+      { route: "/projects/77/risk?tab=delay&taskId=1&snapshotId=999" },
+    );
+    expect(await screen.findByText(T.snapshotFallback)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: new RegExp(T.tabDelay) }).getAttribute("aria-selected")).toBe("true");
+    const table = screen.getByRole("table", { name: T.tabDelay });
+    expect(within(table).getByText("API 개발")).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/projects/77/risk-score?includeTasks=true&snapshotId=999")).toBe(true);
   });
 
   it("점수가 null이면 0점으로 보이지 않고 미산정 안내와 기준 계획 확정을 보인다. 다른 사람이 먼저 바꿨으면 409 안내", async () => {
@@ -163,7 +323,8 @@ describe("api 모드", () => {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
       "POST /api/projects/77/risk-analyses": () => jsonOk({ snapshotId: 501, result: scoreDto(true) }),
       "POST /api/projects/77/risk-analyses/501/simulations": () =>
-        jsonOk({ before: { riskScore: 40, projectExpectedEnd: "2026-12-21" }, after: { riskScore: 7, projectExpectedEnd: "2026-12-18" }, displayRiskReduction: 33 }),
+        jsonOk({ snapshotId: 501, before: { riskScore: 40, projectExpectedEnd: "2026-12-21" }, after: { riskScore: 7, projectExpectedEnd: "2026-12-18" }, displayRiskReduction: 33 }),
+      "GET /api/projects/77/risk-analyses/501/scenarios": () => jsonOk(emptyScenarios),
     });
     fireEvent.click(await screen.findByRole("button", { name: T.simulate }));
     const dialog = await screen.findByRole("dialog", { name: T.simTitle });

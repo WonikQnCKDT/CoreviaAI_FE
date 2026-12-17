@@ -1,4 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
+import { toProjectRisk, type ProjectRisk } from "@/features/risk/api/riskScoreApi";
 import { ACTION_FROM_DTO, ACTION_TO_DTO, SCOPE_FROM_DTO, SCOPE_TO_DTO, type ActionDto, type PermissionScope, type ProjectAction, type ScopeDto } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
@@ -50,6 +51,8 @@ interface ProjectSummaryDto {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /** 목록에만 있다(10 AI 리스크). 분석 전이면 null */
+  risk?: unknown;
 }
 
 interface ProjectDetailDto extends ProjectSummaryDto {
@@ -186,6 +189,11 @@ export interface ServerProjectSummary {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /**
+   * 목록의 최신 공식 리스크 요약(10). null = 아직 분석 전(미분석),
+   * undefined = 응답에 risk가 없음(상세 응답이거나 서버가 아직 주지 않음). 둘 다 정상으로 보이지 않는다
+   */
+  risk?: ProjectRisk | null;
 }
 
 export interface ServerProjectDetail extends ServerProjectSummary {
@@ -392,6 +400,7 @@ const toSummary = function (dto: ProjectSummaryDto): ServerProjectSummary {
     startDate: startDate ?? null,
     endDate: endDate ?? null,
     createdAt,
+    ...("risk" in dto ? { risk: toProjectRisk(dto.risk) } : {}),
   };
 };
 

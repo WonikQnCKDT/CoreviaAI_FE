@@ -4,6 +4,8 @@ import { classifyJournal, condense } from "@/features/mywork/utils/journalSummar
 import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { everyOrNull, fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
+import { addDays as addWorkDays, isWorkday, nextWorkday, runRiskEngine, workdaysBetween } from "@/mocks/demoApi/riskEngine";
+import { calculatedAt, createDemoRiskModel, latestOfficialBase, RULE_VERSION } from "@/mocks/demoApi/riskModel";
 import { bumpTaskVersion, taskVersionOf, workMetaStore } from "@/mocks/demoApi/workMeta";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
@@ -15,6 +17,8 @@ import { TODAY } from "@/utils/date";
  * 데모 모드의 api 화면(ServerMyWorkPage·ServerNotificationBell)이 보내는 요청을 받아 명세와 같은 형식으로 답한다.
  * 데이터는 데모 저장소(DemoStore: 사용자·프로젝트·업무·일정·알림)를 연결 고리로 읽고 바꾸며, 업무일지는 명세 구조
  * (날짜당 노트 1건 + 업무별 기록)로 이 저장소에 따로 둔다(처음에는 데모 일지에서 옮겨 시작).
+ * 10 AI 리스크 v2: 배정 업무 줄의 taskProgress·taskVersion·leafTask·risk, GET /me/risk-overloads(내 공수 전망).
+ * 데모의 공식 분석은 현재 데모 업무로 다시 계산하므로 진척률을 바꾸면 판정도 곧바로 바뀐다(실서버는 다음 공식 분석부터).
  * 명세에 없는 것: 개인 일정 삭제(DELETE /me/events/{id})는 데모에서만 동작한다(06-2 보류, docs/backend-requests.md 14-1).
  * 오늘은 데모 기준일(TODAY, 한국 날짜)이다.
  */
@@ -32,6 +36,9 @@ const TODO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 /** 데모 회의에는 시각이 없어 캘린더 회의 시각은 09:00(한국 시각)으로 둔다 */
 const MEETING_TIME = "09:00";
+/** 내 공수 전망 기간 최대 일수(10 AI 리스크 v2)와 과부하 기준(%) */
+const OVERLOAD_MAX_DAYS = 90;
+const OVERLOAD_THRESHOLD = 100;
 
 interface StoredNote {
   id: number;
@@ -254,6 +261,7 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
   const save = (data: MyworkData, success: DemoResult) => (store.write(data) ? success : fail(500, DEMO_TEXT.storageFailed));
   // 업무 version은 업무 API(projects.ts)와 함께 쓴다
   const meta = workMetaStore(context);
+  const riskModel = createDemoRiskModel(context);
 
   /* ----- 06 개인 TODO ----- */
   const listTodos = (bridge: DemoStoreBridge, me: string, query: URLSearchParams): DemoResult => {
@@ -263,6 +271,22 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     const offset = decodeCursor(query.get("cursor"));
     if (size === null || offset === null) return fail(400, DEMO_TEXT.invalidRequest);
     const state = bridge.read();
+    const work = meta.read();
+    const isLeaf = (task: Task) => !state.tasks.some((t) => t.parentId === task.id);
+    // 프로젝트마다 최신 공식 분석을 한 번만 구한다
+    const latestByProject = new Map<string, ReturnType<typeof riskModel.latest>>();
+    const latestOf = (projectId: string) => {
+      if (!latestByProject.has(projectId)) {
+        const project = state.projects.find((p) => p.id === projectId);
+        latestByProject.set(projectId, project ? riskModel.latest(state, project) : null);
+      }
+      return latestByProject.get(projectId) ?? null;
+    };
+    const riskOf = (task: Task) => {
+      const run = task.projectId && isLeaf(task) ? latestOf(task.projectId) : null;
+      const outcome = run?.result.tasks.find((o) => o.taskId === taskNumber(task));
+      return run && outcome ? { snapshotId: run.snapshotId, baseDate: run.base, calculatedAt: calculatedAt(run.base), ruleVersion: RULE_VERSION, delayJudgment: outcome.delayJudgment } : null;
+    };
     const rows =
       done === "true"
         ? personalTodos(state, me).filter((t) => t.status === "done").map((t) => ({ task: t, source: "PERSONAL" as const }))
@@ -283,6 +307,10 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
             doneAt: null,
             projectId: projectNumber(project.id),
             taskStatus: null,
+            taskProgress: null,
+            taskVersion: null,
+            leafTask: null,
+            risk: null,
             deliverableId: toDemoNumber("deliverable", deliverable.id),
             ...urgencyOf(null, TODAY),
           }));
@@ -298,6 +326,10 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
           doneAt: source === "PERSONAL" && task.status === "done" ? task.lastUpdated ?? null : null,
           projectId: source === "TASK" && task.projectId ? projectNumber(task.projectId) : null,
           taskStatus: source === "TASK" ? STATUS_TO_DTO[task.status] : null,
+          taskProgress: source === "TASK" ? task.progress : null,
+          taskVersion: source === "TASK" ? taskVersionOf(work, task.id) : null,
+          leafTask: source === "TASK" ? isLeaf(task) : null,
+          risk: source === "TASK" ? riskOf(task) : null,
           ...urgencyOf(due, TODAY),
         };
       }), ...approvals]
@@ -305,6 +337,65 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     const shown = items.slice(offset, offset + size);
     const hasNext = items.length > offset + size;
     return ok({ items: shown, nextCursor: hasNext ? encodeCursor(offset + size) : null, hasNext });
+  };
+
+  /* ----- 10 내 공수 전망(GET /me/risk-overloads) ----- */
+  /** 기간 기본값은 이번 주 월~일(한국 날짜). 하나만 보내거나 순서가 뒤집히거나 90일을 넘으면 400 */
+  const overloadPeriod = (query: URLSearchParams): { start: string; end: string } | null => {
+    const start = query.get("startDate");
+    const end = query.get("endDate");
+    if (start === null && end === null) {
+      const weekday = (new Date(`${TODAY}T00:00:00Z`).getUTCDay() + 6) % 7;
+      const monday = addDays(TODAY, -weekday);
+      return { start: monday, end: addDays(monday, 6) };
+    }
+    if (!isDate(start) || !isDate(end) || start > end || daysBetween(start, end) + 1 > OVERLOAD_MAX_DAYS) return null;
+    return { start, end };
+  };
+
+  const myOverloads = (bridge: DemoStoreBridge, me: string, query: URLSearchParams): DemoResult => {
+    const period = overloadPeriod(query);
+    if (!period) return fail(400, DEMO_TEXT.myOverloadPeriodInvalid, "INVALID_PERIOD");
+    const state = bridge.read();
+    const meNumber = toDemoNumber("user", me);
+    // 최신 공식 분석(프로젝트 목록·내 할 일 판정과 같은 회차)의 기준일로 계산한다
+    const base = latestOfficialBase();
+    const from = [period.start, nextWorkday(base)].sort().at(-1) as string;
+    const workdays = workdaysBetween(from, period.end);
+    let effectiveStart: string | null = null;
+    let effectiveEnd: string | null = null;
+    for (let d = from; workdays > 0 && d <= period.end; d = addWorkDays(d, 1)) if (isWorkday(d)) { effectiveStart = d; break; }
+    for (let d = period.end; workdays > 0 && d >= from; d = addWorkDays(d, -1)) if (isWorkday(d)) { effectiveEnd = d; break; }
+    // 내가 담당한 업무가 있는 프로젝트마다 같은 기간으로 계산해 내 몫만 더한다(가용 공수는 사람 기준이라 한 번만 센다)
+    const projectIds = [...new Set(assignedTasks(state, me).map((t) => t.projectId as string))];
+    const tasks = projectIds.flatMap((projectId) => {
+      const project = state.projects.find((p) => p.id === projectId);
+      if (!project) return [];
+      const result = runRiskEngine(riskModel.inputOf(state, project, base, period));
+      return result.taskLoads.filter((l) => l.userId === meNumber).map((l) => ({ projectId: projectNumber(projectId), taskId: l.taskId, requiredMd: Math.round(l.requiredMd * 10) / 10 }));
+    });
+    const status = workdays === 0 ? "NO_REMAINING_WORKDAYS" : tasks.length === 0 ? "NO_INPUT" : "READY";
+    const ready = status === "READY";
+    const requiredMd = ready ? Math.round(tasks.reduce((sum, t) => sum + t.requiredMd, 0) * 10) / 10 : null;
+    const loadPct = ready && requiredMd !== null ? Math.round((requiredMd / workdays) * 100) : null;
+    return ok({
+      baseDate: base,
+      calculatedAt: calculatedAt(base),
+      startDate: period.start,
+      endDate: period.end,
+      effectiveStartDate: effectiveStart,
+      effectiveEndDate: effectiveEnd,
+      workdays,
+      status,
+      thresholdPercent: OVERLOAD_THRESHOLD,
+      requiredMd,
+      availableMd: ready ? workdays : null,
+      excessMd: ready && requiredMd !== null ? Math.round((requiredMd - workdays) * 10) / 10 : null,
+      loadPct,
+      judgment: loadPct === null ? null : loadPct > OVERLOAD_THRESHOLD ? "OVERLOAD_RISK" : "NORMAL",
+      tasks: ready ? tasks.sort((a, b) => b.requiredMd - a.requiredMd) : [],
+      hasRestrictedTasks: false,
+    });
   };
 
   const readTodoBody = (body: Record<string, unknown> | null) => {
@@ -711,6 +802,7 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     if (path === "/me/todos") return withBridge((bridge, me) => (method === "GET" ? listTodos(bridge, me, query) : method === "POST" ? createTodo(bridge, me, body) : fail(404, DEMO_TEXT.notFound)));
     const todo = /^\/me\/todos\/([^/]+)$/.exec(path);
     if (todo) return withBridge((bridge, me) => todoRoute(bridge, me, method, todo[1], body));
+    if (path === "/me/risk-overloads") return withBridge((bridge, me) => (method === "GET" ? myOverloads(bridge, me, query) : fail(404, DEMO_TEXT.notFound)));
     if (path === "/me/events") return withBridge((bridge, me) => eventsRoute(bridge, me, method, query, body));
     const event = /^\/me\/events\/([^/]+)$/.exec(path);
     if (event) return withBridge((bridge, me) => eventRoute(bridge, me, method, event[1], body));

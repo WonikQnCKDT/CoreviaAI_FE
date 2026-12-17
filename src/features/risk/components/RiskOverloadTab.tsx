@@ -9,7 +9,8 @@ import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
 interface Props {
-  isPm: boolean;
+  /** 리스크 상세 열람(공개 범위 안 내부 사용자) */
+  canView: boolean;
   state: LoadState<OverloadPreview>;
   period: { start: string; end: string };
   periodValid: boolean;
@@ -21,8 +22,8 @@ interface Props {
 }
 
 /** 업무 과부하: 선택 기간의 담당자별 필요·가용 공수와 부하율(W01~W04). PM만 본다 */
-export default function RiskOverloadTab({ isPm, state, period, periodValid, rows, assigneeId, onPeriod, onRetry }: Props) {
-  if (!isPm) {
+export default function RiskOverloadTab({ canView, state, period, periodValid, rows, assigneeId, onPeriod, onRetry }: Props) {
+  if (!canView) {
     return (
       <Section title={T.tabOverload}>
         <Empty text={T.overloadPmOnly} />

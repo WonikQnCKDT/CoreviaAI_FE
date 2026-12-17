@@ -1,20 +1,26 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { confirmRiskBaseline, fetchRiskBaseline, type RiskScore } from "@/features/risk/api/riskScoreApi";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { downloadRiskReport, type Recommendation } from "@/features/risk/api/riskActionApi";
+import { confirmRiskBaseline, fetchRiskBaseline, runSimulation, type RiskScore, type SimulationChange } from "@/features/risk/api/riskScoreApi";
 import RiskDelayTab from "@/features/risk/components/RiskDelayTab";
+import RiskEffect from "@/features/risk/components/RiskEffect";
 import RiskGuideDialog, { type RiskGuide } from "@/features/risk/components/RiskGuideDialog";
 import RiskImpactTab from "@/features/risk/components/RiskImpactTab";
 import RiskOverloadTab from "@/features/risk/components/RiskOverloadTab";
-import { fmt, TONE } from "@/features/risk/utils/riskFormat";
+import RiskRecommendations from "@/features/risk/components/RiskRecommendations";
+import RiskResponsePanel from "@/features/risk/components/RiskResponsePanel";
+import RiskScenarios from "@/features/risk/components/RiskScenarios";
 import RiskSimulationDialog, { type SimulationOutcome } from "@/features/risk/components/RiskSimulationDialog";
 import RiskSummaryTab from "@/features/risk/components/RiskSummaryTab";
-import { useOverloadPreview, useRiskDashboardData, type RiskDashboardData } from "@/features/risk/hooks/useRiskDashboardData";
+import { useOverloadPreview, useRecommendations, useRiskDashboardData, type RiskDashboardData } from "@/features/risk/hooks/useRiskDashboardData";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 import { assigneeOptions, filterRows, hasImpact, isDelaySignal, milestoneOutlook, priorityRows, scoreDelta, type RiskTaskRow } from "@/features/risk/utils/riskDashboard";
+import { TONE } from "@/features/risk/utils/riskFormat";
+import { saveBlob } from "@/features/file/utils/saveBlob";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import { addDays, formatShort } from "@/utils/date";
 
-type Tab = "summary" | "delay" | "overload" | "impact";
+export type RiskTab = "summary" | "delay" | "overload" | "impact";
 
 /** 분석 기간 기본값: 기준일 다음 날부터 1주(서버가 그 안의 영업일만 센다) */
 const PERIOD_DAYS = 7;
@@ -27,20 +33,49 @@ const failureText = (failure: ApiFailure) => {
   return T.loadFailed;
 };
 
+/** 다른 화면(내 업무 판정 배지 등)에서 특정 탭·업무·분석을 열 때 */
+export interface RiskFocus {
+  tab?: RiskTab;
+  taskId?: number;
+  snapshotId?: number;
+}
+
 interface Props {
   projectId: number;
-  /** 내부 PM 여부(세부 점수·과부하·시뮬레이션·기준 계획). 최종 권한은 서버가 판정한다 */
+  /** 프로젝트 PM: 기준 계획 확정·수동 분석(기간 지정)·시나리오 저장 */
   isPm: boolean;
+  /** 리스크 상세 열람(공개 범위 안 내부 사용자): 세부 점수·업무 상세·과부하·시뮬레이션·추천·AI 대응안·시나리오 조회·리포트. 최종 권한은 서버가 판정한다 */
+  canViewDetail: boolean;
   /** 기준일을 모를 때(점수 없음) 기간 기본값의 출발점 */
   today: string;
+  focus?: RiskFocus;
 }
 
 /**
  * AI 리스크 분석(Confluence 10·10-1, SCRUM-89, FR-AIR-01·03·04·06~09).
- * 종합·지연·과부하·영향도 네 카드. 필터·리포트(인쇄)는 화면에서만 처리하고, 점수·판정·대응 효과는 서버 값만 보여 준다.
+ * 종합·지연·과부하·영향도 네 카드. 필터는 화면에서만 처리하고, 점수·판정·추천·대응 효과는 서버 값만 보여 준다.
  */
-export default function RiskDashboard({ projectId, isPm, today }: Props) {
-  const { state, reload } = useRiskDashboardData(projectId);
+export default function RiskDashboard({ projectId, isPm, canViewDetail, today, focus }: Props) {
+  const { state, reload } = useRiskDashboardData(projectId, focus?.snapshotId);
+  const [download, setDownload] = useState<"idle" | "loading" | "error">("idle");
+  const downloadController = useRef<AbortController | null>(null);
+  useEffect(() => () => downloadController.current?.abort(), []);
+  const score = state.phase === "ready" ? state.data.score : null;
+
+  /** 서버 PDF 리포트(10-1 GET risk-report). 지금 보고 있는 분석 기준 */
+  const downloadReport = async () => {
+    if (!score || download === "loading") return;
+    downloadController.current?.abort();
+    const current = new AbortController();
+    downloadController.current = current;
+    setDownload("loading");
+    const result = await downloadRiskReport({ projectId, snapshotId: score.snapshotId, signal: current.signal });
+    if (current.signal.aborted) return;
+    if (result.ok !== true) return setDownload("error");
+    saveBlob(result.data, formatLabel(T.reportFileName, { project: projectId, date: score.baseDate }));
+    setDownload("idle");
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -52,11 +87,18 @@ export default function RiskDashboard({ projectId, isPm, today }: Props) {
           <button type="button" className="btn-outline" onClick={reload} disabled={state.phase === "loading"}>
             <i className="ri-history-line" aria-hidden="true" /> {T.refresh}
           </button>
-          <button type="button" className="btn-primary" onClick={() => window.print()} disabled={state.phase !== "ready" || state.data.score === null}>
-            <i className="ri-download-2-line" aria-hidden="true" /> {T.download}
-          </button>
+          {canViewDetail && (
+            <button type="button" className="btn-primary" onClick={downloadReport} disabled={!score || score.riskScore === null || download === "loading"}>
+              <i className="ri-download-2-line" aria-hidden="true" /> {download === "loading" ? T.downloading : T.download}
+            </button>
+          )}
         </div>
       </div>
+      {download === "error" && (
+        <p role="alert" className={`rounded-lg border px-3 py-2 text-label ${TONE.danger}`}>
+          {T.downloadFailed}
+        </p>
+      )}
       {state.phase === "loading" && (
         <p role="status" className="card px-5 py-6 text-label text-fg-muted">
           {T.loading}
@@ -76,7 +118,7 @@ export default function RiskDashboard({ projectId, isPm, today }: Props) {
         (state.data.score === null || state.data.score.riskScore === null ? (
           <NoScore projectId={projectId} isPm={isPm} />
         ) : (
-          <Ready key={state.data.score.snapshotId} projectId={projectId} isPm={isPm} today={today} score={state.data.score} data={state.data} />
+          <Ready key={state.data.score.snapshotId} projectId={projectId} isPm={isPm} canViewDetail={canViewDetail} today={today} score={state.data.score} data={state.data} focus={focus} />
         ))}
     </div>
   );
@@ -117,27 +159,56 @@ function NoScore({ projectId, isPm }: { projectId: number; isPm: boolean }) {
   );
 }
 
-function Ready({ projectId, isPm, today, score, data }: { projectId: number; isPm: boolean; today: string; score: RiskScore; data: RiskDashboardData }) {
-  const [tab, setTab] = useState<Tab>("summary");
+interface ReadyProps {
+  projectId: number;
+  isPm: boolean;
+  canViewDetail: boolean;
+  today: string;
+  score: RiskScore;
+  data: RiskDashboardData;
+  focus?: RiskFocus;
+}
+
+function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: ReadyProps) {
+  // 다른 화면에서 업무를 지정해 열면 그 업무만 거르고 지정한 탭을 연다(목록에 없는 업무면 거르지 않는다)
+  const focusTask = focus?.taskId !== undefined && data.rows.some((r) => r.taskId === focus.taskId) ? focus.taskId : null;
+  const [tab, setTab] = useState<RiskTab>(focus?.tab ?? "summary");
   const [assigneeId, setAssigneeId] = useState<number | null>(null);
-  const [taskId, setTaskId] = useState<number | null>(null);
+  const [taskId, setTaskId] = useState<number | null>(focusTask);
   const [guide, setGuide] = useState<RiskGuide | null>(null);
   const [simOpen, setSimOpen] = useState(false);
   const [outcome, setOutcome] = useState<SimulationOutcome | null>(null);
+  const [scenarioSnapshot, setScenarioSnapshot] = useState(score.snapshotId);
+  const [scenarioReload, setScenarioReload] = useState(0);
+  const [simulatingId, setSimulatingId] = useState<string | null>(null);
+  const [recError, setRecError] = useState(false);
+  const simController = useRef<AbortController | null>(null);
+  useEffect(() => () => simController.current?.abort(), []);
   const base = score.baseDate || today;
   const [period, setPeriod] = useState({ start: addDays(base, 1), end: addDays(base, PERIOD_DAYS) });
   const periodValid = isPeriodValid(period);
-  const preview = useOverloadPreview(projectId, isPm && periodValid, period);
+  const preview = useOverloadPreview(projectId, canViewDetail && periodValid, period);
+  const recommendations = useRecommendations(projectId, score.snapshotId, canViewDetail);
 
   const rows = useMemo(() => filterRows(data.rows, assigneeId, taskId), [data.rows, assigneeId, taskId]);
   const priorities = useMemo(() => priorityRows(rows), [rows]);
   const milestones = useMemo(() => milestoneOutlook(data.milestones, data.rows, data.leafIds), [data]);
   const people = useMemo(() => assigneeOptions(data.rows), [data.rows]);
   const taskOptions = useMemo(() => [...data.rows].sort((a, b) => a.name.localeCompare(b.name, "ko") || a.taskId - b.taskId), [data.rows]);
+  /** 업무별 가장 큰 추천 효과(개선 추천이 그 업무를 바꿀 때만) */
+  const reductions = useMemo(() => {
+    const map = new Map<number, number>();
+    if (recommendations.state.phase !== "ready") return map;
+    recommendations.state.data.items.forEach((rec) => {
+      if (rec.status !== "improved" || rec.reduction === null || rec.reduction <= 0) return;
+      rec.taskIds.forEach((id) => map.set(id, Math.max(map.get(id) ?? 0, rec.reduction as number)));
+    });
+    return map;
+  }, [recommendations.state]);
   const delta = scoreDelta(data.history);
   const overloaded = score.summary?.overloadedCount ?? null;
 
-  const tabs: { id: Tab; label: string; icon: string; badge: string | null }[] = [
+  const tabs: { id: RiskTab; label: string; icon: string; badge: string | null }[] = [
     { id: "summary", label: T.tabSummary, icon: "ri-dashboard-line", badge: null },
     { id: "delay", label: T.tabDelay, icon: "ri-time-line", badge: formatLabel(T.tabCount, { count: rows.filter(isDelaySignal).length }) },
     { id: "overload", label: T.tabOverload, icon: "ri-team-line", badge: overloaded === null ? T.tabRestricted : formatLabel(T.tabPeople, { count: overloaded }) },
@@ -149,16 +220,62 @@ function Ready({ projectId, isPm, today, score, data }: { projectId: number; isP
     setTab(isDelaySignal(row) ? "delay" : "impact");
   };
 
-  const effect: ReactNode = !isPm ? (
+  /** 개선 추천의 변경으로 바로 시뮬레이션한다(추천과 같은 분석 기준) */
+  const simulateRecommendation = async (rec: Recommendation) => {
+    if (simulatingId !== null || recommendations.state.phase !== "ready") return;
+    simController.current?.abort();
+    const current = new AbortController();
+    simController.current = current;
+    setSimulatingId(rec.candidateId);
+    setRecError(false);
+    const changes = rec.changes as SimulationChange[];
+    const result = await runSimulation({ projectId, snapshotId: recommendations.state.data.snapshotId, changes, signal: current.signal });
+    if (current.signal.aborted) return;
+    setSimulatingId(null);
+    if (result.ok !== true) return setRecError(true);
+    setOutcome({ result: result.data, changes, assumptions: [rec.title] });
+  };
+
+  const effect: ReactNode = !canViewDetail ? (
     <p className="text-label text-fg-muted">{T.effectPmOnly}</p>
   ) : outcome ? (
-    <Effect outcome={outcome} />
+    <RiskEffect
+      key={`${outcome.result.snapshotId}-${outcome.assumptions.join("|")}`}
+      projectId={projectId}
+      outcome={outcome}
+      canSave={isPm}
+      onSaved={(snapshotId) => {
+        setScenarioSnapshot(snapshotId);
+        setScenarioReload((n) => n + 1);
+      }}
+    />
   ) : (
     <p className="rounded-lg bg-surface-subtle px-4 py-6 text-center text-label text-fg-muted">{T.effectEmpty}</p>
   );
 
+  const insights: ReactNode = canViewDetail ? (
+    <div className="grid gap-4 xl:grid-cols-2">
+      <div className="space-y-2">
+        <RiskRecommendations key={score.snapshotId} projectId={projectId} state={recommendations.state} onRetry={recommendations.retry} onSimulate={simulateRecommendation} simulatingId={simulatingId} />
+        {recError && (
+          <p role="alert" className="text-label text-danger">
+            {T.simFailed}
+          </p>
+        )}
+      </div>
+      <RiskResponsePanel key={score.snapshotId} projectId={projectId} snapshotId={score.snapshotId} />
+    </div>
+  ) : (
+    <p className="card px-5 py-4 text-label text-fg-muted">{T.detailOnly}</p>
+  );
+
   return (
     <>
+      {data.snapshotFallback && (
+        <p role="status" className={`rounded-lg border px-3 py-2 text-label ${TONE.info}`}>
+          {T.snapshotFallback}
+        </p>
+      )}
       <div role="tablist" aria-label={T.title} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:hidden">
         {tabs.map((t) => (
           <button
@@ -208,24 +325,29 @@ function Ready({ projectId, isPm, today, score, data }: { projectId: number; isP
             history={data.history}
             historyFailed={data.historyFailed}
             priorities={priorities}
-            canSimulate={isPm && periodValid}
+            reductions={reductions}
+            canSimulate={canViewDetail && (!isPm || periodValid)}
+            insights={insights}
             effect={effect}
+            scenarios={canViewDetail && <RiskScenarios key={`${scenarioSnapshot}-${scenarioReload}`} projectId={projectId} snapshotId={scenarioSnapshot} />}
             onCriteria={() => setGuide("criteria")}
             onOpenTask={openTask}
             onSimulate={() => setSimOpen(true)}
           />
         )}
         {tab === "delay" && <RiskDelayTab rows={rows} onDictionary={() => setGuide("dictionary")} onProcess={() => setGuide("process")} />}
-        {tab === "overload" && <RiskOverloadTab isPm={isPm} state={preview.state} period={period} periodValid={periodValid} rows={data.rows} assigneeId={assigneeId} onPeriod={setPeriod} onRetry={preview.retry} />}
+        {tab === "overload" && <RiskOverloadTab canView={canViewDetail} state={preview.state} period={period} periodValid={periodValid} rows={data.rows} assigneeId={assigneeId} onPeriod={setPeriod} onRetry={preview.retry} />}
         {tab === "impact" && <RiskImpactTab summary={score.summary} rows={rows} milestones={milestones} milestonesFailed={data.milestonesFailed} />}
       </div>
 
       <RiskGuideDialog guide={guide} onClose={() => setGuide(null)} />
-      {isPm && (
+      {canViewDetail && (
         <RiskSimulationDialog
           open={simOpen}
           projectId={projectId}
           period={period}
+          canAnalyze={isPm}
+          officialSnapshotId={score.snapshotId}
           targets={priorityRows(data.rows)}
           people={people}
           onClose={() => setSimOpen(false)}
@@ -236,40 +358,5 @@ function Ready({ projectId, isPm, today, score, data }: { projectId: number; isP
         />
       )}
     </>
-  );
-}
-
-function Effect({ outcome }: { outcome: SimulationOutcome }) {
-  const { before, after, displayRiskReduction: reduction } = outcome.result;
-  const scoreText = (v: number | null) => (v === null ? T.noScore : formatLabel(T.scoreValue, { value: fmt(v) }));
-  const change = reduction > 0 ? formatLabel(T.reduction, { value: fmt(reduction) }) : reduction < 0 ? formatLabel(T.increase, { value: fmt(-reduction) }) : T.noChange;
-  return (
-    <div className="space-y-2" aria-live="polite">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg bg-surface-subtle px-4 py-3">
-          <p className="text-caption text-fg-muted">{T.currentScore}</p>
-          <p className="mt-1 text-heading font-semibold text-fg-strong">{scoreText(before.riskScore)}</p>
-        </div>
-        <div className="rounded-lg bg-surface-subtle px-4 py-3">
-          <p className="text-caption text-fg-muted">{T.afterScore}</p>
-          <p className="mt-1 text-heading font-semibold text-fg-selected">{scoreText(after.riskScore)}</p>
-          <p className="text-caption text-fg-muted">{change}</p>
-        </div>
-        <div className="rounded-lg bg-surface-subtle px-4 py-3">
-          <p className="text-caption text-fg-muted">{T.expectedEnd}</p>
-          <p className="mt-1 text-heading font-semibold text-fg-strong">
-            {formatShort(before.projectExpectedEnd)} → {formatShort(after.projectExpectedEnd)}
-          </p>
-        </div>
-      </div>
-      <ul className="space-y-1">
-        {outcome.assumptions.map((a) => (
-          <li key={a} className="rounded-lg bg-surface-subtle px-3 py-2 text-label text-fg">
-            {a}
-          </li>
-        ))}
-      </ul>
-      <p className="text-caption text-fg-muted">{T.assumptionNote}</p>
-    </div>
   );
 }

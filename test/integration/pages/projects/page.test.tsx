@@ -10,6 +10,8 @@ import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { PROGRESS_FETCH_CONCURRENCY, PROJECT_TEXT } from "@/features/project/hooks/useServerProjects";
 import { METHODOLOGY_LABEL } from "@/shared/i18n/catalog/status";
 import { PROJECT_LIST_TEXT } from "@/features/project/i18n/ko";
+import { RISK_BRIEF_TEXT } from "@/features/risk/i18n/ko";
+import { formatLabel } from "@/shared/i18n/store";
 
 /** 목록 응답(ProjectSummaryResponse)에는 진척률이 없다 */
 const summaryDto = (id: number, name: string) => ({
@@ -158,5 +160,63 @@ describe("프로젝트 목록에는 운영 방식을 보이지 않는다", () =>
     const table = await screen.findByRole("table");
     expect(within(table).queryByRole("columnheader", { name: "운영 방식" })).toBeNull();
     methodologyTexts.forEach((text) => expect(within(table).queryByText(text)).toBeNull());
+  });
+});
+
+/** 목록 항목의 risk(10. AI 리스크 API v2, SCRUM-89) */
+const riskDto = (score: number | null, overrides: Record<string, unknown> = {}) => ({
+  snapshotId: 301, baseDate: "2026-12-16", calculatedAt: "2026-12-16T09:05:00Z", ruleVersion: "R1", riskScore: score, taskCount: 10,
+  delayOccurred: 2, delayRisk: 1, progressBehind: 3, normal: 4, completed: 0, overloadedCount: 1, projectEndImpact: 0, milestoneImpact: 0,
+  successorImpact: 0, plannedEnd: "2027-03-31", expectedEnd: "2027-04-02", projectDelayDays: 2, ...overrides,
+});
+
+describe("프로젝트 목록 위험 열 (SCRUM-89)", () => {
+  const stubList = (items: unknown[]) =>
+    stubFetch({
+      "GET /api/projects": () => jsonOk(listPage(items)),
+      "GET /api/projects/77": () => jsonOk(detailDto(77, "구매 발주", 10)),
+      "GET /api/projects/78": () => jsonOk(detailDto(78, "인사 개편", 10)),
+      "GET /api/projects/79": () => jsonOk(detailDto(79, "회계 이관", 10)),
+    });
+
+  it("점수와 지연·위험·부진 건수, 과부하·종료 지연을 보인다", async () => {
+    stubList([{ ...summaryDto(77, "구매 발주"), risk: riskDto(72) }]);
+    renderList();
+    await screen.findByText("구매 발주");
+    const row = rowOf("구매 발주");
+    expect(await within(row).findByText(formatLabel(RISK_BRIEF_TEXT.scoreValue, { value: "72" }))).toBeTruthy();
+    expect(within(row).getByText(formatLabel(RISK_BRIEF_TEXT.counts, { occurred: 2, risk: 1, behind: 3 }))).toBeTruthy();
+    expect(within(row).getByText(formatLabel(RISK_BRIEF_TEXT.endDelay, { days: "2" }))).toBeTruthy();
+  });
+
+  it("분석 전(risk null)·점수 미산정은 '미분석', risk가 없는 응답은 '-', 과부하 조회 제한은 그대로 알린다", async () => {
+    stubList([
+      { ...summaryDto(77, "구매 발주"), risk: null },
+      { ...summaryDto(78, "인사 개편"), risk: riskDto(null, { overloadedCount: null, projectDelayDays: 0 }) },
+      summaryDto(79, "회계 이관"),
+    ]);
+    renderList();
+    await screen.findByText("구매 발주");
+    await waitFor(() => expect(within(rowOf("구매 발주")).getAllByText(RISK_BRIEF_TEXT.notAnalyzed).length).toBe(2));
+    const unscored = rowOf("인사 개편");
+    expect(within(unscored).getByText(RISK_BRIEF_TEXT.notAnalyzed)).toBeTruthy();
+    expect(within(unscored).getByText(new RegExp(`^${RISK_BRIEF_TEXT.overloadRestricted}`))).toBeTruthy();
+    expect(within(unscored).getByText(RISK_BRIEF_TEXT.endOnTime)).toBeTruthy();
+    // 0점으로 그리지 않는다
+    expect(within(unscored).queryByText(formatLabel(RISK_BRIEF_TEXT.scoreValue, { value: "0" }))).toBeNull();
+    expect(within(rowOf("회계 이관")).getAllByText(RISK_BRIEF_TEXT.unavailable).length).toBeGreaterThan(0);
+  });
+
+  it("일정 위험 순 정렬은 같은 위험 사유 안에서 AI 점수가 높은 순, 미분석은 뒤", async () => {
+    stubList([
+      { ...summaryDto(77, "구매 발주"), risk: riskDto(20) },
+      { ...summaryDto(78, "인사 개편"), risk: null },
+      { ...summaryDto(79, "회계 이관"), risk: riskDto(80) },
+    ]);
+    renderList();
+    await screen.findByText("구매 발주");
+    await waitFor(() => expect(within(rowOf("회계 이관")).getByText(formatLabel(RISK_BRIEF_TEXT.scoreValue, { value: "80" }))).toBeTruthy());
+    const names = screen.getAllByRole("row").slice(1).map((row) => ["구매 발주", "인사 개편", "회계 이관"].find((n) => row.textContent?.includes(n)));
+    expect(names).toEqual(["회계 이관", "구매 발주", "인사 개편"]);
   });
 });

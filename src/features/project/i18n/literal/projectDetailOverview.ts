@@ -126,14 +126,6 @@ export const PROJECT_PROJECTDETAILOVERVIEW_TEXT = defineLabels("screen.project.p
   issuesOff: "이슈 기능을 쓰지 않는 프로젝트입니다.",
   issuesOpenPage: "이슈 보기",
 
-  overloadTitle: "인력 편중",
-  overloadCriteria: "배정률 {threshold}% 초과",
-  overloadNone: "배정률이 기준을 넘은 사람이 없습니다.",
-  overloadNotRun: "아직 계산된 결과가 없습니다.",
-  overloadPerson: "{rate}%",
-  overloadDept: "{count}명",
-  overloadForbidden: "이 프로젝트의 인력 편중을 볼 수 있는 역할이 아닙니다.",
-  overloadOpenRisk: "리스크에서 보기",
 
   loading: "불러오는 중…",
   retry: "다시 시도",

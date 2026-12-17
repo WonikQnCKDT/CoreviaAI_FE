@@ -8,7 +8,7 @@ import { hasImpact, type RiskTaskRow } from "@/features/risk/utils/riskDashboard
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
-/** 종합 현황: 위험 점수·세부 점수, 대응 우선순위, 점수 추이, 변경 사항(준비 중), 예상 효과(시뮬레이션) */
+/** 종합 현황: 위험 점수·세부 점수, 대응 우선순위(추천 효과), 점수 추이, 개선 추천·AI 대응안, 변경 사항(준비 중), 예상 효과(시뮬레이션)·시나리오 */
 
 const PARTS = [
   { key: "delayPoints", label: () => T.partDelay, max: 30 },
@@ -47,14 +47,20 @@ interface Props {
   history: RiskHistoryItem[];
   historyFailed: boolean;
   priorities: RiskTaskRow[];
+  /** 업무별 추천 효과(표시용 감소 점수). 개선 추천이 그 업무를 바꿀 때만 있다 */
+  reductions: Map<number, number>;
   canSimulate: boolean;
+  /** 개선 추천·AI 대응안(리스크 상세 열람 권한일 때만) */
+  insights: ReactNode;
   effect: ReactNode;
+  /** 저장한 시나리오(리스크 상세 열람 권한일 때만) */
+  scenarios: ReactNode;
   onCriteria: () => void;
   onOpenTask: (row: RiskTaskRow) => void;
   onSimulate: () => void;
 }
 
-export default function RiskSummaryTab({ score, delta, history, historyFailed, priorities, canSimulate, effect, onCriteria, onOpenTask, onSimulate }: Props) {
+export default function RiskSummaryTab({ score, delta, history, historyFailed, priorities, reductions, canSimulate, insights, effect, scenarios, onCriteria, onOpenTask, onSimulate }: Props) {
   const basis = score.scoreBasis;
   const restricted = !basis || PARTS.some((p) => basis[p.key] === null);
   const summary = score.summary;
@@ -107,7 +113,12 @@ export default function RiskSummaryTab({ score, delta, history, historyFailed, p
                 <li key={row.taskId} className="flex items-start gap-3 py-3">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-action-soft text-caption font-semibold text-fg-selected">{index + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-label font-semibold text-fg-strong">{row.name}</p>
+                    <p className="flex flex-wrap items-center gap-1.5 text-label font-semibold text-fg-strong">
+                      <span className="min-w-0 truncate">{row.name}</span>
+                      {reductions.has(row.taskId) && (
+                        <span className={`rounded-md border px-1.5 text-caption font-medium ${TONE.success}`}>{formatLabel(T.expectedReduction, { value: fmt(reductions.get(row.taskId) as number) })}</span>
+                      )}
+                    </p>
                     <p className="text-caption text-fg-muted">
                       {assigneeText(row.assignees)} · {actionText(row)}
                     </p>
@@ -120,11 +131,12 @@ export default function RiskSummaryTab({ score, delta, history, historyFailed, p
               ))}
             </ol>
           )}
-          <p className="mt-2 text-caption text-fg-muted">{T.aiPending}</p>
         </Section>
       </div>
 
       <RiskScoreTrend history={history} failed={historyFailed} />
+
+      {insights}
 
       <Section title={T.changesTitle}>
         <Empty text={T.changesPending} />
@@ -141,6 +153,8 @@ export default function RiskSummaryTab({ score, delta, history, historyFailed, p
       >
         {effect}
       </Section>
+
+      {scenarios}
     </div>
   );
 }

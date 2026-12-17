@@ -29,3 +29,6 @@ export const CAUSE_LABEL: Record<ImpactCause, () => string> = {
 };
 
 export const assigneeText = (assignees: { name: string }[]) => (assignees.length > 0 ? assignees.map((a) => a.name).join(", ") : T.unassigned);
+
+/** 위험 점수 구간 색(60 이상 위험, 30 이상 주의). 색만으로 뜻을 전하지 않도록 항상 숫자와 함께 쓴다 */
+export const scoreTone = (score: number): keyof typeof TONE => (score >= 60 ? "danger" : score >= 30 ? "warning" : "success");

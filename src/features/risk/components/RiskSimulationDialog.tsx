@@ -11,6 +11,8 @@ export const MAX_SIMULATION_CHANGES = 30;
 
 export interface SimulationOutcome {
   result: SimulationResult;
+  /** 시나리오로 저장할 때 그대로 보낸다 */
+  changes: SimulationChange[];
   assumptions: string[];
 }
 
@@ -23,6 +25,9 @@ interface Props {
   open: boolean;
   projectId: number;
   period: { start: string; end: string };
+  /** PM이면 선택 기간으로 수동 분석을 만든 뒤 시뮬레이션한다. 아니면 지금 보는 분석(officialSnapshotId)에 바로 적용한다 */
+  canAnalyze: boolean;
+  officialSnapshotId: number;
   targets: RiskTaskRow[];
   people: { id: number; name: string }[];
   onClose: () => void;
@@ -30,10 +35,11 @@ interface Props {
 }
 
 /**
- * 가상 시뮬레이션(PM): 선택 기간으로 수동 분석을 만든 뒤 그 스냅샷에 가상 변경을 적용한다(10-1 POST risk-analyses → simulations).
+ * 가상 시뮬레이션(리스크 상세 열람 권한). PM은 선택 기간으로 수동 분석을 만든 뒤 그 스냅샷에, 그 밖의 내부 사용자는
+ * 지금 보는 공식 분석에 가상 변경을 적용한다(10-1 POST risk-analyses → simulations). 수동 분석 생성은 PM 전용이다.
  * 실제 WBS는 바뀌지 않으며, 점수 차이는 서버의 displayRiskReduction만 쓴다.
  */
-export default function RiskSimulationDialog({ open, projectId, period, targets, people, onClose, onDone }: Props) {
+export default function RiskSimulationDialog({ open, projectId, period, canAnalyze, officialSnapshotId, targets, people, onClose, onDone }: Props) {
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,21 +78,25 @@ export default function RiskSimulationDialog({ open, projectId, period, targets,
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
-    const analysis = await runManualAnalysis({ projectId, startDate: period.start, endDate: period.end, signal: current.signal });
-    if (current.signal.aborted) return;
-    if (analysis.ok !== true || !analysis.data) {
-      setBusy(false);
-      setError(T.simFailed);
-      return;
+    let snapshotId = officialSnapshotId;
+    if (canAnalyze) {
+      const analysis = await runManualAnalysis({ projectId, startDate: period.start, endDate: period.end, signal: current.signal });
+      if (current.signal.aborted) return;
+      if (analysis.ok !== true || !analysis.data) {
+        setBusy(false);
+        setError(T.simFailed);
+        return;
+      }
+      snapshotId = analysis.data.snapshotId;
     }
-    const result = await runSimulation({ projectId, snapshotId: analysis.data.snapshotId, changes, signal: current.signal });
+    const result = await runSimulation({ projectId, snapshotId, changes, signal: current.signal });
     if (current.signal.aborted) return;
     setBusy(false);
     if (result.ok !== true) {
       setError(result.failure.kind === "http" && result.failure.status === 400 ? T.simInvalid : T.simFailed);
       return;
     }
-    onDone({ result: result.data, assumptions });
+    onDone({ result: result.data, changes, assumptions });
   };
 
   const footer = (
@@ -102,9 +112,11 @@ export default function RiskSimulationDialog({ open, projectId, period, targets,
 
   return (
     <Modal open={open} title={T.simTitle} description={T.simDescription} onClose={close} footer={footer} width="max-w-2xl">
-      <p className="text-caption text-fg-muted">
-        {T.simPeriod} {period.start} ~ {period.end}
-      </p>
+      {canAnalyze && (
+        <p className="text-caption text-fg-muted">
+          {T.simPeriod} {period.start} ~ {period.end}
+        </p>
+      )}
       {targets.length === 0 ? (
         <p className="mt-3 text-label text-fg-muted">{T.simNoTarget}</p>
       ) : (

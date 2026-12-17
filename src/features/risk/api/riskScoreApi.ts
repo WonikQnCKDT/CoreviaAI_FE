@@ -1,4 +1,5 @@
-import { apiRequest, type ApiResult } from "@/shared/api/client";
+import { analysisPath, isObj, type Dto, list, mapResult, nullable, num, projectPath, str, strOrNull } from "@/features/risk/api/riskDto";
+import { apiRequest } from "@/shared/api/client";
 
 /**
  * AI 리스크 점수·이력·업무별 판정·과부하 기간 전망·수동 분석·시뮬레이션.
@@ -19,7 +20,7 @@ export interface RiskSummary {
   progressBehind: number;
   normal: number;
   completed: number;
-  /** 내부 PM만. 그 밖은 null(조회 제한) */
+  /** 리스크 상세 열람(공개 범위 안 내부 사용자)만. 그 밖은 null(조회 제한) */
   overloadedCount: number | null;
   projectEndImpact: number;
   milestoneImpact: number;
@@ -29,7 +30,7 @@ export interface RiskSummary {
   projectDelayDays: number;
 }
 
-/** 점수 근거. 내부 PM이 아니면 버전·승인 종료일만 오고 나머지는 null */
+/** 점수 근거. 리스크 상세 열람 권한이 없으면 버전·승인 종료일만 오고 나머지는 null */
 export interface ScoreBasis {
   scoreVersion: string;
   planVersion: string;
@@ -121,7 +122,7 @@ export interface OverloadPreview {
   workdays: number;
   thresholdPercent: number;
   overloadedCount: number | null;
-  /** PM만. 경영진은 departments */
+  /** 내부 사용자. 경영진은 departments */
   assignees: LoadPerson[];
   departments: { name: string; overloadedCount: number }[];
 }
@@ -135,41 +136,35 @@ export interface SimulationSide {
 }
 
 export interface SimulationResult {
+  /** 시뮬레이션의 기준 분석(공식 또는 수동) */
+  snapshotId: number;
   before: SimulationSide;
   after: SimulationSide;
-  /** 서버 표시용 감소 점수. 양수 개선, 0 변화 없음, 음수 위험 증가 */
-  displayRiskReduction: number;
+  /** 서버 표시용 감소 점수. 양수 개선, 0 변화 없음, 음수 위험 증가. 점수를 낼 수 없으면 null */
+  displayRiskReduction: number | null;
 }
 
+/** 가상 변경(10-1). 실제 WBS는 바뀌지 않는다 */
 export type SimulationChange =
   | { type: "PROGRESS"; taskId: number; progressPercent: number }
   | { type: "ASSIGNEES"; taskId: number; assigneeIds: number[] }
-  | { type: "ESTIMATED_MD"; taskId: number; estimatedMd: number };
+  | { type: "ESTIMATED_MD"; taskId: number; estimatedMd: number }
+  | { type: "TASK_DATES"; taskId: number; startDate: string; endDate: string }
+  | { type: "SUPPORT"; taskId: number; assigneeIds: [number]; estimatedMd: number; startDate: string };
+
+/** GET /api/projects 항목의 risk(10). 분석 전이면 목록에서 null */
+export interface ProjectRisk {
+  snapshotId: number;
+  baseDate: string;
+  riskScore: number | null;
+  summary: RiskSummary;
+}
 
 const JUDGMENT: Record<string, DelayJudgment> = { DELAY_OCCURRED: "delayOccurred", DELAY_RISK: "delayRisk", PROGRESS_BEHIND: "progressBehind", NORMAL: "normal", COMPLETED: "completed" };
 const IMPACT: Record<string, ImpactStatus> = { PROJECT_END: "projectEnd", MILESTONE: "milestone", SUCCESSOR: "successor", NONE: "none" };
 const CAUSE: Record<string, ImpactCause> = { SELF_DELAY: "selfDelay", PREDECESSOR_DELAY: "predecessorDelay", NO_DELAY: "noDelay" };
 const PREVIEW: Record<string, PreviewStatus> = { READY: "ready", NO_REMAINING_WORKDAYS: "noRemainingWorkdays", NO_INPUT: "noInput" };
-/** 업무 판정은 말단 업무 수만큼이라 이 이상은 받지 않는다 */
-const MAX_ROWS = 1000;
-
-type Dto = Record<string, unknown>;
-const isObj = (v: unknown): v is Dto => Boolean(v) && typeof v === "object" && !Array.isArray(v);
-const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : fallback);
-/** 없거나 숫자가 아니면 null(미산정·조회 제한) */
-const nullable = (v: unknown): number | null => {
-  const n = num(v, Number.NaN);
-  return Number.isNaN(n) ? null : n;
-};
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-const strOrNull = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
-const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, MAX_ROWS).filter(isObj) : []);
-const mapResult = function <A, B>(result: ApiResult<A>, transform: (data: A) => B): ApiResult<B> {
-  return result.ok === true ? { ok: true, data: transform(result.data) } : result;
-};
-const projectPath = (projectId: number) => `/projects/${encodeURIComponent(String(projectId))}`;
-
-const toSummary = (v: unknown): RiskSummary | null =>
+export const toRiskSummary = (v: unknown): RiskSummary | null =>
   isObj(v)
     ? {
         taskCount: num(v.taskCount),
@@ -237,9 +232,16 @@ const toScore = (v: unknown): RiskScore | null => {
     ruleVersion: str(v.ruleVersion),
     riskScore: nullable(v.riskScore),
     scoreBasis: toBasis(v.scoreBasis),
-    summary: toSummary(v.summary),
+    summary: toRiskSummary(v.summary),
     tasks: list(v.tasks).map(toTask).filter((t): t is RiskTaskDetail => t !== null),
   };
+};
+
+/** 목록 항목의 risk. 모양이 맞지 않으면 null(미분석과 같게 본다) */
+export const toProjectRisk = (v: unknown): ProjectRisk | null => {
+  if (!isObj(v) || typeof v.snapshotId !== "number") return null;
+  const summary = toRiskSummary(v);
+  return summary ? { snapshotId: v.snapshotId, baseDate: str(v.baseDate), riskScore: nullable(v.riskScore), summary } : null;
 };
 
 const toPerson = (v: Dto): LoadPerson | null =>
@@ -247,14 +249,14 @@ const toPerson = (v: Dto): LoadPerson | null =>
     ? { userId: v.userId, name: str(v.name), requiredMd: num(v.requiredMd), availableMd: num(v.availableMd), excessMd: num(v.excessMd), loadPct: nullable(v.loadPct), judgment: v.judgment === "OVERLOAD_RISK" ? "overloadRisk" : "normal" }
     : null;
 
-const toSide = (v: unknown): SimulationSide => {
+export const toSide = (v: unknown): SimulationSide => {
   const d = isObj(v) ? v : {};
   return { riskScore: nullable(d.riskScore), projectExpectedEnd: strOrNull(d.projectExpectedEnd), projectDelayDays: num(d.projectDelayDays), delayedCount: num(d.delayedCount), overloadedCount: nullable(d.overloadedCount) };
 };
 
 /** GET .../risk-score — 최신(또는 snapshotId) 점수. 최신 포인터가 없으면 data가 null */
-export const fetchRiskScore = async function ({ projectId, snapshotId, signal }: { projectId: number; snapshotId?: number; signal?: AbortSignal }) {
-  const query = new URLSearchParams({ includeTasks: "true" });
+export const fetchRiskScore = async function ({ projectId, snapshotId, includeTasks = true, signal }: { projectId: number; snapshotId?: number; includeTasks?: boolean; signal?: AbortSignal }) {
+  const query = new URLSearchParams({ includeTasks: String(includeTasks) });
   if (snapshotId !== undefined) query.set("snapshotId", String(snapshotId));
   const result = await apiRequest<unknown>({ path: `${projectPath(projectId)}/risk-score?${query}`, signal });
   return mapResult(result, toScore);
@@ -315,12 +317,12 @@ export const runManualAnalysis = async function ({ projectId, startDate, endDate
 export const runSimulation = async function ({ projectId, snapshotId, changes, signal }: { projectId: number; snapshotId: number; changes: SimulationChange[]; signal?: AbortSignal }) {
   const result = await apiRequest<unknown>({
     method: "POST",
-    path: `${projectPath(projectId)}/risk-analyses/${encodeURIComponent(String(snapshotId))}/simulations`,
+    path: `${analysisPath(projectId, snapshotId)}/simulations`,
     body: { changes },
     signal,
   });
   return mapResult(result, (dto): SimulationResult => {
     const d = isObj(dto) ? dto : {};
-    return { before: toSide(d.before), after: toSide(d.after), displayRiskReduction: num(d.displayRiskReduction) };
+    return { snapshotId: num(d.snapshotId, snapshotId), before: toSide(d.before), after: toSide(d.after), displayRiskReduction: nullable(d.displayRiskReduction) };
   });
 };

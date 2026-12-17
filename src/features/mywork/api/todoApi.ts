@@ -1,9 +1,11 @@
+import type { DelayJudgment } from "@/features/risk/api/riskScoreApi";
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 /**
  * 06. 개인 업무 (API) — 내 TODO(FR-PSN-01, SCRUM-111).
  * 기준: Confluence 06. 개인 업무 (API) v3, BE develop 50f96d2 (PersonalTodoController DTO).
  * 소유자는 서버가 세션으로 정한다. FE는 사용자 ID를 보내지 않는다.
+ * 배정 업무(TASK) 줄의 진척률·version·말단 여부·AI 리스크 판정은 Confluence 10. AI 리스크 분석 (API) v2 추가분(SCRUM-89).
  */
 
 interface TodoItemDto {
@@ -18,6 +20,11 @@ interface TodoItemDto {
   urgency: number;
   overdue: boolean;
   deliverableId?: number | null;
+  /** TASK만. 개인 TODO·산출물 승인은 null */
+  taskProgress?: number | null;
+  taskVersion?: number | null;
+  leafTask?: boolean | null;
+  risk?: { snapshotId?: unknown; baseDate?: unknown; delayJudgment?: unknown } | null;
 }
 
 interface PersonalTodoDto {
@@ -54,6 +61,20 @@ export interface TodoItem {
   urgency: TodoUrgency;
   overdue: boolean;
   deliverableId?: number | null;
+  /** 배정 업무의 현재 진척률(0~100). 모르면 null */
+  taskProgress?: number | null;
+  /** 진척률 수정(PATCH .../progress)에 보낼 업무 version. 모르면 null(수정 불가) */
+  taskVersion?: number | null;
+  /** 하위 업무가 없는 업무. 상위 업무는 판정 배지·진척률 수정을 두지 않는다 */
+  leafTask?: boolean;
+  /** 최신 공식 분석의 이 업무 판정. 분석 전·상위 업무면 null(배지 없음) */
+  risk?: TodoRisk | null;
+}
+
+export interface TodoRisk {
+  snapshotId: number;
+  baseDate: string;
+  delayJudgment: DelayJudgment;
 }
 
 export interface PersonalTodo {
@@ -70,6 +91,16 @@ const MAX_PAGES = 20;
 const PAGE_SIZE = 100;
 /** 서버 커서 최대 길이 */
 const MAX_CURSOR = 256;
+
+const JUDGMENT: Record<string, DelayJudgment> = { DELAY_OCCURRED: "delayOccurred", DELAY_RISK: "delayRisk", PROGRESS_BEHIND: "progressBehind", NORMAL: "normal", COMPLETED: "completed" };
+
+const toTodoRisk = (value: TodoItemDto["risk"]): TodoRisk | null => {
+  if (!value || typeof value !== "object") return null;
+  const delayJudgment = typeof value.delayJudgment === "string" && Object.hasOwn(JUDGMENT, value.delayJudgment) ? JUDGMENT[value.delayJudgment] : null;
+  if (!Number.isInteger(value.snapshotId) || delayJudgment === null) return null;
+  return { snapshotId: value.snapshotId as number, baseDate: typeof value.baseDate === "string" ? value.baseDate : "", delayJudgment };
+};
+const progressOf = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null);
 
 const isoDate = (value: unknown) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -94,6 +125,11 @@ export const toTodoItem = function (dto: TodoItemDto): TodoItem | null {
     urgency,
     overdue: dto.overdue === true,
     deliverableId: source === "deliverableApproval" ? deliverableId : null,
+    taskProgress: source === "task" ? progressOf(dto.taskProgress) : null,
+    taskVersion: source === "task" && Number.isInteger(dto.taskVersion) && (dto.taskVersion ?? -1) >= 0 ? (dto.taskVersion as number) : null,
+    leafTask: source === "task" && dto.leafTask === true,
+    // 상위 업무는 판정이 없다(말단 업무만 분석한다)
+    risk: source === "task" && dto.leafTask === true ? toTodoRisk(dto.risk) : null,
   };
 };
 

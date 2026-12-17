@@ -58,6 +58,8 @@ export interface PersonOutcome {
 export interface EngineResult {
   tasks: TaskOutcome[];
   persons: PersonOutcome[];
+  /** 사람별·업무별 기간 내 필요 공수(MD, 반올림 전). 내 공수 전망(/me/risk-overloads)의 업무 목록에 쓴다 */
+  taskLoads: { userId: number; taskId: number; requiredMd: number }[];
   workdays: number;
   effectiveStart: string | null;
   effectiveEnd: string | null;
@@ -251,13 +253,17 @@ export const runRiskEngine = function (input: EngineInput): EngineResult {
   let effectiveEnd: string | null = null;
   for (let d = input.periodEnd; workdays > 0 && d >= from; d = addDays(d, -1)) if (isWorkday(d)) { effectiveEnd = d; break; }
   const required = new Map<number, number>();
+  const taskLoads: EngineResult["taskLoads"] = [];
   tasks.filter((t) => !t.done).forEach((t) => {
     const start = expectedStart.get(t.id) as string;
     const end = expectedEnd.get(t.id) as string;
     const span = Math.max(1, workdaysBetween(start, end));
     const overlap = effectiveStart && effectiveEnd ? workdaysBetween([start, effectiveStart].sort().at(-1) as string, [end, effectiveEnd].sort()[0]) : 0;
     const share = (t.estimate * (1 - t.progress / 100)) / Math.max(1, t.assigneeIds.length);
-    t.assigneeIds.forEach((u) => required.set(u, (required.get(u) ?? 0) + (share * overlap) / span));
+    t.assigneeIds.forEach((u) => {
+      required.set(u, (required.get(u) ?? 0) + (share * overlap) / span);
+      if (overlap > 0) taskLoads.push({ userId: u, taskId: t.id, requiredMd: (share * overlap) / span });
+    });
   });
   const assignees = [...new Set(tasks.flatMap((t) => t.assigneeIds))];
   const persons: PersonOutcome[] = assignees.map((userId) => {
@@ -282,6 +288,7 @@ export const runRiskEngine = function (input: EngineInput): EngineResult {
   return {
     tasks: outcomes,
     persons,
+    taskLoads,
     workdays,
     effectiveStart,
     effectiveEnd,

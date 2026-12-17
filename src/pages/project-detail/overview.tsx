@@ -9,7 +9,7 @@ import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTa
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
 import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
-import OverviewOverloadCard from "@/features/project/components/overview/OverviewOverloadCard";
+import OverviewRiskCard from "@/features/project/components/overview/OverviewRiskCard";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -53,7 +53,7 @@ const fromTree = function <T>(state: SectionState<WbsItem[]>, compute: (items: W
 /**
  * 프로젝트 개요(FR-DSH-01, SCRUM-155). 여러 프로젝트를 오가는 사람이 "지금 신경 써야 하나"를 먼저 보게 한다(2026-12-14 개편).
  * 고정 공지(한 줄) → ① 프로젝트 상태(정상·주의·위험·준비 중 판정과 근거 숫자) → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
- * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·인력 편중).
+ * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·AI 리스크 요약).
  * 업무가 하나도 없는 새 프로젝트는 ②④ 대신 '시작하기'를 보이고(완료된 프로젝트는 빼고), 다가오는 일정은 항목이 있을 때만 보인다.
  * 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
  */
@@ -247,7 +247,7 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         </h3>
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
-          <OverviewOverloadCard projectId={project.id} state={data.overload.state} onRetry={data.overload.reload} />
+          <OverviewRiskCard projectId={project.id} state={data.risk.state} onRetry={data.risk.reload} />
         </div>
       </section>
     </div>
