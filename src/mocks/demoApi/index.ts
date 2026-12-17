@@ -25,6 +25,7 @@ import { createTemplateHandler } from "@/mocks/demoApi/templates";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { TODAY } from "@/utils/date";
 import { browserDemoFileStorage, memoryDemoFileStorage, type DemoFileStorage } from "@/shared/demo/demoFileStorage";
+import { resetDemoStorageIfSeedChanged } from "@/mocks/demoApi/seedReset";
 
 /**
  * 데모 API. 데모 모드에서 apiRequest 대신 요청을 받아, 실제 API와 같은 경로·본문·응답 모양으로 답한다.
@@ -96,6 +97,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
 
 /** 브라우저용 데모 API. 저장은 localStorage(올린 파일 내용만 IndexedDB), 이력의 작업자는 데모 시스템 관리자 */
 export const createBrowserDemoApi = function (): DemoTransport {
+  // 데모 기준일이 바뀌었으면 예전 기준일의 저장 데이터를 먼저 지운다(화면·데모 API가 읽기 전)
+  if (typeof window !== "undefined") resetDemoStorageIfSeedChanged(window.localStorage);
   const admin = demoDirectorySeed().users.find((user) => user.systemRole === "SYSTEM_ADMIN");
   const context: DemoContext = {
     // 저장소 접근이 막힌 브라우저에서도 멈추지 않게, 접근은 각 데모 서버의 예외 처리 안에서 한다.

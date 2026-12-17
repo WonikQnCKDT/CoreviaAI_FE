@@ -30,7 +30,7 @@ const STATUSES: readonly Status[] = ["PENDING", "APPROVED", "REJECTED", "REVOKED
 const TITLE_MAX = 200;
 const CONTENT_MAX = 50_000;
 const REASON_MAX = 500;
-const SEED_AT = "2026-11-20T01:00:00.000Z";
+const SEED_AT = "2026-12-29T01:00:00.000Z";
 
 interface StoredRegistration {
   id: number;

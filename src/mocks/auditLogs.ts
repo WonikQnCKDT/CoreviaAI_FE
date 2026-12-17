@@ -10,7 +10,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u1",
     userName: "김서연",
     ip: "10.20.31.14",
-    at: "2026-11-08T08:02:14",
+    at: "2026-12-17T08:02:14",
     detail: "ID/PW 로그인 성공 · Chrome / macOS",
   },
   {
@@ -19,7 +19,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u1",
     userName: "김서연",
     ip: "10.20.31.14",
-    at: "2026-11-08T08:14:52",
+    at: "2026-12-17T08:14:52",
     detail: "AI 주간 리포트 초안 생성 요청 · 사내 업무포털 고도화",
   },
   {
@@ -28,7 +28,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u8",
     userName: "윤도현",
     ip: "10.20.44.93",
-    at: "2026-11-08T08:21:03",
+    at: "2026-12-17T08:21:03",
     detail: "비밀번호 불일치 (1/5)",
   },
   {
@@ -37,7 +37,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u8",
     userName: "윤도현",
     ip: "10.20.44.93",
-    at: "2026-11-08T08:21:31",
+    at: "2026-12-17T08:21:31",
     detail: "ID/PW 로그인 성공 · Edge / Windows",
   },
   {
@@ -46,7 +46,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u3",
     userName: "이수민",
     ip: "10.20.52.7",
-    at: "2026-11-07T18:44:10",
+    at: "2026-12-16T18:44:10",
     detail: "결함 검증 승인 · 검색 결과 정렬 순서 불일치",
   },
   {
@@ -55,7 +55,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u4",
     userName: "정민재",
     ip: "10.20.17.66",
-    at: "2026-11-07T18:31:45",
+    at: "2026-12-16T18:31:45",
     detail: "산출물 다운로드 · 요구사항정의서 v1.2 (로컬 데모)",
   },
   {
@@ -64,7 +64,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u13",
     userName: "백준호",
     ip: "10.20.5.12",
-    at: "2026-11-07T16:05:19",
+    at: "2026-12-16T16:05:19",
     detail: "사용자 권나영 시스템 역할 변경 · 경영진 → 일반 사용자",
   },
   {
@@ -73,7 +73,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u15",
     userName: "노은지",
     ip: "10.20.61.201",
-    at: "2026-11-07T14:52:00",
+    at: "2026-12-16T14:52:00",
     detail: "비활성화된 계정 로그인 시도 차단",
   },
   {
@@ -82,7 +82,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u9",
     userName: "서지혜",
     ip: "10.20.33.21",
-    at: "2026-11-04T14:20:00",
+    at: "2026-12-13T14:20:00",
     detail: "AI 리스크 대응 제안 승인 · 권한별 문서 필터 검토",
   },
   {
@@ -91,7 +91,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u6",
     userName: "한지원",
     ip: "10.20.52.19",
-    at: "2026-11-04T10:11:38",
+    at: "2026-12-13T10:11:38",
     detail: "지식 허브 AI 질문 · 근거 문서 2건",
   },
   {
@@ -100,7 +100,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u13",
     userName: "백준호",
     ip: "10.20.5.12",
-    at: "2026-11-03T09:30:02",
+    at: "2026-12-12T09:30:02",
     detail: "리스크 가중치 변경 · 일정 지연 35% → 40% (다음 계산부터 적용)",
   },
   {
@@ -109,7 +109,7 @@ export const auditLogs: AuditLog[] = [
     userId: "u11",
     userName: "장민석",
     ip: "10.20.9.8",
-    at: "2026-11-03T08:55:40",
+    at: "2026-12-12T08:55:40",
     detail: "ID/PW 로그인 성공 · Safari / macOS",
   },
 ];

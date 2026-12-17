@@ -80,8 +80,8 @@ const sizeOf = (text: string) => new TextEncoder().encode(text).length;
 const seed = (): FileData => ({
   nextId: 3,
   files: [
-    { id: 1, projectId: "p1", originalName: "통합검색_요구사항_초안.txt", contentType: "text/plain", sizeBytes: sizeOf(SEED_CONTENTS[1]), uploaderId: 1, createdAt: "2026-11-05T01:30:00Z", folderId: null },
-    { id: 2, projectId: "p1", originalName: "업무_분담표.csv", contentType: "text/csv", sizeBytes: sizeOf(SEED_CONTENTS[2]), uploaderId: 2, createdAt: "2026-11-06T05:10:00Z", folderId: null },
+    { id: 1, projectId: "p1", originalName: "통합검색_요구사항_초안.txt", contentType: "text/plain", sizeBytes: sizeOf(SEED_CONTENTS[1]), uploaderId: 1, createdAt: "2026-12-14T01:30:00Z", folderId: null },
+    { id: 2, projectId: "p1", originalName: "업무_분담표.csv", contentType: "text/csv", sizeBytes: sizeOf(SEED_CONTENTS[2]), uploaderId: 2, createdAt: "2026-12-15T05:10:00Z", folderId: null },
   ],
   nextFolderId: 1,
   folders: [],
