@@ -6,7 +6,7 @@ export const boardPosts: BoardPost[] = [
     projectId: "p1",
     type: "notice",
     title: "12/22(화) 요구사항 변경 협의회 안내",
-    body: "12/22(화) 14:00 요구사항 변경 협의회가 진행됩니다. 참석자(PM·현업·개발)는 사전에 검토 의견을 남겨 주세요. 1월 오픈 일정은 고정입니다.",
+    body: "12/22(화) 14:00 요구사항 변경 협의회가 진행됩니다. 참석자(PM·현업·개발)는 사전에 검토 의견을 남겨 주세요. 2월 오픈 일정은 고정입니다.",
     authorId: "u1",
     pinned: true,
     attachments: [],

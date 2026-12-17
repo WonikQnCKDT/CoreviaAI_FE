@@ -64,7 +64,7 @@ export const schedules: Schedule[] = [
   {
     id: "s7",
     userId: "u1",
-    title: "1월 오픈 준비 킥오프",
+    title: "2월 오픈 준비 킥오프",
     date: "2026-12-25",
     startTime: "11:00",
     endTime: "12:00",

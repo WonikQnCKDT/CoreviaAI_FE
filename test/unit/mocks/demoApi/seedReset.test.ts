@@ -52,3 +52,14 @@ describe("데모 기준일이 바뀌면 예전 데모 저장 데이터를 지운
     expect(resetDemoStorageIfSeedChanged(broken, "2026-12-17")).toBe(0);
   });
 });
+
+describe("시드 표시", () => {
+  it("기준일과 판을 함께 적어, 기준일이 같아도 시드를 고치면 다시 지운다", async () => {
+    const { DEMO_SEED_ID } = await import("@/mocks/demoApi/seedReset");
+    const { TODAY } = await import("@/utils/date");
+    expect(DEMO_SEED_ID.startsWith(`${TODAY}#`)).toBe(true);
+    const storage = memory({ [DEMO_SEED_DATE_STORAGE_KEY]: TODAY, "coreviaai-demo-state-v3": "{}" });
+    expect(resetDemoStorageIfSeedChanged(storage)).toBe(1);
+    expect(storage.getItem(DEMO_SEED_DATE_STORAGE_KEY)).toBe(DEMO_SEED_ID);
+  });
+});

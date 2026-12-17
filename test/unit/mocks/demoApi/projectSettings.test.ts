@@ -25,7 +25,7 @@ import type { DemoState } from "@/types";
 
 /**
  * 데모 프로젝트 설정·멤버 API — 03 명세(상세·설정·멤버·이력·인력 편중), 일반 사용자 디렉터리. 게이트 승인 역할은 QA.
- * 시드 p1: PM u1, 현업 u4, 개발 u2·u5·u8, QA u3. p1 기간 2026-09-11 ~ 2027-01-26, 업무 있음. u9는 p1 멤버 아님, u11 경영진, u13 시스템 관리자.
+ * 시드 p1: PM u1, 현업 u4, 개발 u2·u5·u8, QA u3. p1 기간 2026-09-11 ~ 2027-02-23, 업무 있음. u9는 p1 멤버 아님, u11 경영진, u13 시스템 관리자.
  */
 const memoryStorage = () => {
   const data = new Map<string, string>();
