@@ -19,7 +19,7 @@ import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
 
 /**
- * 데모 AI 리스크 점수 API(Confluence 10·10-1). 데모 기준일 2026-11-08 → 분석 기준일은 전날(토)이라 마지막 영업일 11/6.
+ * 데모 AI 리스크 점수 API(Confluence 10·10-1). 데모 기준일 2026-12-17(목) → 분석 기준일은 전날 12/16(수).
  * p1 PM u1, 멤버 u2, 경영진 u11(전사 공개라 볼 수 있다), 볼 수 없는 사람 u13.
  * 권한(10 v2): 총점·요약은 볼 수 있는 사람 전원, 리스크 상세는 공개 범위 안 내부 사용자, 기준 계획·수동 분석·시나리오 저장은 PM.
  */
@@ -50,7 +50,7 @@ beforeEach(() => {
       return state;
     },
   });
-  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-08T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-12-17T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
 });
 afterEach(() => {
   installDemoTransport(null);
@@ -60,7 +60,7 @@ afterEach(() => {
 describe("점수 조회 (GET risk-score)", () => {
   it("PM은 점수·세부 점수·과부하 인원·업무별 판정을 받는다", async () => {
     const score = must(await fetchRiskScore({ projectId: P1 }));
-    expect(score?.baseDate).toBe("2026-11-06");
+    expect(score?.baseDate).toBe("2026-12-16");
     expect(score?.riskScore).toBeGreaterThan(0);
     expect(score?.scoreBasis?.delayPoints).not.toBeNull();
     expect(score?.summary?.overloadedCount).not.toBeNull();
@@ -110,21 +110,21 @@ describe("기준 계획 (risk-baseline)", () => {
 
 describe("과부하 기간 전망 (risk-overloads/preview)", () => {
   it("기본 1주는 영업일 5일로 계산하고 담당자별 부하율을 준다", async () => {
-    const preview = must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-07", endDate: "2026-11-13" }));
+    const preview = must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" }));
     expect(preview.status).toBe("ready");
     expect(preview.workdays).toBe(5);
     expect(preview.assignees.length).toBeGreaterThan(0);
   });
   it("시작일이 종료일보다 늦거나 90일을 넘으면 400, 90일 딱 맞으면 통과", async () => {
-    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-13", endDate: "2026-11-07" }))).toBe(400);
-    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-07", endDate: "2027-02-05" }))).toBe(400);
-    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-07", endDate: "2027-02-04" }))).toBeNull();
+    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-23", endDate: "2026-12-17" }))).toBe(400);
+    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-17", endDate: "2027-03-17" }))).toBe(400);
+    expect(statusOf(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-17", endDate: "2027-03-16" }))).toBeNull();
   });
   it("PM이 아닌 내부 멤버도 담당자별로 보고, 경영진은 부서별 인원만 본다", async () => {
     as("u2");
-    expect(must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-07", endDate: "2026-11-13" })).assignees.length).toBeGreaterThan(0);
+    expect(must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" })).assignees.length).toBeGreaterThan(0);
     as("u11");
-    const exec = must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-11-07", endDate: "2026-11-13" }));
+    const exec = must(await fetchOverloadPreview({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" }));
     expect(exec.assignees).toEqual([]);
     expect(exec.departments.length).toBeGreaterThan(0);
   });
@@ -132,7 +132,7 @@ describe("과부하 기간 전망 (risk-overloads/preview)", () => {
 
 describe("수동 분석과 시뮬레이션 (10-1)", () => {
   const delayed = async () => {
-    const analysis = must(await runManualAnalysis({ projectId: P1, startDate: "2026-11-07", endDate: "2026-11-13" }));
+    const analysis = must(await runManualAnalysis({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" }));
     const target = analysis?.result?.tasks.find((t) => t.delayJudgment === "delayOccurred" && t.d03 > t.d04);
     if (!analysis || !target) throw new Error("지연 업무가 없습니다");
     return { snapshotId: analysis.snapshotId, target };
@@ -164,7 +164,7 @@ describe("수동 분석과 시뮬레이션 (10-1)", () => {
     const change: SimulationChange[] = [{ type: "PROGRESS", taskId: target.taskId, progressPercent: 50 }];
     expect(statusOf(await runSimulation({ projectId: P1, snapshotId: 1, changes: change }))).toBe(404);
     as("u2");
-    expect(statusOf(await runManualAnalysis({ projectId: P1, startDate: "2026-11-07", endDate: "2026-11-13" }))).toBe(403);
+    expect(statusOf(await runManualAnalysis({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" }))).toBe(403);
     const official = must(await fetchRiskScore({ projectId: P1 }));
     expect(statusOf(await runSimulation({ projectId: P1, snapshotId: official?.snapshotId ?? 0, changes: change }))).toBeNull();
     as("u11");
@@ -173,7 +173,7 @@ describe("수동 분석과 시뮬레이션 (10-1)", () => {
 
   it("지원 투입(SUPPORT)은 담당자 1명·공수 0 초과만 받는다", async () => {
     const { snapshotId, target } = await delayed();
-    const support = (assigneeIds: number[], estimatedMd: number) => ({ type: "SUPPORT", taskId: target.taskId, assigneeIds, estimatedMd, startDate: "2026-11-09" }) as unknown as SimulationChange;
+    const support = (assigneeIds: number[], estimatedMd: number) => ({ type: "SUPPORT", taskId: target.taskId, assigneeIds, estimatedMd, startDate: "2026-12-18" }) as unknown as SimulationChange;
     const helper = toDemoNumber("user", "u5");
     expect(statusOf(await runSimulation({ projectId: P1, snapshotId, changes: [support([helper], 2)] }))).toBeNull();
     expect(statusOf(await runSimulation({ projectId: P1, snapshotId, changes: [support([helper], 0)] }))).toBe(400);

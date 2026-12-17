@@ -12,7 +12,7 @@ import type { DemoState } from "@/types";
 
 /**
  * 데모 내 할 일의 AI 리스크 필드와 내 공수 전망(10. AI 리스크 API v2, SCRUM-89).
- * 데모 오늘은 2026-11-08(일), 기준일은 그 전날(토)이라 최신 공식 분석은 11-06(금) 회차다.
+ * 데모 오늘은 2026-12-17(목), 기준일은 그 전날(수)이라 최신 공식 분석은 12-16(수) 회차다.
  */
 
 const memoryStorage = () => {
@@ -39,7 +39,7 @@ beforeEach(() => {
       return state;
     },
   });
-  transport = createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-08T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) });
+  transport = createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-12-17T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) });
   installDemoTransport(transport);
 });
 afterEach(() => {
@@ -71,8 +71,8 @@ describe("내 할 일의 AI 리스크 필드", () => {
     for (const t of judged) {
       expect(t.leafTask).toBe(true);
       expect(Math.floor((t.risk?.snapshotId ?? 0) / 100)).toBe(t.projectId);
-      // 기준일(11-07)이 토요일이라 마지막 공식 분석은 금요일 회차
-      expect(t.risk?.baseDate).toBe("2026-11-06");
+      // 기준일(12-16)이 영업일이라 그날이 마지막 공식 분석 회차
+      expect(t.risk?.baseDate).toBe("2026-12-16");
     }
   });
 
@@ -89,16 +89,21 @@ describe("내 할 일의 AI 리스크 필드", () => {
 });
 
 describe("GET /me/risk-overloads", () => {
-  it("기간을 빼면 이번 주 월~일. 데모 오늘이 일요일이라 남은 영업일이 없어 값은 null", async () => {
+  it("기간을 빼면 이번 주 월~일이고, 기준일 다음 영업일(오늘 목)부터 금요일까지 2일만 센다", async () => {
     const data = must(await fetchMyRiskOverloads());
-    expect(data).toMatchObject({ startDate: "2026-11-02", endDate: "2026-11-08", workdays: 0, status: "noRemainingWorkdays", requiredMd: null, loadPct: null, overloaded: null, tasks: [] });
+    expect(data).toMatchObject({ startDate: "2026-12-14", endDate: "2026-12-20", workdays: 2 });
+  });
+
+  it("기준일까지 이미 지난 기간이면 남은 영업일이 없어 값은 null", async () => {
+    const data = must(await fetchMyRiskOverloads({ startDate: "2026-12-14", endDate: "2026-12-16" }));
+    expect(data).toMatchObject({ workdays: 0, status: "noRemainingWorkdays", requiredMd: null, loadPct: null, overloaded: null, tasks: [] });
   });
 
   it("다음 주를 고르면 내 업무 공수를 합쳐 READY로 주고, 합계는 업무별 공수의 합과 같다", async () => {
-    const data = must(await fetchMyRiskOverloads({ startDate: "2026-11-09", endDate: "2026-11-15" }));
+    const data = must(await fetchMyRiskOverloads({ startDate: "2026-12-18", endDate: "2026-12-24" }));
     expect(data.status).toBe("ready");
     expect(data.workdays).toBe(5);
-    expect(data.baseDate).toBe("2026-11-06");
+    expect(data.baseDate).toBe("2026-12-16");
     expect(data.availableMd).toBe(5);
     const sum = Math.round(data.tasks.reduce((s, t) => s + t.requiredMd, 0) * 10) / 10;
     expect(data.requiredMd).toBeCloseTo(sum, 1);
@@ -111,19 +116,19 @@ describe("GET /me/risk-overloads", () => {
     const idle = state.users.find((u) => !assigned.has(u.id));
     if (!idle) throw new Error("담당 업무 없는 사용자 없음");
     state = { ...state, currentUserId: idle.id };
-    expect(must(await fetchMyRiskOverloads({ startDate: "2026-11-09", endDate: "2026-11-15" }))).toMatchObject({ status: "noInput", requiredMd: null, tasks: [] });
+    expect(must(await fetchMyRiskOverloads({ startDate: "2026-12-18", endDate: "2026-12-24" }))).toMatchObject({ status: "noInput", requiredMd: null, tasks: [] });
   });
 
   it("기간 경계: 90일은 되고 91일·순서 뒤집힘·한쪽만·없는 날짜는 400", async () => {
-    expect((await fetchMyRiskOverloads({ startDate: "2026-11-09", endDate: "2027-02-06" })).ok).toBe(true);
-    for (const query of ["startDate=2026-11-09&endDate=2027-02-07", "startDate=2026-11-15&endDate=2026-11-09", "startDate=2026-11-09", "startDate=2026-02-31&endDate=2026-03-01"]) {
+    expect((await fetchMyRiskOverloads({ startDate: "2026-12-18", endDate: "2027-03-17" })).ok).toBe(true);
+    for (const query of ["startDate=2026-12-18&endDate=2027-03-18", "startDate=2026-12-24&endDate=2026-12-18", "startDate=2026-12-18", "startDate=2026-02-31&endDate=2026-03-01"]) {
       const result = await transport({ path: `/me/risk-overloads?${query}` });
       expect(failureOf(result), query).toMatchObject({ status: 400, message: DEMO_TEXT.myOverloadPeriodInvalid });
     }
   });
 
   it("업무 목록의 프로젝트·업무 ID는 데모 번호 체계를 쓴다", async () => {
-    const data = must(await fetchMyRiskOverloads({ startDate: "2026-11-09", endDate: "2026-11-15" }));
+    const data = must(await fetchMyRiskOverloads({ startDate: "2026-12-18", endDate: "2026-12-24" }));
     const taskIds = new Set(state.tasks.map((t) => toDemoNumber("task", t.id)));
     expect(data.tasks.every((t) => taskIds.has(t.taskId))).toBe(true);
   });
