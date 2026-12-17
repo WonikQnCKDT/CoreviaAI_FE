@@ -15,7 +15,7 @@ import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
-import MyWeeklyLoadCard from "@/features/mywork/components/MyWeeklyLoadCard";
+import MyWeeklyLoad from "@/features/mywork/components/MyWeeklyLoad";
 import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
@@ -330,13 +330,19 @@ export default function ServerMyWorkPage() {
         </p>
       )}
       {tab === "todo" && !nothingYet && kpiCards}
-      {tab === "todo" && ready && !nothingYet && <MyWeeklyLoadCard key={loadKey} />}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <div ref={listRef} className="scroll-mt-4 xl:col-span-2">
             {todoBody()}
           </div>
-          {summary && <MyWorkSidePanels summary={summary} today={todayText} onOpenJournal={() => setTab("journal")} />}
+          {summary && (
+            <MyWorkSidePanels
+              summary={summary}
+              today={todayText}
+              onOpenJournal={() => setTab("journal")}
+              weekLoad={ready && !nothingYet ? <MyWeeklyLoad key={loadKey} /> : undefined}
+            />
+          )}
         </div>
       )}
       {tab === "approval" && (

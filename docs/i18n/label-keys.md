@@ -1091,6 +1091,9 @@
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
 | `mywork.risk.loadExcess` | 초과 | mywork.risk |
 | `mywork.risk.loadFailed` | 내 공수를 불러오지 못했습니다. | mywork.risk |
+| `mywork.risk.loadHeading` | 내 공수 | mywork.risk |
+| `mywork.risk.loadHelp` | 공수는 일을 끝내는 데 드는 일의 양입니다. 1MD는 한 사람이 하루 동안 하는 일의 양입니다. 필요 공수는 이번 주 남은 기간에 맡은 업무에 드는 양, 가용 공수는 남은 영업일 동안 할 수 있는 양(하루 1MD)입니다. | mywork.risk |
+| `mywork.risk.loadHelpLabel` | 공수 뜻 보기 | mywork.risk |
 | `mywork.risk.loadLoading` | 내 공수를 불러오는 중입니다 | mywork.risk |
 | `mywork.risk.loadMd` | {value}MD | mywork.risk |
 | `mywork.risk.loadNoInput` | 이번 주에 계산할 담당 업무가 없습니다. | mywork.risk |
@@ -1099,12 +1102,11 @@
 | `mywork.risk.loadOver` | 과부하 위험 | mywork.risk |
 | `mywork.risk.loadPct` | 부하율 | mywork.risk |
 | `mywork.risk.loadPctValue` | {value}% | mywork.risk |
-| `mywork.risk.loadPeriod` | {start} ~ {end} · 남은 영업일 {days}일 · {base} 기준 | mywork.risk |
+| `mywork.risk.loadPeriod` | {start} ~ {end} · 남은 영업일 {days}일 · 업무 {count}건 · {base} 분석 기준 | mywork.risk |
 | `mywork.risk.loadRequired` | 필요 공수 | mywork.risk |
 | `mywork.risk.loadRestricted` | 볼 수 없는 업무의 공수도 합계에 들어 있습니다. | mywork.risk |
 | `mywork.risk.loadRetry` | 내 공수 다시 불러오기 | mywork.risk |
 | `mywork.risk.loadSpare` | 여유 | mywork.risk |
-| `mywork.risk.loadTaskCount` | 업무 {count}건 | mywork.risk |
 | `mywork.risk.loadThreshold` | 부하율이 {value}%를 넘으면 과부하 위험으로 봅니다. | mywork.risk |
 | `mywork.risk.loadTitle` | 이번 주 내 공수 | mywork.risk |
 | `mywork.risk.loadUnavailable` | 서버에 내 공수 기능이 아직 없습니다. | mywork.risk |
@@ -1712,9 +1714,10 @@
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekDueHeading` | 마감 | portfolio.mywork |
 | `portfolio.mywork.weekEmpty` | 이번 주 마감인 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
-| `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
+| `portfolio.mywork.weekTitle` | 이번 주 | portfolio.mywork |
 | `portfolio.mywork.writeWorklog` | 일지 작성 | portfolio.mywork |
 | `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
 | `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |

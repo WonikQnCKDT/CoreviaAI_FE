@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import MyWorkPage from "@/pages/mywork/page";
+import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { MY_RISK_TEXT as T } from "@/features/mywork/i18n/ko";
 import { RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
@@ -169,6 +170,27 @@ describe("이번 주 내 공수", () => {
     expect(within(card).getByText(T.loadExcess)).toBeTruthy();
     expect(within(card).getByText(formatLabel(T.loadMd, { value: "1.5" }))).toBeTruthy();
     expect(within(card).getByText(formatLabel(T.loadPctValue, { value: "175" }))).toBeTruthy();
+  });
+
+  it("옆 '이번 주' 패널 안 위쪽에 두고, 요일별 마감은 '마감' 소제목 아래로 내린다", async () => {
+    stubFetch(handlers([task()]));
+    renderServer();
+    const week = await screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.weekTitle });
+    const card = within(week).getByRole("region", { name: T.loadTitle });
+    const due = within(week).getByRole("heading", { name: MYWORK_DASHBOARD_TEXT.weekDueHeading });
+    expect(card.compareDocumentPosition(due) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("'공수'가 처음 나오는 제목 옆에 뜻과 과부하 기준을 알려 주는 툴팁이 있다", async () => {
+    stubFetch(handlers([task()]));
+    renderServer();
+    const card = await screen.findByRole("region", { name: T.loadTitle });
+    await within(card).findByText(T.loadOver);
+    const help = within(card).getByRole("button", { name: T.loadHelpLabel });
+    const tip = document.getElementById(help.getAttribute("aria-describedby") ?? "");
+    expect(tip?.getAttribute("role")).toBe("tooltip");
+    expect(tip?.textContent).toContain(T.loadHelp);
+    expect(tip?.textContent).toContain(formatLabel(T.loadThreshold, { value: 100 }));
   });
 
   it("여유가 있으면 '여유'로, 정상 범위로 보인다", async () => {

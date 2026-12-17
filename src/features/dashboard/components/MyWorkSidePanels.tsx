@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { useAuth } from "@/features/auth/authContext";
@@ -17,6 +18,8 @@ interface Props {
   today: string;
   /** 같은 화면의 업무일지 탭을 연다 */
   onOpenJournal: () => void;
+  /** '이번 주' 패널 위쪽에 둘 내 공수. 없으면 요일별 마감만 보인다 */
+  weekLoad?: ReactNode;
 }
 
 const AGENDA_SHOWN = 2;
@@ -82,7 +85,7 @@ function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: nu
  * 오늘 업무일지·일정(없으면 다음 일정), 내 업무 상태, 이번 주 마감, 참여 프로젝트. 좁은 화면에서는 목록 아래로 내려간다.
  * 할 일이 하나도 없으면 그릴 것이 없는 상태·이번 주 마감은 숨기고, 이번 주 마감만 0건이면 7칸 대신 한 줄로 알린다.
  */
-export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Props) {
+export default function MyWorkSidePanels({ summary, today, onOpenJournal, weekLoad }: Props) {
   const { mode } = useAuth();
   const navigate = useNavigate();
   const { projects, tasks } = useDemoStore();
@@ -192,9 +195,11 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
       </Panel>
       )}
 
-      {hasItems && (
+      {(hasItems || weekLoad) && (
       <Panel title={T.weekTitle} aside={<MoreButton label={T.weekCalendar} onClick={() => navigate(WEEK_CALENDAR)} />}>
-        {summary.weekTotal === 0 ? (
+        {weekLoad && <div className={hasItems ? "mb-4 border-b border-line pb-4" : undefined}>{weekLoad}</div>}
+        {hasItems && weekLoad && <h4 className="mb-2 text-[14px] font-semibold text-fg-strong">{T.weekDueHeading}</h4>}
+        {!hasItems ? null : summary.weekTotal === 0 ? (
           <p className="text-[12px] text-fg-tertiary">{T.weekEmpty}</p>
         ) : (
         <>

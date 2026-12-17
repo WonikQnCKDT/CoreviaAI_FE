@@ -260,7 +260,10 @@ export const MY_RISK_TEXT = defineLabels("mywork.risk", {
   progressNotFound: "업무를 찾을 수 없습니다. 목록을 새로 불러왔습니다.",
   progressTimeout: "응답이 늦어 요청을 멈췄습니다. 목록을 새로 불러왔으니 반영됐는지 확인해 주세요.",
   loadTitle: "이번 주 내 공수",
-  loadPeriod: "{start} ~ {end} · 남은 영업일 {days}일 · {base} 기준",
+  loadHeading: "내 공수",
+  loadHelpLabel: "공수 뜻 보기",
+  loadHelp: "공수는 일을 끝내는 데 드는 일의 양입니다. 1MD는 한 사람이 하루 동안 하는 일의 양입니다. 필요 공수는 이번 주 남은 기간에 맡은 업무에 드는 양, 가용 공수는 남은 영업일 동안 할 수 있는 양(하루 1MD)입니다.",
+  loadPeriod: "{start} ~ {end} · 남은 영업일 {days}일 · 업무 {count}건 · {base} 분석 기준",
   loadLoading: "내 공수를 불러오는 중입니다",
   loadFailed: "내 공수를 불러오지 못했습니다.",
   loadUnavailable: "서버에 내 공수 기능이 아직 없습니다.",
@@ -278,5 +281,4 @@ export const MY_RISK_TEXT = defineLabels("mywork.risk", {
   loadNoWorkdays: "이번 주에는 남은 영업일이 없어 공수를 계산하지 않았습니다.",
   loadNoInput: "이번 주에 계산할 담당 업무가 없습니다.",
   loadRestricted: "볼 수 없는 업무의 공수도 합계에 들어 있습니다.",
-  loadTaskCount: "업무 {count}건",
 });
