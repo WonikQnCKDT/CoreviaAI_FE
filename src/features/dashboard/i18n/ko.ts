@@ -77,6 +77,8 @@ export const MYWORK_DASHBOARD_TEXT = defineLabels("portfolio.mywork", {
   agendaHoursMinutes: "{hours}시간 {minutes}분",
   projectsTitle: "참여 프로젝트",
   projectsEmpty: "아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요.",
+  projectsLoading: "참여 프로젝트를 불러오는 중입니다.",
+  projectsFailed: "참여 프로젝트를 불러오지 못했어요.",
   startTitle: "시작하기",
   startHint: "업무가 배정되기 전에 이것부터 해 보세요.",
   startTodo: "개인 할 일 적어 보기",

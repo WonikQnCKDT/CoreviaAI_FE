@@ -154,6 +154,8 @@ export default function ServerMyWorkPage() {
   // 내 공수는 한 번 받아 위쪽 경고 줄과 옆 '이번 주' 패널이 함께 쓴다
   const weeklyLoad = useMyWeeklyLoad(tab === "todo" && ready !== null && !nothingYet, loadKey);
   const loadData = weeklyLoad.state.phase === "ready" ? weeklyLoad.state.data : null;
+  // 내 공수의 업무 번호로 내 할 일 목록에서 업무 이름을 찾는다(같은 번호 체계)
+  const taskTitles = useMemo(() => new Map((ready?.active ?? []).filter((item) => item.source === "task").map((item) => [`${item.projectId}:${item.id}`, item.title])), [ready]);
   const riskBaseDate = loadData?.baseDate ?? ready?.active.find((item) => item.risk?.baseDate)?.risk?.baseDate ?? null;
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
@@ -204,7 +206,7 @@ export default function ServerMyWorkPage() {
           <EmptyState icon="ri-checkbox-circle-line" title={TODO_TEXT.empty} description={TODO_TEXT.emptyHint} />
         ) : (
           <div className="space-y-3">
-            {/* 지연·오늘 마감이 있으면 '먼저 할 일'과 '그 밖의 할 일'로 나눠 보인다(따로 상자를 두지 않는다) */}
+            {/* 지연·오늘 마감·AI 위험이 있으면 '먼저 할 일'과 '그 밖의 할 일'로 나눠 보인다(따로 상자를 두지 않는다) */}
             {[
               { key: "first", items: firstItems, title: formatLabel(TODO_TEXT.firstGroup, { count: firstItems.length }) },
               { key: "rest", items: restItems, title: formatLabel(TODO_TEXT.restGroup, { count: restItems.length }) },
@@ -350,7 +352,7 @@ export default function ServerMyWorkPage() {
               summary={summary}
               today={todayText}
               onOpenJournal={() => setTab("journal")}
-              weekLoad={ready && !nothingYet ? <MyWeeklyLoad state={weeklyLoad.state} onRetry={weeklyLoad.retry} /> : undefined}
+              weekLoad={ready && !nothingYet ? <MyWeeklyLoad state={weeklyLoad.state} onRetry={weeklyLoad.retry} taskTitle={(projectId, taskId) => taskTitles.get(`${projectId}:${taskId}`) ?? null} /> : undefined}
             />
           )}
         </div>

@@ -4,8 +4,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import MyWorkPage from "@/pages/mywork/page";
 import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { monthDayWeekday } from "@/features/dashboard/utils/dateText";
-import { MY_RISK_TEXT as T } from "@/features/mywork/i18n/ko";
-import { RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
+import { MY_RISK_TEXT as T, TODO_TEXT } from "@/features/mywork/i18n/ko";
+import { RISK_BRIEF_TEXT, RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
 import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
@@ -179,9 +179,18 @@ describe("AI 리스크 경고 줄", () => {
     await waitFor(() => expect(within(alert).getByText(`${line} · ${formatLabel(T.alertLoad, { value: "175" })}`)).toBeTruthy());
     fireEvent.click(within(alert).getByRole("button", { name: T.alertShow }));
     expect(pressedOf(TASK_FILTER_LABEL.risk)).toBe("true");
-    expect(screen.getByText("API 설계")).toBeTruthy();
-    expect(screen.getByText("DB 이관")).toBeTruthy();
-    expect(screen.queryByText("화면 정리")).toBeNull();
+    const list = screen.getByRole("region", { name: TODO_TEXT.listLabel });
+    expect(within(list).getByText("API 설계")).toBeTruthy();
+    expect(within(list).getByText("DB 이관")).toBeTruthy();
+    expect(within(list).queryByText("화면 정리")).toBeNull();
+  });
+
+  it("마감이 멀어도 AI 위험 판정 업무는 '먼저 할 일'에 들어간다", async () => {
+    stubFetch(handlers([judged(11, "API 설계", "DELAY_RISK"), judged(16, "화면 정리", "NORMAL")]));
+    renderServer();
+    const first = await screen.findByRole("region", { name: formatLabel(TODO_TEXT.firstGroup, { count: 1 }) });
+    expect(within(first).getByText("API 설계")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: formatLabel(TODO_TEXT.restGroup, { count: 1 }) })).getByText("화면 정리")).toBeTruthy();
   });
 
   it("판정 위험이 없고 과부하만 있으면 버튼 없이 공수만 알린다", async () => {
@@ -206,7 +215,63 @@ describe("AI 리스크 경고 줄", () => {
   });
 });
 
+describe("참여 프로젝트의 AI 위험 점수", () => {
+  const listDto = (risk: unknown) => ({
+    items: [{ id: 77, code: "PRJ-77", name: "구매 발주", status: "IN_PROGRESS", templateId: 2, methodology: "WATERFALL", visibility: "COMPANY", departments: [], pms: [], startDate: "2026-11-01", endDate: "2027-03-31", createdAt: "2026-11-01T00:00:00Z", risk }],
+    nextCursor: null,
+    hasNext: false,
+  });
+  const riskDto = { snapshotId: 301, baseDate: "2026-12-16", riskScore: 72, taskCount: 5, delayOccurred: 1, delayRisk: 1, progressBehind: 0, normal: 3, completed: 0, overloadedCount: 1, projectEndImpact: 1, milestoneImpact: 0, successorImpact: 0, plannedEnd: "2027-03-31", expectedEnd: "2027-04-05", projectDelayDays: 3 };
+  const panel = () => screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.projectsTitle });
+
+  it("목록 화면에 들르기 전이어도 목록 응답의 이름과 위험 점수·종료 지연을 보인다", async () => {
+    stubFetch({ ...handlers([task()]), "GET /api/projects": () => jsonOk(listDto(riskDto)) });
+    renderServer();
+    const projects = await panel();
+    expect(await within(projects).findByRole("link", { name: "구매 발주" })).toBeTruthy();
+    expect(within(projects).getByText(RISK_BRIEF_TEXT.colScore)).toBeTruthy();
+    expect(within(projects).getByText(formatLabel(RISK_BRIEF_TEXT.scoreValue, { value: "72" }))).toBeTruthy();
+    expect(within(projects).getByText(formatLabel(RISK_BRIEF_TEXT.endDelay, { days: "3" }))).toBeTruthy();
+  });
+
+  it("분석 전(risk null)은 '미분석'으로, 0점이나 정상으로 보이지 않는다", async () => {
+    stubFetch({ ...handlers([task()]), "GET /api/projects": () => jsonOk(listDto(null)) });
+    renderServer();
+    const projects = await panel();
+    expect(await within(projects).findByText(RISK_BRIEF_TEXT.notAnalyzed)).toBeTruthy();
+    expect(within(projects).queryByText(formatLabel(RISK_BRIEF_TEXT.scoreValue, { value: "0" }))).toBeNull();
+  });
+
+  it("목록을 받지 못하면 '참여 프로젝트 없음'이 아니라 불러오지 못했다고 알린다", async () => {
+    stubFetch({ ...handlers([task()]), "GET /api/projects": () => jsonFail(500, "오류") });
+    renderServer();
+    const projects = await panel();
+    expect(await within(projects).findByText(MYWORK_DASHBOARD_TEXT.projectsFailed)).toBeTruthy();
+    expect(within(projects).queryByText(MYWORK_DASHBOARD_TEXT.projectsEmpty)).toBeNull();
+  });
+});
+
 describe("이번 주 내 공수", () => {
+  it("공수 큰 업무를 3개까지 큰 순서로 보이고, 내 할 일에 없는 업무는 이름 대신 안내한다", async () => {
+    const tasks = [
+      { projectId: 77, taskId: 15, requiredMd: 1 },
+      { projectId: 77, taskId: 11, requiredMd: 3.5 },
+      { projectId: 77, taskId: 99, requiredMd: 0.5 },
+      { projectId: 77, taskId: 16, requiredMd: 2 },
+    ];
+    stubFetch(handlers([task(), task({ id: 15, title: "DB 이관" }), task({ id: 16, title: "화면 정리" })], () => jsonOk(overload({ tasks }))));
+    renderServer();
+    const card = await screen.findByRole("region", { name: T.loadTitle });
+    const top = within(await within(card).findByRole("list")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(top).toEqual([`API 설계${formatLabel(T.loadMd, { value: "3.5" })}`, `화면 정리${formatLabel(T.loadMd, { value: "2" })}`, `DB 이관${formatLabel(T.loadMd, { value: "1" })}`]);
+    cleanup();
+    vi.unstubAllGlobals();
+    stubFetch(handlers([task()], () => jsonOk(overload({ tasks: [{ projectId: 77, taskId: 99, requiredMd: 2 }] }))));
+    renderServer();
+    const other = await screen.findByRole("region", { name: T.loadTitle });
+    expect(await within(other).findByText(T.loadTaskUnknown)).toBeTruthy();
+  });
+
   it("필요·가용·초과·부하율과 과부하 위험을 보인다", async () => {
     stubFetch(handlers([task()]));
     renderServer();

@@ -1112,8 +1112,10 @@
 | `mywork.risk.loadRestricted` | 볼 수 없는 업무의 공수도 합계에 들어 있습니다. | mywork.risk |
 | `mywork.risk.loadRetry` | 내 공수 다시 불러오기 | mywork.risk |
 | `mywork.risk.loadSpare` | 여유 | mywork.risk |
+| `mywork.risk.loadTaskUnknown` | 내 할 일 목록에 없는 업무 | mywork.risk |
 | `mywork.risk.loadThreshold` | 부하율이 {value}%를 넘으면 과부하 위험으로 봅니다. | mywork.risk |
 | `mywork.risk.loadTitle` | 이번 주 내 공수 | mywork.risk |
+| `mywork.risk.loadTopTitle` | 공수 큰 업무 | mywork.risk |
 | `mywork.risk.loadUnavailable` | 서버에 내 공수 기능이 아직 없습니다. | mywork.risk |
 | `mywork.risk.progressCancel` | 취소 | mywork.risk |
 | `mywork.risk.progressConflict` | 다른 사람이 먼저 바꿔 저장하지 못했습니다. 목록을 새로 불러왔으니 다시 시도해 주세요. | mywork.risk |
@@ -1692,6 +1694,8 @@
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
 | `portfolio.mywork.projectsEmpty` | 아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요. | portfolio.mywork |
+| `portfolio.mywork.projectsFailed` | 참여 프로젝트를 불러오지 못했어요. | portfolio.mywork |
+| `portfolio.mywork.projectsLoading` | 참여 프로젝트를 불러오는 중입니다. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
 | `portfolio.mywork.startHint` | 업무가 배정되기 전에 이것부터 해 보세요. | portfolio.mywork |

@@ -3,11 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { useAuth } from "@/features/auth/authContext";
 import { MoreButton, Panel } from "@/features/dashboard/components/DashboardParts";
+import { useProjectAiRisks } from "@/features/dashboard/hooks/useProjectAiRisks";
 import { AGENDA_LOOKAHEAD_DAYS, useTodayAgenda, type AgendaItem } from "@/features/dashboard/hooks/useTodayAgenda";
 import { MYWORK_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
 import { dayParts, isWeekend, monthDayWeekday } from "@/features/dashboard/utils/dateText";
 import type { MyWorkSummary } from "@/features/dashboard/utils/myWorkDashboard";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
+import { RiskScoreCell } from "@/features/risk/components/ProjectRiskCells";
+import { RISK_BRIEF_TEXT } from "@/features/risk/i18n/ko";
+import { fmt } from "@/features/risk/utils/riskFormat";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -94,9 +98,22 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal, weekLo
   const agendaItems = agenda.state.phase === "ready" ? agenda.state.items : [];
   const nextItem = agenda.state.phase === "ready" ? agenda.state.next : null;
   const weekend = isWeekend(today);
+  // 참여 프로젝트의 이름·최신 AI 리스크 점수(프로젝트 목록과 같은 응답). 받는 중·실패면 점수 칸이 그 상태를 알린다
+  const aiRisks = useProjectAiRisks(summary.projectIds.length > 0);
+  // 화면 저장소에 있으면 진척률까지, 없으면(api 모드에서 목록 화면에 들르기 전) 목록 응답의 이름과 점수만 보인다
   const participating = summary.projectIds
-    .map((id) => findProjectByNumber(projects, id, mode))
-    .filter((project) => project !== undefined)
+    .map((number) => {
+      const project = findProjectByNumber(projects, number, mode);
+      const listed = aiRisks.phase === "ready" ? aiRisks.projects.get(number) : undefined;
+      return {
+        number,
+        name: project?.name ?? listed?.name,
+        href: `/projects/${project?.id ?? number}`,
+        progress: project ? displayProjectProgress(tasks, project) : undefined,
+        risk: listed?.risk,
+      };
+    })
+    .filter((entry) => entry.name !== undefined)
     .slice(0, PROJECTS_SHOWN);
   const weekFrom = summary.week[0]?.date ?? today;
   const weekTo = summary.week[summary.week.length - 1]?.date ?? today;
@@ -232,20 +249,33 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal, weekLo
 
       <Panel title={T.projectsTitle}>
         {participating.length === 0 ? (
-          <p className="text-[12px] text-fg-tertiary">{T.projectsEmpty}</p>
+          // 참여 프로젝트 번호는 있는데 이름을 아직 모르면(목록을 받는 중·실패) '없음'으로 보이지 않는다
+          summary.projectIds.length > 0 && aiRisks.phase === "loading" ? (
+            <p role="status" className="text-[12px] text-fg-tertiary">{T.projectsLoading}</p>
+          ) : summary.projectIds.length > 0 && aiRisks.phase === "failed" ? (
+            <p role="alert" className="text-[12px] text-danger">{T.projectsFailed}</p>
+          ) : (
+            <p className="text-[12px] text-fg-tertiary">{T.projectsEmpty}</p>
+          )
         ) : (
           <ul className="space-y-3">
-            {participating.map((project) => {
-              const progress = displayProjectProgress(tasks, project);
+            {participating.map(({ number, name, href, progress, risk }) => {
               return (
-                <li key={project.id}>
+                <li key={number}>
                   <div className="mb-1.5 flex items-center justify-between gap-2 text-[13px]">
-                    <Link to={`/projects/${project.id}`} className="truncate text-fg hover:underline">
-                      {project.name}
+                    <Link to={href} className="truncate text-fg hover:underline">
+                      {name}
                     </Link>
-                    <span className="font-bold tabular-nums text-fg-strong">{progress === null ? "-" : `${progress}%`}</span>
+                    {progress !== undefined && <span className="font-bold tabular-nums text-fg-strong">{progress === null ? "-" : `${progress}%`}</span>}
                   </div>
-                  <ProgressBar value={progress} size="md" color="bg-action" />
+                  {progress !== undefined && <ProgressBar value={progress} size="md" color="bg-action" />}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-muted">
+                    <span>{RISK_BRIEF_TEXT.colScore}</span>
+                    <RiskScoreCell state={aiRisks.phase} risk={risk} />
+                    {risk && risk.summary.projectDelayDays > 0 && (
+                      <span className="font-medium text-danger">{formatLabel(RISK_BRIEF_TEXT.endDelay, { days: fmt(risk.summary.projectDelayDays) })}</span>
+                    )}
+                  </div>
                 </li>
               );
             })}

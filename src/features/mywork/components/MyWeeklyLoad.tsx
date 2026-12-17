@@ -26,8 +26,17 @@ function Amount({ label, value, className = "text-fg-strong" }: { label: string;
   );
 }
 
-export default function MyWeeklyLoad({ state, onRetry }: { state: MyWeeklyLoadState; onRetry: () => void }) {
+/** 공수 큰 업무로 보여 줄 수 */
+const TOP_TASKS = 3;
 
+interface Props {
+  state: MyWeeklyLoadState;
+  onRetry: () => void;
+  /** 업무 이름(내 할 일 목록에서 찾음). 목록에 없으면 null */
+  taskTitle: (projectId: number, taskId: number) => string | null;
+}
+
+export default function MyWeeklyLoad({ state, onRetry, taskTitle }: Props) {
   const data = state.phase === "ready" ? state.data : null;
 
   const body = () => {
@@ -66,6 +75,23 @@ export default function MyWeeklyLoad({ state, onRetry }: { state: MyWeeklyLoadSt
           {/* 초과와 여유는 이름을 나눠 보여 색에만 기대지 않는다 */}
           <Amount label={excess > 0 ? T.loadExcess : T.loadSpare} value={md(Math.abs(excess))} className={excess > 0 ? "text-danger" : "text-success"} />
         </dl>
+        {d.tasks.length > 0 && (
+          // 과부하일 때 무엇을 넘기거나 미룰지 보이도록 이번 주 공수를 많이 차지하는 업무부터 보인다
+          <div className="mt-3">
+            <h5 className="mb-1 text-[12px] font-semibold text-fg-muted">{T.loadTopTitle}</h5>
+            <ol className="space-y-1">
+              {[...d.tasks]
+                .sort((a, b) => b.requiredMd - a.requiredMd || a.taskId - b.taskId)
+                .slice(0, TOP_TASKS)
+                .map((t) => (
+                  <li key={`${t.projectId}-${t.taskId}`} className="flex items-center justify-between gap-2 text-[12.5px]">
+                    <span className="min-w-0 truncate text-fg">{taskTitle(t.projectId, t.taskId) ?? T.loadTaskUnknown}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-fg-strong">{md(t.requiredMd)}</span>
+                  </li>
+                ))}
+            </ol>
+          </div>
+        )}
         {d.hasRestrictedTasks && <p className="mt-2 text-[11.5px] text-fg-tertiary">{T.loadRestricted}</p>}
       </>
     );

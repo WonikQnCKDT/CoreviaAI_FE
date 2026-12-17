@@ -285,5 +285,7 @@ export const MY_RISK_TEXT = defineLabels("mywork.risk", {
   loadThreshold: "부하율이 {value}%를 넘으면 과부하 위험으로 봅니다.",
   loadNoWorkdays: "이번 주에는 남은 영업일이 없어 공수를 계산하지 않았습니다.",
   loadNoInput: "이번 주에 계산할 담당 업무가 없습니다.",
+  loadTopTitle: "공수 큰 업무",
+  loadTaskUnknown: "내 할 일 목록에 없는 업무",
   loadRestricted: "볼 수 없는 업무의 공수도 합계에 들어 있습니다.",
 });

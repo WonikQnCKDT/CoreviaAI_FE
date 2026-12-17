@@ -93,7 +93,7 @@ describe("실패 해석", () => {
   });
 });
 
-describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마감일 없음 → 완료)", () => {
+describe("먼저 할 순서 (지연 → 오늘 → AI 위험 → 임박 → 마감일 → 마감일 없음 → 완료)", () => {
   it("서버 순서와 상관없이 묶음 순서로, 지연은 오래된 마감부터", () => {
     const items = [
       todo({ key: "done", done: true, dueDate: "2026-11-01", overdue: true }),
@@ -103,8 +103,9 @@ describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마�
       todo({ key: "today", dueDate: "2026-12-12", urgency: 0 }),
       todo({ key: "late-new", dueDate: "2026-12-10", overdue: true }),
       todo({ key: "late-old", dueDate: "2026-12-01", overdue: true }),
+      todo({ key: "risk", source: "task", dueDate: "2026-12-31", urgency: 3, risk: { snapshotId: 1, baseDate: "2026-12-16", delayJudgment: "delayRisk" } }),
     ];
-    expect(orderTodos(items).map((i) => i.key)).toEqual(["late-old", "late-new", "today", "soon", "later", "none", "done"]);
+    expect(orderTodos(items).map((i) => i.key)).toEqual(["late-old", "late-new", "today", "risk", "soon", "later", "none", "done"]);
     // 원래 배열은 바꾸지 않는다
     expect(items[0].key).toBe("done");
   });
@@ -115,10 +116,16 @@ describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마�
     expect(orderTodos([])).toEqual([]);
   });
 
-  it("먼저 할 일은 지연·오늘 마감인 미완료만", () => {
+  it("먼저 할 일은 지연·오늘 마감·AI 위험(지연 발생·지연 위험)인 미완료만", () => {
+    const judged = (delayJudgment: NonNullable<TodoItem["risk"]>["delayJudgment"], extra: Partial<TodoItem> = {}) =>
+      todo({ source: "task", urgency: 3, risk: { snapshotId: 1, baseDate: "2026-12-16", delayJudgment }, ...extra });
     expect(isFirstTodo(todo({ overdue: true }))).toBe(true);
     expect(isFirstTodo(todo({ urgency: 0 }))).toBe(true);
     expect(isFirstTodo(todo({ urgency: 1 }))).toBe(false);
     expect(isFirstTodo(todo({ urgency: 0, done: true }))).toBe(false);
+    expect(isFirstTodo(judged("delayOccurred"))).toBe(true);
+    expect(isFirstTodo(judged("delayRisk"))).toBe(true);
+    expect(isFirstTodo(judged("progressBehind"))).toBe(false);
+    expect(isFirstTodo(judged("delayRisk", { done: true }))).toBe(false);
   });
 });
