@@ -73,7 +73,7 @@ const seed = (): PersonalFileData => ({
       originalName: "개인_업무_메모.txt",
       contentType: "text/plain",
       sizeBytes: new TextEncoder().encode(SEED_CONTENTS[1]).length,
-      createdAt: "2026-11-04T00:20:00Z",
+      createdAt: "2026-12-13T00:20:00Z",
       folderId: null,
     },
   ],

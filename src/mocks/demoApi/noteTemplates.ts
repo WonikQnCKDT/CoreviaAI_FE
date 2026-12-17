@@ -52,7 +52,7 @@ interface Worklog {
   completed: boolean;
 }
 
-const SEED_AT = "2026-11-01T00:00:00.000Z";
+const SEED_AT = "2026-12-10T00:00:00.000Z";
 const NEWLINE = String.fromCharCode(10);
 /*
  * 기본 양식(SCRUM-194 후속). 바로 채워 쓰도록 요약 표 → 할 일 체크리스트 → 이슈 순으로 둔다.

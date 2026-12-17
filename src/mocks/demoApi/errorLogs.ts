@@ -55,7 +55,7 @@ const KINDS: ErrorLogSeed[] = [
 const MAX_ERROR_TYPE = 200;
 const MAX_API_PATH = 300;
 
-const BASE_TIME = Date.parse("2026-11-29T23:30:00Z");
+const BASE_TIME = Date.parse("2027-01-07T23:30:00Z");
 const COUNT = 30;
 
 /** id가 클수록 최근. 시각은 고정값이라 실행할 때마다 같다 */

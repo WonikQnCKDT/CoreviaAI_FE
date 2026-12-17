@@ -102,7 +102,7 @@ export interface DemoDirectoryData {
   projects: StoredProject[];
 }
 
-const SEED_AT = "2026-11-02T00:00:00Z";
+const SEED_AT = "2026-12-11T00:00:00Z";
 const ROLE_OF: Record<string, Role> = { admin: "SYSTEM_ADMIN", exec: "EXECUTIVE", user: "USER" };
 const ROLES: Role[] = ["SYSTEM_ADMIN", "EXECUTIVE", "USER"];
 const STATUSES: Status[] = ["ACTIVE", "INACTIVE"];
@@ -150,7 +150,7 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
     status: (user.active ? "ACTIVE" : "INACTIVE") as Status,
     departmentId: departmentIdOf(user.dept),
     jobTitle: user.job || null,
-    lastLoginAt: user.active ? new Date(Date.parse("2026-11-29T00:00:00Z") - index * 3_600_000).toISOString() : null,
+    lastLoginAt: user.active ? new Date(Date.parse("2027-01-07T00:00:00Z") - index * 3_600_000).toISOString() : null,
     additionalRoles: seedAdditionalRoles(user.email.split("@")[0]),
     createdAt: SEED_AT,
     updatedAt: SEED_AT,
@@ -183,7 +183,7 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
         status: "APPROVED",
         reviewedBy: admin?.id ?? null,
         reviewerName: admin?.name ?? null,
-        reviewedAt: "2026-11-21T03:00:00Z",
+        reviewedAt: "2026-12-30T03:00:00Z",
         userId: approvedUser.id,
         version: 1,
       }),
@@ -192,7 +192,7 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
         rejectReason: "소속을 확인할 수 없습니다.",
         reviewedBy: admin?.id ?? null,
         reviewerName: admin?.name ?? null,
-        reviewedAt: "2026-11-22T03:00:00Z",
+        reviewedAt: "2026-12-31T03:00:00Z",
         version: 1,
       }),
       request(3, "hyunwoo.lee", "이현우", 4, "DX개발팀 신규 입사로 프로젝트 업무 관리를 위해 신청합니다."),

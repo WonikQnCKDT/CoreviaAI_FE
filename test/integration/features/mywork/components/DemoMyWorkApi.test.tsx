@@ -34,13 +34,13 @@ describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () =
   it("수정 창의 [일정 삭제]가 켜져 있고, 확인하면 지우고 목록을 다시 받는다", async () => {
     const { fetchMock } = stubFetch({});
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderApp({ mode: "demo", route: "/calendar?date=2026-12-07&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
+    renderApp({ mode: "demo", route: "/calendar?date=2027-01-15&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
     const dialog = await screen.findByRole("dialog");
     const remove = within(dialog).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement;
     expect(remove.disabled).toBe(false);
     expect(within(dialog).queryByText(SCHEDULE_TEXT.noDelete)).toBeNull();
     fireEvent.click(remove);
-    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "12월 주간회의" }))).toBeTruthy();
+    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "1월 주간회의" }))).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -48,7 +48,7 @@ describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () =
   it("확인을 취소하면 지우지 않는다", async () => {
     stubFetch({});
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    renderApp({ mode: "demo", route: "/calendar?date=2026-12-07&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
+    renderApp({ mode: "demo", route: "/calendar?date=2027-01-15&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }));
     expect(screen.getByRole("dialog")).toBeTruthy();
