@@ -1,22 +1,19 @@
-import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import InfoTip from "@/components/ui/InfoTip";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { monthDayWeekday } from "@/features/dashboard/utils/dateText";
-import { fetchMyRiskOverloads, type MyOverload } from "@/features/mywork/api/myRiskApi";
+import type { MyWeeklyLoadState } from "@/features/mywork/hooks/useMyWeeklyLoad";
 import { MY_RISK_TEXT as T } from "@/features/mywork/i18n/ko";
 import { fmt, TONE } from "@/features/risk/utils/riskFormat";
-import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 
 /**
  * 내 업무 옆 '이번 주' 패널 위쪽의 내 공수(GET /me/risk-overloads, SCRUM-89).
  * 위쪽 요약 카드 줄과 겹치지 않게 부하율 막대 하나와 필요·가용·초과 세 값만 둔다.
  * '공수'가 화면에 처음 나오는 곳이라 제목 옆 툴팁으로 뜻을 알린다.
+ * 값은 화면이 useMyWeeklyLoad로 한 번 받아 위쪽 AI 리스크 경고 줄과 함께 쓴다.
  * READY가 아니거나 값이 없으면 0으로 그리지 않고 안내만 보인다. 서버에 기능이 없으면(404) 기능 없음으로 알린다.
  */
-
-type State = { phase: "loading" } | { phase: "error"; failure: ApiFailure } | { phase: "ready"; data: MyOverload };
 
 const md = (value: number) => formatLabel(T.loadMd, { value: fmt(value) });
 
@@ -29,30 +26,19 @@ function Amount({ label, value, className = "text-fg-strong" }: { label: string;
   );
 }
 
-export default function MyWeeklyLoad() {
-  const [state, setState] = useState<State>({ phase: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setState({ phase: "loading" });
-    fetchMyRiskOverloads({ signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) return;
-      setState(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error", failure: result.failure });
-    });
-    return () => controller.abort();
-  }, [attempt]);
+export default function MyWeeklyLoad({ state, onRetry }: { state: MyWeeklyLoadState; onRetry: () => void }) {
 
   const data = state.phase === "ready" ? state.data : null;
 
   const body = () => {
-    if (state.phase === "loading") return <p role="status" className="text-[12px] text-fg-tertiary">{T.loadLoading}</p>;
+    if (state.phase === "loading" || state.phase === "idle") return <p role="status" className="text-[12px] text-fg-tertiary">{T.loadLoading}</p>;
     if (state.phase === "error") {
       const missing = state.failure.kind === "http" && state.failure.status === 404;
       return (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-[12px] text-fg-muted">
           {missing ? T.loadUnavailable : T.loadFailed}
           {!missing && (
-            <button type="button" className="btn-outline px-2 py-1 text-[12px]" onClick={() => setAttempt((n) => n + 1)}>
+            <button type="button" className="btn-outline px-2 py-1 text-[12px]" onClick={onRetry}>
               {T.loadRetry}
             </button>
           )}

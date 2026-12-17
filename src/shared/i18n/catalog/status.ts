@@ -144,6 +144,7 @@ export const TASK_FILTER_LABEL = defineLabels("status.taskFilter", {
   today: "오늘",
   soon: "마감 임박",
   late: "지연",
+  risk: "AI 위험",
   done: "완료",
 });
 
@@ -152,6 +153,7 @@ export const TASK_FILTER_HINT = defineLabels("status.taskFilterHint", {
   today: "오늘 마감인 미완료 업무",
   soon: "3일 이내 마감 예정",
   late: "마감일이 지난 미완료 업무",
+  risk: "AI가 지연 발생·지연 위험으로 판정한 미완료 업무",
   done: "완료 처리한 업무",
 });
 

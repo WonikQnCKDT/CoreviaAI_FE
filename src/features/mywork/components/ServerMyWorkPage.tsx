@@ -15,7 +15,9 @@ import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
+import MyRiskAlert from "@/features/mywork/components/MyRiskAlert";
 import MyWeeklyLoad from "@/features/mywork/components/MyWeeklyLoad";
+import { useMyWeeklyLoad } from "@/features/mywork/hooks/useMyWeeklyLoad";
 import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
@@ -132,7 +134,7 @@ export default function ServerMyWorkPage() {
   useEffect(() => {
     if (tab === "todo" && focusTodoKey) focusRowRef.current?.scrollIntoView?.({ block: "center" });
   }, [tab, focusTodoKey, state.phase]);
-  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, open: 0, done: 0 };
+  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, risk: 0, delayOccurred: 0, delayRisk: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
   const visible = orderTodos(all.filter((item) => matchesFilter(item, filter)));
   const firstItems = visible.filter(isFirstTodo);
@@ -146,8 +148,13 @@ export default function ServerMyWorkPage() {
     today: stats.today,
     soon: stats.soon,
     late: stats.late,
+    risk: stats.risk,
     done: stats.done,
   };
+  // 내 공수는 한 번 받아 위쪽 경고 줄과 옆 '이번 주' 패널이 함께 쓴다
+  const weeklyLoad = useMyWeeklyLoad(tab === "todo" && ready !== null && !nothingYet, loadKey);
+  const loadData = weeklyLoad.state.phase === "ready" ? weeklyLoad.state.data : null;
+  const riskBaseDate = loadData?.baseDate ?? ready?.active.find((item) => item.risk?.baseDate)?.risk?.baseDate ?? null;
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
   /** 카드는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
@@ -329,6 +336,9 @@ export default function ServerMyWorkPage() {
           {progressNotice}
         </p>
       )}
+      {tab === "todo" && ready && !nothingYet && (
+        <MyRiskAlert delayOccurred={stats.delayOccurred} delayRisk={stats.delayRisk} load={loadData} baseDate={riskBaseDate} onShowRisk={() => applyKpi("risk")} />
+      )}
       {tab === "todo" && !nothingYet && kpiCards}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -340,7 +350,7 @@ export default function ServerMyWorkPage() {
               summary={summary}
               today={todayText}
               onOpenJournal={() => setTab("journal")}
-              weekLoad={ready && !nothingYet ? <MyWeeklyLoad key={loadKey} /> : undefined}
+              weekLoad={ready && !nothingYet ? <MyWeeklyLoad state={weeklyLoad.state} onRetry={weeklyLoad.retry} /> : undefined}
             />
           )}
         </div>

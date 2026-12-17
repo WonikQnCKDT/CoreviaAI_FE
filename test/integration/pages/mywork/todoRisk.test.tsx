@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import MyWorkPage from "@/pages/mywork/page";
 import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
+import { monthDayWeekday } from "@/features/dashboard/utils/dateText";
 import { MY_RISK_TEXT as T } from "@/features/mywork/i18n/ko";
 import { RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
+import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
@@ -158,6 +160,49 @@ describe("내 할 일 진척률 수정", () => {
     fireEvent.click(screen.getByRole("button", { name: T.progressSave }));
     expect(await screen.findByText(T.progressForbidden)).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: formatLabel(T.progressInput, { name: "API 설계" }) })).toBeTruthy();
+  });
+});
+
+describe("AI 리스크 경고 줄", () => {
+  const judged = (id: number, title: string, delayJudgment: string) => task({ id, title, risk: { snapshotId: 301, baseDate: "2026-12-16", calculatedAt: "2026-12-16T09:05:00Z", ruleVersion: "R1", delayJudgment } });
+  const pressedOf = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}\\s*\\d+$`) }).getAttribute("aria-pressed");
+
+  it("지연 발생·지연 위험 건수와 과부하를 한 줄로 알리고, '위험 업무 보기'는 목록을 AI 위험 업무로 좁힌다", async () => {
+    stubFetch(handlers([judged(11, "API 설계", "DELAY_RISK"), judged(15, "DB 이관", "DELAY_OCCURRED"), judged(16, "화면 정리", "NORMAL")]));
+    renderServer();
+    const alert = await screen.findByRole("region", { name: T.alertTitle });
+    expect(within(alert).getByText(formatLabel(T.alertBase, { date: monthDayWeekday("2026-12-16") }))).toBeTruthy();
+    const line = [
+      formatLabel(T.alertJudged, { judgment: RISK_DASHBOARD_TEXT.judgeDelayOccurred, count: 1 }),
+      formatLabel(T.alertJudged, { judgment: RISK_DASHBOARD_TEXT.judgeDelayRisk, count: 1 }),
+    ].join(" · ");
+    await waitFor(() => expect(within(alert).getByText(`${line} · ${formatLabel(T.alertLoad, { value: "175" })}`)).toBeTruthy());
+    fireEvent.click(within(alert).getByRole("button", { name: T.alertShow }));
+    expect(pressedOf(TASK_FILTER_LABEL.risk)).toBe("true");
+    expect(screen.getByText("API 설계")).toBeTruthy();
+    expect(screen.getByText("DB 이관")).toBeTruthy();
+    expect(screen.queryByText("화면 정리")).toBeNull();
+  });
+
+  it("판정 위험이 없고 과부하만 있으면 버튼 없이 공수만 알린다", async () => {
+    stubFetch(handlers([judged(16, "화면 정리", "NORMAL")]));
+    renderServer();
+    const alert = await screen.findByRole("region", { name: T.alertTitle });
+    expect(within(alert).getByText(formatLabel(T.alertLoad, { value: "175" }))).toBeTruthy();
+    expect(within(alert).queryByRole("button")).toBeNull();
+  });
+
+  it("위험이 없거나(정상·여유) 공수를 받지 못하면 경고 줄을 그리지 않는다", async () => {
+    stubFetch(handlers([judged(16, "화면 정리", "NORMAL")], () => jsonOk(overload({ requiredMd: 1, availableMd: 2, excessMd: -1, loadPct: 50, judgment: "NORMAL" }))));
+    renderServer();
+    await screen.findByText(T.loadNormal);
+    expect(screen.queryByRole("region", { name: T.alertTitle })).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    stubFetch(handlers([judged(16, "화면 정리", "NORMAL")], () => jsonFail(500, "오류")));
+    renderServer();
+    await screen.findByRole("button", { name: T.loadRetry });
+    expect(screen.queryByRole("region", { name: T.alertTitle })).toBeNull();
   });
 });
 

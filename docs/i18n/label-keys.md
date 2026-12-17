@@ -1086,6 +1086,11 @@
 | `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
 | `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
 | `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
+| `mywork.risk.alertBase` | {date} 분석 기준 | mywork.risk |
+| `mywork.risk.alertJudged` | {judgment} {count}건 | mywork.risk |
+| `mywork.risk.alertLoad` | 이번 주 내 공수 {value}%(과부하 위험) | mywork.risk |
+| `mywork.risk.alertShow` | 위험 업무 보기 | mywork.risk |
+| `mywork.risk.alertTitle` | AI 리스크 | mywork.risk |
 | `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
 | `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
@@ -1231,7 +1236,7 @@
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
 | `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
-| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
+| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · AI 위험: AI가 지연 발생·지연 위험으로 판정한 업무 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
 | `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
@@ -3515,11 +3520,13 @@
 | `status.taskFilter.done` | 완료 | status.taskFilter |
 | `status.taskFilter.late` | 지연 | status.taskFilter |
 | `status.taskFilter.open` | 진행 중 | status.taskFilter |
+| `status.taskFilter.risk` | AI 위험 | status.taskFilter |
 | `status.taskFilter.soon` | 마감 임박 | status.taskFilter |
 | `status.taskFilter.today` | 오늘 | status.taskFilter |
 | `status.taskFilterHint.done` | 완료 처리한 업무 | status.taskFilterHint |
 | `status.taskFilterHint.late` | 마감일이 지난 미완료 업무 | status.taskFilterHint |
 | `status.taskFilterHint.open` | 완료되지 않은 업무 | status.taskFilterHint |
+| `status.taskFilterHint.risk` | AI가 지연 발생·지연 위험으로 판정한 미완료 업무 | status.taskFilterHint |
 | `status.taskFilterHint.soon` | 3일 이내 마감 예정 | status.taskFilterHint |
 | `status.taskFilterHint.today` | 오늘 마감인 미완료 업무 | status.taskFilterHint |
 | `status.visibility.company` | 전사 공개 | status.visibility |
