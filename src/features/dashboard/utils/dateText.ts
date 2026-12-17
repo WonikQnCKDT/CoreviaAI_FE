@@ -21,6 +21,12 @@ export const monthDay = (date: string) => {
   return value ? MONTH_DAY.format(value) : "-";
 };
 
+/** 토·일요일인가(달력 날짜 그대로, 실행 환경 시간대와 무관). 공휴일은 따로 알 수 없어 넣지 않는다 */
+export const isWeekend = (date: string) => {
+  const day = asDate(date)?.getUTCDay();
+  return day === 0 || day === 6;
+};
+
 /** 2026-11-30 → { day: "30", weekday: "월" } */
 export const dayParts = (date: string) => {
   const value = asDate(date);
