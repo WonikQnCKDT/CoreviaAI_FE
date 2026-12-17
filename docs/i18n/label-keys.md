@@ -1947,12 +1947,25 @@
 | `project.file.cancelled` | 취소했습니다 | project.file |
 | `project.file.cancelUpload` | 올리기 취소 | project.file |
 | `project.file.close` | 닫기 | project.file |
-| `project.file.colCreatedAt` | 올린 일시 | project.file |
+| `project.file.colCreatedAt` | 게시일 | project.file |
 | `project.file.colFolder` | 폴더 | project.file |
 | `project.file.colManage` | 관리 | project.file |
 | `project.file.colName` | 파일 이름 | project.file |
 | `project.file.colSize` | 크기 | project.file |
 | `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.copied` | '{name}' 파일을 '{target}'에 복사했습니다. | project.file |
+| `project.file.copy` | 복사 | project.file |
+| `project.file.copyAria` | {name} 복사 | project.file |
+| `project.file.copyFolder` | 폴더 | project.file |
+| `project.file.copyFoldersFailed` | 폴더 목록을 불러오지 못해 기본 폴더에만 복사할 수 있습니다. | project.file |
+| `project.file.copyFoldersLoading` | 폴더를 불러오는 중입니다 | project.file |
+| `project.file.copyLead` | '{name}' 파일을 다른 곳에 복사합니다. 원본은 그대로 남습니다. | project.file |
+| `project.file.copyNoTarget` | 보낼 수 있는 곳이 없습니다. 파일을 올릴 수 있는 프로젝트가 있어야 합니다. | project.file |
+| `project.file.copyTarget` | 보낼 곳 | project.file |
+| `project.file.copyTargetsFailed` | 프로젝트 목록을 불러오지 못해 내 파일로만 보낼 수 있습니다. | project.file |
+| `project.file.copyTargetsLoading` | 보낼 수 있는 곳을 불러오는 중입니다 | project.file |
+| `project.file.copyTitle` | 파일 복사 | project.file |
+| `project.file.createdAtTitle` | {date} {time} (한국 시간) | project.file |
 | `project.file.createFolder` | 폴더 만들기 | project.file |
 | `project.file.delete` | 삭제 | project.file |
 | `project.file.deleteAria` | {name} 삭제 | project.file |
@@ -1967,17 +1980,34 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
+| `project.file.favoriteAdded` | '{name}' 파일을 즐겨찾기에 넣었습니다. | project.file |
+| `project.file.favoriteAria` | {name} 즐겨찾기 | project.file |
+| `project.file.favoriteOnly` | 즐겨찾기 | project.file |
+| `project.file.favoriteRemoved` | '{name}' 파일을 즐겨찾기에서 뺐습니다. | project.file |
+| `project.file.filtering` | 조건에 맞는 파일을 불러오는 중입니다 | project.file |
 | `project.file.folderAll` | 전체 | project.file |
 | `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
+| `project.file.folderDelete` | 폴더 삭제 | project.file |
+| `project.file.folderDeleteAria` | '{name}' 폴더 삭제 | project.file |
+| `project.file.folderDeleteBody` | 폴더만 지우고, 안에 있던 파일은 지우지 않고 '기본 폴더'로 옮깁니다. 폴더 삭제는 되돌릴 수 없습니다. | project.file |
+| `project.file.folderDeleted` | '{name}' 폴더를 삭제했습니다. 안의 파일은 기본 폴더로 옮겼습니다. | project.file |
+| `project.file.folderDeleteLead` | '{name}' 폴더를 삭제할까요? | project.file |
 | `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
 | `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
 | `project.file.folderEmptyMore` | 지금까지 불러온 파일 중에는 없습니다. 아래 더 보기로 이어서 확인해 주세요. | project.file |
 | `project.file.folderFilterAria` | 폴더별로 보기 | project.file |
+| `project.file.folderManageAria` | '{name}' 폴더 관리 | project.file |
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
 | `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
-| `project.file.folderNone` | 폴더 없음 | project.file |
+| `project.file.folderNone` | 기본 폴더 | project.file |
+| `project.file.folderNotFound` | '{name}' 폴더가 이미 삭제되었습니다. | project.file |
+| `project.file.folderRename` | 이름 바꾸기 | project.file |
+| `project.file.folderRenameAria` | '{name}' 폴더 이름 바꾸기 | project.file |
+| `project.file.folderRenameCancel` | 취소 | project.file |
+| `project.file.folderRenamed` | 폴더 이름을 '{name}'(으)로 바꿨습니다. | project.file |
+| `project.file.folderRenameSubmit` | 저장 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
 | `project.file.loading` | 파일 목록을 불러오는 중입니다 | project.file |
@@ -1986,14 +2016,39 @@
 | `project.file.memberOnlyHint` | 파일이 필요하면 PM에게 멤버 초대를 요청해 주세요. | project.file |
 | `project.file.more` | 더 보기 | project.file |
 | `project.file.move` | 옮기기 | project.file |
+| `project.file.noMatch` | 조건에 맞는 파일이 없습니다 | project.file |
+| `project.file.noMatchHint` | 검색어나 필터를 바꿔 보세요. | project.file |
 | `project.file.notFound` | '{name}' 파일이 이미 삭제되었습니다. | project.file |
+| `project.file.resetQuery` | 조건 초기화 | project.file |
 | `project.file.resultUnknown` | 올라갔는지 확인하지 못했습니다. 목록에 없으면 다시 올려 주세요. | project.file |
 | `project.file.retry` | 다시 시도 | project.file |
+| `project.file.searchAria` | 파일 찾기 | project.file |
+| `project.file.searchLabel` | 파일 이름 검색 | project.file |
+| `project.file.searchPlaceholder` | 파일 이름으로 검색 | project.file |
+| `project.file.searchSubmit` | 검색 | project.file |
 | `project.file.serverTooLarge` | 서버가 허용하는 파일 크기를 넘었습니다. | project.file |
+| `project.file.sortLabel` | 정렬 | project.file |
+| `project.file.sortLatest` | 최신순 | project.file |
+| `project.file.sortOldest` | 오래된순 | project.file |
+| `project.file.sortToggleAria` | 정렬: {current}. 누르면 {next}으로 바꿉니다 | project.file |
+| `project.file.suggestAria` | 검색 추천 | project.file |
+| `project.file.suggestEmpty` | 맞는 파일이 없습니다 | project.file |
 | `project.file.title` | 파일 | project.file |
 | `project.file.tooLarge` | 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
+| `project.file.typeAll` | 전체 | project.file |
+| `project.file.typeArchive` | 압축 파일 | project.file |
+| `project.file.typeExcel` | 엑셀 | project.file |
+| `project.file.typeHwp` | 한글 | project.file |
+| `project.file.typeImage` | 이미지 | project.file |
+| `project.file.typeLabel` | 파일 종류 | project.file |
+| `project.file.typeOther` | 기타 | project.file |
+| `project.file.typePdf` | PDF | project.file |
+| `project.file.typePpt` | 파워포인트 | project.file |
+| `project.file.typeWord` | 워드 | project.file |
 | `project.file.unavailable` | 이 프로젝트에서는 파일을 사용할 수 없습니다 | project.file |
 | `project.file.unavailableHint` | 기능 구성에서 파일을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | project.file |
+| `project.file.undo` | 되돌리기 | project.file |
+| `project.file.undone` | 되돌렸습니다. | project.file |
 | `project.file.unknownUploader` | 알 수 없는 사용자 | project.file |
 | `project.file.upload` | 파일 올리기 | project.file |
 | `project.file.uploaded` | 올렸습니다 | project.file |

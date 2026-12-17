@@ -1,13 +1,16 @@
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import {
+  DEFAULT_FILE_QUERY,
   FILE_TRANSFER_TIMEOUT_MS,
+  fileListSearch,
   toFilePage,
   type FileDto,
   type FileEntry,
   type FileFolder,
   type FilePage,
   type FilePageDto,
+  type FileQuery,
   type FileSpace,
 } from "@/features/file/api/fileSpace";
 
@@ -31,27 +34,31 @@ type ProjectFileDto = FileDto & { uploaderId: number };
 const filesPath = (projectId: number) => `/projects/${encodeURIComponent(String(projectId))}/files`;
 const filePath = (projectId: number, fileId: number) => `${filesPath(projectId)}/${encodeURIComponent(String(fileId))}`;
 
-const toFile = ({ id, originalName, sizeBytes, uploaderId, createdAt, folderId }: ProjectFileDto): ProjectFile => ({
+const toFile = ({ id, originalName, sizeBytes, uploaderId, createdAt, folderId, favorite }: ProjectFileDto): ProjectFile => ({
   id,
   name: originalName,
   sizeBytes,
   uploaderId,
   createdAt,
   folderId: folderId ?? null,
+  favorite: favorite === true,
 });
 
-/** GET — id 내림차순(최근에 올린 순) 커서 목록 */
+/** GET — 조건(검색어·정렬·종류·즐겨찾기)에 맞는 커서 목록. 기본은 최근에 올린 순 */
 export const fetchProjectFiles = async function ({
   projectId,
+  query = DEFAULT_FILE_QUERY,
   cursor,
   signal,
+  size,
 }: {
   projectId: number;
+  query?: FileQuery;
   cursor?: string | null;
   signal?: AbortSignal;
+  size?: number;
 }): Promise<ApiResult<ProjectFilePage>> {
-  const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
-  const result = await apiRequest<FilePageDto<ProjectFileDto> | null>({ path: `${filesPath(projectId)}${query}`, signal });
+  const result = await apiRequest<FilePageDto<ProjectFileDto> | null>({ path: `${filesPath(projectId)}${fileListSearch(query, cursor ?? null, size)}`, signal });
   if (result.ok === false) return result;
   return { ok: true, data: toFilePage(result.data, toFile) };
 };
@@ -113,19 +120,35 @@ export const fetchFileFolders = async function ({
 export const createFileFolder = ({ projectId, name, requestId }: { projectId: number; name: string; requestId: string }) =>
   apiRequest<FileFolder>({ method: "POST", path: `${filesPath(projectId)}/folders`, body: { requestId, name } });
 
+/** PATCH /folders/{folderId} — 폴더 이름 바꾸기(SCRUM-208). 규칙은 만들기와 같다 */
+export const renameFileFolder = ({ projectId, folderId, name }: { projectId: number; folderId: number; name: string }) =>
+  apiRequest<FileFolder>({ method: "PATCH", path: `${filesPath(projectId)}/folders/${folderId}`, body: { name } });
+
+/** DELETE /folders/{folderId} — 폴더를 지우고 안의 파일은 폴더 없음으로 옮긴다(SCRUM-208) */
+export const deleteFileFolder = ({ projectId, folderId }: { projectId: number; folderId: number }) =>
+  apiRequest<null>({ method: "DELETE", path: `${filesPath(projectId)}/folders/${folderId}` });
+
 /** PATCH /{fileId}/folder — folderId가 null이면 폴더 밖으로 옮긴다 */
 export const moveProjectFile = ({ projectId, fileId, folderId }: { projectId: number; fileId: number; folderId: number | null }) =>
   apiRequest<ProjectFileDto>({ method: "PATCH", path: `${filePath(projectId, fileId)}/folder`, body: { folderId } }).then((result) =>
     result.ok === true ? { ok: true as const, data: toFile(result.data) } : result,
   );
 
+/** PUT·DELETE /{fileId}/favorite — 내 즐겨찾기 넣기·빼기. 본문 없이 204, 멱등 */
+export const setProjectFileFavorite = ({ projectId, fileId, favorite }: { projectId: number; fileId: number; favorite: boolean }) =>
+  apiRequest<null>({ method: favorite ? "PUT" : "DELETE", path: `${filePath(projectId, fileId)}/favorite` });
+
 /** 파일 화면이 쓰는 프로젝트 파일 공간 */
 export const projectFileSpace = (projectId: number): FileSpace<ProjectFile> => ({
-  list: (cursor, signal) => fetchProjectFiles({ projectId, cursor, signal }),
+  ref: { kind: "project", projectId },
+  list: (query, cursor, signal, size) => fetchProjectFiles({ projectId, query, cursor, signal, size }),
   upload: (file, signal) => uploadProjectFile({ projectId, file, signal }),
   download: (fileId, signal) => downloadProjectFile({ projectId, fileId, signal }),
   remove: (fileId) => deleteProjectFile({ projectId, fileId }),
   folders: (signal) => fetchFileFolders({ projectId, signal }),
   createFolder: (name, requestId) => createFileFolder({ projectId, name, requestId }),
+  renameFolder: (folderId, name) => renameFileFolder({ projectId, folderId, name }),
+  deleteFolder: (folderId) => deleteFileFolder({ projectId, folderId }),
   move: (fileId, folderId) => moveProjectFile({ projectId, fileId, folderId }),
+  setFavorite: (fileId, favorite) => setProjectFileFavorite({ projectId, fileId, favorite }),
 });
