@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { downloadRiskReport, type Recommendation } from "@/features/risk/api/riskActionApi";
+import type { Recommendation } from "@/features/risk/api/riskActionApi";
 import { confirmRiskBaseline, fetchRiskBaseline, runSimulation, type RiskScore, type SimulationChange } from "@/features/risk/api/riskScoreApi";
 import RiskDelayTab from "@/features/risk/components/RiskDelayTab";
 import RiskEffect from "@/features/risk/components/RiskEffect";
+import RiskReportPreview from "@/features/risk/components/RiskReportPreview";
 import RiskGuideDialog, { type RiskGuide } from "@/features/risk/components/RiskGuideDialog";
 import RiskImpactTab from "@/features/risk/components/RiskImpactTab";
 import RiskOverloadTab from "@/features/risk/components/RiskOverloadTab";
@@ -15,7 +16,6 @@ import { useOverloadPreview, useRecommendations, useRiskDashboardData, type Risk
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 import { assigneeOptions, filterRows, hasImpact, isDelaySignal, milestoneOutlook, priorityRows, scoreDelta, type RiskTaskRow } from "@/features/risk/utils/riskDashboard";
 import { TONE } from "@/features/risk/utils/riskFormat";
-import { saveBlob } from "@/features/file/utils/saveBlob";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import { addDays, formatShort } from "@/utils/date";
@@ -57,24 +57,9 @@ interface Props {
  */
 export default function RiskDashboard({ projectId, isPm, canViewDetail, today, focus }: Props) {
   const { state, reload } = useRiskDashboardData(projectId, focus?.snapshotId);
-  const [download, setDownload] = useState<"idle" | "loading" | "error">("idle");
-  const downloadController = useRef<AbortController | null>(null);
-  useEffect(() => () => downloadController.current?.abort(), []);
+  /** 서버 PDF 리포트(10-1 GET risk-report)를 지금 보고 있는 분석 기준으로 미리 본 뒤 내려받는다 */
+  const [previewOpen, setPreviewOpen] = useState(false);
   const score = state.phase === "ready" ? state.data.score : null;
-
-  /** 서버 PDF 리포트(10-1 GET risk-report). 지금 보고 있는 분석 기준 */
-  const downloadReport = async () => {
-    if (!score || download === "loading") return;
-    downloadController.current?.abort();
-    const current = new AbortController();
-    downloadController.current = current;
-    setDownload("loading");
-    const result = await downloadRiskReport({ projectId, snapshotId: score.snapshotId, signal: current.signal });
-    if (current.signal.aborted) return;
-    if (result.ok !== true) return setDownload("error");
-    saveBlob(result.data, formatLabel(T.reportFileName, { project: projectId, date: score.baseDate }));
-    setDownload("idle");
-  };
 
   return (
     <div className="space-y-4">
@@ -88,17 +73,13 @@ export default function RiskDashboard({ projectId, isPm, canViewDetail, today, f
             <i className="ri-history-line" aria-hidden="true" /> {T.refresh}
           </button>
           {canViewDetail && (
-            <button type="button" className="btn-primary" onClick={downloadReport} disabled={!score || score.riskScore === null || download === "loading"}>
-              <i className="ri-download-2-line" aria-hidden="true" /> {download === "loading" ? T.downloading : T.download}
+            <button type="button" className="btn-primary" onClick={() => setPreviewOpen(true)} disabled={!score || score.riskScore === null}>
+              <i className="ri-file-pdf-2-line" aria-hidden="true" /> {T.preview}
             </button>
           )}
         </div>
       </div>
-      {download === "error" && (
-        <p role="alert" className={`rounded-lg border px-3 py-2 text-label ${TONE.danger}`}>
-          {T.downloadFailed}
-        </p>
-      )}
+      {previewOpen && score && <RiskReportPreview projectId={projectId} snapshotId={score.snapshotId} baseDate={score.baseDate} onClose={() => setPreviewOpen(false)} />}
       {state.phase === "loading" && (
         <p role="status" className="card px-5 py-6 text-label text-fg-muted">
           {T.loading}

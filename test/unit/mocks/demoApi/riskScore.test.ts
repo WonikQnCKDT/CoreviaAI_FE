@@ -274,6 +274,11 @@ describe("리포트·프로젝트 목록 risk (10, 10-1)", () => {
     const id = must(await fetchRiskScore({ projectId: P1 }))?.snapshotId ?? 0;
     const pdf = must(await downloadRiskReport({ projectId: P1, snapshotId: id }));
     expect(pdf.type).toBe("application/pdf");
+    // 데모 리포트는 프로젝트 이름과 종합·지연·과부하·영향·대응 절을 담는다
+    const text = await pdf.text();
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(Number(/\/Count (\d+)/.exec(text)?.[1])).toBeGreaterThanOrEqual(1);
+    expect(text).toContain("/UniKS-UCS2-H");
     as("u11");
     expect(statusOf(await downloadRiskReport({ projectId: P1, snapshotId: id }))).toBe(403);
   });

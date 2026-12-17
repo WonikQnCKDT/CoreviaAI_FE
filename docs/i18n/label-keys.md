@@ -2420,7 +2420,6 @@
 | `risk.dashboard.dictW04` | W04 부하율: 필요 공수 ÷ 가용 공수 | risk.dashboard |
 | `risk.dashboard.download` | 리포트 다운로드 | risk.dashboard |
 | `risk.dashboard.downloadFailed` | 리포트를 내려받지 못했습니다. | risk.dashboard |
-| `risk.dashboard.downloading` | 리포트를 만드는 중입니다 | risk.dashboard |
 | `risk.dashboard.effectDescription` | 실제 업무를 바꾸지 않고 대응안을 적용했을 때의 예상 결과입니다. | risk.dashboard |
 | `risk.dashboard.effectEmpty` | 가상 시뮬레이션을 실행하면 대응 후 예상 점수와 종료일을 보여 줍니다. | risk.dashboard |
 | `risk.dashboard.effectPmOnly` | 가상 시뮬레이션은 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다. | risk.dashboard |
@@ -2486,6 +2485,13 @@
 | `risk.dashboard.periodMeta` | 분석 기간 {start} ~ {end} · {workdays}영업일 · 기준 부하율 {threshold}% | risk.dashboard |
 | `risk.dashboard.periodStart` | 분석 시작일 | risk.dashboard |
 | `risk.dashboard.pointValue` | {value}%p | risk.dashboard |
+| `risk.dashboard.preview` | 리포트 미리보기 | risk.dashboard |
+| `risk.dashboard.previewDescription` | {date} 기준 분석으로 만든 리포트입니다. 확인한 뒤 내려받을 수 있습니다. | risk.dashboard |
+| `risk.dashboard.previewFrame` | AI 리스크 리포트 PDF | risk.dashboard |
+| `risk.dashboard.previewLoading` | 리포트를 만드는 중입니다 | risk.dashboard |
+| `risk.dashboard.previewNoViewer` | 이 브라우저에서 PDF가 보이지 않으면 새 탭에서 열거나 내려받아 확인해 주세요. | risk.dashboard |
+| `risk.dashboard.previewOpenTab` | 새 탭에서 열기 | risk.dashboard |
+| `risk.dashboard.previewTitle` | AI 리스크 리포트 미리보기 | risk.dashboard |
 | `risk.dashboard.priorityEmpty` | 대응이 필요한 업무가 없습니다. | risk.dashboard |
 | `risk.dashboard.priorityTitle` | 대응 우선순위 | risk.dashboard |
 | `risk.dashboard.process1` | 1. 완료한 업무는 완료로 판정합니다. | risk.dashboard |

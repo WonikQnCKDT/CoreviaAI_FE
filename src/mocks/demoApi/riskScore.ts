@@ -3,6 +3,7 @@ import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { fail, isRecord, ok, parsePositiveInt, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { displayScore, nextWorkday, runRiskEngine, type EngineInput, type EngineResult, type EngineTask } from "@/mocks/demoApi/riskEngine";
 import { BASE_DATE, calculatedAt, canViewRiskDetail, createDemoRiskModel, defaultPeriod, RULE_VERSION, SCORE_VERSION } from "@/mocks/demoApi/riskModel";
+import { buildRiskReportPdf, fillReport, REPORT_TEXT as R } from "@/mocks/demoApi/riskReportPdf";
 import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, Project } from "@/types";
@@ -88,21 +89,6 @@ interface Scenario {
   changes: unknown[];
   simulation: Simulation & Record<string, unknown>;
 }
-
-/** 아주 작은 PDF(데모 리포트). 실제 서버 리포트처럼 내용을 채우지는 않는다 */
-const demoPdf = (title: string) => {
-  const stream = `BT /F1 18 Tf 72 720 Td (${title.replace(/[()\\]/g, "")}) Tj ET`;
-  return [
-    "%PDF-1.4",
-    "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj",
-    "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj",
-    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj",
-    `4 0 obj<</Length ${stream.length}>>stream\n${stream}\nendstream endobj`,
-    "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj",
-    "trailer<</Root 1 0 R>>",
-    "%%EOF",
-  ].join("\n");
-};
 
 export const createRiskScoreHandler = function (context: DemoContext): DemoHandler {
   const model = createDemoRiskModel(context);
@@ -644,7 +630,54 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     if (!scope.detail) return detailOnly();
     const snap = snapshotInput(scope, query.get("snapshotId"));
     if (!snap) return snapshotMissing();
-    return ok(new Blob([demoPdf(`CoreviaAI AI Risk Report - project ${scope.projectNumber} - ${snap.input.baseDate} (demo)`)], { type: "application/pdf" }));
+    const r = runRiskEngine(snap.input);
+    const tasksById = taskNames(scope);
+    const usersById = userNames(scope);
+    const count = (code: string) => r.tasks.filter((t) => t.delayJudgment === code).length;
+    const SEVERITY: Record<string, number> = { DELAY_OCCURRED: 0, DELAY_RISK: 1, PROGRESS_BEHIND: 2 };
+    const delays = r.tasks.filter((t) => t.delayJudgment in SEVERITY).sort((a, b) => SEVERITY[a.delayJudgment] - SEVERITY[b.delayJudgment] || b.i03 - a.i03);
+    const overloaded = r.persons.filter((p) => p.judgment === "OVERLOAD_RISK").length;
+    const delayText = (days: number) => (days > 0 ? fillReport(R.delayDays, { days }) : R.onTime);
+    // 권장 대응은 AI 대응안(risk-response)과 같은 규칙 문장을 쓴다
+    const actions = [
+      ...delays.slice(0, RESPONSE_PER_TYPE).map((t) => `${tasksById.get(t.taskId) ?? ""}: ${DEMO_TEXT.riskResponseDelayAction}`),
+      ...r.persons.filter((p) => p.judgment === "OVERLOAD_RISK").slice(0, RESPONSE_PER_TYPE).map((p) => `${usersById.get(p.userId) ?? ""}: ${DEMO_TEXT.riskResponseOverloadAction}`),
+    ];
+    const pdf = buildRiskReportPdf({
+      projectName: scope.project.name,
+      baseDate: snap.input.baseDate,
+      snapshotId: snap.snapshotId,
+      ruleVersion: RULE_VERSION,
+      summary: [
+        [R.score, fillReport(R.scoreValue, { score: displayScore(r.exactScore) })],
+        [R.tasks, fillReport(R.countValue, { count: r.tasks.length })],
+        [R.judgments, fillReport(R.counts, { occurred: count("DELAY_OCCURRED"), risk: count("DELAY_RISK"), behind: count("PROGRESS_BEHIND"), normal: count("NORMAL"), done: count("COMPLETED") })],
+        [R.end, fillReport(R.endValue, { planned: snap.input.projectEnd, expected: r.expectedEnd, delay: delayText(r.projectDelayDays) })],
+        [R.overloaded, fillReport(R.people, { count: overloaded })],
+      ],
+      delays: delays.map((t) => ({
+        name: tasksById.get(t.taskId) ?? String(t.taskId),
+        judgment: R.judge[t.delayJudgment] ?? t.delayJudgment,
+        progress: fillReport(R.progress, { planned: t.d03, actual: t.d04 }),
+        expectedEnd: t.i02,
+        delay: delayText(t.i03),
+      })),
+      persons: [...r.persons]
+        .sort((a, b) => (b.loadPct ?? -1) - (a.loadPct ?? -1))
+        .map((p) => ({
+          name: usersById.get(p.userId) ?? String(p.userId),
+          required: fillReport(R.md, { value: p.requiredMd }),
+          available: fillReport(R.md, { value: p.availableMd }),
+          load: p.loadPct === null ? "-" : fillReport(R.pct, { value: p.loadPct }),
+          judgment: R.overload[p.judgment] ?? p.judgment,
+        })),
+      impacts: r.tasks
+        .filter((t) => t.impactStatus !== "NONE")
+        .sort((a, b) => b.i12 - a.i12 || b.i06 - a.i06)
+        .map((t) => ({ name: tasksById.get(t.taskId) ?? String(t.taskId), scope: R.scope[t.impactStatus] ?? t.impactStatus, successors: String(t.i06), milestones: String(t.i07) })),
+      actions,
+    });
+    return ok(new Blob([pdf], { type: "application/pdf" }));
   };
 
   const RESOURCES = ["risk-score", "risk-baseline", "risk-overloads", "risk-analyses", "risk-response", "risk-report"];

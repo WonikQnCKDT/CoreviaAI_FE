@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 import RiskPage from "@/pages/project-detail/risk";
+import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
@@ -125,7 +126,7 @@ describe("api 모드", () => {
     expect(screen.getByText(T.effectPmOnly)).toBeTruthy();
     expect(screen.getByText(T.detailOnly)).toBeTruthy();
     expect((screen.getByRole("button", { name: T.simulate }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: T.download })).toBeNull();
+    expect(screen.queryByRole("button", { name: T.preview })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(T.tabOverload) }));
     expect(screen.getByText(T.overloadPmOnly)).toBeTruthy();
     expect(calls.some((c) => c.path.includes("risk-overloads") || c.path.includes("recommendations") || c.path.includes("scenarios"))).toBe(false);
@@ -202,22 +203,44 @@ describe("api 모드", () => {
     expect(calls.filter((c) => c.path === "/api/projects/77/risk-response?snapshotId=300")).toHaveLength(2);
   });
 
-  it("리포트 다운로드는 서버 PDF를 받고, 실패하면 알린다", async () => {
+  it("리포트 미리보기: 서버 PDF를 창에 보이고, 실패하면 다시 시도, 내려받기는 다시 부르지 않고 저장, 닫으면 주소를 푼다", async () => {
     const createObjectURL = vi.fn(() => "blob:report");
-    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
     let attempts = 0;
     const { calls } = renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
       "GET /api/projects/77/risk-report": () => {
         attempts += 1;
-        return attempts === 1 ? jsonFail(404, "FEATURE_DISABLED") : new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf" } });
+        return attempts === 1 ? jsonFail(500, "오류") : new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf" } });
       },
     });
-    fireEvent.click(await screen.findByRole("button", { name: T.download }));
-    expect(await screen.findByText(T.downloadFailed)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: T.download }));
-    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: T.preview }));
+    const dialog = await screen.findByRole("dialog", { name: T.previewTitle });
+    expect(await within(dialog).findByText(T.downloadFailed)).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: T.download }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: T.retry }));
+    const frame = await within(dialog).findByTitle(T.previewFrame);
+    expect(frame.getAttribute("src")).toBe("blob:report");
+    // 보여 줄 주소는 PDF 형식으로 고정해 만든다
+    expect((createObjectURL.mock.calls[0] as unknown as [Blob])[0].type).toBe("application/pdf");
+    fireEvent.click(within(dialog).getByRole("button", { name: T.download }));
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
     expect(calls.filter((c) => c.path === "/api/projects/77/risk-report?snapshotId=300")).toHaveLength(2);
+    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.close }));
+    expect(screen.queryByRole("dialog", { name: T.previewTitle })).toBeNull();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:report");
+  });
+
+  it("리포트 미리보기: 403이면 내부 사용자 전용 안내만 보이고 다시 시도는 없다", async () => {
+    renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "GET /api/projects/77/risk-report": () => jsonFail(403, "권한 없음"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: T.preview }));
+    const dialog = await screen.findByRole("dialog", { name: T.previewTitle });
+    expect(await within(dialog).findByText(T.detailOnly)).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: T.retry })).toBeNull();
   });
 
   it("PM 시나리오: 시뮬레이션 결과를 이름 붙여 저장하면(같은 requestId로 재시도) 목록을 다시 받고, 2개를 골라 비교한다", async () => {
