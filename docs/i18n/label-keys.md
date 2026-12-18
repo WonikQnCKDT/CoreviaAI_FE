@@ -3691,6 +3691,11 @@
 | `wbs.draft.insufficientInfo` | 정보 부족 | wbs.draft |
 | `wbs.draft.milestoneDateRequired` | 선택한 마일스톤 '{name}'의 목표일을 입력해 주세요. | wbs.draft |
 | `wbs.draft.milestonesSection` | 마일스톤 ({count}) | wbs.draft |
+| `wbs.draft.notes` | 첨부 노트 (선택, 최대 5개) | wbs.draft |
+| `wbs.draft.notesEmpty` | 첨부할 수 있는 내 노트가 없습니다. | wbs.draft |
+| `wbs.draft.notesHint` | 고른 노트 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 노트만 나옵니다. | wbs.draft |
+| `wbs.draft.notesLimit` | 노트는 최대 5개까지 첨부할 수 있습니다. | wbs.draft |
+| `wbs.draft.notesLoadFailed` | 노트 목록을 불러오지 못했습니다. | wbs.draft |
 | `wbs.draft.nothingSelected` | 반영할 항목을 하나 이상 선택해 주세요. | wbs.draft |
 | `wbs.draft.pmOnly` | AI 초안 생성과 반영은 프로젝트 PM만 할 수 있습니다. | wbs.draft |
 | `wbs.draft.purpose` | 프로젝트 목적 | wbs.draft |
