@@ -275,13 +275,15 @@ describe("입력 검증", () => {
   });
 
   it("AI 초안 입력: 목적·요구사항 중 하나 필수, 길이·개수 상한", () => {
-    const base = { projectPurpose: "", requirementsText: "", constraints: [], userInstruction: "" };
+    const base = { projectPurpose: "", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] };
     expect(validateDraftInput(base)).toBe(WBS_DRAFT_TEXT.inputRequired);
     expect(validateDraftInput({ ...base, requirementsText: "발주" })).toBeNull();
     expect(validateDraftInput({ ...base, projectPurpose: "a".repeat(2001) })).toBe(WBS_DRAFT_TEXT.purposeTooLong);
     expect(validateDraftInput({ ...base, projectPurpose: "a", constraints: Array(21).fill("c") })).toBe(WBS_DRAFT_TEXT.constraintsInvalid);
     expect(validateDraftInput({ ...base, projectPurpose: "a", constraints: Array(20).fill("c") })).toBeNull();
     expect(validateDraftInput({ ...base, projectPurpose: "a", constraints: ["c".repeat(201)] })).toBe(WBS_DRAFT_TEXT.constraintsInvalid);
+    expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 2, 3, 4, 5] })).toBeNull();
+    expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 2, 3, 4, 5, 6] })).toBe(WBS_DRAFT_TEXT.notesLimit);
   });
 });
 
