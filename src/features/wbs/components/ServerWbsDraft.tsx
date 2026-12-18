@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { fetchAiGovernance, type AiModelScope } from "@/features/wbs/api/aiGovernanceApi";
+import { fetchAllNotes } from "@/features/note/api/noteApi";
 import { applyWbsDraft, generateWbsDraft, type DraftInput, type WbsDraft } from "@/features/wbs/api/wbsApi";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
@@ -10,6 +11,7 @@ import {
   buildApplyBody,
   canManageWbs,
   interpretDraftFailure,
+  MAX_DRAFT_NOTES,
   toReview,
   validateDraftInput,
   type ReviewMilestone,
@@ -26,7 +28,7 @@ interface Review {
   milestones: ReviewMilestone[];
 }
 
-const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "" };
+const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[] };
 
 /**
  * api 모드 AI WBS 초안(FR-PRJ-07). 초안은 WBS에 바로 들어가지 않고 PM이 고른 항목만 반영한다.
@@ -42,6 +44,8 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   const [notice, setNotice] = useState<Notice>(null);
   const [applied, setApplied] = useState(false);
   const [modelScope, setModelScope] = useState<AiModelScope>("INTERNAL");
+  const [attachable, setAttachable] = useState<{ id: number; title: string }[]>([]);
+  const [notesState, setNotesState] = useState<"loading" | "ready" | "error">("loading");
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -50,6 +54,22 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
       if (controller.signal.aborted || result.ok !== true) return;
       const wbs = result.data.find((item) => item.feature === "WBS_DRAFT");
       if (wbs?.scope === "EXTERNAL") setModelScope("EXTERNAL");
+    });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAllNotes({ signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.ok === false) {
+        setNotesState("error");
+        return;
+      }
+      setAttachable(result.data.notes
+        .map((note) => ({ id: Number(note.id), title: note.title }))
+        .filter((note) => Number.isInteger(note.id) && note.id > 0));
+      setNotesState("ready");
     });
     return () => controller.abort();
   }, []);
@@ -89,6 +109,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     requirementsText: input.requirementsText,
     constraints: input.constraints.split("\n"),
     userInstruction: input.userInstruction,
+    noteIds: input.noteIds,
   });
 
   const generate = async (event: FormEvent) => {
@@ -209,6 +230,35 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
           {WBS_DRAFT_TEXT.instruction}
           <input className={fieldClass} maxLength={1000} value={input.userInstruction} onChange={(e) => setInput({ ...input, userInstruction: e.target.value })} />
         </label>
+        <fieldset className="space-y-2">
+          <legend className="text-[12px] font-medium text-foreground-700">{WBS_DRAFT_TEXT.notes}</legend>
+          <p className="text-[11px] text-foreground-500">{WBS_DRAFT_TEXT.notesHint}</p>
+          {notesState === "error" && <p role="alert" className="text-[12px] text-rose-700">{WBS_DRAFT_TEXT.notesLoadFailed}</p>}
+          {notesState === "ready" && attachable.length === 0 && <p className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.notesEmpty}</p>}
+          <ul className="space-y-1">
+            {attachable.map((note) => {
+              const checked = input.noteIds.includes(note.id);
+              return (
+                <li key={note.id}>
+                  <label className="flex items-center gap-2 text-[12px] text-foreground-700">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!checked && input.noteIds.length >= MAX_DRAFT_NOTES}
+                      onChange={(e) =>
+                        setInput({
+                          ...input,
+                          noteIds: e.target.checked ? [...input.noteIds, note.id] : input.noteIds.filter((id) => id !== note.id),
+                        })
+                      }
+                    />
+                    {note.title || `#${note.id}`}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
         <div className="flex justify-end">
           <button type="submit" className="btn-primary" disabled={busy !== null}>
             <i className="ri-sparkling-2-line" /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}

@@ -1235,7 +1235,9 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
     fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
     expect(await screen.findByText(/데모 모드 결과입니다/)).toBeTruthy();
     // 기본은 아무것도 고르지 않은 상태다. 첫 작업 하나만 골라 반영한다
-    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    // 노트 첨부 체크박스가 앞에 있으므로, 결과 섹션(AI 초안) 안의 첫 체크박스만 고른다
+    const resultSection = screen.getByRole("region", { name: WBS_DRAFT_TEXT.aiBadge });
+    fireEvent.click(within(resultSection).getAllByRole("checkbox")[0]);
     fireEvent.click(screen.getByRole("button", { name: WBS_DRAFT_TEXT.apply }));
     expect(await screen.findByText(/작업 1건·마일스톤 0건을 WBS에 반영했습니다/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();

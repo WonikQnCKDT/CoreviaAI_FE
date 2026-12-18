@@ -471,6 +471,9 @@ export const interpretWbsFailure = function (action: WbsAction, failure: ApiFail
  * AI 초안
  * ===================================================================== */
 
+/** AI 초안에 첨부할 수 있는 노트 개수 상한. 서버 DTO의 @Size(max = 5)와 맞춘다 */
+export const MAX_DRAFT_NOTES = 5;
+
 export const validateDraftInput = function (input: DraftInput): string | null {
   const purpose = input.projectPurpose.trim();
   const requirements = input.requirementsText.trim();
@@ -480,6 +483,7 @@ export const validateDraftInput = function (input: DraftInput): string | null {
   const constraints = input.constraints.map((c) => c.trim()).filter(Boolean);
   if (constraints.length > 20 || constraints.some((c) => c.length > 200)) return WBS_DRAFT_TEXT.constraintsInvalid;
   if (input.userInstruction.trim().length > 1000) return WBS_DRAFT_TEXT.instructionTooLong;
+  if (input.noteIds.length > MAX_DRAFT_NOTES) return WBS_DRAFT_TEXT.notesLimit;
   return null;
 };
 

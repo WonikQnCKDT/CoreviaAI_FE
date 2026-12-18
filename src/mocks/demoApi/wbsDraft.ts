@@ -3,6 +3,7 @@ import { DEMO_TEXT, demoText } from "@/mocks/demoApi/text";
 import { phaseName, stagesOf } from "@/mocks/demoApi/phases";
 import type { BuiltInStageKey, Project, RoleKey, StageKey } from "@/types";
 import { addDays, diffDays } from "@/utils/date";
+import { MAX_DRAFT_NOTES } from "@/features/wbs/utils/wbsRules";
 import { isBuiltInStage } from "@/utils/stages";
 
 /**
@@ -43,21 +44,25 @@ export interface DraftInputBody {
   requirementsText: string;
   constraints: string[];
   userInstruction: string;
+  noteIds: number[];
 }
 
 /** 생성 요청 검증(04 표): 목적·요구사항 중 하나 이상, 길이·개수 제한. 통과하면 정리한 값 */
 export const readDraftInput = function (body: Record<string, unknown> | null): DraftInputBody | null {
   if (!body) return null;
-  const { projectPurpose, requirementsText, constraints, userInstruction } = body;
+  const { projectPurpose, requirementsText, constraints, userInstruction, noteIds } = body;
   if (!textWithin(projectPurpose, 2000) || !textWithin(requirementsText, 20000) || !textWithin(userInstruction, 1000)) return null;
   if (blank(projectPurpose) && blank(requirementsText)) return null;
   const list = constraints ?? [];
   if (!Array.isArray(list) || list.length > 20 || !list.every((c) => typeof c === "string" && c.length <= 200)) return null;
+  const notes = noteIds ?? [];
+  if (!Array.isArray(notes) || notes.length > MAX_DRAFT_NOTES || !notes.every((id) => Number.isInteger(id) && id > 0)) return null;
   return {
     projectPurpose: typeof projectPurpose === "string" ? projectPurpose.trim() : "",
     requirementsText: typeof requirementsText === "string" ? requirementsText.trim() : "",
     constraints: (list as string[]).map((c) => c.trim()).filter(Boolean),
     userInstruction: typeof userInstruction === "string" ? userInstruction.trim() : "",
+    noteIds: notes as number[],
   };
 };
 
