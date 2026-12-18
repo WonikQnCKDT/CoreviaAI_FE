@@ -9,7 +9,6 @@ import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTa
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
 import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
-import OverviewRiskCard from "@/features/project/components/overview/OverviewRiskCard";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -203,6 +202,8 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         lateCount={late.phase === "ready" ? late.data.length : null}
         taskCount={taskCount}
         today={today}
+        risk={data.risk.state}
+        onRetryRisk={data.risk.reload}
       />
 
       {empty ? (
@@ -247,7 +248,6 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         </h3>
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
-          <OverviewRiskCard projectId={project.id} state={data.risk.state} onRetry={data.risk.reload} />
         </div>
       </section>
     </div>

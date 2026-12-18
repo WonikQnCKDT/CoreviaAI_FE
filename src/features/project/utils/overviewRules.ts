@@ -122,12 +122,14 @@ export interface Verdict {
   gap: number | null;
   /** 종료일 - 기준일(지나면 음수). 종료일이 없으면 null */
   daysLeft: number | null;
+  /** AI 분석의 프로젝트 종료 지연(영업일). 분석 전·못 받음이면 null */
+  aiDelayDays: number | null;
 }
 
 /**
  * 프로젝트가 괜찮은지 한 줄 판정.
  * - 위험: 경과율보다 진척률이 20%p 이상 뒤처짐, 또는 종료일이 지났는데 완료되지 않음
- * - 주의: 10%p 이상 뒤처짐, 또는 지연 업무가 1건 이상
+ * - 주의: 10%p 이상 뒤처짐, 또는 지연 업무가 1건 이상, 또는 AI 분석에서 종료 지연이 예상됨(2026-12-18, SCRUM-155)
  * - 정상: 그 밖. 진척률·경과율·지연 수를 모두 모르면 unknown
  * - 준비 중: 업무가 하나도 없음(새 프로젝트). 아무것도 시작하지 않았는데 '정상'이라 하지 않는다. 종료일이 지났으면 위험
  */
@@ -137,6 +139,7 @@ export const projectVerdict = function ({
   endDate,
   lateCount,
   taskCount = null,
+  aiDelayDays = null,
   done,
   today,
 }: {
@@ -147,19 +150,23 @@ export const projectVerdict = function ({
   lateCount: number | null;
   /** 최하위 업무 수. 모르거나 WBS를 쓰지 않으면 null */
   taskCount?: number | null;
+  /** AI 분석의 프로젝트 종료 지연(영업일). 분석 전·못 받음이면 null. 0 이하는 지연 없음 */
+  aiDelayDays?: number | null;
   done: boolean;
   today: string;
 }): Verdict {
   const elapsed = elapsedPercent(startDate, endDate, today);
   const gap = progress !== null && elapsed !== null ? elapsed - progress : null;
   const daysLeft = endDate ? diffDays(today, endDate) : null;
-  if (done) return { level: "done", gap, daysLeft };
-  if (daysLeft !== null && daysLeft < 0) return { level: "risk", gap, daysLeft };
-  if (taskCount === 0) return { level: "preparing", gap: null, daysLeft };
-  if (gap !== null && gap >= RISK_THRESHOLD) return { level: "risk", gap, daysLeft };
-  if ((gap !== null && gap >= BEHIND_THRESHOLD) || (lateCount !== null && lateCount > 0)) return { level: "caution", gap, daysLeft };
-  if (gap === null && lateCount === null) return { level: "unknown", gap, daysLeft };
-  return { level: "ok", gap, daysLeft };
+  const aiDelay = aiDelayDays !== null && aiDelayDays > 0 ? aiDelayDays : null;
+  const verdict = (level: VerdictLevel): Verdict => ({ level, gap: level === "preparing" ? null : gap, daysLeft, aiDelayDays: aiDelay });
+  if (done) return verdict("done");
+  if (daysLeft !== null && daysLeft < 0) return verdict("risk");
+  if (taskCount === 0) return verdict("preparing");
+  if (gap !== null && gap >= RISK_THRESHOLD) return verdict("risk");
+  if ((gap !== null && gap >= BEHIND_THRESHOLD) || (lateCount !== null && lateCount > 0) || aiDelay !== null) return verdict("caution");
+  if (gap === null && lateCount === null) return verdict("unknown");
+  return verdict("ok");
 };
 
 export type MyTaskTone = "late" | "today" | "upcoming" | "noDue";
