@@ -9,7 +9,6 @@ import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTa
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
 import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
-import OverviewRiskCard from "@/features/project/components/overview/OverviewRiskCard";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -36,7 +35,6 @@ import {
 import { useViewerUserId } from "@/features/auth/hooks/useViewerUserId";
 import { missingTargetPath } from "@/features/task/api/missingTaskApi";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
-import { collectMissing, MISSING_LABEL } from "@/utils/business";
 import { referenceToday } from "@/utils/date";
 import { isProjectPm } from "@/utils/permission";
 import type { Project } from "@/types";
@@ -52,10 +50,10 @@ const fromTree = function <T>(state: SectionState<WbsItem[]>, compute: (items: W
 
 /**
  * 프로젝트 개요(FR-DSH-01, SCRUM-155). 여러 프로젝트를 오가는 사람이 "지금 신경 써야 하나"를 먼저 보게 한다(2026-12-14 개편).
- * 고정 공지(한 줄) → ① 프로젝트 상태(정상·주의·위험·준비 중 판정과 근거 숫자) → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
- * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨) → 참고(이슈·AI 리스크 요약).
+ * 고정 공지(게시판의 고정 글 한 줄) → ① 프로젝트 상태(판정·근거 숫자와 AI 리스크) → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
+ * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨)와 그 옆 이슈 카드.
  * 업무가 하나도 없는 새 프로젝트는 ②④ 대신 '시작하기'를 보이고(완료된 프로젝트는 빼고), 다가오는 일정은 항목이 있을 때만 보인다.
- * 숫자는 api 모드에서 서버 값을 쓴다(데모 업무로 계산한 가짜 0건을 보이지 않는다).
+ * 두 모드 모두 같은 API로 그린다(데모는 데모 API가 서버와 같은 형식으로 답한다).
  */
 export default function ProjectOverviewPage() {
   const { projectId } = useParams();
@@ -69,14 +67,15 @@ export default function ProjectOverviewPage() {
 
 function Overview({ project, projectNumber }: { project: Project; projectNumber: number }) {
   const { mode } = useAuth();
-  const { tasks, issues, users, meetings, journals, currentUser } = useDemoStore();
+  const { tasks, users, currentUser } = useDemoStore();
   const isApi = mode === "api";
   const today = referenceToday(mode);
   const wbsOn = featureOn(project, "wbs");
   const issueOn = featureOn(project, "issue");
   const calendarOn = featureOn(project, "calendar");
+  const boardOn = featureOn(project, "board");
   const userId = useViewerUserId();
-  const data = useProjectOverviewData({ projectNumber, isApi, wbsOn, issueOn, calendarOn, today });
+  const data = useProjectOverviewData({ projectNumber, wbsOn, issueOn, boardOn, calendarOn, today });
 
   const tree = data.tree.state;
   /** 최하위 업무 수. 0이면 새 프로젝트(준비 중) */
@@ -119,23 +118,9 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
     if (tree.phase === "error") data.tree.reload();
   };
 
-  /** api 모드 누락 의심은 첫 페이지만 받으므로 더 있으면 탭 숫자에 +를 붙인다 */
-  const missingHasMore = isApi && data.missing.state.phase === "ready" && data.missing.state.data.hasNext;
+  /** 누락 의심은 첫 페이지만 받으므로 더 있으면 탭 숫자에 +를 붙인다 */
+  const missingHasMore = data.missing.state.phase === "ready" && data.missing.state.data.hasNext;
   const missing = useMemo<SectionState<MissingRow[]>>(() => {
-    if (!isApi) {
-      const items = collectMissing(project, tasks, meetings, journals, currentUser, isProjectPm(project, currentUser.id));
-      return {
-        phase: "ready",
-        data: items.map((item) => ({
-          key: item.key,
-          title: item.title,
-          reason: MISSING_LABEL[item.type],
-          assignee: users.find((u) => u.id === item.assigneeId)?.name ?? null,
-          dueDate: item.dueDate || null,
-          to: `/projects/${project.id}/missing`,
-        })),
-      };
-    }
     const state = data.missing.state;
     if (state.phase !== "ready") return state;
     const tree = data.tree.state.phase === "ready" ? data.tree.state.data : [];
@@ -152,21 +137,10 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         to: missingTargetPath(project.id, finding),
       })),
     };
-  }, [isApi, project, tasks, meetings, journals, currentUser, users, data.missing.state, data.tree.state]);
+  }, [project.id, data.missing.state, data.tree.state]);
 
   const issueSummary = useMemo<SectionState<IssueSummary>>(() => {
     if (!issueOn) return { phase: "off" };
-    if (!isApi) {
-      const mine = issues.filter((issue) => issue.projectId === project.id);
-      return {
-        phase: "ready",
-        data: {
-          open: mine.filter((issue) => issue.status !== "closed").length,
-          trend: weeklyTrend(mine.map((issue) => issue.createdAt.slice(0, 10)), today),
-          truncated: false,
-        },
-      };
-    }
     const state = data.issues.state;
     if (state.phase !== "ready") return state;
     return {
@@ -177,7 +151,7 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         truncated: state.data.truncated,
       },
     };
-  }, [issueOn, isApi, issues, project.id, today, data.issues.state]);
+  }, [issueOn, today, data.issues.state]);
 
   const upcoming = (
     <OverviewUpcoming
@@ -192,9 +166,12 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
     />
   );
 
+  const issuesCard = <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />;
+
   return (
     <div className="space-y-4">
-      {project.notice.trim() && <OverviewNotice notice={project.notice.trim()} />}
+      {/* 고정 공지는 있으면만 보인다. 불러오는 중·실패해도 다른 영역을 가리지 않도록 자리를 비워 둔다 */}
+      {data.notice.state.phase === "ready" && data.notice.state.data && <OverviewNotice notice={data.notice.state.data} />}
 
       <OverviewHeader
         project={project}
@@ -203,6 +180,8 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         lateCount={late.phase === "ready" ? late.data.length : null}
         taskCount={taskCount}
         today={today}
+        risk={data.risk.state}
+        onRetryRisk={data.risk.reload}
       />
 
       {empty ? (
@@ -220,6 +199,7 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
           />
           )}
           {agenda.phase === "ready" && agenda.data.length > 0 && upcoming}
+          {issueOn && issuesCard}
         </>
       ) : (
         <>
@@ -228,28 +208,25 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
             {upcoming}
           </div>
 
-          <OverviewAttention
-            projectId={project.id}
-            late={late}
-            missing={missing}
-            unassigned={unassigned}
-            notStarted={notStarted}
-            missingHasMore={missingHasMore}
-            onRetryLate={data.tree.reload}
-            onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
-          />
+          {/* 이슈는 4주 추이 그래프가 있어 따로 카드로 두고, 같은 '확인할 것' 성격인 막혀 있는 것 옆에 둔다(2026-12-18).
+              열 경계가 위 줄(내 할 일 · 다가오는 일정)과 맞도록 같은 1/2 + 1/2로 나누고, 높이도 맞춘다(이슈 카드는 남는 높이를 그래프로 채운다). 이슈를 쓰지 않으면 막혀 있는 것이 전체 폭 */}
+          <div className={`grid grid-cols-1 items-stretch gap-4 ${issueOn ? "lg:grid-cols-2" : ""}`}>
+            <div className="min-w-0">
+              <OverviewAttention
+                projectId={project.id}
+                late={late}
+                missing={missing}
+                unassigned={unassigned}
+                notStarted={notStarted}
+                missingHasMore={missingHasMore}
+                onRetryLate={data.tree.reload}
+                onRetryMissing={data.missing.reload}
+              />
+            </div>
+            {issueOn && issuesCard}
+          </div>
         </>
       )}
-
-      <section aria-labelledby="overview-reference">
-        <h3 id="overview-reference" className="mb-2 text-[13px] font-semibold text-foreground-600">
-          {T.referenceTitle}
-        </h3>
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-          <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
-          <OverviewRiskCard projectId={project.id} state={data.risk.state} onRetry={data.risk.reload} />
-        </div>
-      </section>
     </div>
   );
 }

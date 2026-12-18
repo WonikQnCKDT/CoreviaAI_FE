@@ -2336,25 +2336,9 @@
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
 | `risk.brief.cardApiMissing` | AI 리스크 API를 아직 사용할 수 없습니다. | risk.brief |
-| `risk.brief.cardBehind` | 진행 부진 | risk.brief |
-| `risk.brief.cardDelayOccurred` | 지연 발생 | risk.brief |
-| `risk.brief.cardDelayRisk` | 지연 위험 | risk.brief |
-| `risk.brief.cardDescription` | {date} 업무 종료 기준 최신 분석 | risk.brief |
-| `risk.brief.cardEndCompare` | 계획 {planned} · {diff} | risk.brief |
-| `risk.brief.cardEndLate` | +{days}영업일 | risk.brief |
-| `risk.brief.cardEndSame` | 계획과 같음 | risk.brief |
-| `risk.brief.cardExpectedEnd` | 예상 종료일 | risk.brief |
-| `risk.brief.cardFailed` | AI 리스크를 불러오지 못했습니다. | risk.brief |
-| `risk.brief.cardLoading` | AI 리스크를 불러오는 중입니다 | risk.brief |
-| `risk.brief.cardNotAnalyzed` | 아직 분석하지 않았습니다. 다음 자동 분석 뒤에 표시됩니다. | risk.brief |
-| `risk.brief.cardNotScored` | 승인된 기준 계획이 없어 점수를 산정하지 않았습니다. | risk.brief |
-| `risk.brief.cardOpen` | AI 리스크 보기 | risk.brief |
-| `risk.brief.cardOverloaded` | 과부하 담당자 | risk.brief |
-| `risk.brief.cardTitle` | AI 리스크 | risk.brief |
 | `risk.brief.colScore` | 위험 점수 | risk.brief |
 | `risk.brief.colSummary` | 위험 요약 | risk.brief |
 | `risk.brief.counts` | 지연 {occurred} · 위험 {risk} · 부진 {behind} | risk.brief |
-| `risk.brief.countValue` | {count}건 | risk.brief |
 | `risk.brief.endDelay` | 종료 +{days}영업일 | risk.brief |
 | `risk.brief.endOnTime` | 종료 일정 내 | risk.brief |
 | `risk.brief.failed` | 불러오지 못함 | risk.brief |
@@ -2362,8 +2346,6 @@
 | `risk.brief.notAnalyzed` | 미분석 | risk.brief |
 | `risk.brief.overloaded` | 과부하 {count}명 | risk.brief |
 | `risk.brief.overloadRestricted` | 과부하 조회 제한 | risk.brief |
-| `risk.brief.peopleValue` | {count}명 | risk.brief |
-| `risk.brief.restricted` | 조회 제한 | risk.brief |
 | `risk.brief.scoreValue` | {value}점 | risk.brief |
 | `risk.brief.unavailable` | - | risk.brief |
 | `risk.dashboard.actionBehind` | 계획 대비 {gap}%p · 진척률과 남은 공수 확인 | risk.dashboard |
@@ -3138,16 +3120,31 @@
 | `screen.project.projectDetailMissing.questions` | 확인 필요 사항 | screen.project.projectDetailMissing |
 | `screen.project.projectDetailMissing.seontaekhanSayueHaedanghaneunHangmokiEop` | 선택한 사유에 해당하는 항목이 없습니다. | screen.project.projectDetailMissing |
 | `screen.project.projectDetailOverview.actionItem` | 회의 액션아이템 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiEndDelay` | AI: {days}영업일 지연 예상 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLateRisk` | 지연 위험 {count}건 · AI | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineBase` | AI 분석 {date} | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineBehind` | 진행 부진 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineForbidden` | AI 리스크는 볼 수 있는 권한이 없어요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineLabel` | AI 리스크 요약 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineLoading` | AI 리스크를 불러오는 중이에요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineNoOverload` | 과부하 없음 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineNotAnalyzed` | AI 리스크는 아직 분석 전이에요. 다음 자동 분석 뒤에 보여요. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineNotScored` | 위험 점수 미산정 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineOpen` | AI 리스크 자세히 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineOpenScreen` | AI 리스크 화면 열기 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineOverloaded` | 과부하 {count}명 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.aiLineScore` | 위험 {value}점 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.attentionTitle` | 확인이 필요한 업무 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baseDate` | 기준일 {date} | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.calendarError` | 캘린더 일정을 불러오지 못해 마일스톤·마감만 보여요. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.countValue` | {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.daysLate` | {days}일 지남 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dept` | 주관 부서 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.descriptionToggle` | 프로젝트 설명 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesAxisThisWeek` | 이번 주 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesAxisWeek` | {weeks}주 전 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
@@ -3191,7 +3188,6 @@
 | `screen.project.projectDetailOverview.progress` | 전체 진척률 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.progressTip` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.progressTipLabel` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.referenceTitle` | 참고 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.remaining` | D-{days} | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.retry` | 다시 시도 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.stageCurrent` | 현재 단계 | screen.project.projectDetailOverview |
@@ -3233,6 +3229,8 @@
 | `screen.project.projectDetailOverview.upcomingRange` | 앞으로 {days}일 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.upcomingTitle` | 다가오는 일정 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.upcomingToday` | 오늘 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictAiDelayMain` | AI 분석에서 종료가 {days}영업일 지연될 것으로 예상돼요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictAiDelaySub` | AI {days}영업일 지연 예상 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictBehindMain` | 기간은 {elapsed}% 지났는데 진척률은 {progress}%예요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictBehindSub` | {gap}%p 뒤처져 있어요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictCaution` | 주의 | screen.project.projectDetailOverview |
@@ -3249,7 +3247,7 @@
 | `screen.project.projectDetailOverview.verdictPreparingSub` | 업무 계획을 만들면 진행 상황을 판단해요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictPreparingText` | 아직 등록된 업무가 없어요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictRisk` | 위험 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.verdictTip` | 위험: 진척률이 기간 경과율보다 20%p 이상 뒤처지거나 종료일이 지남. 주의: 10%p 이상 뒤처지거나 지연 업무가 있음. 준비 중: 등록된 업무가 없음. 그 밖은 정상. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.verdictTip` | 위험: 진척률이 기간 경과율보다 20%p 이상 뒤처지거나 종료일이 지남. 주의: 10%p 이상 뒤처지거나 지연 업무가 있거나 AI 분석에서 종료 지연이 예상됨. 준비 중: 등록된 업무가 없음. 그 밖은 정상. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictTipLabel` | 판정 기준 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictUnknown` | 판단 보류 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.verdictUnknownText` | 기간이나 진척률이 정해지지 않아 판단하지 않았어요 | screen.project.projectDetailOverview |

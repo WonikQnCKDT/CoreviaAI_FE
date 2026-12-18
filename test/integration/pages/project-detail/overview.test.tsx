@@ -13,7 +13,7 @@ import type { ServerProjectDetail, ServerProjectPhase } from "@/features/project
 
 /**
  * 프로젝트 개요(FR-DSH-01, SCRUM-155, 2026-12-14 개편)
- * ① 지금 상태(판정) ② 내 할 일 ③ 다가오는 것(단계·마일스톤·캘린더 일정·마감) ④ 막혀 있는 것(지연·누락 의심·담당자 없음·시작 안 됨) + 참고(이슈·인력 편중)
+ * ① 지금 상태(판정 + AI 리스크, 2026-12-18) ② 내 할 일 ③ 다가오는 것(단계·마일스톤·캘린더 일정·마감) ④ 막혀 있는 것(지연·누락 의심·담당자 없음·시작 안 됨) + 옆에 이슈
  * - api 모드는 서버 값으로 보인다. 데모 업무로 계산한 0건을 보이지 않는다
  * - 영역마다 따로 불러와 하나가 실패해도 나머지는 보인다
  * 기준일 2026-12-12(한국 날짜), 로그인한 사람은 서버 사용자 5번(홍길동)
@@ -321,32 +321,87 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(within(attention).getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(lateTab.id);
   });
 
-  it("이슈는 미해결 수와 등록 추이를 보이고, AI 리스크는 점수·지연 건수·예상 종료·과부하 인원을 보인다", async () => {
-    const { calls } = renderServer();
+  it("이슈는 막혀 있는 것 옆 따로 카드로 미해결 수와 4주 등록 추이를 보이고, 맨 아래 '참고' 영역은 없다", async () => {
+    renderServer();
     const issues = section(T.issuesTitle);
     expect(await within(issues).findByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy();
     expect(within(issues).getByRole("list", { name: T.issuesTrend })).toBeTruthy();
     expect(within(issues).getByText(formatLabel(T.issuesTrendThisWeek, { count: 2 }))).toBeTruthy();
-    const risk = section(R.cardTitle);
-    expect(await within(risk).findByText(formatLabel(R.scoreValue, { value: "64" }))).toBeTruthy();
-    expect(within(risk).getByText(formatLabel(R.peopleValue, { count: 1 }))).toBeTruthy();
-    expect(within(risk).getByText(/\+2영업일/)).toBeTruthy();
-    expect(within(risk).getByRole("link", { name: new RegExp(R.cardOpen) }).getAttribute("href")).toBe("/projects/77/risk");
+    // 그래프는 주 이름(3주 전~이번 주)을 아래에 둔다. 첫 막대와 마지막 막대
+    expect(within(issues).getByText(formatLabel(T.issuesAxisWeek, { weeks: 3 }))).toBeTruthy();
+    expect(within(issues).getByText(T.issuesAxisThisWeek)).toBeTruthy();
+    expect(within(issues).getByRole("link", { name: new RegExp(T.issuesOpenPage) }).getAttribute("href")).toBe("/projects/77/issues");
+    // 막혀 있는 것과 같은 줄(형제)에 두고, 두 카드가 줄 높이를 채운다
+    expect(issues.className).toContain("h-full");
+    expect(section(T.attentionTitle).className).toContain("h-full");
+    expect(section(T.attentionTitle).parentElement?.parentElement).toBe(issues.parentElement);
+    expect(screen.queryByRole("heading", { name: /^(AI 리스크|참고)$/ })).toBeNull();
+  });
+
+  it("이슈 기능을 끈 프로젝트는 이슈 카드를 두지 않고 이슈 API도 부르지 않는다", async () => {
+    seed = { detail: { ...detail, features: ["wbs"] }, phases: [] };
+    const { calls } = renderServer();
+    expect(await screen.findByRole("heading", { name: T.attentionTitle })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: T.issuesTitle })).toBeNull();
+    expect(calls.some((c) => c.path.includes("/issues"))).toBe(false);
+  });
+
+  it("AI 리스크는 상태 카드에 합친다: 판정 근거·지연 위험·지연 예상·분석 기준일·점수·과부하를 보이고 AI 리스크 화면으로 잇는다", async () => {
+    const { calls } = renderServer();
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    const ai = within(header).getByRole("group", { name: T.aiLineLabel });
+    expect(await within(ai).findByText(/위험 64점/)).toBeTruthy();
+    expect(ai.textContent).toContain(formatLabel(T.aiLineOverloaded, { count: 1 }));
+    expect(ai.textContent).toContain("AI 분석 ");
+    expect(within(ai).getByRole("link", { name: new RegExp(T.aiLineOpen) }).getAttribute("href")).toBe("/projects/77/risk");
+    // 지연 업무 칸: 오늘 기준 지연 수 + AI 지연 위험
+    expect(within(header).getByText(formatLabel(T.aiLateRisk, { count: 1 }))).toBeTruthy();
+    // 종료 칸: 늦을 때만 지연 예상
+    expect(within(header).getByText(formatLabel(T.aiEndDelay, { days: "2" }))).toBeTruthy();
+    // 판정은 더 무거운 이유(35%p 뒤처짐)를 쓰고 근거에 AI 지연 예상을 덧붙인다
+    expect(header.textContent).toContain(formatLabel(T.verdictAiDelaySub, { days: "2" }));
     expect(calls.some((c) => c.path === "/api/projects/77/risk-score?includeTasks=false")).toBe(true);
   });
 
-  it("AI 리스크: 분석 전·점수 미산정·과부하 조회 제한은 0이나 정상으로 보이지 않고, API가 없으면 알린다", async () => {
+  it("다른 이유가 없어도 AI가 종료 지연을 예상하면 판정을 '주의'로 올린다", async () => {
+    seed = { detail: { ...detail, progress: 60 }, phases: [] };
+    renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(102, "화면 설계", "2026-12-20")] }) });
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    expect(await within(header).findByText(formatLabel(T.verdictAiDelayMain, { days: "2" }))).toBeTruthy();
+    expect(within(header).getByText(T.verdictCaution)).toBeTruthy();
+  });
+
+  it("AI가 지연을 예상하지 않으면 판정·종료 칸은 오늘 기준 그대로이고, 지연 위험 0건이면 그 줄을 숨긴다", async () => {
+    seed = { detail: { ...detail, progress: 60 }, phases: [] };
+    renderServer({
+      "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(102, "화면 설계", "2026-12-20")] }),
+      "GET /api/projects/77/risk-score": () => jsonOk(riskScore({ riskScore: 18 }, { delayOccurred: 0, delayRisk: 0, overloadedCount: 0, projectDelayDays: 0, expectedEnd: "2026-12-21" })),
+    });
+    const header = screen.getByRole("region", { name: "서버 프로젝트" });
+    const ai = within(header).getByRole("group", { name: T.aiLineLabel });
+    expect(await within(ai).findByText(/위험 18점/)).toBeTruthy();
+    expect(ai.textContent).toContain(T.aiLineNoOverload);
+    expect(within(header).getByText(T.verdictOk)).toBeTruthy();
+    expect(within(header).getByText(T.lateCountSub)).toBeTruthy();
+    expect(within(header).queryByText(/지연 예상/)).toBeNull();
+  });
+
+  it("AI 리스크: 분석 전·점수 미산정·과부하 조회 제한은 0이나 정상으로 보이지 않고, 실패하면 알리고 다시 시도한다", async () => {
+    const aiLine = () => within(screen.getByRole("region", { name: "서버 프로젝트" })).getByRole("group", { name: T.aiLineLabel });
     renderServer({ "GET /api/projects/77/risk-score": () => jsonOk(null) });
-    expect(await within(section(R.cardTitle)).findByText(R.cardNotAnalyzed)).toBeTruthy();
+    expect(await within(aiLine()).findByText(T.aiLineNotAnalyzed)).toBeTruthy();
+    expect(within(aiLine()).getByRole("link", { name: new RegExp(T.aiLineOpenScreen) })).toBeTruthy();
     cleanup();
     renderServer({ "GET /api/projects/77/risk-score": () => jsonOk(riskScore({ riskScore: null }, { overloadedCount: null })) });
-    const risk = section(R.cardTitle);
-    expect(await within(risk).findByText(R.cardNotScored)).toBeTruthy();
-    expect(within(risk).getByText(R.restricted)).toBeTruthy();
-    expect(within(risk).queryByText(formatLabel(R.scoreValue, { value: "0" }))).toBeNull();
+    expect(await within(aiLine()).findByText(new RegExp(T.aiLineNotScored))).toBeTruthy();
+    expect(aiLine().textContent).not.toMatch(/위험 0점|과부하/);
     cleanup();
-    renderServer({ "GET /api/projects/77/risk-score": () => jsonFail(404, "not found") });
-    expect(await within(section(R.cardTitle)).findByText(R.cardApiMissing)).toBeTruthy();
+    let fail = true;
+    renderServer({ "GET /api/projects/77/risk-score": () => (fail ? jsonFail(404, "not found") : jsonOk(riskScore())) });
+    expect(await within(aiLine()).findByText(R.cardApiMissing)).toBeTruthy();
+    fail = false;
+    fireEvent.click(within(aiLine()).getByRole("button", { name: T.retry }));
+    expect(await within(aiLine()).findByText(/위험 64점/)).toBeTruthy();
   });
 
   it("한 영역이 실패해도 다른 영역은 보이고, 다시 시도하면 회복한다", async () => {
@@ -375,6 +430,33 @@ describe("프로젝트 개요 (api 모드)", () => {
     await waitFor(() => expect(within(section(T.issuesTitle)).getByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy());
     expect(calls.some((c) => c.path.includes("/wbs/"))).toBe(false);
   });
+
+  it("고정 공지: 게시판을 쓰면 게시글 첫 쪽의 고정 글 제목을 맨 위 띠에 보인다", async () => {
+    seed = { detail: { ...detail, features: ["wbs", "issue", "board"] }, phases: [] };
+    const post = (id: number, title: string, pinned: boolean) => ({ id, title, body: null, pinned, authorUserId: 1, fileIds: [], version: 0 });
+    renderServer({ "GET /api/projects/77/posts": () => jsonOk(page([post(3, "  오픈 일정 고정 안내  ", true), post(2, "일반 글", false)])) });
+    expect(await screen.findByText("오픈 일정 고정 안내")).toBeTruthy();
+    expect(screen.getByText(T.pinnedNotice)).toBeTruthy();
+    expect(screen.queryByText("일반 글")).toBeNull();
+  });
+
+  it("고정 공지: 고정 글이 없거나 게시글을 볼 수 없으면(403) 띠를 두지 않고 나머지는 그대로 보인다", async () => {
+    seed = { detail: { ...detail, features: ["wbs", "issue", "board"] }, phases: [] };
+    const { calls } = renderServer({ "GET /api/projects/77/posts": () => jsonFail(403, "FORBIDDEN") });
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    await waitFor(() => expect(calls.some((c) => c.path.includes("/posts"))).toBe(true));
+    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+    cleanup();
+    renderServer({ "GET /api/projects/77/posts": () => jsonOk(page([{ id: 2, title: "일반 글", body: null, pinned: false, authorUserId: 1, fileIds: [], version: 0 }])) });
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+  });
+
+  it("게시판을 쓰지 않는 프로젝트는 게시글 API를 부르지 않는다", async () => {
+    const { calls } = renderServer();
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    expect(calls.some((c) => c.path.includes("/posts"))).toBe(false);
+  });
 });
 
 describe("프로젝트 개요 (데모 모드)", () => {
@@ -385,9 +467,28 @@ describe("프로젝트 개요 (데모 모드)", () => {
     expect(await screen.findByRole("list", { name: T.issuesTrend })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.upcomingTitle) })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.myTitle) })).toBeTruthy();
-    // 고정 공지는 테두리 없는 한 줄 띠로 맨 위에 둔다
+    // 고정 공지는 데모 API 게시판의 고정 글(시드 b1)을 api 모드와 같은 코드로 보인다
+    expect(await screen.findByText("12/22(화) 요구사항 변경 협의회 안내")).toBeTruthy();
     expect(screen.getByText(T.pinnedNotice)).toBeTruthy();
     // 데모 API의 프로젝트 캘린더도 불러와 캘린더 링크를 둔다(일정 표시는 api 모드와 같은 코드)
     expect(await within(section(T.upcomingTitle)).findByRole("link", { name: T.upcomingOpenCalendar })).toBeTruthy();
+  });
+
+  it("누락 의심도 데모 API(서버와 같은 사유 코드)로 받아 api 모드와 같은 문구로 보인다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1", routes: ROUTES });
+    const attention = await screen.findByRole("heading", { name: T.attentionTitle }).then((h) => h.closest("section") as HTMLElement);
+    const tab = await within(attention).findByRole("tab", { name: new RegExp(`${T.tabMissing}\\s*[1-9]`) });
+    fireEvent.click(tab);
+    const labels = Object.values(MISSING_REASON_LABEL);
+    await waitFor(() => expect(labels.some((label) => within(attention).queryAllByText(label).length > 0)).toBe(true));
+  });
+
+  it("데모 API의 AI 리스크도 api 모드처럼 상태 카드 안 한 줄로 보인다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1", routes: ROUTES });
+    const ai = await screen.findByRole("group", { name: T.aiLineLabel });
+    await waitFor(() => expect(ai.textContent).toMatch(/AI 분석 |아직 분석 전/));
+    expect(within(ai).getByRole("link").getAttribute("href")).toBe("/projects/p1/risk");
   });
 });

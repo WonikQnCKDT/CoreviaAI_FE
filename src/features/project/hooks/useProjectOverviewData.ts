@@ -7,6 +7,7 @@ import { fetchRiskScore, type RiskScore } from "@/features/risk/api/riskScoreApi
 import { RISK_BRIEF_TEXT } from "@/features/risk/i18n/ko";
 import { fetchMissingTasks, type MissingFindingPage } from "@/features/task/api/missingTaskApi";
 import { fetchIssues, type ServerIssue } from "@/features/issue/api/issueApi";
+import { fetchBoardPosts } from "@/features/board/api/boardPostApi";
 import { fetchProjectCalendar, type ProjectCalendarItem } from "@/features/project/api/projectCalendarApi";
 import { interpretProjectCalendarFailure } from "@/features/project/utils/projectCalendarRules";
 import { AGENDA_DAYS } from "@/features/project/utils/overviewRules";
@@ -69,10 +70,9 @@ export interface OverviewIssues {
 interface Options {
   /** API 프로젝트 번호(api: 서버 ID, 데모: 데모 API 번호) */
   projectNumber: number;
-  /** api 모드인지. 누락 의심·이슈는 데모 API가 없어 데모 모드에서는 화면 데이터로 계산한다 */
-  isApi: boolean;
   wbsOn: boolean;
   issueOn: boolean;
+  boardOn: boolean;
   calendarOn: boolean;
   /** 기준일(한국 날짜). 캘린더는 기준일부터 AGENDA_DAYS일을 받는다 */
   today: string;
@@ -82,9 +82,9 @@ interface Options {
  * 프로젝트 개요(FR-DSH-01)에 필요한 서버 데이터. 영역마다 따로 불러와 하나가 실패해도 다른 영역은 보인다.
  * - WBS 업무 트리·마일스톤·인력 편중: 두 모드 모두 API(데모는 데모 API가 같은 형식으로 답한다)
  * - 프로젝트 캘린더(다가오는 일정): 두 모드 모두 API. 기능이 꺼졌으면(404 FEATURE_DISABLED) off
- * - 누락 의심·이슈: api 모드만 API. 데모 API에 없어 데모 모드는 off로 두고 화면이 데모 데이터로 계산한다
+ * - 누락 의심·이슈·고정 공지(게시판의 고정 글): 두 모드 모두 API(2026-12-18, 데모도 데모 API로 같은 코드를 탄다)
  */
-export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, issueOn, calendarOn, today }: Options) {
+export const useProjectOverviewData = function ({ projectNumber, wbsOn, issueOn, boardOn, calendarOn, today }: Options) {
   const base = `${projectNumber}`;
 
   const tree = useSection<WbsItem[]>(
@@ -101,17 +101,12 @@ export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, i
     if (result.ok !== true && result.failure.kind === "http" && result.failure.status === 404) return { phase: "error", message: RISK_BRIEF_TEXT.cardApiMissing };
     return toState(result);
   }, `${base}#risk`);
-  const missing = useSection<MissingFindingPage>(
-    isApi
-      ? async (signal) => {
-          const result: ApiResult<MissingFindingPage> = await fetchMissingTasks({ projectId: projectNumber, size: OVERVIEW_MISSING_SIZE, signal });
-          return toState(result);
-        }
-      : null,
-    `${base}#missing`,
-  );
+  const missing = useSection<MissingFindingPage>(async (signal) => {
+    const result: ApiResult<MissingFindingPage> = await fetchMissingTasks({ projectId: projectNumber, size: OVERVIEW_MISSING_SIZE, signal });
+    return toState(result);
+  }, `${base}#missing`);
   const issues = useSection<OverviewIssues>(
-    isApi && issueOn
+    issueOn
       ? async (signal) => {
           const collected: ServerIssue[] = [];
           let cursor: string | null = null;
@@ -140,5 +135,18 @@ export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, i
     `${base}#calendar#${today}`,
   );
 
-  return { tree, milestones, risk, missing, issues, calendar };
+  // 고정 공지: 게시판 첫 쪽의 고정 글(서버가 고정 글부터 준다). 없으면 null. 기능이 꺼졌으면(404 FEATURE_DISABLED) off
+  const notice = useSection<string | null>(
+    boardOn
+      ? async (signal) => {
+          const result = await fetchBoardPosts({ projectId: projectNumber, signal });
+          if (result.ok === true) return { phase: "ready", data: result.data.items.find((post) => post.pinned)?.title.trim() || null };
+          if (result.failure.kind === "http" && result.failure.status === 404 && result.failure.code === "FEATURE_DISABLED") return { phase: "off" };
+          return toState<string | null>({ ok: false, failure: result.failure });
+        }
+      : null,
+    `${base}#notice`,
+  );
+
+  return { tree, milestones, risk, missing, issues, calendar, notice };
 };
