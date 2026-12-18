@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/authContext";
+import { useRequestKey } from "@/hooks/useRequestKey";
 import type { ApiFailure } from "@/shared/api/client";
 import {
   completeProjectPhase,
@@ -36,6 +37,7 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const transitionKey = useRequestKey();
 
   const loadPhases = useCallback(async () => {
     const result = await fetchProjectPhases({ projectId });
@@ -52,6 +54,7 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
     const result = await action();
     if (result.ok === false) setError(result.failure.kind === "http" ? (result.failure.message ?? "요청을 처리하지 못했습니다.") : "요청을 처리하지 못했습니다. 권한과 입력값을 확인해 주세요.");
     else {
+      transitionKey.done();
       setNotice(success);
       await loadPhases();
     }
@@ -84,14 +87,14 @@ export default function ProjectPhaseGatePanel({ projectId }: { projectId: number
                 <h3 className="text-sm font-semibold text-foreground-900">{phase.order + 1}. {phase.name}</h3>
                 <p className="mt-0.5 text-[11px] text-foreground-500">{STATUS[phase.status]} · {GATE[phase.gateStatus]}</p>
               </div>
-              {phase.status === "notStarted" && <button disabled={busy} onClick={() => void run(() => startProjectPhase({ projectId, phaseId: phase.id }), "단계를 시작했습니다.")} className="btn btn-secondary">시작</button>}
-              {phase.status === "inProgress" && <button disabled={busy} onClick={() => void run(() => completeProjectPhase({ projectId, phaseId: phase.id }), "단계를 완료했습니다.")} className="btn btn-secondary">완료</button>}
+              {phase.status === "notStarted" && <button disabled={busy} onClick={() => void run(() => startProjectPhase({ projectId, phaseId: phase.id, requestId: transitionKey.keyFor(JSON.stringify({ action: "start", projectId, phaseId: phase.id })) }), "단계를 시작했습니다.")} className="btn btn-secondary">시작</button>}
+              {phase.status === "inProgress" && <button disabled={busy} onClick={() => void run(() => completeProjectPhase({ projectId, phaseId: phase.id, requestId: transitionKey.keyFor(JSON.stringify({ action: "complete", projectId, phaseId: phase.id })) }), "단계를 완료했습니다.")} className="btn btn-secondary">완료</button>}
               {phase.status === "completed" && phase.gateStatus === "pending" && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500}
                     aria-label={`${phase.name} 승인 의견`} placeholder="승인 의견 또는 반려 사유" className="field w-56 text-sm" />
-                  <button disabled={busy} onClick={() => void run(() => decideProjectPhaseGate({ projectId, phaseId: phase.id, decision: "PASS", comment }), "승인 결과를 기록했습니다.")} className="btn btn-primary">승인</button>
-                  <button disabled={busy || !comment.trim()} onClick={() => void run(() => decideProjectPhaseGate({ projectId, phaseId: phase.id, decision: "REJECT", comment }), "반려 결과를 기록했습니다.")} className="btn btn-secondary">반려</button>
+                  <button disabled={busy} onClick={() => void run(() => decideProjectPhaseGate({ projectId, phaseId: phase.id, decision: "PASS", comment, requestId: transitionKey.keyFor(JSON.stringify({ action: "gate", projectId, phaseId: phase.id, decision: "PASS", comment })) }), "승인 결과를 기록했습니다.")} className="btn btn-primary">승인</button>
+                  <button disabled={busy || !comment.trim()} onClick={() => void run(() => decideProjectPhaseGate({ projectId, phaseId: phase.id, decision: "REJECT", comment, requestId: transitionKey.keyFor(JSON.stringify({ action: "gate", projectId, phaseId: phase.id, decision: "REJECT", comment })) }), "반려 결과를 기록했습니다.")} className="btn btn-secondary">반려</button>
                 </div>
               )}
               <button type="button" onClick={() => void loadHistory(phase.id)} className="btn btn-ghost">판정 이력</button>

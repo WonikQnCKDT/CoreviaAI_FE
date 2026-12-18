@@ -26,6 +26,8 @@ import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
 import { toStageKeys } from "@/utils/stages";
 
+const TEST_REQUEST_ID = "5c1e1f0a-0000-4000-8000-000000000001";
+
 /**
  * 데모 WBS·칸반·업무 상세 API — 04·05 명세 규칙(담당자 여러 명은 2026-11-30 결정).
  * 화면이 쓰는 API 함수를 그대로 불러 응답이 화면 변환과 맞는지도 확인한다.
@@ -90,7 +92,7 @@ describe("04 WBS 조회·범위", () => {
   it("단계별 트리를 주고 하위작업 기간·진척률은 하위작업으로 산출한다", async () => {
     const tree = must(await fetchWbsTree({ projectId: P1 }));
     const parent = find(tree, task("t101"));
-    expect(parent).toMatchObject({ phaseId: PHASE_ANALYSIS, scheduleDerived: true, startDate: "2026-08-10", endDate: "2026-09-04" });
+    expect(parent).toMatchObject({ phaseId: PHASE_ANALYSIS, scheduleDerived: true, startDate: "2026-09-18", endDate: "2026-10-13" });
     expect(parent?.subtasks.map((s) => s.id)).toEqual([task("t1011"), task("t1012")]);
     expect(parent?.assignees).toEqual([{ id: user("u4"), name: "정민재" }]);
   });
@@ -107,7 +109,7 @@ describe("04 WBS 조회·범위", () => {
 describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
   it("PM은 최상위 작업을 담당자 여러 명으로 등록하고, 대표 담당자는 첫 사람이다", async () => {
     const change = must(
-      await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
+      await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
     );
     const created = find(change.tasks, change.taskId);
     expect(created?.assignee?.id).toBe(user("u5"));
@@ -117,18 +119,18 @@ describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
 
   it("멤버가 아닌 담당자, 잘못된 날짜(2월 31일), 종료일 < 시작일, 빈 이름은 400", async () => {
     const base = { projectId: P1, parentTaskId: null, phaseId: PHASE_DEV };
-    expect(statusOf(await createWbsTask({ ...base, fields: fields({ assigneeUserId: user("u13"), assigneeUserIds: [user("u13")] }) }))).toBe(400);
-    expect(statusOf(await createWbsTask({ ...base, fields: fields({ startDate: "2026-02-31" }) }))).toBe(400);
-    expect(statusOf(await createWbsTask({ ...base, fields: fields({ startDate: "2026-11-13", endDate: "2026-11-12" }) }))).toBe(400);
-    expect(statusOf(await createWbsTask({ ...base, fields: fields({ name: "   " }) }))).toBe(400);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, ...base, fields: fields({ assigneeUserId: user("u13"), assigneeUserIds: [user("u13")] }) }))).toBe(400);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, ...base, fields: fields({ startDate: "2026-02-31" }) }))).toBe(400);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, ...base, fields: fields({ startDate: "2026-11-13", endDate: "2026-11-12" }) }))).toBe(400);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, ...base, fields: fields({ name: "   " }) }))).toBe(400);
   });
 
   it("개발자는 최상위 작업을 못 만들고, 본인 담당 작업 아래에만 본인을 담당자로 하위작업을 만든다", async () => {
     as("u2");
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }))).toBe(403);
-    const mine = must(await createWbsTask({ projectId: P1, parentTaskId: task("t121"), phaseId: null, fields: fields({ assigneeUserId: user("u2"), assigneeUserIds: [user("u2")] }) }));
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }))).toBe(403);
+    const mine = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: task("t121"), phaseId: null, fields: fields({ assigneeUserId: user("u2"), assigneeUserIds: [user("u2")] }) }));
     expect(find(mine.tasks, mine.taskId)?.parentTaskId).toBe(task("t121"));
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: fields() }))).toBe(403);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: fields() }))).toBe(403);
   });
 
   it("현업 담당자와 개발자를 함께 맡으면 개발자 권한이 남는다: 본인 작업 수정·진척·하위작업·카드 이동", async () => {
@@ -143,19 +145,19 @@ describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
     const moved = find(must(await fetchWbsTree({ projectId: P1 })), leaf.id)!;
     expect(statusOf(await updateTaskProgress({ projectId: P1, taskId: leaf.id, progress: 40, version: moved.version }))).toBeNull();
     const sub = fields({ assigneeUserId: user("u2"), assigneeUserIds: [user("u2")] });
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t121"), phaseId: null, fields: sub }))).toBeNull();
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: task("t121"), phaseId: null, fields: sub }))).toBeNull();
     // 담당이 아닌 작업과 PM 전용 작업은 그대로 막는다
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: sub }))).toBe(403);
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }))).toBe(403);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: task("t111"), phaseId: null, fields: sub }))).toBe(403);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }))).toBe(403);
   });
 
   it("하위작업 아래에는 만들 수 없다(2단계)", async () => {
-    expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: task("t1211"), phaseId: null, fields: fields() }))).toBe(400);
+    expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: task("t1211"), phaseId: null, fields: fields() }))).toBe(400);
   });
 
   it("담당자 여러 명 중 한 명이면 그 작업을 수정할 수 있고, version이 다르면 409", async () => {
     const created = must(
-      await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
+      await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
     );
     const item = find(created.tasks, created.taskId)!;
     as("u2");
@@ -173,7 +175,7 @@ describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
   });
 
   it("삭제는 PM만, 하위작업·선후행 연결이 있으면 409", async () => {
-    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }));
+    const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields() }));
     as("u2");
     expect(statusOf(await deleteWbsTask({ projectId: P1, taskId: created.taskId }))).toBe(403);
     as("u1");
@@ -254,13 +256,13 @@ describe("04 선후행 관계", () => {
 
 describe("04 마일스톤", () => {
   it("PM이 등록·작업 연결·삭제하고, 다른 역할은 403, 프로젝트 기간 밖 목표일은 400", async () => {
-    const created = must(await createMilestone({ projectId: P1, name: "검색 오픈", targetDate: "2026-11-30", taskIds: [task("t121")] }));
+    const created = must(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "검색 오픈", targetDate: "2026-11-30", taskIds: [task("t121")] }));
     expect(created).toMatchObject({ name: "검색 오픈", linkedTaskCount: 1, incompleteTaskCount: 1 });
     const relinked = must(await replaceMilestoneTasks({ projectId: P1, milestoneId: created.id, taskIds: [task("t1211")], version: created.version }));
     expect(relinked).toMatchObject({ linkedTaskCount: 1, incompleteTaskCount: 0 });
-    expect(statusOf(await createMilestone({ projectId: P1, name: "기간 밖", targetDate: "2027-05-01", taskIds: [] }))).toBe(400);
+    expect(statusOf(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "기간 밖", targetDate: "2027-05-01", taskIds: [] }))).toBe(400);
     as("u2");
-    expect(statusOf(await createMilestone({ projectId: P1, name: "권한 없음", targetDate: "2026-11-30", taskIds: [] }))).toBe(403);
+    expect(statusOf(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "권한 없음", targetDate: "2026-11-30", taskIds: [] }))).toBe(403);
     as("u1");
     must(await deleteMilestone({ projectId: P1, milestoneId: created.id }));
     expect(must(await fetchMilestones({ projectId: P1 })).some((m) => m.id === created.id)).toBe(false);
@@ -277,7 +279,7 @@ describe("05 칸반 보드", () => {
 
   it("카드를 옮기면 상태가 바뀌고 WBS·업무 이력에 남는다. 담당자 여러 명 중 한 명도 옮길 수 있다", async () => {
     const created = must(
-      await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
+      await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV, fields: fields({ assigneeUserId: user("u5"), assigneeUserIds: [user("u5"), user("u2")] }) }),
     );
     const item = find(created.tasks, created.taskId)!;
     const columns = must(await fetchBoard({ projectId: P1 }));
@@ -399,7 +401,7 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
       [{ ...base, tasks: [a, { ...b, tempId: a.tempId }] }, 400],
       [{ ...base, tasks: [{ ...a, dependencies: ["T-999"] }, b] }, 400],
       [{ ...base, tasks: [{ ...a, dependencies: [b.tempId] }, b] }, 400],
-      [{ ...base, tasks: [{ ...a, endDate: "2026-12-31" }, b] }, 400],
+      [{ ...base, tasks: [{ ...a, endDate: "2027-12-31" }, b] }, 400],
       [{ ...base, tasks: [{ ...a, assigneeUserId: user("u9") }, b] }, 400],
       [{ ...base, tasks: [], milestones: [] }, 400],
     ];
@@ -435,7 +437,7 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     const phases = must(await fetchProjectPhases({ projectId: P1 }));
     expect(phases.map(({ name, status }) => [name, status])).toEqual([["기획", "completed"], ["test", "inProgress"], ["개발", "notStarted"]]);
 
-    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: phases[0].id, fields: fields() }));
+    const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: phases[0].id, fields: fields() }));
     expect(state.tasks.find((t) => toDemoNumber("task", t.id) === created.taskId)?.stage).toBe("custom:기획");
 
     const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }));
@@ -447,17 +449,17 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     const stages = toStageKeys(Array.from({ length: 20 }, (_, i) => `단계 ${i + 1}`));
     useStages({ stages, stage: stages[0] });
     const last = must(await fetchProjectPhases({ projectId: P1 }))[19];
-    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: last.id, fields: fields() }));
+    const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: last.id, fields: fields() }));
     expect(find(created.tasks, created.taskId)?.phaseId).toBe(last.id);
     for (const phaseId of [last.id + 1, P3 * 100 + 1, 0]) {
-      expect(statusOf(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId, fields: fields() }))).toBe(400);
+      expect(statusOf(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId, fields: fields() }))).toBe(400);
     }
   });
 
   it("단계 없는 프로젝트는 빈 목록을 주고, 업무는 단계 없이 만들며 AI 초안은 404", async () => {
     useStages({ method: "none" });
     expect(must(await fetchProjectPhases({ projectId: P1 }))).toEqual([]);
-    const created = must(await createWbsTask({ projectId: P1, parentTaskId: null, phaseId: null, fields: fields() }));
+    const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: null, fields: fields() }));
     expect(find(created.tasks, created.taskId)?.phaseId).toBeNull();
     expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }))).toBe(404);
   });

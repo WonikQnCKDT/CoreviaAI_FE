@@ -128,18 +128,20 @@ export const fetchMilestones = async function ({ projectId, signal }: { projectI
 /** POST .../milestones — PM만. 연결 작업은 선택 */
 export const createMilestone = async function ({
   projectId,
+  requestId,
   name,
   targetDate,
   taskIds,
   signal,
 }: {
   projectId: number;
+  requestId: string;
   name: string;
   targetDate: string;
   taskIds: number[];
   signal?: AbortSignal;
 }) {
-  const body = { name: name.trim(), targetDate, taskIds: distinctIds(taskIds) };
+  const body = { requestId, name: name.trim(), targetDate, taskIds: distinctIds(taskIds) };
   const result = await apiRequest<MilestoneDto>({ method: "POST", path: milestonesPath(projectId), body, signal });
   return mapResult(result, toMilestone);
 };

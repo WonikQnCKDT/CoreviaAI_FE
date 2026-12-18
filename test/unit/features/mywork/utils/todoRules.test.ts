@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ApiFailure } from "@/shared/api/client";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { interpretTodoFailure, isFirstTodo, matchesFilter, newRequestId, orderTodos, requestIdFor, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
+import { interpretTodoFailure, isAiRisk, isFirstTodo, matchesFilter, newRequestId, orderTodos, todoCreateFingerprint, todoStats, validateTodoInput } from "@/features/mywork/utils/todoRules";
 
 const http = (status: number, message: string | null = null): ApiFailure => ({ kind: "http", status, code: null, message });
 
@@ -32,11 +32,11 @@ describe("등록 멱등 키", () => {
     expect(newRequestId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("같은 입력의 재시도는 같은 키, 입력이 바뀌면 새 키", () => {
-    const pending = { requestId: "k1", input: { title: "보고", dueDate: null } };
-    expect(requestIdFor(pending, { title: "보고", dueDate: null })).toBe("k1");
-    expect(requestIdFor(pending, { title: "보고", dueDate: "2026-12-01" })).not.toBe("k1");
-    expect(requestIdFor(null, { title: "보고", dueDate: null })).not.toBe("k1");
+  it("등록 지문은 제목 앞뒤 공백을 무시하고, 제목·마감일이 다르면 달라진다", () => {
+    const base = todoCreateFingerprint({ title: "보고", dueDate: null });
+    expect(todoCreateFingerprint({ title: " 보고 ", dueDate: null })).toBe(base);
+    expect(todoCreateFingerprint({ title: "보고", dueDate: "2026-12-01" })).not.toBe(base);
+    expect(todoCreateFingerprint({ title: "보", dueDate: null })).not.toBe(base);
   });
 });
 
@@ -62,6 +62,16 @@ describe("필터·집계 (서버 urgency·overdue 기준)", () => {
   it("KPI 수", () => {
     expect(todoStats(items, done)).toEqual({ today: 1, soon: 1, late: 1, open: 4, done: 1 });
   });
+
+  it("AI 위험은 지연 발생·지연 위험 판정만(진척 부족·정상·분석 전 제외), 목록 필터로는 두지 않는다", () => {
+    const judged = (key: string, delayJudgment: NonNullable<TodoItem["risk"]>["delayJudgment"] | null, extra: Partial<TodoItem> = {}) =>
+      todo({ key, source: "task", risk: delayJudgment === null ? null : { snapshotId: 1, baseDate: "2026-12-16", delayJudgment }, ...extra });
+    const active = [judged("o", "delayOccurred"), judged("r1", "delayRisk"), judged("r2", "delayRisk"), judged("p", "progressBehind"), judged("n", "normal"), judged("x", null)];
+    const closed = [judged("d", "delayRisk", { done: true })];
+    expect(active.filter(isAiRisk).map((i) => i.key)).toEqual(["o", "r1", "r2"]);
+    expect(closed.filter(isAiRisk)).toHaveLength(1);
+    expect(isTaskFilter("risk")).toBe(false);
+  });
 });
 
 describe("실패 해석", () => {
@@ -82,7 +92,7 @@ describe("실패 해석", () => {
   });
 });
 
-describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마감일 없음 → 완료)", () => {
+describe("먼저 할 순서 (지연 → 오늘 → AI 위험 → 임박 → 마감일 → 마감일 없음 → 완료)", () => {
   it("서버 순서와 상관없이 묶음 순서로, 지연은 오래된 마감부터", () => {
     const items = [
       todo({ key: "done", done: true, dueDate: "2026-11-01", overdue: true }),
@@ -92,8 +102,9 @@ describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마�
       todo({ key: "today", dueDate: "2026-12-12", urgency: 0 }),
       todo({ key: "late-new", dueDate: "2026-12-10", overdue: true }),
       todo({ key: "late-old", dueDate: "2026-12-01", overdue: true }),
+      todo({ key: "risk", source: "task", dueDate: "2026-12-31", urgency: 3, risk: { snapshotId: 1, baseDate: "2026-12-16", delayJudgment: "delayRisk" } }),
     ];
-    expect(orderTodos(items).map((i) => i.key)).toEqual(["late-old", "late-new", "today", "soon", "later", "none", "done"]);
+    expect(orderTodos(items).map((i) => i.key)).toEqual(["late-old", "late-new", "today", "risk", "soon", "later", "none", "done"]);
     // 원래 배열은 바꾸지 않는다
     expect(items[0].key).toBe("done");
   });
@@ -104,10 +115,16 @@ describe("먼저 할 순서 (지연 → 오늘 → 임박 → 마감일 → 마�
     expect(orderTodos([])).toEqual([]);
   });
 
-  it("먼저 할 일은 지연·오늘 마감인 미완료만", () => {
+  it("먼저 할 일은 지연·오늘 마감·AI 위험(지연 발생·지연 위험)인 미완료만", () => {
+    const judged = (delayJudgment: NonNullable<TodoItem["risk"]>["delayJudgment"], extra: Partial<TodoItem> = {}) =>
+      todo({ source: "task", urgency: 3, risk: { snapshotId: 1, baseDate: "2026-12-16", delayJudgment }, ...extra });
     expect(isFirstTodo(todo({ overdue: true }))).toBe(true);
     expect(isFirstTodo(todo({ urgency: 0 }))).toBe(true);
     expect(isFirstTodo(todo({ urgency: 1 }))).toBe(false);
     expect(isFirstTodo(todo({ urgency: 0, done: true }))).toBe(false);
+    expect(isFirstTodo(judged("delayOccurred"))).toBe(true);
+    expect(isFirstTodo(judged("delayRisk"))).toBe(true);
+    expect(isFirstTodo(judged("progressBehind"))).toBe(false);
+    expect(isFirstTodo(judged("delayRisk", { done: true }))).toBe(false);
   });
 });

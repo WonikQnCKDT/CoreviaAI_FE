@@ -6,6 +6,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import ProjectsPage from "@/pages/projects/page";
 import MyWorkPage from "@/pages/mywork/page";
 import { useDemoStore } from "@/stores/DemoStore";
+import { TODO_TEXT as MY_TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_DASHBOARD_TEXT, PROJECT_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { PROJECT_LIST_TEXT as L } from "@/features/project/i18n/ko";
@@ -224,13 +225,16 @@ describe("프로젝트 화면과 내 업무 화면(전체 현황 통합)", () =>
     sessionStorage.setItem("corevia-mywork-task-filter", "all");
     renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
     expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).queryAllByRole("button")).toHaveLength(0);
-    // 없앤 '전체' 필터가 저장돼 있어도 '진행 중'으로 열리고, '전체' 버튼은 없다
-    expect(screen.getAllByRole("button", { name: /^진행 중/, pressed: true }).length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole("button", { name: /^전체/ })).toHaveLength(0);
-    fireEvent.click(screen.getAllByRole("button", { name: /^지연/ })[0]);
-    // 요약 카드와 필터 버튼 모두 '지연'이 눌린 상태가 된다
-    expect(screen.getAllByRole("button", { name: /^지연/, pressed: true }).length).toBeGreaterThan(1);
+    // 배너에는 AI 리스크 문장만 있고 버튼은 없다
+    const banner = screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel });
+    expect(await within(banner).findByText(/AI 분석 결과/)).toBeTruthy();
+    expect(within(banner).queryAllByRole("button")).toHaveLength(0);
+    // 예전 '전체' 필터 값이 저장돼 있어도 '전체 할 일' 카드(진행 중)로 연다. 필터 버튼 줄은 없고 카드가 필터다
+    const cards = screen.getByRole("group", { name: MY_TODO_TEXT.kpiGroup });
+    expect(within(cards).getByRole("button", { name: new RegExp(`^${MY_TODO_TEXT.kpiOpen}`) }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryAllByRole("button", { name: /^진행 중/ })).toHaveLength(0);
+    fireEvent.click(within(cards).getByRole("button", { name: /^지연/ }));
+    expect(screen.getAllByRole("button", { name: /^지연/, pressed: true })).toHaveLength(1);
     // 프로젝트 요약 배너는 내 업무에 없다
     expect(screen.queryByRole("region", { name: T.bannerLabel })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: MYWORK_DASHBOARD_TEXT.weekCalendar }));

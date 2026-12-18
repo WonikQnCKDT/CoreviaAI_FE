@@ -81,7 +81,7 @@ afterEach(() => {
 describe("노트 화면 (데모)", () => {
   it("최근 수정한 내 노트를 열고, 다른 사람(u2) 노트는 보이지 않는다", async () => {
     await renderNotes("/notes");
-    expect(title().value).toBe("12월 주간회의 준비");
+    expect(title().value).toBe("1월 주간회의 준비");
     openPersonal();
     expect(screen.getByRole("button", { name: /^프로젝트\s*\d/ })).toBeTruthy();
     expect(screen.queryByText("u2 개인 메모")).toBeNull();
@@ -150,10 +150,10 @@ describe("노트 화면 (데모)", () => {
 
   it("주소의 노트: 다른 사람 노트·모르는 값이면 최근 노트를, 예전 문자열 ID(nt-…)는 그 노트를 연다", async () => {
     const first = await renderNotes(`/notes?note=${noteNo("nt-u2-1")}`);
-    expect(title().value).toBe("12월 주간회의 준비");
+    expect(title().value).toBe("1월 주간회의 준비");
     first.unmount();
     const second = await renderNotes("/notes?note=<script>");
-    expect(title().value).toBe("12월 주간회의 준비");
+    expect(title().value).toBe("1월 주간회의 준비");
     second.unmount();
     await renderNotes("/notes?note=nt-mentor-1");
     expect(title().value).toBe("2차 멘토링 정리");
@@ -237,7 +237,7 @@ describe("노트 화면 (데모)", () => {
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "#회의록" } });
     const tagged = within(screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle })).getAllByRole("button").map((button) => button.textContent ?? "");
     expect(tagged).toHaveLength(3);
-    for (const name of ["권한 체계 회의 메모", "2차 멘토링 정리", "12월 주간회의 준비"]) expect(tagged.some((text) => text.includes(name) && text.includes("#회의록"))).toBe(true);
+    for (const name of ["권한 체계 회의 메모", "2차 멘토링 정리", "1월 주간회의 준비"]) expect(tagged.some((text) => text.includes(name) && text.includes("#회의록"))).toBe(true);
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "요구사항은 현업 인터뷰" } });
     const results = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
     expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("업무포털 요구사항 정리")]);
@@ -270,7 +270,7 @@ describe("노트 화면 (데모)", () => {
   it("일정 연결을 누르면 그 날짜의 캘린더 일정 상세로 간다", async () => {
     await renderNotes();
     fireEvent.click(await screen.findByRole("button", { name: formatLabel(NOTE_TEXT.openSchedule, { name: "주간 프로젝트 점검 회의" }) }));
-    expect(screen.getByTestId("where").textContent).toBe(`/?tab=calendar&date=2026-11-09&schedule=${toDemoNumber("schedule", "s1")}`);
+    expect(screen.getByTestId("where").textContent).toBe(`/?tab=calendar&date=2026-12-18&schedule=${toDemoNumber("schedule", "s1")}`);
   });
 
   it("연결 추가: 내 업무를 고르면 저장되고, 해제하면 지운다", async () => {
@@ -744,7 +744,7 @@ describe("노트 화면 (api 모드)", () => {
     expect(await screen.findByText(NOTE_TEXT.emptyTitle)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: NOTE_TEXT.newNote })[0]);
     await waitFor(() => expect(title().value).toBe(NOTE_TEXT.newNote));
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ folderId: 1, title: "새 노트", content: "" });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ requestId: expect.any(String), folderId: 1, title: "새 노트", content: "" });
   });
 
   it("업무를 연결하면 TASK로 보내고, 연결을 해제하면 연결 ID로 지운다", async () => {
@@ -904,10 +904,10 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
   it("목록과 편집기를 나란히 둘 수 있으면 노트를 골라도 목록을 닫지 않는다", async () => {
     stubWidth(true);
     await renderNotes();
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "12월 주간회의" } });
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "1월 주간회의" } });
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    fireEvent.click(within(nav).getAllByRole("button", { name: /^12월 주간회의 준비/ })[0]);
-    await waitFor(() => expect(title().value).toBe("12월 주간회의 준비"));
+    fireEvent.click(within(nav).getAllByRole("button", { name: /^1월 주간회의 준비/ })[0]);
+    await waitFor(() => expect(title().value).toBe("1월 주간회의 준비"));
     expect(folderPanel()).toBeTruthy();
   });
 
@@ -922,11 +922,11 @@ describe("노트 화면 폭 대응(목록과 편집기가 겹치지 않음)", ()
     // 목록이 편집기를 덮지 않고, 좁은 폭에서는 편집기를 숨기고 그 자리를 쓴다
     expect(editorArea().className).toContain("max-md:hidden");
 
-    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "12월 주간회의" } });
+    fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "1월 주간회의" } });
     const nav = screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle });
-    fireEvent.click(within(nav).getAllByRole("button", { name: /^12월 주간회의 준비/ })[0]);
+    fireEvent.click(within(nav).getAllByRole("button", { name: /^1월 주간회의 준비/ })[0]);
     await waitFor(() => expect(folderPanel()).toBeNull());
-    expect(title().value).toBe("12월 주간회의 준비");
+    expect(title().value).toBe("1월 주간회의 준비");
     expect(editorArea().className).not.toContain("max-md:hidden");
   });
 

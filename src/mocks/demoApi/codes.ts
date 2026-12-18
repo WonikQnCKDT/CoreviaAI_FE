@@ -53,7 +53,7 @@ interface DemoCodeData {
   histories: { codeId: number; entry: CodeHistoryDto }[];
 }
 
-const SEED_AT = "2026-11-02T00:00:00Z";
+const SEED_AT = "2026-12-11T00:00:00Z";
 
 const GROUP_CODES: Record<string, string[]> = {
   RISK_LEVEL: ["NORMAL", "CAUTION", "DANGER"],

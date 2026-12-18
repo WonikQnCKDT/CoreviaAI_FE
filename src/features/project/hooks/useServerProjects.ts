@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth/authContext";
 import { fetchAllProjectMembers, fetchAllProjects, fetchProjectDetail, fetchProjectPhases } from "@/features/project/api/projectApi";
 import { AUTH_TEXT } from "@/features/auth/i18n/ko";
 import { PROJECT_LOAD_TEXT } from "@/features/project/i18n/ko";
+import type { ProjectRisk } from "@/features/risk/api/riskScoreApi";
 import type { ApiFailure } from "@/shared/api/client";
 
 export type ServerLoadState =
@@ -52,24 +53,41 @@ const fillServerProgress = async function ({
 };
 
 /**
- * api 모드: GET /api/projects 전체를 받아 화면 프로젝트로 연결하고, 진척률은 상세에서 채운다.
- * demo 모드: 아무것도 하지 않는다 (항상 ready).
+ * 목록의 AI 리스크 요약(10). 키는 서버(데모는 데모 API) 프로젝트 번호.
+ * loading/failed 동안에는 값을 모른다는 뜻이라 화면이 미분석이나 정상으로 보이면 안 된다.
+ */
+export type ProjectRiskState = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; risks: Map<number, ProjectRisk | null | undefined> };
+
+const toRiskMap = (items: { id: number; risk?: ProjectRisk | null }[]) => new Map(items.map((item) => [item.id, item.risk]));
+
+/**
+ * api 모드: GET /api/projects 전체를 받아 화면 프로젝트로 연결하고, 진척률은 상세에서 채운다. 같은 응답의 risk도 돌려준다.
+ * demo 모드: 프로젝트는 데모 저장소를 그대로 쓰고(항상 ready), risk만 데모 API의 같은 목록에서 받는다.
  */
 export const useServerProjectList = function (archived = false) {
   const { mode } = useAuth();
   const { syncServerProjects, syncServerProjectProgress } = useDemoStore();
   const isApi = mode === "api";
   const [state, setState] = useState<ServerLoadState>(isApi ? { phase: "loading" } : { phase: "ready" });
+  const [risk, setRisk] = useState<ProjectRiskState>({ phase: "loading" });
   const controllerRef = useRef<AbortController | null>(null);
 
   const reload = useCallback(() => {
-    if (!isApi) return;
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    setRisk({ phase: "loading" });
+    if (!isApi) {
+      fetchAllProjects({ archived, signal: controller.signal }).then((result) => {
+        if (controller.signal.aborted) return;
+        setRisk(result.ok === true ? { phase: "ready", risks: toRiskMap(result.data) } : { phase: "failed" });
+      });
+      return;
+    }
     setState({ phase: "loading" });
     fetchAllProjects({ archived, signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
+      setRisk(result.ok === true ? { phase: "ready", risks: toRiskMap(result.data) } : { phase: "failed" });
       if (result.ok === false) {
         const { failure } = result;
         // 시스템 관리자는 프로젝트 API가 404다 (프로젝트 데이터 접근 불가). 실패가 아니라 '볼 수 있는 프로젝트 없음'이다.
@@ -92,7 +110,7 @@ export const useServerProjectList = function (archived = false) {
     return () => controllerRef.current?.abort();
   }, [reload]);
 
-  return { isApi, state, reload };
+  return { isApi, state, risk, reload };
 };
 
 /**

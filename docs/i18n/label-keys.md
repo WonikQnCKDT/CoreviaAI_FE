@@ -815,6 +815,20 @@
 | `common.ui.personUnit` | 명 | common.ui |
 | `common.ui.requiredRolePrefix` | 필요한 권한 | common.ui |
 | `common.ui.unassigned` | 미지정 | common.ui |
+| `files.menu.myFiles` | 내 파일 | files.menu |
+| `files.menu.nav` | 파일 공간 | files.menu |
+| `files.menu.projectFiles` | 프로젝트 파일 | files.menu |
+| `files.menu.projectMissing` | 이 프로젝트의 파일을 볼 수 없습니다 | files.menu |
+| `files.menu.projectMissingHint` | 멤버가 아니거나 파일 기능이 꺼진 프로젝트입니다. 왼쪽 목록에서 다시 골라 주세요. | files.menu |
+| `files.menu.projectsEmpty` | 파일을 쓰는 프로젝트가 없습니다 | files.menu |
+| `files.menu.projectsFailed` | 프로젝트 목록을 불러오지 못했습니다 | files.menu |
+| `files.menu.projectsLoading` | 프로젝트를 불러오는 중입니다 | files.menu |
+| `files.personal.deleteBody` | 목록에서 사라지고 되돌릴 수 없습니다. | files.personal |
+| `files.personal.description` | 나만 볼 수 있는 파일입니다. 파일 하나에 {size}까지 올릴 수 있습니다. | files.personal |
+| `files.personal.empty` | 올린 파일이 없습니다 | files.personal |
+| `files.personal.emptyHint` | 파일을 올리면 나만 볼 수 있게 보관됩니다. | files.personal |
+| `files.personal.listAria` | 내 파일 목록 | files.personal |
+| `files.personal.title` | 내 파일 | files.personal |
 | `i18n.language.changeFailed` | 언어를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요. | i18n.language |
 | `i18n.language.changing` | 언어를 바꾸는 중 | i18n.language |
 | `i18n.language.label` | 표시 언어 | i18n.language |
@@ -1008,6 +1022,7 @@
 | `menu.mywork.views` | 내 업무 보기 | menu.mywork |
 | `menu.nav.admin` | 시스템 관리 | menu.nav |
 | `menu.nav.calendar` | 캘린더 | menu.nav |
+| `menu.nav.files` | 파일 | menu.nav |
 | `menu.nav.knowledge` | 지식 허브 | menu.nav |
 | `menu.nav.myWork` | 내 업무 | menu.nav |
 | `menu.nav.notes` | 노트 | menu.nav |
@@ -1071,6 +1086,55 @@
 | `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
 | `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
 | `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
+| `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
+| `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
+| `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
+| `mywork.risk.loadExcess` | 초과 | mywork.risk |
+| `mywork.risk.loadFailed` | 내 공수를 불러오지 못했습니다. | mywork.risk |
+| `mywork.risk.loadHeading` | 내 공수 | mywork.risk |
+| `mywork.risk.loadHelp` | 공수는 일을 끝내는 데 드는 일의 양입니다. 1MD는 한 사람이 하루 동안 하는 일의 양입니다. 필요 공수는 이번 주 남은 기간에 맡은 업무에 드는 양, 가용 공수는 남은 영업일 동안 할 수 있는 양(하루 1MD)입니다. | mywork.risk |
+| `mywork.risk.loadHelpLabel` | 공수 뜻 보기 | mywork.risk |
+| `mywork.risk.loadLoading` | 내 공수를 불러오는 중입니다 | mywork.risk |
+| `mywork.risk.loadMd` | {value}MD | mywork.risk |
+| `mywork.risk.loadNoInput` | 이번 주에 계산할 담당 업무가 없습니다. | mywork.risk |
+| `mywork.risk.loadNormal` | 정상 범위 | mywork.risk |
+| `mywork.risk.loadNoWorkdays` | 이번 주에는 남은 영업일이 없어 공수를 계산하지 않았습니다. | mywork.risk |
+| `mywork.risk.loadOver` | 과부하 위험 | mywork.risk |
+| `mywork.risk.loadPct` | 부하율 | mywork.risk |
+| `mywork.risk.loadPctValue` | {value}% | mywork.risk |
+| `mywork.risk.loadPeriod` | {start} ~ {end} · 남은 영업일 {days}일 · 업무 {count}건 · {base} 분석 기준 | mywork.risk |
+| `mywork.risk.loadRequired` | 필요 공수 | mywork.risk |
+| `mywork.risk.loadRestricted` | 볼 수 없는 업무의 공수도 합계에 들어 있습니다. | mywork.risk |
+| `mywork.risk.loadRetry` | 내 공수 다시 불러오기 | mywork.risk |
+| `mywork.risk.loadSpare` | 여유 | mywork.risk |
+| `mywork.risk.loadTaskUnknown` | 내 할 일 목록에 없는 업무 | mywork.risk |
+| `mywork.risk.loadThreshold` | 부하율이 {value}%를 넘으면 과부하 위험으로 봅니다. | mywork.risk |
+| `mywork.risk.loadTitle` | 이번 주 내 공수 | mywork.risk |
+| `mywork.risk.loadTopTitle` | 공수 큰 업무 | mywork.risk |
+| `mywork.risk.loadUnavailable` | 서버에 내 공수 기능이 아직 없습니다. | mywork.risk |
+| `mywork.risk.progressCancel` | 취소 | mywork.risk |
+| `mywork.risk.progressConflict` | 다른 사람이 먼저 바꿔 저장하지 못했습니다. 목록을 새로 불러왔으니 다시 시도해 주세요. | mywork.risk |
+| `mywork.risk.progressEdit` | 진척률 수정 | mywork.risk |
+| `mywork.risk.progressEditLabel` | 진척률 수정: {name} | mywork.risk |
+| `mywork.risk.progressForbidden` | 이 업무의 진척률을 바꿀 권한이 없습니다. | mywork.risk |
+| `mywork.risk.progressInput` | 진척률(%): {name} | mywork.risk |
+| `mywork.risk.progressInvalid` | 진척률은 0~100 사이의 정수로 입력해 주세요. | mywork.risk |
+| `mywork.risk.progressNotFound` | 업무를 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.risk |
+| `mywork.risk.progressSave` | 저장 | mywork.risk |
+| `mywork.risk.progressSaved` | '{name}'의 진척률을 {value}%로 바꿨습니다. AI 판정은 다음 공식 분석부터 반영됩니다. | mywork.risk |
+| `mywork.risk.progressSaving` | 저장 중 | mywork.risk |
+| `mywork.risk.progressTimeout` | 응답이 늦어 요청을 멈췄습니다. 목록을 새로 불러왔으니 반영됐는지 확인해 주세요. | mywork.risk |
+| `mywork.risk.progressValue` | 진척 {value}% | mywork.risk |
+| `mywork.risk.riskBoth` | {date} AI 분석 결과 {judged}이 있고, 이번 주 내 공수가 {value}%로 과부하 위험이에요. | mywork.risk |
+| `mywork.risk.riskCalm` | {date} AI 분석 결과 위험 업무가 없어요. | mywork.risk |
+| `mywork.risk.riskCalmBoth` | {date} AI 분석 결과 위험 업무가 없고 이번 주 공수도 정상이에요. | mywork.risk |
+| `mywork.risk.riskCalmLoadFailed` | {date} AI 분석 결과 위험 업무는 없어요. 내 공수는 불러오지 못했어요. | mywork.risk |
+| `mywork.risk.riskJudged` | {date} AI 분석 결과 {judged}이 있어요. | mywork.risk |
+| `mywork.risk.riskJudgedPart` | {judgment} {count}건 | mywork.risk |
+| `mywork.risk.riskLatest` | 최근 | mywork.risk |
+| `mywork.risk.riskLoad` | {date} AI 분석 결과 이번 주 내 공수가 {value}%로 과부하 위험이에요. | mywork.risk |
+| `mywork.risk.riskNotAnalyzed` | AI 리스크는 아직 분석 전이에요. | mywork.risk |
+| `mywork.risk.riskUnknown` | AI 리스크를 확인하지 못했어요. | mywork.risk |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTodo` | 할 일 추가 | mywork.schedule |
@@ -1178,14 +1242,18 @@
 | `mywork.todo.editTitle` | 할 일 수정 | mywork.todo |
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
-| `mywork.todo.filterGuide` | 필터 기준 보기 | mywork.todo |
-| `mywork.todo.filterHelp` | 진행 중: 완료하지 않은 항목 · 오늘: 오늘 마감 · 마감 임박: 1~3일 안에 마감 · 지연: 마감일이 지난 항목 · 완료: 완료 처리한 개인 할 일(완료된 배정 업무는 목록에 나오지 않음) | mywork.todo |
+| `mywork.todo.filterAll` | 전체 할 일 {count}건 | mywork.todo |
+| `mywork.todo.filterReset` | 전체 보기 | mywork.todo |
+| `mywork.todo.filterShowing` | {label} {count}건만 보고 있어요 | mywork.todo |
 | `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
 | `mywork.todo.kpiDoneHint` | 완료 처리한 개인 할 일입니다. 완료된 배정 업무는 목록에 나오지 않습니다. | mywork.todo |
+| `mywork.todo.kpiGroup` | 할 일 보기 | mywork.todo |
 | `mywork.todo.kpiLate` | 지연 | mywork.todo |
 | `mywork.todo.kpiLateHint` | 마감일이 지난 미완료 항목입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
+| `mywork.todo.kpiOpen` | 전체 할 일 | mywork.todo |
+| `mywork.todo.kpiOpenHint` | 완료하지 않은 할 일과 배정 업무 전체입니다. 선택하면 모두 표시합니다. | mywork.todo |
 | `mywork.todo.kpiSoon` | 마감 임박 | mywork.todo |
 | `mywork.todo.kpiSoonHint` | 1~3일 안에 마감되는 항목입니다. 선택하면 해당 항목만 표시합니다. | mywork.todo |
 | `mywork.todo.kpiToday` | 오늘 할 일 | mywork.todo |
@@ -1200,7 +1268,6 @@
 | `mywork.todo.notFound` | 할 일을 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 새로 불러왔습니다. | mywork.todo |
 | `mywork.todo.openProject` | 프로젝트에서 보기 | mywork.todo |
 | `mywork.todo.overdue` | 지연 | mywork.todo |
-| `mywork.todo.refreshNote` | 1분마다 자동으로 새로 고칩니다. | mywork.todo |
 | `mywork.todo.reopened` | '{name}'의 완료를 해제했습니다. | mywork.todo |
 | `mywork.todo.restGroup` | 그 밖의 할 일 {count}건 | mywork.todo |
 | `mywork.todo.retry` | 다시 시도 | mywork.todo |
@@ -1210,7 +1277,6 @@
 | `mywork.todo.sourceApproval` | 산출물 승인 | mywork.todo |
 | `mywork.todo.sourcePersonal` | 개인 | mywork.todo |
 | `mywork.todo.sourceTask` | 배정 업무 | mywork.todo |
-| `mywork.todo.taskNote` | 배정 업무의 상태는 프로젝트의 칸반에서 바꿉니다. | mywork.todo |
 | `mywork.todo.timeout` | 응답이 늦어 요청을 멈췄습니다. 같은 내용으로 다시 저장하면 중복 없이 처리됩니다. | mywork.todo |
 | `mywork.todo.titleControl` | 할 일에는 줄바꿈·탭 같은 제어 문자를 쓸 수 없습니다. | mywork.todo |
 | `mywork.todo.titleLabel` | 할 일 | mywork.todo |
@@ -1605,13 +1671,17 @@
 | `portfolio.membershipTruncated` | 프로젝트가 많아 앞의 {max}개만 참여 여부를 확인했습니다. | portfolio |
 | `portfolio.mywork.agendaAllDay` | 종일 | portfolio.mywork |
 | `portfolio.mywork.agendaEmpty` | 오늘 일정이 없어요. | portfolio.mywork |
+| `portfolio.mywork.agendaEmptyWeekend` | 주말이라 오늘 일정이 없어요. | portfolio.mywork |
 | `portfolio.mywork.agendaFailed` | 오늘 일정을 불러오지 못했어요. | portfolio.mywork |
 | `portfolio.mywork.agendaHours` | {hours}시간 | portfolio.mywork |
 | `portfolio.mywork.agendaHoursMinutes` | {hours}시간 {minutes}분 | portfolio.mywork |
 | `portfolio.mywork.agendaMinutes` | {minutes}분 | portfolio.mywork |
 | `portfolio.mywork.agendaMore` | 나머지 {count}건 더 보기 | portfolio.mywork |
+| `portfolio.mywork.agendaNext` | 다음 일정 | portfolio.mywork |
+| `portfolio.mywork.agendaNoUpcoming` | 앞으로 {days}일 안에도 일정이 없어요. | portfolio.mywork |
 | `portfolio.mywork.agendaOpen` | 캘린더 보기 | portfolio.mywork |
 | `portfolio.mywork.agendaTitle` | 오늘 일정 {count}건 | portfolio.mywork |
+| `portfolio.mywork.agendaTitleNone` | 오늘 일정 | portfolio.mywork |
 | `portfolio.mywork.bannerCalm` | {name}님, 밀린 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.bannerCalmDetail` | 이번 주 남은 업무는 {count}건이에요. | portfolio.mywork |
 | `portfolio.mywork.bannerEmpty` | {name}님, 아직 할 일이 없어요. | portfolio.mywork |
@@ -1626,10 +1696,13 @@
 | `portfolio.mywork.cardWorklogDone` | 작성함 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogHintDone` | 오늘 업무일지를 작성했어요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklogHintTodo` | 오늘 진행한 업무를 기록해 주세요. | portfolio.mywork |
+| `portfolio.mywork.cardWorklogHintWeekend` | 주말이에요. 필요할 때만 작성하세요. | portfolio.mywork |
 | `portfolio.mywork.cardWorklogTodo` | 미작성 | portfolio.mywork |
 | `portfolio.mywork.cardWorklogUnknown` | 업무일지 작성 여부를 확인하지 못했어요. | portfolio.mywork |
 | `portfolio.mywork.loading` | 내 업무를 불러오는 중입니다. | portfolio.mywork |
 | `portfolio.mywork.projectsEmpty` | 아직 참여한 프로젝트가 없어요. 배정되면 여기에 보여요. | portfolio.mywork |
+| `portfolio.mywork.projectsFailed` | 참여 프로젝트를 불러오지 못했어요. | portfolio.mywork |
+| `portfolio.mywork.projectsLoading` | 참여 프로젝트를 불러오는 중입니다. | portfolio.mywork |
 | `portfolio.mywork.projectsTitle` | 참여 프로젝트 | portfolio.mywork |
 | `portfolio.mywork.retry` | 다시 시도 | portfolio.mywork |
 | `portfolio.mywork.startHint` | 업무가 배정되기 전에 이것부터 해 보세요. | portfolio.mywork |
@@ -1643,22 +1716,16 @@
 | `portfolio.mywork.startWorklog` | 오늘 업무일지 쓰기 | portfolio.mywork |
 | `portfolio.mywork.startWorklogAction` | 일지 쓰기 | portfolio.mywork |
 | `portfolio.mywork.startWorklogHint` | 오늘 한 일을 짧게 남겨 두세요. | portfolio.mywork |
-| `portfolio.mywork.statusBasis` | 전체 {count}건 기준 | portfolio.mywork |
-| `portfolio.mywork.statusChart` | 완료 {done}건, 기한 내 미완료 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
-| `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
-| `portfolio.mywork.statusLate` | 지연 | portfolio.mywork |
-| `portfolio.mywork.statusOnTime` | 기한 내 미완료 | portfolio.mywork |
-| `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
-| `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
 | `portfolio.mywork.todayTitle` | 오늘 | portfolio.mywork |
-| `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
+| `portfolio.mywork.viewWorklog` | 일지 보기 | portfolio.mywork |
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |
 | `portfolio.mywork.weekDayLabel` | {date} 마감 {count}건 | portfolio.mywork |
+| `portfolio.mywork.weekDueHeading` | 마감 | portfolio.mywork |
 | `portfolio.mywork.weekEmpty` | 이번 주 마감인 업무가 없어요. | portfolio.mywork |
 | `portfolio.mywork.weekRange` | {from} ~ {to} · 마감 건수 | portfolio.mywork |
-| `portfolio.mywork.weekTitle` | 이번 주 마감 | portfolio.mywork |
-| `portfolio.mywork.writeWorklog` | 일지 작성하기 | portfolio.mywork |
+| `portfolio.mywork.weekTitle` | 이번 주 | portfolio.mywork |
+| `portfolio.mywork.writeWorklog` | 일지 작성 | portfolio.mywork |
 | `portfolio.project.bannerCalm` | 진행 중인 프로젝트 {total}개의 주요 일정에 확인할 위험이 없습니다. | portfolio.project |
 | `portfolio.project.bannerCalmDetail` | 다가오는 7일 동안 주요 일정 {count}건이 있습니다. | portfolio.project |
 | `portfolio.project.bannerEmpty` | 진행 중인 프로젝트가 없습니다. | portfolio.project |
@@ -1932,12 +1999,25 @@
 | `project.file.cancelled` | 취소했습니다 | project.file |
 | `project.file.cancelUpload` | 올리기 취소 | project.file |
 | `project.file.close` | 닫기 | project.file |
-| `project.file.colCreatedAt` | 올린 일시 | project.file |
+| `project.file.colCreatedAt` | 게시일 | project.file |
 | `project.file.colFolder` | 폴더 | project.file |
 | `project.file.colManage` | 관리 | project.file |
 | `project.file.colName` | 파일 이름 | project.file |
 | `project.file.colSize` | 크기 | project.file |
 | `project.file.colUploader` | 올린 사람 | project.file |
+| `project.file.copied` | '{name}' 파일을 '{target}'에 복사했습니다. | project.file |
+| `project.file.copy` | 복사 | project.file |
+| `project.file.copyAria` | {name} 복사 | project.file |
+| `project.file.copyFolder` | 폴더 | project.file |
+| `project.file.copyFoldersFailed` | 폴더 목록을 불러오지 못해 기본 폴더에만 복사할 수 있습니다. | project.file |
+| `project.file.copyFoldersLoading` | 폴더를 불러오는 중입니다 | project.file |
+| `project.file.copyLead` | '{name}' 파일을 다른 곳에 복사합니다. 원본은 그대로 남습니다. | project.file |
+| `project.file.copyNoTarget` | 보낼 수 있는 곳이 없습니다. 파일을 올릴 수 있는 프로젝트가 있어야 합니다. | project.file |
+| `project.file.copyTarget` | 보낼 곳 | project.file |
+| `project.file.copyTargetsFailed` | 프로젝트 목록을 불러오지 못해 내 파일로만 보낼 수 있습니다. | project.file |
+| `project.file.copyTargetsLoading` | 보낼 수 있는 곳을 불러오는 중입니다 | project.file |
+| `project.file.copyTitle` | 파일 복사 | project.file |
+| `project.file.createdAtTitle` | {date} {time} (한국 시간) | project.file |
 | `project.file.createFolder` | 폴더 만들기 | project.file |
 | `project.file.delete` | 삭제 | project.file |
 | `project.file.deleteAria` | {name} 삭제 | project.file |
@@ -1952,17 +2032,34 @@
 | `project.file.empty` | 올린 파일이 없습니다 | project.file |
 | `project.file.emptyFile` | 빈 파일은 올릴 수 없습니다. | project.file |
 | `project.file.emptyHint` | 파일을 올리면 프로젝트 멤버가 함께 볼 수 있습니다. | project.file |
+| `project.file.favoriteAdded` | '{name}' 파일을 즐겨찾기에 넣었습니다. | project.file |
+| `project.file.favoriteAria` | {name} 즐겨찾기 | project.file |
+| `project.file.favoriteOnly` | 즐겨찾기 | project.file |
+| `project.file.favoriteRemoved` | '{name}' 파일을 즐겨찾기에서 뺐습니다. | project.file |
+| `project.file.filtering` | 조건에 맞는 파일을 불러오는 중입니다 | project.file |
 | `project.file.folderAll` | 전체 | project.file |
 | `project.file.folderCreated` | '{name}' 폴더를 만들었습니다. | project.file |
 | `project.file.folderCreateSubmit` | 만들기 | project.file |
+| `project.file.folderDelete` | 폴더 삭제 | project.file |
+| `project.file.folderDeleteAria` | '{name}' 폴더 삭제 | project.file |
+| `project.file.folderDeleteBody` | 폴더만 지우고, 안에 있던 파일은 지우지 않고 '기본 폴더'로 옮깁니다. 폴더 삭제는 되돌릴 수 없습니다. | project.file |
+| `project.file.folderDeleted` | '{name}' 폴더를 삭제했습니다. 안의 파일은 기본 폴더로 옮겼습니다. | project.file |
+| `project.file.folderDeleteLead` | '{name}' 폴더를 삭제할까요? | project.file |
 | `project.file.folderEmpty` | 이 폴더에 파일이 없습니다 | project.file |
 | `project.file.folderEmptyHint` | 파일 목록의 폴더 칸에서 파일을 이 폴더로 옮길 수 있습니다. | project.file |
 | `project.file.folderEmptyMore` | 지금까지 불러온 파일 중에는 없습니다. 아래 더 보기로 이어서 확인해 주세요. | project.file |
 | `project.file.folderFilterAria` | 폴더별로 보기 | project.file |
+| `project.file.folderManageAria` | '{name}' 폴더 관리 | project.file |
 | `project.file.folderMoved` | 파일을 옮겼습니다. | project.file |
 | `project.file.folderName` | 폴더 이름 | project.file |
 | `project.file.folderNamePlaceholder` | 새 폴더 이름 | project.file |
-| `project.file.folderNone` | 폴더 없음 | project.file |
+| `project.file.folderNone` | 기본 폴더 | project.file |
+| `project.file.folderNotFound` | '{name}' 폴더가 이미 삭제되었습니다. | project.file |
+| `project.file.folderRename` | 이름 바꾸기 | project.file |
+| `project.file.folderRenameAria` | '{name}' 폴더 이름 바꾸기 | project.file |
+| `project.file.folderRenameCancel` | 취소 | project.file |
+| `project.file.folderRenamed` | 폴더 이름을 '{name}'(으)로 바꿨습니다. | project.file |
+| `project.file.folderRenameSubmit` | 저장 | project.file |
 | `project.file.listAria` | 프로젝트 파일 목록 | project.file |
 | `project.file.loadFailed` | 파일 목록을 불러오지 못했습니다 | project.file |
 | `project.file.loading` | 파일 목록을 불러오는 중입니다 | project.file |
@@ -1971,14 +2068,39 @@
 | `project.file.memberOnlyHint` | 파일이 필요하면 PM에게 멤버 초대를 요청해 주세요. | project.file |
 | `project.file.more` | 더 보기 | project.file |
 | `project.file.move` | 옮기기 | project.file |
+| `project.file.noMatch` | 조건에 맞는 파일이 없습니다 | project.file |
+| `project.file.noMatchHint` | 검색어나 필터를 바꿔 보세요. | project.file |
 | `project.file.notFound` | '{name}' 파일이 이미 삭제되었습니다. | project.file |
+| `project.file.resetQuery` | 조건 초기화 | project.file |
 | `project.file.resultUnknown` | 올라갔는지 확인하지 못했습니다. 목록에 없으면 다시 올려 주세요. | project.file |
 | `project.file.retry` | 다시 시도 | project.file |
+| `project.file.searchAria` | 파일 찾기 | project.file |
+| `project.file.searchLabel` | 파일 이름 검색 | project.file |
+| `project.file.searchPlaceholder` | 파일 이름으로 검색 | project.file |
+| `project.file.searchSubmit` | 검색 | project.file |
 | `project.file.serverTooLarge` | 서버가 허용하는 파일 크기를 넘었습니다. | project.file |
+| `project.file.sortLabel` | 정렬 | project.file |
+| `project.file.sortLatest` | 최신순 | project.file |
+| `project.file.sortOldest` | 오래된순 | project.file |
+| `project.file.sortToggleAria` | 정렬: {current}. 누르면 {next}으로 바꿉니다 | project.file |
+| `project.file.suggestAria` | 검색 추천 | project.file |
+| `project.file.suggestEmpty` | 맞는 파일이 없습니다 | project.file |
 | `project.file.title` | 파일 | project.file |
 | `project.file.tooLarge` | 파일 하나에 {size}까지 올릴 수 있습니다. | project.file |
+| `project.file.typeAll` | 전체 | project.file |
+| `project.file.typeArchive` | 압축 파일 | project.file |
+| `project.file.typeExcel` | 엑셀 | project.file |
+| `project.file.typeHwp` | 한글 | project.file |
+| `project.file.typeImage` | 이미지 | project.file |
+| `project.file.typeLabel` | 파일 종류 | project.file |
+| `project.file.typeOther` | 기타 | project.file |
+| `project.file.typePdf` | PDF | project.file |
+| `project.file.typePpt` | 파워포인트 | project.file |
+| `project.file.typeWord` | 워드 | project.file |
 | `project.file.unavailable` | 이 프로젝트에서는 파일을 사용할 수 없습니다 | project.file |
 | `project.file.unavailableHint` | 기능 구성에서 파일을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | project.file |
+| `project.file.undo` | 되돌리기 | project.file |
+| `project.file.undone` | 되돌렸습니다. | project.file |
 | `project.file.unknownUploader` | 알 수 없는 사용자 | project.file |
 | `project.file.upload` | 파일 올리기 | project.file |
 | `project.file.uploaded` | 올렸습니다 | project.file |
@@ -2213,6 +2335,298 @@
 | `project.userSearch.placeholder` | 이름으로 찾기 (2자 이상) | project.userSearch |
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
+| `risk.brief.cardApiMissing` | AI 리스크 API를 아직 사용할 수 없습니다. | risk.brief |
+| `risk.brief.cardBehind` | 진행 부진 | risk.brief |
+| `risk.brief.cardDelayOccurred` | 지연 발생 | risk.brief |
+| `risk.brief.cardDelayRisk` | 지연 위험 | risk.brief |
+| `risk.brief.cardDescription` | {date} 업무 종료 기준 최신 분석 | risk.brief |
+| `risk.brief.cardEndCompare` | 계획 {planned} · {diff} | risk.brief |
+| `risk.brief.cardEndLate` | +{days}영업일 | risk.brief |
+| `risk.brief.cardEndSame` | 계획과 같음 | risk.brief |
+| `risk.brief.cardExpectedEnd` | 예상 종료일 | risk.brief |
+| `risk.brief.cardFailed` | AI 리스크를 불러오지 못했습니다. | risk.brief |
+| `risk.brief.cardLoading` | AI 리스크를 불러오는 중입니다 | risk.brief |
+| `risk.brief.cardNotAnalyzed` | 아직 분석하지 않았습니다. 다음 자동 분석 뒤에 표시됩니다. | risk.brief |
+| `risk.brief.cardNotScored` | 승인된 기준 계획이 없어 점수를 산정하지 않았습니다. | risk.brief |
+| `risk.brief.cardOpen` | AI 리스크 보기 | risk.brief |
+| `risk.brief.cardOverloaded` | 과부하 담당자 | risk.brief |
+| `risk.brief.cardTitle` | AI 리스크 | risk.brief |
+| `risk.brief.colScore` | 위험 점수 | risk.brief |
+| `risk.brief.colSummary` | 위험 요약 | risk.brief |
+| `risk.brief.counts` | 지연 {occurred} · 위험 {risk} · 부진 {behind} | risk.brief |
+| `risk.brief.countValue` | {count}건 | risk.brief |
+| `risk.brief.endDelay` | 종료 +{days}영업일 | risk.brief |
+| `risk.brief.endOnTime` | 종료 일정 내 | risk.brief |
+| `risk.brief.failed` | 불러오지 못함 | risk.brief |
+| `risk.brief.loading` | … | risk.brief |
+| `risk.brief.notAnalyzed` | 미분석 | risk.brief |
+| `risk.brief.overloaded` | 과부하 {count}명 | risk.brief |
+| `risk.brief.overloadRestricted` | 과부하 조회 제한 | risk.brief |
+| `risk.brief.peopleValue` | {count}명 | risk.brief |
+| `risk.brief.restricted` | 조회 제한 | risk.brief |
+| `risk.brief.scoreValue` | {value}점 | risk.brief |
+| `risk.brief.unavailable` | - | risk.brief |
+| `risk.dashboard.actionBehind` | 계획 대비 {gap}%p · 진척률과 남은 공수 확인 | risk.dashboard |
+| `risk.dashboard.actionDelayOccurred` | 마감 {days}영업일 경과 · 남은 업무 마무리 | risk.dashboard |
+| `risk.dashboard.actionDelayRisk` | 부족 공수 {md}MD 확보 | risk.dashboard |
+| `risk.dashboard.actionPredecessor` | 선행 업무에서 전달된 지연 · 후행 일정 확인 | risk.dashboard |
+| `risk.dashboard.afterScore` | 대응안 적용 후 | risk.dashboard |
+| `risk.dashboard.allAssignees` | 전체 담당자 | risk.dashboard |
+| `risk.dashboard.allTasks` | 전체 업무 | risk.dashboard |
+| `risk.dashboard.assumptionNote` | 위 값은 가정에 따른 계산 결과이며 실제 완료를 보장하지 않습니다. | risk.dashboard |
+| `risk.dashboard.baselineConfirmed` | 기준 계획 {version}을 확정했습니다. 다음 분석부터 반영됩니다. | risk.dashboard |
+| `risk.dashboard.baselineConflict` | 다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요. | risk.dashboard |
+| `risk.dashboard.baselineFailed` | 기준 계획을 확정하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.baselinePmOnly` | 기준 계획은 PM이 확정합니다. | risk.dashboard |
+| `risk.dashboard.causeNone` | 지연 없음 | risk.dashboard |
+| `risk.dashboard.causePredecessor` | 앞 업무로 인한 지연 | risk.dashboard |
+| `risk.dashboard.causeSelf` | 해당 업무에서 추가 지연 | risk.dashboard |
+| `risk.dashboard.causeTitle` | 예상 지연 원인 | risk.dashboard |
+| `risk.dashboard.changesPending` | 변경 사항 조회 API가 준비되면 직전 분석 이후 바뀐 내용을 보여 줍니다. | risk.dashboard |
+| `risk.dashboard.changesTitle` | 최근 프로젝트 변경 사항 | risk.dashboard |
+| `risk.dashboard.close` | 닫기 | risk.dashboard |
+| `risk.dashboard.colAfterEnd` | 예상 종료일 | risk.dashboard |
+| `risk.dashboard.colAfterScore` | 적용 후 점수 | risk.dashboard |
+| `risk.dashboard.colAssignee` | 담당자 | risk.dashboard |
+| `risk.dashboard.colAvailable` | W02 가용 | risk.dashboard |
+| `risk.dashboard.colCause` | 지연 원인 | risk.dashboard |
+| `risk.dashboard.colCreatedAt` | 저장일 | risk.dashboard |
+| `risk.dashboard.colDelay` | I03 예상 지연 | risk.dashboard |
+| `risk.dashboard.colEndOver` | I12 종료 초과 | risk.dashboard |
+| `risk.dashboard.colExcess` | W03 차이 | risk.dashboard |
+| `risk.dashboard.colExpected` | 예상일 | risk.dashboard |
+| `risk.dashboard.colGap` | D05 차이 | risk.dashboard |
+| `risk.dashboard.colInherited` | I05 전달 지연 | risk.dashboard |
+| `risk.dashboard.colJudgment` | 판정 | risk.dashboard |
+| `risk.dashboard.colLoad` | W04 부하율 | risk.dashboard |
+| `risk.dashboard.colMilestone` | 마일스톤 | risk.dashboard |
+| `risk.dashboard.colMilestones` | I07 마일스톤 | risk.dashboard |
+| `risk.dashboard.colOverdue` | D11 경과 | risk.dashboard |
+| `risk.dashboard.colOwn` | I14 추가 지연 | risk.dashboard |
+| `risk.dashboard.colPlannedEnd` | 계획 마감 | risk.dashboard |
+| `risk.dashboard.colProgress` | 실제 / 계획 진척률 | risk.dashboard |
+| `risk.dashboard.colReduction` | 점수 변화 | risk.dashboard |
+| `risk.dashboard.colRelated` | 관련 업무 | risk.dashboard |
+| `risk.dashboard.colRequired` | W01 필요 | risk.dashboard |
+| `risk.dashboard.colScenario` | 시나리오 | risk.dashboard |
+| `risk.dashboard.colScope` | 영향 범위 | risk.dashboard |
+| `risk.dashboard.colShortage` | D09 부족 MD | risk.dashboard |
+| `risk.dashboard.colSuccessors` | I06 후행 | risk.dashboard |
+| `risk.dashboard.colTarget` | 목표일 | risk.dashboard |
+| `risk.dashboard.colTask` | 업무 | risk.dashboard |
+| `risk.dashboard.confirmBaseline` | 기준 계획 확정 | risk.dashboard |
+| `risk.dashboard.criteria` | 산정 기준 | risk.dashboard |
+| `risk.dashboard.currentScore` | 현재 위험 점수 | risk.dashboard |
+| `risk.dashboard.daysValue` | {value}일 | risk.dashboard |
+| `risk.dashboard.delayDaysValue` | {value}영업일 | risk.dashboard |
+| `risk.dashboard.delayDictionary` | 파생지표 사전 | risk.dashboard |
+| `risk.dashboard.delayEmpty` | 지연 신호가 있는 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.delayProcess` | 판정 과정 보기 | risk.dashboard |
+| `risk.dashboard.description` | 카드를 선택하면 유형별 분석 결과를 볼 수 있습니다. 점수와 판정은 규칙으로 계산한 값입니다. | risk.dashboard |
+| `risk.dashboard.detail` | 상세 | risk.dashboard |
+| `risk.dashboard.detailOf` | {name} 상세 보기 | risk.dashboard |
+| `risk.dashboard.detailOnly` | 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다. | risk.dashboard |
+| `risk.dashboard.dictD03` | D03 계획 진척률: 기준일까지 지난 영업일 비율 | risk.dashboard |
+| `risk.dashboard.dictD05` | D05 진척률 차이: 실제 진척률 - 계획 진척률 | risk.dashboard |
+| `risk.dashboard.dictD09` | D09 부족 공수: 남은 공수 - 남은 기간 가용 공수(MD) | risk.dashboard |
+| `risk.dashboard.dictD11` | D11 마감 경과: 마감일 이후 지난 영업일 | risk.dashboard |
+| `risk.dashboard.dictI03` | I03 예상 지연: 예상 완료일 - 계획 완료일(영업일) | risk.dashboard |
+| `risk.dashboard.dictI05` | I05 전달 지연: 선행 업무에서 넘어온 지연 | risk.dashboard |
+| `risk.dashboard.dictI14` | I14 추가 지연: 이 업무에서 더 늦어진 일수 | risk.dashboard |
+| `risk.dashboard.dictionaryTitle` | 파생지표 사전 | risk.dashboard |
+| `risk.dashboard.dictW04` | W04 부하율: 필요 공수 ÷ 가용 공수 | risk.dashboard |
+| `risk.dashboard.download` | 리포트 다운로드 | risk.dashboard |
+| `risk.dashboard.downloadFailed` | 리포트를 내려받지 못했습니다. | risk.dashboard |
+| `risk.dashboard.effectDescription` | 실제 업무를 바꾸지 않고 대응안을 적용했을 때의 예상 결과입니다. | risk.dashboard |
+| `risk.dashboard.effectEmpty` | 가상 시뮬레이션을 실행하면 대응 후 예상 점수와 종료일을 보여 줍니다. | risk.dashboard |
+| `risk.dashboard.effectPmOnly` | 가상 시뮬레이션은 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다. | risk.dashboard |
+| `risk.dashboard.effectTitle` | 대응 우선순위별 예상 효과 | risk.dashboard |
+| `risk.dashboard.endDelayNotice` | 프로젝트 종료가 {days}영업일 늦어질 전망입니다. | risk.dashboard |
+| `risk.dashboard.endPlanVsExpected` | 계획 {planned} · 예상 {expected} | risk.dashboard |
+| `risk.dashboard.expectedEnd` | 예상 프로젝트 종료일 | risk.dashboard |
+| `risk.dashboard.expectedReduction` | −{value}점 예상 | risk.dashboard |
+| `risk.dashboard.filterAssignee` | 담당자 필터 | risk.dashboard |
+| `risk.dashboard.filterTask` | 업무 필터 | risk.dashboard |
+| `risk.dashboard.forbidden` | 이 프로젝트의 리스크 분석을 볼 권한이 없습니다. | risk.dashboard |
+| `risk.dashboard.guideDelay` | 일정 지연: 지연 발생·지연 위험·진행 부진 업무가 전체 업무에서 차지하는 비율로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guideImpact` | 일정 영향도: 프로젝트 종료 초과 영업일, 늦어지는 마일스톤, 영향받는 후행 업무로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guideLoad` | 업무 과부하: 분석 기간에 필요한 공수가 가용 공수보다 많은 담당자 비율과 최고 부하율로 계산합니다. | risk.dashboard |
+| `risk.dashboard.guidePriority` | 대응 우선순위: 지연 발생 → 지연 위험 → 진행 부진 순, 같으면 프로젝트 종료 → 마일스톤 → 후행 업무 영향 순, 그다음 추가 지연이 큰 순입니다. | risk.dashboard |
+| `risk.dashboard.guideScore` | 위험 점수는 일정 지연(최대 30점), 업무 과부하(최대 25점), 일정 영향도(최대 45점)를 더한 값입니다. 점수가 높을수록 위험합니다. | risk.dashboard |
+| `risk.dashboard.guideTitle` | 리스크 산정 기준 | risk.dashboard |
+| `risk.dashboard.impactEmpty` | 일정 영향이 있는 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.impactLine` | 후행 {successors}건 · 마일스톤 {milestones}건 · 종료일 {end}영업일 영향 | risk.dashboard |
+| `risk.dashboard.increase` | {value}점 증가 예상 | risk.dashboard |
+| `risk.dashboard.judgeBehind` | 진행 부진 | risk.dashboard |
+| `risk.dashboard.judgeCompleted` | 완료 | risk.dashboard |
+| `risk.dashboard.judgeDelayOccurred` | 지연 발생 | risk.dashboard |
+| `risk.dashboard.judgeDelayRisk` | 지연 위험 | risk.dashboard |
+| `risk.dashboard.judgeNormal` | 일정 정상 | risk.dashboard |
+| `risk.dashboard.kpiBehind` | 진행 부진 | risk.dashboard |
+| `risk.dashboard.kpiDelayDays` | 예상 지연일 | risk.dashboard |
+| `risk.dashboard.kpiDelayOccurred` | 지연 발생 | risk.dashboard |
+| `risk.dashboard.kpiDelayRisk` | 지연 위험 | risk.dashboard |
+| `risk.dashboard.kpiExcess` | 총 초과 공수 | risk.dashboard |
+| `risk.dashboard.kpiExpectedEnd` | 예상 종료일 | risk.dashboard |
+| `risk.dashboard.kpiOverloaded` | 과부하 위험 담당자 | risk.dashboard |
+| `risk.dashboard.kpiOverloadedValue` | {count} / {total}명 | risk.dashboard |
+| `risk.dashboard.kpiPeak` | 최고 부하율 | risk.dashboard |
+| `risk.dashboard.kpiPlannedEnd` | 계획 종료일 | risk.dashboard |
+| `risk.dashboard.loadFailed` | 리스크 분석을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.loading` | 리스크 분석을 불러오는 중입니다 | risk.dashboard |
+| `risk.dashboard.loadNormal` | 정상 | risk.dashboard |
+| `risk.dashboard.loadOver` | 과부하 위험 | risk.dashboard |
+| `risk.dashboard.mdValue` | {value}MD | risk.dashboard |
+| `risk.dashboard.meta` | {date} 업무 종료 기준 · 승인 계획 {version} | risk.dashboard |
+| `risk.dashboard.milestoneEmpty` | 마일스톤이 없습니다. | risk.dashboard |
+| `risk.dashboard.milestoneFailed` | 마일스톤을 불러오지 못했습니다. 분석 새로고침으로 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.milestoneLate` | 지연 예상 | risk.dashboard |
+| `risk.dashboard.milestoneOnTime` | 목표 내 | risk.dashboard |
+| `risk.dashboard.milestoneTitle` | 마일스톤 영향 | risk.dashboard |
+| `risk.dashboard.moreScenarios` | 더 보기 | risk.dashboard |
+| `risk.dashboard.noChange` | 점수 변화 없음 | risk.dashboard |
+| `risk.dashboard.noInput` | 선택한 기간에 담당 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.noScore` | 미산정 | risk.dashboard |
+| `risk.dashboard.noScoreBody` | 승인된 기준 계획이 있어야 점수를 계산합니다. 기준 계획을 확정하면 다음 분석부터 점수가 나옵니다. | risk.dashboard |
+| `risk.dashboard.noScoreTitle` | 아직 위험 점수를 산정하지 않았습니다 | risk.dashboard |
+| `risk.dashboard.notFoundApi` | 리스크 분석 API를 아직 사용할 수 없습니다. 서버 배포 후 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.noWorkdays` | 선택한 기간에 남은 영업일이 없습니다. | risk.dashboard |
+| `risk.dashboard.overloadLoadFailed` | 과부하 전망을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.overloadPmOnly` | 업무 과부하는 프로젝트를 볼 수 있는 내부 사용자만 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.partDelay` | 일정 지연 | risk.dashboard |
+| `risk.dashboard.partImpact` | 일정 영향도 | risk.dashboard |
+| `risk.dashboard.partLoad` | 업무 과부하 | risk.dashboard |
+| `risk.dashboard.partValue` | {value} / {max}점 | risk.dashboard |
+| `risk.dashboard.periodEnd` | 분석 종료일 | risk.dashboard |
+| `risk.dashboard.periodInvalid` | 분석 기간을 확인해 주세요. 시작일이 종료일보다 늦거나 90일을 넘을 수 없습니다. | risk.dashboard |
+| `risk.dashboard.periodMeta` | 분석 기간 {start} ~ {end} · {workdays}영업일 · 기준 부하율 {threshold}% | risk.dashboard |
+| `risk.dashboard.periodStart` | 분석 시작일 | risk.dashboard |
+| `risk.dashboard.pointValue` | {value}%p | risk.dashboard |
+| `risk.dashboard.preview` | 리포트 미리보기 | risk.dashboard |
+| `risk.dashboard.previewDescription` | {date} 기준 분석으로 만든 리포트입니다. 확인한 뒤 내려받을 수 있습니다. | risk.dashboard |
+| `risk.dashboard.previewFrame` | AI 리스크 리포트 PDF | risk.dashboard |
+| `risk.dashboard.previewLoading` | 리포트를 만드는 중입니다 | risk.dashboard |
+| `risk.dashboard.previewNoViewer` | 이 브라우저에서 PDF가 보이지 않으면 새 탭에서 열거나 내려받아 확인해 주세요. | risk.dashboard |
+| `risk.dashboard.previewOpenTab` | 새 탭에서 열기 | risk.dashboard |
+| `risk.dashboard.previewTitle` | AI 리스크 리포트 미리보기 | risk.dashboard |
+| `risk.dashboard.priorityEmpty` | 대응이 필요한 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.priorityTitle` | 대응 우선순위 | risk.dashboard |
+| `risk.dashboard.process1` | 1. 완료한 업무는 완료로 판정합니다. | risk.dashboard |
+| `risk.dashboard.process2` | 2. 마감일이 지났으면(D11 > 0) 지연 발생입니다. | risk.dashboard |
+| `risk.dashboard.process3` | 3. 남은 공수가 남은 기간의 가용 공수보다 많으면(D09 > 0) 지연 위험입니다. | risk.dashboard |
+| `risk.dashboard.process4` | 4. 실제 진척률이 계획보다 10%p 이상 낮으면(D05 ≤ -10) 진행 부진입니다. | risk.dashboard |
+| `risk.dashboard.process5` | 5. 나머지는 정상입니다. | risk.dashboard |
+| `risk.dashboard.processTitle` | 판정 과정 | risk.dashboard |
+| `risk.dashboard.progressValue` | {actual}% / {planned}% | risk.dashboard |
+| `risk.dashboard.recAssumption` | 가정 | risk.dashboard |
+| `risk.dashboard.recDescription` | 지연 업무에 지원 인력을 넣는 등 실제로 다시 계산한 개선 후보입니다. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
+| `risk.dashboard.recEmpty` | 적용할 개선 후보가 없습니다. | risk.dashboard |
+| `risk.dashboard.recEnd` | 예상 종료 {before} → {after} | risk.dashboard |
+| `risk.dashboard.recExplain` | 추천 근거 보기 | risk.dashboard |
+| `risk.dashboard.recExplainFailed` | 추천 근거를 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.recExplaining` | 추천 근거를 만드는 중입니다 | risk.dashboard |
+| `risk.dashboard.recFailed` | 개선 추천을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.recImproved` | 개선 | risk.dashboard |
+| `risk.dashboard.recLimited` | 후보가 많아 상위 {count}개만 평가했습니다. | risk.dashboard |
+| `risk.dashboard.recLoading` | 개선 추천을 계산하는 중입니다 | risk.dashboard |
+| `risk.dashboard.recNoChange` | 변화 없음 | risk.dashboard |
+| `risk.dashboard.recNotScored` | 점수 미산정 | risk.dashboard |
+| `risk.dashboard.recRationale` | 근거 | risk.dashboard |
+| `risk.dashboard.recScore` | {before}점 → {after}점 | risk.dashboard |
+| `risk.dashboard.recScoreUnavailable` | 승인 계획이 없어 점수 변화는 계산하지 않았습니다. | risk.dashboard |
+| `risk.dashboard.recSimulate` | 이 추천으로 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.recTitle` | 개선 추천 | risk.dashboard |
+| `risk.dashboard.recWorsened` | 악화 | risk.dashboard |
+| `risk.dashboard.reduction` | {value}점 감소 예상 | risk.dashboard |
+| `risk.dashboard.refresh` | 분석 새로고침 | risk.dashboard |
+| `risk.dashboard.reportFileName` | AI리스크리포트_{project}_{date}.pdf | risk.dashboard |
+| `risk.dashboard.responseAction` | 대응 | risk.dashboard |
+| `risk.dashboard.responseAssumption` | 가정 | risk.dashboard |
+| `risk.dashboard.responseDelay` | 지연 | risk.dashboard |
+| `risk.dashboard.responseDescription` | 지연·과부하·일정 영향 유형별로 근거와 대응 방안을 제시합니다. | risk.dashboard |
+| `risk.dashboard.responseEmpty` | 대응이 필요한 항목이 없습니다. | risk.dashboard |
+| `risk.dashboard.responseEvidence` | 근거 | risk.dashboard |
+| `risk.dashboard.responseFailed` | AI 대응안을 받지 못했습니다. | risk.dashboard |
+| `risk.dashboard.responseImpact` | 일정 영향 | risk.dashboard |
+| `risk.dashboard.responseMeta` | {date} 분석 기준 · 후보 지연 {delay}건 · 과부하 {overload}명 · 영향 {impact}건 | risk.dashboard |
+| `risk.dashboard.responseOverload` | 과부하 | risk.dashboard |
+| `risk.dashboard.responseRequest` | AI 대응안 받기 | risk.dashboard |
+| `risk.dashboard.responseRequesting` | AI 대응안을 만드는 중입니다 | risk.dashboard |
+| `risk.dashboard.responseTitle` | AI 대응안 | risk.dashboard |
+| `risk.dashboard.retry` | 다시 시도 | risk.dashboard |
+| `risk.dashboard.scenarioBase` | 기준 분석 #{id} | risk.dashboard |
+| `risk.dashboard.scenarioBest` | 가장 효과 큼 | risk.dashboard |
+| `risk.dashboard.scenarioCompare` | 선택한 {count}개 비교 | risk.dashboard |
+| `risk.dashboard.scenarioCompareFailed` | 시나리오를 비교하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.scenarioCompareHint` | 비교할 시나리오를 2~5개 고르세요. | risk.dashboard |
+| `risk.dashboard.scenarioComparing` | 비교하는 중입니다 | risk.dashboard |
+| `risk.dashboard.scenarioConflict` | 같은 요청이 다른 내용으로 이미 저장됐습니다. 다시 시뮬레이션한 뒤 저장해 주세요. | risk.dashboard |
+| `risk.dashboard.scenarioDescription` | 시뮬레이션 결과를 이름을 붙여 저장하고 2~5개를 골라 비교합니다. | risk.dashboard |
+| `risk.dashboard.scenarioEmpty` | 저장한 시나리오가 없습니다. | risk.dashboard |
+| `risk.dashboard.scenarioFailed` | 시나리오를 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.scenarioLoading` | 시나리오를 불러오는 중입니다 | risk.dashboard |
+| `risk.dashboard.scenarioName` | 시나리오 이름 | risk.dashboard |
+| `risk.dashboard.scenarioNameInvalid` | 이름을 1~100자로 입력해 주세요. | risk.dashboard |
+| `risk.dashboard.scenarioNamePlaceholder` | 예: 결제 연동 지원 투입 | risk.dashboard |
+| `risk.dashboard.scenarioPmOnly` | 시나리오 저장은 PM만 할 수 있습니다. | risk.dashboard |
+| `risk.dashboard.scenarioSave` | 시나리오로 저장 | risk.dashboard |
+| `risk.dashboard.scenarioSaved` | 시나리오 '{name}'을 저장했습니다. | risk.dashboard |
+| `risk.dashboard.scenarioSaveFailed` | 시나리오를 저장하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.scenarioSaving` | 저장 중입니다 | risk.dashboard |
+| `risk.dashboard.scenarioSelect` | {name} 비교에 넣기 | risk.dashboard |
+| `risk.dashboard.scenarioTitle` | 저장한 시나리오 | risk.dashboard |
+| `risk.dashboard.scopeMilestone` | 마일스톤 | risk.dashboard |
+| `risk.dashboard.scopeNone` | 영향 없음 | risk.dashboard |
+| `risk.dashboard.scopeProjectEnd` | 프로젝트 종료 | risk.dashboard |
+| `risk.dashboard.scopeSuccessor` | 후행 업무 | risk.dashboard |
+| `risk.dashboard.scopeTitle` | 영향 범위 | risk.dashboard |
+| `risk.dashboard.scoreDown` | 직전 분석 대비 {value}점 감소 | risk.dashboard |
+| `risk.dashboard.scoreHint` | 높을수록 위험 · 프로젝트 전체 기준 | risk.dashboard |
+| `risk.dashboard.scoreRestricted` | 세부 점수는 프로젝트를 볼 수 있는 내부 사용자만 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.scoreSame` | 직전 분석과 같음 | risk.dashboard |
+| `risk.dashboard.scoreTitle` | 프로젝트 위험 점수 | risk.dashboard |
+| `risk.dashboard.scoreUnit` | / 100점 | risk.dashboard |
+| `risk.dashboard.scoreUp` | 직전 분석 대비 {value}점 증가 | risk.dashboard |
+| `risk.dashboard.scoreValue` | {value}점 | risk.dashboard |
+| `risk.dashboard.simAssumeCatchUp` | {name} · 진척률 {value}% 가정 | risk.dashboard |
+| `risk.dashboard.simAssumeHelper` | {name} · {helper} 지원 가정 | risk.dashboard |
+| `risk.dashboard.simCatchUp` | 계획 진척률({value}%)까지 진행했다고 가정 | risk.dashboard |
+| `risk.dashboard.simDescription` | 적용할 대응안을 고르세요. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
+| `risk.dashboard.simFailed` | 시뮬레이션을 실행하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.simHelper` | 지원 담당자 추가 | risk.dashboard |
+| `risk.dashboard.simInvalid` | 변경 조건을 확인해 주세요. | risk.dashboard |
+| `risk.dashboard.simNeedChange` | 대응안을 하나 이상 고르세요. (최대 {max}개) | risk.dashboard |
+| `risk.dashboard.simNoHelper` | 추가 안 함 | risk.dashboard |
+| `risk.dashboard.simNoTarget` | 시뮬레이션할 지연 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.simPeriod` | 분석 기간 | risk.dashboard |
+| `risk.dashboard.simRun` | 시뮬레이션 실행 | risk.dashboard |
+| `risk.dashboard.simRunning` | 계산 중입니다 | risk.dashboard |
+| `risk.dashboard.simTitle` | 가상 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.simulate` | 가상 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.snapshotFallback` | 요청한 분석 결과를 찾을 수 없어 최신 분석을 보여 줍니다. | risk.dashboard |
+| `risk.dashboard.sourceLlm` | AI 설명 | risk.dashboard |
+| `risk.dashboard.sourceRule` | 규칙 기반 설명 | risk.dashboard |
+| `risk.dashboard.tabCount` | {count}건 | risk.dashboard |
+| `risk.dashboard.tabDelay` | 지연 신호 | risk.dashboard |
+| `risk.dashboard.tabImpact` | 일정 영향도 | risk.dashboard |
+| `risk.dashboard.tabOverload` | 업무 과부하 | risk.dashboard |
+| `risk.dashboard.tabPeople` | {count}명 | risk.dashboard |
+| `risk.dashboard.tabRestricted` | 조회 제한 | risk.dashboard |
+| `risk.dashboard.tabSummary` | 종합 현황 | risk.dashboard |
+| `risk.dashboard.timelineExpected` | 예상 완료 | risk.dashboard |
+| `risk.dashboard.timelineGap` | 일정 차이 | risk.dashboard |
+| `risk.dashboard.timelinePlan` | 계획 완료 | risk.dashboard |
+| `risk.dashboard.timelineTitle` | 계획 대비 예상 일정 | risk.dashboard |
+| `risk.dashboard.title` | AI 리스크 분석 | risk.dashboard |
+| `risk.dashboard.trendCount` | 분석 {count}회 | risk.dashboard |
+| `risk.dashboard.trendDelta` | 직전 대비 {value} | risk.dashboard |
+| `risk.dashboard.trendDescription` | 날짜를 선택하면 당시 위험 점수와 승인 계획 버전을 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.trendEmpty` | 분석 이력이 없습니다. | risk.dashboard |
+| `risk.dashboard.trendFailed` | 분석 이력을 불러오지 못했습니다. 분석 새로고침으로 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.trendPoint` | {date} 분석 {score} | risk.dashboard |
+| `risk.dashboard.trendSelected` | {date} 분석 · 승인 계획 {version} | risk.dashboard |
+| `risk.dashboard.trendTitle` | 프로젝트 위험 점수 추이 | risk.dashboard |
+| `risk.dashboard.unassigned` | 담당자 없음 | risk.dashboard |
 | `risk.overload.availableValue` | {days}일 | risk.overload |
 | `risk.overload.colAvailable` | 가용 공수(MD) | risk.overload |
 | `risk.overload.colCount` | 편중 인원 | risk.overload |
@@ -2244,39 +2658,6 @@
 | `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `risk.overload.title` | 인력 편중 | risk.overload |
 | `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
-| `risk.view.aiDraft` | AI 초안 | risk.view |
-| `risk.view.approve` | 승인 | risk.view |
-| `risk.view.approved` | '{title}' 제안을 승인해 업무에 반영했습니다. | risk.view |
-| `risk.view.decidedBy` | {name} 처리 | risk.view |
-| `risk.view.decisionFailed` | 처리하지 못했습니다. 다른 사람이 먼저 처리했을 수 있어 목록을 다시 불러왔습니다. | risk.view |
-| `risk.view.delayEmpty` | 감지된 지연이 없습니다. | risk.view |
-| `risk.view.delayTitle` | 일정 지연 감지 | risk.view |
-| `risk.view.loadFailed` | 불러오지 못했습니다. | risk.view |
-| `risk.view.loading` | 불러오는 중입니다 | risk.view |
-| `risk.view.metricBehind` | 기간 대비 {value}%p 부족 | risk.view |
-| `risk.view.metricLateDays` | {value}일 지연 | risk.view |
-| `risk.view.metricMilestone` | 목표일까지 {value}일 | risk.view |
-| `risk.view.metricMilestonePast` | 목표일 {value}일 경과 | risk.view |
-| `risk.view.notCalculated` | 리스크 계산 전 | risk.view |
-| `risk.view.reasonMilestoneAtRisk` | 마일스톤 지연 예상 | risk.view |
-| `risk.view.reasonOverdue` | 마감 경과 | risk.view |
-| `risk.view.reasonPredecessorDelay` | 선행 작업 지연 | risk.view |
-| `risk.view.reasonProgressBehind` | 진척 부족 | risk.view |
-| `risk.view.reject` | 거절 | risk.view |
-| `risk.view.rejected` | '{title}' 제안을 거절했습니다. 업무는 바뀌지 않았습니다. | risk.view |
-| `risk.view.responsesEmpty` | 대응 제안이 없습니다. | risk.view |
-| `risk.view.responsesPmOnly` | 대응 제안은 PM만 보고 승인할 수 있습니다. | risk.view |
-| `risk.view.responsesTitle` | 대응 제안 | risk.view |
-| `risk.view.retry` | 다시 시도 | risk.view |
-| `risk.view.serverPending` | 지연 감지·대응 제안은 서버 조회 API가 없어 지금은 계산 전으로 표시합니다. 인력 편중은 서버 계산 결과입니다. | risk.view |
-| `risk.view.statusApproved` | 승인됨 | risk.view |
-| `risk.view.statusProposed` | 검토 대기 | risk.view |
-| `risk.view.statusRejected` | 거절됨 | risk.view |
-| `risk.view.targetMilestone` | 마일스톤 | risk.view |
-| `risk.view.targetTask` | 작업 | risk.view |
-| `risk.view.typeReassign` | 담당 재배정 | risk.view |
-| `risk.view.typeReschedule` | 일정 조정 | risk.view |
-| `risk.view.typeRescope` | 범위 조정 | risk.view |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |
@@ -2773,7 +3154,7 @@
 | `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 서버 응답에 등록일이 없어 추이를 아직 보일 수 없습니다(서버 지원 전). | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTrendUnsupported` | 등록일 정보가 없어 추이를 표시할 수 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendWeek` | {weeks}주 전 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTruncated` | 이슈가 많아 최근 일부만 셌습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.kindEvent` | 일정 | screen.project.projectDetailOverview |
@@ -2805,14 +3186,6 @@
 | `screen.project.projectDetailOverview.notStartedEmpty` | 시작일이 지났는데 시작하지 않은 업무가 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.notStartedSince` | 시작일 {days}일 지남 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.overdueEnd` | 종료일 {days}일 지남 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadCriteria` | 배정률 {threshold}% 초과 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadDept` | {count}명 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadForbidden` | 이 프로젝트의 인력 편중을 볼 수 있는 역할이 아닙니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadNone` | 배정률이 기준을 넘은 사람이 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadNotRun` | 아직 계산된 결과가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadOpenRisk` | 리스크에서 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadPerson` | {rate}% | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.overloadTitle` | 인력 편중 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.period` | 기간 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.pinnedNotice` | 고정 공지 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.progress` | 전체 진척률 | screen.project.projectDetailOverview |

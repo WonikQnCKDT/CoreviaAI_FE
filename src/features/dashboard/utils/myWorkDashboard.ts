@@ -21,6 +21,7 @@ export interface MyWorkSummary {
   weekRemaining: number;
   weekTotal: number;
   weekDone: number;
+  /** onTime은 기한이 남은 미완료(마감일 없는 할 일 포함) */
   status: { done: number; onTime: number; late: number; total: number; percent: number };
   week: WeekDay[];
   /** 배정 업무가 있는 프로젝트 번호(처음 나온 순) */

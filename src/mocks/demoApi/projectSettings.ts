@@ -5,6 +5,7 @@ import { DEMO_PROJECT_STORAGE_KEY, demoActionScopesOf } from "@/mocks/demoApi/ac
 import { actionPermissionRows, applyActionPermissions, type DemoActionScopes } from "@/mocks/demoApi/actionPermissions";
 import { readDemoDirectory } from "@/mocks/demoApi/directory";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
+import { canViewRiskDetail, createDemoRiskModel } from "@/mocks/demoApi/riskModel";
 import { stagesOf } from "@/mocks/demoApi/phases";
 import { demoMemberRoles, hasDemoOwnTaskRole } from "@/mocks/demoApi/projectMembers";
 import { readDemoTemplates } from "@/mocks/demoApi/templates";
@@ -50,7 +51,7 @@ const MAX_INVITE = 100;
 const MAX_DEPARTMENTS = 20;
 const OVERLOAD_THRESHOLD = 120;
 const SEARCH_MAX = 20;
-const CREATED_AT = "2026-08-01T00:00:00Z";
+const CREATED_AT = "2026-09-09T00:00:00Z";
 
 type MemberChange = "INVITED" | "ROLE_CHANGED" | "REMOVED" | "PM_ADDED" | "PM_RELEASED";
 type SettingChange = "BASIC_INFO" | "METHODOLOGY" | "ACTORS" | "FEATURES" | "GATE_APPROVER";
@@ -100,6 +101,7 @@ interface Scope {
 export const createProjectSettingsHandler = function (context: DemoContext): DemoHandler {
   const store = storedData(context.storage, DEMO_PROJECT_STORAGE_KEY, parse, empty);
   const now = () => context.now().toISOString();
+  const riskModel = createDemoRiskModel(context);
 
   /** 프로젝트 API는 USER·EXECUTIVE만(시스템 관리자 404). 멤버 전용 프로젝트는 멤버만 본다 */
   const viewer = (): { bridge: DemoStoreBridge; state: DemoState; me: string } | DemoResult => {
@@ -167,6 +169,24 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     updatedAt: meta.updatedAt[project.id] ?? CREATED_AT,
     version: meta.versions[project.id] ?? 0,
   });
+
+  /**
+   * GET /projects(03 목록 + 10의 risk). id 내림차순 커서. 보관 프로젝트는 archived=true일 때만.
+   * risk는 최신 공식 분석 요약이며 분석 전이면 null, 과부하 인원은 리스크 상세 열람 권한이 없으면 null
+   */
+  const listProjects = (base: { state: DemoState; me: string }, query: URLSearchParams): DemoResult => {
+    const archived = query.get("archived") === "true";
+    const meta = store.read();
+    const detail = canViewRiskDetail(base.state.users.find((u) => u.id === base.me));
+    const rows = base.state.projects
+      .filter((p) => canSeeDemoProject(context, base.state, p, base.me) && Boolean(p.archivedAt) === archived)
+      .map((p) => {
+        const { id, code, name, status, templateId, methodology, visibility, departments, pms, startDate, endDate, createdAt } = detailDto(base.state, meta, p);
+        return { id, code, name, status, templateId, methodology, visibility, departments, pms, startDate, endDate, createdAt, risk: riskModel.listRisk(base.state, p, detail) };
+      });
+    const page = latestFirst(rows, query);
+    return isPage(page) ? ok(page) : page;
+  };
 
   const memberDto = (state: DemoState, project: Project, userId: string) => ({
     userId: toDemoNumber("user", userId),
@@ -568,6 +588,10 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
   return ({ method, url, body }) => {
     const path = url.pathname;
+    if (path === "/projects" && method === "GET") {
+      const base = viewer();
+      return isViewer(base) ? listProjects(base, url.searchParams) : base;
+    }
     if (path === "/projects/creation-options" || path === "/departments" || path === "/users/search") {
       const base = viewer();
       if (!isViewer(base)) return base;

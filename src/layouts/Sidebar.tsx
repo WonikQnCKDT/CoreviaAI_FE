@@ -29,13 +29,15 @@ export default function Sidebar({ mobileOpen, onClose, collapsed, onToggleCollap
 
   const isAdmin = canUseSystemAdmin(currentUser);
 
-  // 내 업무 → 프로젝트 → 노트 → 캘린더. 전체 현황은 내 업무·프로젝트 목록의 현황 탭으로 옮겼다(2026-12-09)
+  // 내 업무 → 프로젝트 → 노트 → 파일 → 캘린더. 전체 현황은 내 업무·프로젝트 목록의 현황 탭으로 옮겼다(2026-12-09)
   const mainNav: NavEntry[] = [
     { label: NAV_TEXT.myWork, path: "/", icon: "ri-todo-line" },
     // 시스템 관리자는 프로젝트 데이터를 볼 수 없다(03, 요구사항 3.1)
     ...(isAdmin ? [] : [{ label: NAV_TEXT.projects, path: "/projects", icon: "ri-folder-chart-line" }]),
     // 지식 허브는 노트 화면에 합쳤다(SCRUM-195)
     { label: NAV_TEXT.notes, path: "/notes", icon: "ri-sticky-note-line" },
+    // 내 파일과 내가 멤버인 프로젝트의 파일(SCRUM-206). 시스템 관리자는 내 파일만 본다
+    { label: NAV_TEXT.files, path: "/files", icon: "ri-folder-3-line" },
     { label: NAV_TEXT.calendar, path: "/calendar", icon: "ri-calendar-line" },
   ];
 

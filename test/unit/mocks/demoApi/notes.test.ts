@@ -61,10 +61,10 @@ describe("폴더", () => {
   });
 
   it("이름은 비우거나 100자를 넘을 수 없고, 없는(남의) 부모 폴더에는 만들 수 없다", async () => {
-    expect(failureOf(await noteApi.createFolder({ parentId: null, name: "  " }))?.status).toBe(400);
-    expect(failureOf(await noteApi.createFolder({ parentId: null, name: "가".repeat(101) }))?.status).toBe(400);
-    expect(failureOf(await noteApi.createFolder({ parentId: folderNo("nf-u2"), name: "몰래" }))?.status).toBe(404);
-    const created = must(await noteApi.createFolder({ parentId: folderNo("nf-project"), name: "가".repeat(100) }));
+    expect(failureOf(await noteApi.createFolder({ requestId: "test-request-id", parentId: null, name: "  " }))?.status).toBe(400);
+    expect(failureOf(await noteApi.createFolder({ requestId: "test-request-id", parentId: null, name: "가".repeat(101) }))?.status).toBe(400);
+    expect(failureOf(await noteApi.createFolder({ requestId: "test-request-id", parentId: folderNo("nf-u2"), name: "몰래" }))?.status).toBe(404);
+    const created = must(await noteApi.createFolder({ requestId: "test-request-id", parentId: folderNo("nf-project"), name: "가".repeat(100) }));
     expect(created.parentId).toBe(folderNo("nf-project"));
   });
 
@@ -84,7 +84,7 @@ describe("폴더", () => {
 
   it("하위 폴더나 노트가 있으면 지우지 않고(409), 빈 폴더는 지운다", async () => {
     expect(failureOf(await noteApi.deleteFolder({ folderId: folderNo("nf-project") }))).toMatchObject({ status: 409, message: DEMO_TEXT.noteFolderNotEmpty });
-    const empty = must(await noteApi.createFolder({ parentId: null, name: "빈 폴더" }));
+    const empty = must(await noteApi.createFolder({ requestId: "test-request-id", parentId: null, name: "빈 폴더" }));
     must(await noteApi.deleteFolder({ folderId: empty.id }));
     expect(must(await noteApi.fetchFolders()).folders.some((folder) => folder.id === empty.id)).toBe(false);
   });
@@ -117,12 +117,12 @@ describe("노트", () => {
   });
 
   it("만들기: 제목은 비울 수 없고(400) 200자까지, 본문은 50,000자까지, 폴더를 안 정하면 수신함", async () => {
-    expect(failureOf(await noteApi.createNote({ folderId: null, title: " " }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTitleRequired });
-    expect(failureOf(await noteApi.createNote({ folderId: null, title: "가".repeat(201) }))?.status).toBe(400);
-    expect(failureOf(await noteApi.createNote({ folderId: null, title: "긴 본문", content: "a".repeat(50_001) }))?.status).toBe(400);
-    expect(failureOf(await noteApi.createNote({ folderId: folderNo("nf-u2"), title: "몰래" }))?.status).toBe(404);
+    expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: " " }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTitleRequired });
+    expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "가".repeat(201) }))?.status).toBe(400);
+    expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "긴 본문", content: "a".repeat(50_001) }))?.status).toBe(400);
+    expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: folderNo("nf-u2"), title: "몰래" }))?.status).toBe(404);
     const { defaultFolderId } = must(await noteApi.fetchFolders());
-    const note = must(await noteApi.createNote({ folderId: null, title: "가".repeat(200), content: "a".repeat(50_000) }));
+    const note = must(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "가".repeat(200), content: "a".repeat(50_000) }));
     expect(note.folderId).toBe(defaultFolderId);
     expect(note.markdown).toHaveLength(50_000);
   });

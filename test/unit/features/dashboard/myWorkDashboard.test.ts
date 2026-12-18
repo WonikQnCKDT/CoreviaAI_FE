@@ -39,6 +39,11 @@ describe("summarizeMyWork", () => {
     expect(summary.week.map((day) => day.count)).toEqual([1, 0, 0, 1, 0, 0, 1]);
   });
 
+  it("마감일 없는 할 일은 기한 남음에 든다", () => {
+    const summary = summarizeMyWork([todo(null), todo(null), todo("2026-11-01")], [todo(null, { done: true })], TODAY);
+    expect(summary.status).toMatchObject({ onTime: 2, late: 1, done: 1, total: 4 });
+  });
+
   it("상태 비율, 프로젝트 번호는 중복 없이", () => {
     const active = [todo("2026-11-01", { projectId: 2 }), ...["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-20", "2026-11-30"].map((date) => todo(date, { projectId: 1 }))];
     const done = [todo("2026-11-02", { done: true }), todo(null, { done: true })];

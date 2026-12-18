@@ -136,8 +136,8 @@ export const fetchFolders = async function ({ signal }: { signal?: AbortSignal }
   });
 };
 
-export const createFolder = async ({ parentId, name }: { parentId: string | null; name: string }) =>
-  map(await apiRequest<FolderDto>({ method: "POST", path: "/me/note-folders", body: { parentId: parentId === null ? null : Number(parentId), name: name.trim() } }), toFolder);
+export const createFolder = async ({ parentId, name, requestId }: { parentId: string | null; name: string; requestId: string }) =>
+  map(await apiRequest<FolderDto>({ method: "POST", path: "/me/note-folders", body: { requestId, parentId: parentId === null ? null : Number(parentId), name: name.trim() } }), toFolder);
 
 export const renameFolder = async ({ folderId, name }: { folderId: string; name: string }) =>
   map(await apiRequest<FolderDto>({ method: "PATCH", path: folderPath(folderId), body: { name: name.trim() } }), toFolder);
@@ -169,8 +169,8 @@ export const fetchAllNotes = async function ({ signal, tag }: { signal?: AbortSi
 
 export const fetchNote = async ({ noteId, signal }: { noteId: string; signal?: AbortSignal }) => map(await apiRequest<NoteDto>({ path: notePath(noteId), signal }), toNote);
 
-export const createNote = async ({ folderId, title, content = "" }: { folderId: string | null; title: string; content?: string }) =>
-  map(await apiRequest<NoteDto>({ method: "POST", path: "/me/notes", body: { folderId: folderId === null ? null : Number(folderId), title, content } }), toNote);
+export const createNote = async ({ folderId, title, content = "", requestId }: { folderId: string | null; title: string; content?: string; requestId: string }) =>
+  map(await apiRequest<NoteDto>({ method: "POST", path: "/me/notes", body: { requestId, folderId: folderId === null ? null : Number(folderId), title, content } }), toNote);
 
 /** 바꿀 항목만 보낸다(서버는 빠진 항목을 그대로 둔다). tags는 데모 확장 */
 export interface NotePatchInput {

@@ -30,19 +30,16 @@ export const newRequestId = function (): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 };
 
-export interface PendingCreate {
-  requestId: string;
-  input: TodoInput;
-}
-
 /**
- * 같은 입력을 다시 보내면(네트워크·시간 초과 뒤 재시도) 같은 requestId를 쓴다. 서버가 중복 없이 최초 결과를 준다.
- * 입력이 바뀌면 새 requestId를 만든다(같은 키·다른 입력은 409 TODO_REQUEST_CONFLICT).
+ * 등록 요청 지문. 서버가 같은 요청으로 볼 입력(공백을 뺀 제목, 마감일)으로 만든다.
+ * 같은 지문이면 useRequestKey가 같은 requestId를 돌려주고, 바뀌면 새 값을 만든다.
  */
-export const requestIdFor = (pending: PendingCreate | null, input: TodoInput): string =>
-  pending && pending.input.title === input.title && pending.input.dueDate === input.dueDate ? pending.requestId : newRequestId();
+export const todoCreateFingerprint = (input: TodoInput): string => JSON.stringify([input.title.trim(), input.dueDate ?? null]);
 
 /* ===== 필터·집계 ===== */
+
+/** AI가 지연 발생·지연 위험으로 판정한 업무('먼저 할 일'에 올리는 기준). 진척 부족·정상·완료와 분석 전(risk null)은 넣지 않는다 */
+export const isAiRisk = (item: TodoItem) => item.risk?.delayJudgment === "delayOccurred" || item.risk?.delayJudgment === "delayRisk";
 
 export const matchesFilter = function (item: TodoItem, filter: TaskFilter): boolean {
   if (filter === "today") return !item.done && item.urgency === 0;
@@ -53,19 +50,21 @@ export const matchesFilter = function (item: TodoItem, filter: TaskFilter): bool
 };
 
 /**
- * 먼저 할 순서(2026-12-12 결정, SCRUM-111): 지연(오래된 순) → 오늘 마감 → 마감 임박 → 그 밖의 마감일 순 → 마감일 없음 → 완료.
+ * 먼저 할 순서(2026-12-12 결정 SCRUM-111, AI 위험 추가 SCRUM-89):
+ * 지연(오래된 순) → 오늘 마감 → AI 위험(지연 발생·지연 위험 판정) → 마감 임박 → 그 밖의 마감일 순 → 마감일 없음 → 완료.
  * 같은 묶음 안에서는 마감일, 제목, 키 순이라 서버가 준 순서와 상관없이 늘 같다.
  */
 export const todoRank = function (item: TodoItem): number {
-  if (item.done) return 5;
+  if (item.done) return 6;
   if (item.overdue) return 0;
   if (item.urgency === 0) return 1;
-  if (item.urgency === 1) return 2;
-  return item.dueDate === null ? 4 : 3;
+  if (isAiRisk(item)) return 2;
+  if (item.urgency === 1) return 3;
+  return item.dueDate === null ? 5 : 4;
 };
 
-/** 지연·오늘 마감(먼저 할 일 묶음)인지 */
-export const isFirstTodo = (item: TodoItem) => todoRank(item) <= 1;
+/** 지연·오늘 마감·AI 위험(먼저 할 일 묶음)인지 */
+export const isFirstTodo = (item: TodoItem) => todoRank(item) <= 2;
 
 export const orderTodos = (items: TodoItem[]): TodoItem[] =>
   [...items].sort((a, b) => todoRank(a) - todoRank(b) || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || a.title.localeCompare(b.title, "ko") || a.key.localeCompare(b.key));
@@ -104,7 +103,7 @@ export const interpretTodoFailure = function (action: TodoAction, failure: ApiFa
   if (status === 400) return { message: failure.message || TODO_TEXT.invalid, reload: false, resetRequest: action === "create" };
   if (status === 404) return { message: TODO_TEXT.notFound, reload: true, resetRequest: false };
   if (status === 409) {
-    // 등록 409: TODO_REQUEST_CONFLICT·TODO_DELETED·CONCURRENT_MODIFICATION — 어느 쪽이든 새 키로 다시 등록해야 한다
+    // 등록 409: REQUEST_ID_CONFLICT·CONCURRENT_MODIFICATION — 어느 쪽이든 새 키로 다시 등록해야 한다
     if (action === "create") return { message: TODO_TEXT.createConflict, reload: true, resetRequest: true };
     return { message: TODO_TEXT.concurrent, reload: true, resetRequest: false };
   }

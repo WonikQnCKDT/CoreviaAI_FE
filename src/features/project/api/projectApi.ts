@@ -1,4 +1,5 @@
 import { apiRequest, type ApiFailure, type ApiResult } from "@/shared/api/client";
+import { toProjectRisk, type ProjectRisk } from "@/features/risk/api/riskScoreApi";
 import { ACTION_FROM_DTO, ACTION_TO_DTO, SCOPE_FROM_DTO, SCOPE_TO_DTO, type ActionDto, type PermissionScope, type ProjectAction, type ScopeDto } from "@/features/project/api/actionScopeCodes";
 import type { MethodKey, ProjectFeatureKey, RoleKey, StageKey, Visibility } from "@/types";
 import { BUILT_IN_STAGE_BY_NAME } from "@/utils/stages";
@@ -50,6 +51,8 @@ interface ProjectSummaryDto {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /** 목록에만 있다(10 AI 리스크). 분석 전이면 null */
+  risk?: unknown;
 }
 
 interface ProjectDetailDto extends ProjectSummaryDto {
@@ -186,6 +189,11 @@ export interface ServerProjectSummary {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /**
+   * 목록의 최신 공식 리스크 요약(10). null = 아직 분석 전(미분석),
+   * undefined = 응답에 risk가 없음(상세 응답이거나 서버가 아직 주지 않음). 둘 다 정상으로 보이지 않는다
+   */
+  risk?: ProjectRisk | null;
 }
 
 export interface ServerProjectDetail extends ServerProjectSummary {
@@ -392,6 +400,7 @@ const toSummary = function (dto: ProjectSummaryDto): ServerProjectSummary {
     startDate: startDate ?? null,
     endDate: endDate ?? null,
     createdAt,
+    ...("risk" in dto ? { risk: toProjectRisk(dto.risk) } : {}),
   };
 };
 
@@ -692,13 +701,14 @@ export interface NewProjectInput {
 }
 
 /** POST /api/projects — 단계형 화면의 입력을 모아 마지막에 한 번 호출한다. 코드 중복이면 409 */
-export const createProject = async function ({ input, signal }: { input: NewProjectInput; signal?: AbortSignal }) {
+export const createProject = async function ({ input, requestId, signal }: { input: NewProjectInput; requestId: string; signal?: AbortSignal }) {
   const { name, code, startDate, endDate, departmentIds, visibility, template, methodology, departmentType, actors, features, members, gateApproverActor, permissions, phases } =
     input;
   const result = await apiRequest<ProjectDetailDto>({
     method: "POST",
     path: "/projects",
     body: {
+      requestId,
       name: name.trim(),
       code: code.trim().toUpperCase(),
       startDate: startDate || null,
@@ -1057,24 +1067,24 @@ interface PhaseGateHistoryDto {
   occurredAt: string;
 }
 /** 단계 전환은 승인 없이 진행하며 최종 권한 검사는 서버가 수행한다. */
-export const startProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/start`, signal });
+export const startProjectPhase = async function ({ projectId, phaseId, requestId, signal }: { projectId: number; phaseId: number; requestId: string; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/start`, body: { requestId }, signal });
   return mapResult(result, toPhase);
 };
-export const completeProjectPhase = async function ({ projectId, phaseId, signal }: { projectId: number; phaseId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/complete`, signal });
+export const completeProjectPhase = async function ({ projectId, phaseId, requestId, signal }: { projectId: number; phaseId: number; requestId: string; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectPhaseDto>({ method: "POST", path: `${phasePath(projectId, phaseId)}/complete`, body: { requestId }, signal });
   return mapResult(result, toPhase);
 };
 /** 게이트 승인 액터가 판정과 의견을 서버에 기록한다. */
 export const decideProjectPhaseGate = async function ({
-  projectId, phaseId, decision, comment, signal,
+  projectId, phaseId, requestId, decision, comment, signal,
 }: {
-  projectId: number; phaseId: number; decision: PhaseGateDecision; comment?: string; signal?: AbortSignal;
+  projectId: number; phaseId: number; requestId: string; decision: PhaseGateDecision; comment?: string; signal?: AbortSignal;
 }) {
   const result = await apiRequest<ProjectPhaseDto>({
     method: "POST",
     path: `${phasePath(projectId, phaseId)}/gate-decision`,
-    body: { decision, comment: comment?.trim() || null },
+    body: { requestId, decision, comment: comment?.trim() || null },
     signal,
   });
   return mapResult(result, toPhase);

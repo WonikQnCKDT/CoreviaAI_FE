@@ -21,6 +21,7 @@ const dto = {
   reopenCount: 2,
   closedAt: "2026-12-01T01:00:00Z",
   version: 4,
+  createdAt: "2026-12-10T10:20:30Z",
   knowledgeNoteId: 88,
 };
 
@@ -46,6 +47,7 @@ describe("이슈 응답 매퍼", () => {
       reopenCount: 2,
       closedAt: "2026-12-01T01:00:00Z",
       version: 4,
+      createdAt: "2026-12-10T10:20:30Z",
       knowledgeNoteId: 88,
     });
   });
@@ -65,6 +67,7 @@ describe("이슈 응답 매퍼", () => {
       version: "4",
       closedAt: "",
       status: "REOPENED",
+      createdAt: "",
     })).toMatchObject({
       id: 1,
       description: null,

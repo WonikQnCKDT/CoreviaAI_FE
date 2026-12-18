@@ -449,7 +449,8 @@ describe("데모 에러 로그 API (02-5)", () => {
 
 describe("데모 API 라우터", () => {
   it("맡지 않은 경로는 서버로 보내지 않고 404, 취소된 요청은 aborted", async () => {
-    expect(failureOf(await transport({ path: "/projects" }))).toMatchObject({ status: 404, message: DEMO_TEXT.unsupported });
+    // /projects는 프로젝트 목록 데모 API가 답한다(SCRUM-89). 맡지 않은 경로 예시는 없는 자원으로 든다
+    expect(failureOf(await transport({ path: "/no-such-resource" }))).toMatchObject({ status: 404, message: DEMO_TEXT.unsupported });
     const controller = new AbortController();
     controller.abort();
     expect(statusOf(await fetchAdminUsers({ signal: controller.signal }))).toBe("aborted");

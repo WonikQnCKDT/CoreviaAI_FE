@@ -299,6 +299,7 @@ export const convertActionItem = async function ({
   meetingId,
   actionItemId,
   version,
+  requestId,
   assigneeUserId,
   dueDate,
   estimatedEffort,
@@ -309,6 +310,7 @@ export const convertActionItem = async function ({
   meetingId: number;
   actionItemId: number;
   version: number;
+  requestId: string;
   assigneeUserId: number | null;
   dueDate: string;
   estimatedEffort: number | null;
@@ -318,7 +320,7 @@ export const convertActionItem = async function ({
   const result = await apiRequest<{ taskId: number; meeting: MeetingDetailDto; warnings: string[] | null }>({
     method: "POST",
     path: `${meetingPath(projectId, meetingId)}/action-items/${encodeURIComponent(String(actionItemId))}/task`,
-    body: { version, assigneeUserId, dueDate, estimatedEffort, phaseId },
+    body: { requestId, version, assigneeUserId, dueDate, estimatedEffort, phaseId },
     signal,
   });
   return mapResult(result, (dto) => ({

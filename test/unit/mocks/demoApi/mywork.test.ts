@@ -24,6 +24,8 @@ import { connectDemoStore } from "@/stores/demoStoreBridge";
 import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
 
+const TEST_REQUEST_ID = "5c1e1f0a-0000-4000-8000-000000000001";
+
 /**
  * 데모 내 업무 API — 06·06-2·12 명세 규칙. 화면이 쓰는 API 함수 그대로 부른다(응답 모양이 화면 변환과 맞는지도 확인).
  * 데모 저장소는 메모리 연결 고리로 바꿔 끼운다(데모 업무·일정·알림이 같은 데이터인지 확인).
@@ -173,7 +175,7 @@ describe("06-2 개인 일정", () => {
   it("본인 일정을 [from, to)로 주고, 등록·수정·삭제(데모 전용)가 데모 저장소에 반영된다", async () => {
     const before = must(await fetchEvents(range)).items;
     expect(before.length).toBeGreaterThan(0);
-    const created = must(await createEvent({ input: { title: "치과", startAt: "2026-11-20T01:00:00Z", endAt: "2026-11-20T02:00:00Z", allDay: false, memo: "정기 검진" } }));
+    const created = must(await createEvent({ requestId: TEST_REQUEST_ID, input: { title: "치과", startAt: "2026-11-20T01:00:00Z", endAt: "2026-11-20T02:00:00Z", allDay: false, memo: "정기 검진" } }));
     expect(created).toMatchObject({ title: "치과", allDay: false, memo: "정기 검진", startAt: "2026-11-20T01:00:00.000Z" });
     expect(state.schedules.some((s) => s.title === "치과" && s.date === "2026-11-20" && s.startTime === "10:00")).toBe(true);
     if (!created) throw new Error("생성 실패");
@@ -184,7 +186,7 @@ describe("06-2 개인 일정", () => {
   });
 
   it("시작 ≥ 종료는 400 INVALID_SCHEDULE_PERIOD, 기간 조회는 from < to·366일 이내만, 다른 사람 일정은 404", async () => {
-    expect(messageOf(await createEvent({ input: { title: "x", startAt: "2026-11-20T02:00:00Z", endAt: "2026-11-20T02:00:00Z", allDay: false, memo: "" } }))).toBe(DEMO_TEXT.invalidSchedulePeriod);
+    expect(messageOf(await createEvent({ requestId: TEST_REQUEST_ID, input: { title: "x", startAt: "2026-11-20T02:00:00Z", endAt: "2026-11-20T02:00:00Z", allDay: false, memo: "" } }))).toBe(DEMO_TEXT.invalidSchedulePeriod);
     expect(messageOf(await transport({ path: "/me/events?from=2026-11-02T00:00:00Z&to=2026-11-01T00:00:00Z" }))).toBe(DEMO_TEXT.invalidQueryRange);
     expect(statusOf(await transport({ path: "/me/events?from=2026-01-01T00:00:00Z&to=2027-01-03T00:00:00Z" }))).toBe(400);
     const others = state.schedules.find((s) => s.userId !== "u1");
@@ -206,7 +208,7 @@ describe("06-2 개인 일정", () => {
 
 describe("06-2 업무일지 (명세 구조: 날짜당 노트 1건 + 업무별 기록)", () => {
   it("데모 일지를 날짜별 노트로 옮겨 시작하고, 기간 목록은 날짜 오름차순·양끝 포함", async () => {
-    const list = must(await fetchWorklogs({ from: "2026-10-01", to: "2026-11-08" }));
+    const list = must(await fetchWorklogs({ from: "2026-11-09", to: "2026-12-17" }));
     expect(list.length).toBeGreaterThan(0);
     const dates = list.map((w) => w.logDate);
     expect(dates).toEqual([...dates].sort());

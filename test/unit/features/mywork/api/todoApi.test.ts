@@ -30,6 +30,31 @@ describe("toTodoItem", () => {
   });
 });
 
+describe("toTodoItem — AI 리스크 필드(SCRUM-89)", () => {
+  const risk = { snapshotId: 301, baseDate: "2026-12-16", delayJudgment: "DELAY_OCCURRED" };
+  it("말단 배정 업무는 진척률·version·판정을 쓴다", () => {
+    expect(toTodoItem(item({ source: "TASK", projectId: 7, taskStatus: "TODO", taskProgress: 0, taskVersion: 0, leafTask: true, risk }))).toMatchObject({
+      taskProgress: 0, taskVersion: 0, leafTask: true, risk: { snapshotId: 301, baseDate: "2026-12-16", delayJudgment: "delayOccurred" },
+    });
+  });
+
+  it("상위 업무·개인 할 일은 판정을 버리고, 모르는 판정·잘못된 snapshotId도 null", () => {
+    expect(toTodoItem(item({ source: "TASK", projectId: 7, taskStatus: "TODO", leafTask: false, risk }))?.risk).toBeNull();
+    expect(toTodoItem(item({ leafTask: true, taskProgress: 50, taskVersion: 1, risk }))).toMatchObject({ risk: null, taskProgress: null, taskVersion: null, leafTask: false });
+    const task = (r: unknown) => toTodoItem(item({ source: "TASK", projectId: 7, taskStatus: "TODO", leafTask: true, risk: r }))?.risk;
+    expect(task({ ...risk, delayJudgment: "LATE" })).toBeNull();
+    expect(task({ ...risk, snapshotId: "301" })).toBeNull();
+    expect(task(null)).toBeNull();
+  });
+
+  it("진척률 경계: 0·100은 쓰고 -1·101·문자는 null, version이 음수·소수면 null(수정 불가)", () => {
+    const of = (extra: Record<string, unknown>) => toTodoItem(item({ source: "TASK", projectId: 7, taskStatus: "TODO", leafTask: true, ...extra }));
+    expect(of({ taskProgress: 100 })?.taskProgress).toBe(100);
+    for (const v of [-1, 101, "50", null]) expect(of({ taskProgress: v })?.taskProgress).toBeNull();
+    for (const v of [-1, 1.5, "3"]) expect(of({ taskVersion: v })?.taskVersion).toBeNull();
+  });
+});
+
 describe("목록 조회", () => {
   it("한 페이지: size·done·cursor를 쿼리로 보낸다", async () => {
     const { calls } = stubFetch({ "GET /api/me/todos": () => jsonOk(page([item()])) });

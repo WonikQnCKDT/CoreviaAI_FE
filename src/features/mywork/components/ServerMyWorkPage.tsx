@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
-import InfoTip from "@/components/ui/InfoTip";
 import TabBar from "@/components/ui/TabBar";
 import KpiCard from "@/features/mywork/components/KpiCard";
 import { useAuth } from "@/features/auth/authContext";
@@ -15,16 +14,19 @@ import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
+import MyWeeklyLoad from "@/features/mywork/components/MyWeeklyLoad";
+import { useMyWeeklyLoad } from "@/features/mywork/hooks/useMyWeeklyLoad";
+import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
 import { TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
-import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
+import { isTaskFilter, loadTaskFilter, saveTaskFilter, type TaskFilter } from "@/features/mywork/utils/filters";
+import { riskLineOf } from "@/features/mywork/utils/riskLine";
 import { isFirstTodo, matchesFilter, orderTodos, todoStats } from "@/features/mywork/utils/todoRules";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -80,7 +82,6 @@ const dueBadge = function (item: TodoItem) {
  */
 export default function ServerMyWorkPage() {
   const { projects, currentUser } = useDemoStore();
-  const listRef = useRef<HTMLDivElement | null>(null);
   const { mode } = useAuth();
   /** 데모 모드는 데모 데이터의 기준일, api 모드는 각 탭이 실제 한국 날짜를 쓴다 */
   const today = mode === "api" ? undefined : TODAY;
@@ -109,6 +110,14 @@ export default function ServerMyWorkPage() {
     return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
   });
   const { dialog, dialogError, busy, notice, submitDialog, toggleDone, remove, closeDialog, openCreate, openEdit } = useTodoMutations(reload);
+  /** 진척률 저장 결과 안내. 저장하면 목록과 이번 주 내 공수를 다시 받는다 */
+  const [progressNotice, setProgressNotice] = useState<string | null>(null);
+  const [loadKey, setLoadKey] = useState(0);
+  const onProgressSaved = (message: string) => {
+    setProgressNotice(message);
+    setLoadKey((n) => n + 1);
+    reload();
+  };
 
   const setFilter = (next: TaskFilter) => {
     setFilterState(next);
@@ -131,20 +140,18 @@ export default function ServerMyWorkPage() {
   const summary = useMemo(() => (ready ? summarizeMyWork(ready.active, ready.done, todayText) : null), [ready, todayText]);
   /** 진행 중·완료가 모두 0건(신입·미배정)이면 0만 늘어선 카드·필터 대신 시작하기 안내를 보인다. 배너·옆 영역과 같은 기준(summary)을 쓴다 */
   const nothingYet = summary !== null && summary.status.total === 0;
-  const counts: Record<TaskFilter, number> = {
-    open: stats.open,
-    today: stats.today,
-    soon: stats.soon,
-    late: stats.late,
-    done: stats.done,
-  };
+  // 내 공수는 한 번 받아 배너의 AI 리스크 문장과 옆 '이번 주' 패널이 함께 쓴다
+  const weeklyLoad = useMyWeeklyLoad(tab === "todo" && ready !== null && !nothingYet, loadKey);
+  // 내 공수의 업무 번호로 내 할 일 목록에서 업무 이름을 찾는다(같은 번호 체계)
+  const taskTitles = useMemo(() => new Map((ready?.active ?? []).filter((item) => item.source === "task").map((item) => [`${item.projectId}:${item.id}`, item.title])), [ready]);
+  // 배너 아래 AI 리스크 문장(위험·이상 없음·분석 전). 할 일이 없으면(시작하기 안내) 두지 않는다
+  const riskLine = ready && !nothingYet ? riskLineOf(ready.active, weeklyLoad.state) : null;
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
-  /** 카드는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
-  const applyKpi = (next: TaskFilter) => {
-    setFilter(next);
-    listRef.current?.scrollIntoView?.({ block: "start" });
-  };
+  /** 위 요약 카드가 목록 필터다(2026-12-18 필터 버튼 줄을 없앰). 누르면 화면은 그대로 두고 아래 목록만 바꾼다 */
+  const applyKpi = (next: TaskFilter) => setFilter(next);
+  /** 카드 이름(목록 위 한 줄에 쓴다). 카드와 같은 문구다 */
+  const filterLabel: Record<TaskFilter, string> = { open: TODO_TEXT.kpiOpen, late: TODO_TEXT.kpiLate, today: TODO_TEXT.kpiToday, soon: TODO_TEXT.kpiSoon, done: TODO_TEXT.kpiDone };
 
   const todoBody = () => {
     if (state.phase === "loading") return <p role="status" className="py-10 text-center text-[13px] text-foreground-500">{TODO_TEXT.loading}</p>;
@@ -162,32 +169,26 @@ export default function ServerMyWorkPage() {
     if (nothingYet) return <MyWorkStartCard onAddTodo={() => openCreate()} onOpenJournal={() => setTab("journal")} />;
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-background-300 bg-background-50 p-1">
-          {TASK_FILTERS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setFilter(item.key)}
-              aria-pressed={filter === item.key}
-              className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[12.5px] font-medium ${filter === item.key ? "bg-primary-500 text-background-50" : "text-foreground-600 hover:bg-background-100"}`}
-            >
-              {item.label}
-              <span className="text-[11px] opacity-80">{counts[item.key]}</span>
+        {/* 지금 어느 카드로 거른 목록인지 글로 알린다. 카드를 누르면 목록만 바뀌어 왜 줄었는지 헷갈리지 않게 한다 */}
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-[12.5px] text-foreground-700">
+            {filter === "open"
+              ? formatLabel(TODO_TEXT.filterAll, { count: visible.length })
+              : formatLabel(TODO_TEXT.filterShowing, { label: filterLabel[filter], count: visible.length })}
+          </p>
+          {filter !== "open" && (
+            <button type="button" className="btn-ghost px-2 py-1 text-[12px]" onClick={() => applyKpi("open")}>
+              {TODO_TEXT.filterReset}
             </button>
-          ))}
+          )}
         </div>
-        {/* 데모 화면과 같이 필터마다 어떤 항목이 보이는지 설명한다 */}
-        <InfoTip text={TODO_TEXT.filterHelp} label={TODO_TEXT.filterGuide} />
-        </div>
-        <p className="text-[11px] text-foreground-500">{TODO_TEXT.taskNote} · {TODO_TEXT.refreshNote}</p>
         {state.truncated && <p className="text-[11.5px] text-amber-700">{TODO_TEXT.truncated}</p>}
 
         {visible.length === 0 ? (
           <EmptyState icon="ri-checkbox-circle-line" title={TODO_TEXT.empty} description={TODO_TEXT.emptyHint} />
         ) : (
           <div className="space-y-3">
-            {/* 지연·오늘 마감이 있으면 '먼저 할 일'과 '그 밖의 할 일'로 나눠 보인다(따로 상자를 두지 않는다) */}
+            {/* 지연·오늘 마감·AI 위험이 있으면 '먼저 할 일'과 '그 밖의 할 일'로 나눠 보인다(따로 상자를 두지 않는다) */}
             {[
               { key: "first", items: firstItems, title: formatLabel(TODO_TEXT.firstGroup, { count: firstItems.length }) },
               { key: "rest", items: restItems, title: formatLabel(TODO_TEXT.restGroup, { count: restItems.length }) },
@@ -235,11 +236,16 @@ export default function ServerMyWorkPage() {
                 <div className="min-w-0 flex-1">
                   <p className={`break-words text-[13px] ${item.done ? "text-foreground-500 line-through" : "text-foreground-950"}`}>{item.title}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-foreground-500">
-                    <Badge className={item.source === "personal" ? "border-background-300 text-foreground-600" : "border-primary-200 bg-primary-50 text-primary-700"}>
-                      {item.source === "task" ? TODO_TEXT.sourceTask : item.source === "deliverableApproval" ? TODO_TEXT.sourceApproval : TODO_TEXT.sourcePersonal}
-                    </Badge>
+                    {/* 배정 업무·개인은 아이콘·프로젝트 이름·업무 상태로 구분돼 배지를 두지 않는다. 하는 일이 다른 산출물 승인만 배지로 알린다 */}
+                    {item.source === "deliverableApproval" ? (
+                      <Badge className="border-primary-200 bg-primary-50 text-primary-700">{TODO_TEXT.sourceApproval}</Badge>
+                    ) : (
+                      <span className="sr-only">{item.source === "task" ? TODO_TEXT.sourceTask : TODO_TEXT.sourcePersonal}</span>
+                    )}
                     {item.projectId !== null && <span>{projectName(item.projectId)}</span>}
                     {item.taskStatus && <StatusBadge status={item.taskStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.taskStatus])} />}
+                    <TodoJudgmentLink item={item} />
+                    <TodoProgress item={item} onSaved={onProgressSaved} onReload={() => reload()} />
                   </div>
                 </div>
                 {dueBadge(item)}
@@ -278,9 +284,10 @@ export default function ServerMyWorkPage() {
     return <Navigate replace to={`/calendar${params.size > 0 ? `?${params.toString()}` : ""}`} />;
   }
 
-  // 요약 카드는 목록 정렬과 같은 순서(지연 → 오늘 → 임박)로 둔다
+  // 요약 카드 = 목록 필터. 전체 할 일 다음은 목록 정렬과 같은 순서(지연 → 오늘 → 임박), 끝에 완료
   const kpiCards = (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div role="group" aria-label={TODO_TEXT.kpiGroup} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <KpiCard icon="ri-list-check-2" label={TODO_TEXT.kpiOpen} value={stats.open} hint={TODO_TEXT.kpiOpenHint} tone="neutral" active={filter === "open"} onClick={() => applyKpi("open")} />
         <KpiCard icon="ri-alarm-warning-line" label={TODO_TEXT.kpiLate} value={stats.late} hint={TODO_TEXT.kpiLateHint} tone="danger" active={filter === "late"} onClick={() => applyKpi("late")} />
         <KpiCard icon="ri-calendar-check-line" label={TODO_TEXT.kpiToday} value={stats.today} hint={TODO_TEXT.kpiTodayHint} tone="warning" active={filter === "today"} onClick={() => applyKpi("today")} />
         <KpiCard icon="ri-time-line" label={TODO_TEXT.kpiSoon} value={stats.soon} hint={TODO_TEXT.kpiSoonHint} tone="primary" active={filter === "soon"} onClick={() => applyKpi("soon")} />
@@ -311,14 +318,39 @@ export default function ServerMyWorkPage() {
         </p>
       )}
 
-      {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} />}
+      {tab === "todo" && summary && (
+        <MyWorkBanner
+          name={currentUser.name}
+          summary={summary}
+          extra={
+            riskLine && (
+              <p className={`mt-2.5 flex items-start gap-1.5 text-[13px] ${riskLine.tone === "risk" ? "font-semibold" : "opacity-80"}`}>
+                <i className={`${riskLine.tone === "risk" ? "ri-alarm-warning-line" : riskLine.tone === "calm" ? "ri-shield-check-line" : "ri-information-line"} mt-px text-[15px]`} aria-hidden="true" />
+                {riskLine.text}
+              </p>
+            )
+          }
+        />
+      )}
+      {tab === "todo" && progressNotice && (
+        <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-caption text-success">
+          {progressNotice}
+        </p>
+      )}
       {tab === "todo" && !nothingYet && kpiCards}
       {tab === "todo" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div ref={listRef} className="scroll-mt-4 xl:col-span-2">
+          <div className="xl:col-span-2">
             {todoBody()}
           </div>
-          {summary && <MyWorkSidePanels summary={summary} today={todayText} onOpenJournal={() => setTab("journal")} />}
+          {summary && (
+            <MyWorkSidePanels
+              summary={summary}
+              today={todayText}
+              onOpenJournal={() => setTab("journal")}
+              weekLoad={ready && !nothingYet ? <MyWeeklyLoad state={weeklyLoad.state} onRetry={weeklyLoad.retry} taskTitle={(projectId, taskId) => taskTitles.get(`${projectId}:${taskId}`) ?? null} /> : undefined}
+            />
+          )}
         </div>
       )}
       {tab === "approval" && (

@@ -265,7 +265,7 @@ describe("api 모드 액션아이템 → 업무·KB 저장 (서버 지원 전)",
 });
 
 describe("데모 모드 회의록 (api 화면 + 데모 API, 2026-11-30 결정)", () => {
-  const SEED = "11월 1주차 통합검색 개발 점검 회의";
+  const SEED = "12월 3주차 통합검색 개발 점검 회의";
 
   it("데모 프로젝트도 api 회의록 화면으로 데모 회의록을 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});

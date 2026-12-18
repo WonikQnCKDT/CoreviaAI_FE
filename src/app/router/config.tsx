@@ -25,6 +25,7 @@ import ProjectSettingsPage from "@/pages/project-detail/settings";
 import KnowledgePage from "@/pages/knowledge/page";
 import LazyNotesPage from "@/pages/notes/LazyNotesPage";
 import CalendarPage from "@/pages/calendar/page";
+import FilesPage from "@/pages/files/page";
 import ProjectCalendarPage from "@/pages/project-detail/calendar";
 import AdminPage from "@/pages/admin/page";
 import { ADMIN_PATHS } from "@/features/admin/adminSections";
@@ -65,6 +66,7 @@ const routes: RouteObject[] = [
       { path: "knowledge", element: <KnowledgePage /> },
       { path: "notes", element: <LazyNotesPage /> },
       { path: "calendar", element: <CalendarPage /> },
+      { path: "files", element: <FilesPage /> },
       // 전체 현황은 없앴다(2026-12-09). 예전 주소는 내 업무로 보낸다
       { path: "portfolio", element: <Navigate replace to="/" /> },
       // 시스템 관리·프로젝트 관리 묶음과 탭 경로(SCRUM-192). 같은 화면이 경로로 묶음·탭을 고른다

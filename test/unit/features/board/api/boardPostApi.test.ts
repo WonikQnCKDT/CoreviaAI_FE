@@ -122,9 +122,9 @@ describe("게시글 API", () => {
       "POST /api/projects/7/posts": () => created(saved),
       "PATCH /api/projects/7/posts/4": () => jsonOk(saved),
     });
-    await createBoardPost({ projectId: 7, input: { title: " 배포 안내 ", body: null, pinned: true, fileIds: [8, 9] } });
+    await createBoardPost({ requestId: "test-request-id", projectId: 7, input: { title: " 배포 안내 ", body: null, pinned: true, fileIds: [8, 9] } });
     await updateBoardPost({ projectId: 7, postId: 4, version: 2, input: { title: "배포 안내", body: "본문", pinned: false, fileIds: [8, 9] } });
-    expect(calls[0].body).toEqual({ title: "배포 안내", body: null, pinned: true, fileIds: [8, 9] });
+    expect(calls[0].body).toEqual({ requestId: expect.any(String), title: "배포 안내", body: null, pinned: true, fileIds: [8, 9] });
     expect(calls[1].body).toEqual({ title: "배포 안내", body: "본문", pinned: false, fileIds: [8, 9], version: 2 });
   });
 
@@ -132,7 +132,7 @@ describe("게시글 API", () => {
     const { calls } = stubFetch({
       "DELETE /api/projects/7/posts/4": () => new Response(null, { status: 204 }),
     });
-    expect(await createBoardPost({ projectId: 7, input: { title: " ", body: null, pinned: false, fileIds: [] } })).toMatchObject({ ok: false, failure: { status: 400 } });
+    expect(await createBoardPost({ requestId: "test-request-id", projectId: 7, input: { title: " ", body: null, pinned: false, fileIds: [] } })).toMatchObject({ ok: false, failure: { status: 400 } });
     expect(calls).toHaveLength(0);
     expect(await deleteBoardPost({ projectId: 7, postId: 4 })).toEqual({ ok: true, data: null });
     stubFetch({ "DELETE /api/projects/7/posts/4": () => jsonFail(404, "게시글을 찾을 수 없습니다") });

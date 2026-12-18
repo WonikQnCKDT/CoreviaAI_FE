@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from "react";
+import Modal from "@/components/ui/Modal";
+import { runManualAnalysis, runSimulation, type SimulationChange, type SimulationResult } from "@/features/risk/api/riskScoreApi";
+import { assigneeText, fmt } from "@/features/risk/utils/riskFormat";
+import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
+import type { RiskTaskRow } from "@/features/risk/utils/riskDashboard";
+import { formatLabel } from "@/shared/i18n/store";
+
+/** 10-1 명세: 변경은 1~30개 */
+export const MAX_SIMULATION_CHANGES = 30;
+
+export interface SimulationOutcome {
+  result: SimulationResult;
+  /** 시나리오로 저장할 때 그대로 보낸다 */
+  changes: SimulationChange[];
+  assumptions: string[];
+}
+
+interface Choice {
+  catchUp: boolean;
+  helperId: number | null;
+}
+
+interface Props {
+  open: boolean;
+  projectId: number;
+  period: { start: string; end: string };
+  /** PM이면 선택 기간으로 수동 분석을 만든 뒤 시뮬레이션한다. 아니면 지금 보는 분석(officialSnapshotId)에 바로 적용한다 */
+  canAnalyze: boolean;
+  officialSnapshotId: number;
+  targets: RiskTaskRow[];
+  people: { id: number; name: string }[];
+  onClose: () => void;
+  onDone: (outcome: SimulationOutcome) => void;
+}
+
+/**
+ * 가상 시뮬레이션(리스크 상세 열람 권한). PM은 선택 기간으로 수동 분석을 만든 뒤 그 스냅샷에, 그 밖의 내부 사용자는
+ * 지금 보는 공식 분석에 가상 변경을 적용한다(10-1 POST risk-analyses → simulations). 수동 분석 생성은 PM 전용이다.
+ * 실제 WBS는 바뀌지 않으며, 점수 차이는 서버의 displayRiskReduction만 쓴다.
+ */
+export default function RiskSimulationDialog({ open, projectId, period, canAnalyze, officialSnapshotId, targets, people, onClose, onDone }: Props) {
+  const [choices, setChoices] = useState<Record<number, Choice>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  /** 닫으면 진행 중 요청을 멈춰 닫힌 뒤 결과가 반영되지 않게 한다 */
+  const close = () => {
+    controller.current?.abort();
+    setBusy(false);
+    onClose();
+  };
+  const choiceOf = (taskId: number): Choice => choices[taskId] ?? { catchUp: false, helperId: null };
+  const update = (taskId: number, patch: Partial<Choice>) => setChoices((prev) => ({ ...prev, [taskId]: { ...choiceOf(taskId), ...patch } }));
+
+  const changes: SimulationChange[] = [];
+  const assumptions: string[] = [];
+  targets.forEach((row) => {
+    const c = choiceOf(row.taskId);
+    if (c.catchUp && row.d03 > row.d04) {
+      changes.push({ type: "PROGRESS", taskId: row.taskId, progressPercent: Math.round(row.d03) });
+      assumptions.push(formatLabel(T.simAssumeCatchUp, { name: row.name, value: fmt(Math.round(row.d03)) }));
+    }
+    const helper = people.find((p) => p.id === c.helperId);
+    if (helper && !row.assignees.some((a) => a.id === helper.id)) {
+      changes.push({ type: "ASSIGNEES", taskId: row.taskId, assigneeIds: [...row.assignees.map((a) => a.id), helper.id] });
+      assumptions.push(formatLabel(T.simAssumeHelper, { name: row.name, helper: helper.name }));
+    }
+  });
+  const tooMany = changes.length > MAX_SIMULATION_CHANGES;
+
+  const run = async () => {
+    if (busy || changes.length === 0 || tooMany) return;
+    setBusy(true);
+    setError(null);
+    controller.current?.abort();
+    const current = new AbortController();
+    controller.current = current;
+    let snapshotId = officialSnapshotId;
+    if (canAnalyze) {
+      const analysis = await runManualAnalysis({ projectId, startDate: period.start, endDate: period.end, signal: current.signal });
+      if (current.signal.aborted) return;
+      if (analysis.ok !== true || !analysis.data) {
+        setBusy(false);
+        setError(T.simFailed);
+        return;
+      }
+      snapshotId = analysis.data.snapshotId;
+    }
+    const result = await runSimulation({ projectId, snapshotId, changes, signal: current.signal });
+    if (current.signal.aborted) return;
+    setBusy(false);
+    if (result.ok !== true) {
+      setError(result.failure.kind === "http" && result.failure.status === 400 ? T.simInvalid : T.simFailed);
+      return;
+    }
+    onDone({ result: result.data, changes, assumptions });
+  };
+
+  const footer = (
+    <div className="flex justify-end gap-2">
+      <button type="button" className="btn-outline" onClick={close}>
+        {T.close}
+      </button>
+      <button type="button" className="btn-primary" onClick={run} disabled={busy || changes.length === 0 || tooMany}>
+        {busy ? T.simRunning : T.simRun}
+      </button>
+    </div>
+  );
+
+  return (
+    <Modal open={open} title={T.simTitle} description={T.simDescription} onClose={close} footer={footer} width="max-w-2xl">
+      {canAnalyze && (
+        <p className="text-caption text-fg-muted">
+          {T.simPeriod} {period.start} ~ {period.end}
+        </p>
+      )}
+      {targets.length === 0 ? (
+        <p className="mt-3 text-label text-fg-muted">{T.simNoTarget}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {targets.map((row) => {
+            const c = choiceOf(row.taskId);
+            const canCatchUp = row.d03 > row.d04;
+            return (
+              <li key={row.taskId} className="space-y-2 py-3">
+                <p className="text-label font-semibold text-fg-strong">
+                  {row.name} <span className="font-normal text-fg-muted">· {assigneeText(row.assignees)}</span>
+                </p>
+                {canCatchUp && (
+                  <label className="flex items-center gap-2 text-label text-fg">
+                    <input type="checkbox" className="h-4 w-4" checked={c.catchUp} onChange={(e) => update(row.taskId, { catchUp: e.target.checked })} />
+                    {formatLabel(T.simCatchUp, { value: fmt(Math.round(row.d03)) })}
+                  </label>
+                )}
+                <label className="flex flex-wrap items-center gap-2 text-label text-fg">
+                  {T.simHelper}
+                  <select className="field w-auto py-1" value={c.helperId ?? ""} onChange={(e) => update(row.taskId, { helperId: e.target.value === "" ? null : Number(e.target.value) })}>
+                    <option value="">{T.simNoHelper}</option>
+                    {people
+                      .filter((p) => !row.assignees.some((a) => a.id === p.id))
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(changes.length === 0 || tooMany) && targets.length > 0 && <p className="mt-2 text-caption text-fg-muted">{formatLabel(T.simNeedChange, { max: MAX_SIMULATION_CHANGES })}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-label text-danger">
+          {error}
+        </p>
+      )}
+    </Modal>
+  );
+}

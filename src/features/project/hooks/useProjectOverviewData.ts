@@ -3,8 +3,8 @@ import type { ApiFailure, ApiResult } from "@/shared/api/client";
 import { commonFailureMessage } from "@/features/auth/utils/authFailure";
 import { fetchWbsTree, type WbsItem } from "@/features/wbs/api/wbsApi";
 import { fetchMilestones, type Milestone } from "@/features/wbs/api/milestoneApi";
-import { fetchProjectOverload, type ProjectOverload } from "@/features/risk/api/overloadApi";
-import { interpretOverloadFailure } from "@/features/risk/utils/overloadRules";
+import { fetchRiskScore, type RiskScore } from "@/features/risk/api/riskScoreApi";
+import { RISK_BRIEF_TEXT } from "@/features/risk/i18n/ko";
 import { fetchMissingTasks, type MissingFindingPage } from "@/features/task/api/missingTaskApi";
 import { fetchIssues, type ServerIssue } from "@/features/issue/api/issueApi";
 import { fetchProjectCalendar, type ProjectCalendarItem } from "@/features/project/api/projectCalendarApi";
@@ -95,12 +95,12 @@ export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, i
     wbsOn ? async (signal) => toState(await fetchMilestones({ projectId: projectNumber, signal })) : null,
     `${base}#milestones`,
   );
-  const overload = useSection<ProjectOverload>(async (signal) => {
-    const result = await fetchProjectOverload({ projectId: projectNumber, signal });
-    if (result.ok === true) return { phase: "ready", data: result.data };
-    const failure = interpretOverloadFailure(result.failure);
-    return failure.kind === "forbidden" ? { phase: "forbidden" } : { phase: "error", message: failure.message };
-  }, `${base}#overload`);
+  // AI 리스크 요약(10 GET risk-score, 업무 상세 없이). 분석 전이면 data가 null. 서버에 API가 아직 없으면(404) 그렇게 알린다
+  const risk = useSection<RiskScore | null>(async (signal) => {
+    const result = await fetchRiskScore({ projectId: projectNumber, includeTasks: false, signal });
+    if (result.ok !== true && result.failure.kind === "http" && result.failure.status === 404) return { phase: "error", message: RISK_BRIEF_TEXT.cardApiMissing };
+    return toState(result);
+  }, `${base}#risk`);
   const missing = useSection<MissingFindingPage>(
     isApi
       ? async (signal) => {
@@ -140,5 +140,5 @@ export const useProjectOverviewData = function ({ projectNumber, isApi, wbsOn, i
     `${base}#calendar#${today}`,
   );
 
-  return { tree, milestones, overload, missing, issues, calendar };
+  return { tree, milestones, risk, missing, issues, calendar };
 };

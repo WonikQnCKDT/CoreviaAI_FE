@@ -6,6 +6,7 @@ import OverviewPage from "@/pages/project-detail/overview";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
+import { RISK_BRIEF_TEXT as R } from "@/features/risk/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail, ServerProjectPhase } from "@/features/project/api/projectApi";
@@ -65,7 +66,14 @@ const milestone = (id: number, name: string, targetDate: string, incomplete: num
   id, name, targetDate, source: "MANUAL", dDay: 0, delayed, linkedTaskCount: 2, incompleteTaskCount: incomplete, tasks: [], version: 0,
 });
 const page = (items: unknown[]) => ({ items, nextCursor: null, hasNext: false });
-const issue = (id: number, status: string) => ({ id, projectId: 77, issueType: "BUG", severity: "MAJOR", title: `이슈 ${id}`, status, version: 0 });
+const issue = (id: number, status: string) => ({ id, projectId: 77, issueType: "BUG", severity: "MAJOR", title: `이슈 ${id}`, status, createdAt: id === 1 ? "2026-12-09T16:00:00Z" : `2026-12-${id === 2 ? "01" : "11"}T10:00:00Z`, version: 0 });
+
+const riskScore = (overrides: Record<string, unknown> = {}, summary: Record<string, unknown> = {}) => ({
+  snapshotId: 300, baseDate: "2026-12-11", calculatedAt: "2026-12-11T09:05:00Z", ruleVersion: "R1", riskScore: 64,
+  scoreBasis: { scoreVersion: "S1", planVersion: "V1", approvedEnd: "2026-12-21" },
+  summary: { taskCount: 6, delayOccurred: 2, delayRisk: 1, progressBehind: 0, normal: 3, completed: 0, overloadedCount: 1, projectEndImpact: 1, milestoneImpact: 0, successorImpact: 0, plannedEnd: "2026-12-21", expectedEnd: "2026-12-23", projectDelayDays: 2, ...summary },
+  ...overrides,
+});
 
 const handlers = {
   "GET /api/projects/77/wbs/tasks": () =>
@@ -84,8 +92,7 @@ const handlers = {
   "GET /api/projects/77/missing-tasks": () =>
     jsonOk(page([{ id: 9, projectId: 77, reason: "MISSING_ASSIGNEE_OR_DUE", targetType: "TASK", targetId: 105, assigneeUserId: null, detectedOn: "2026-12-12", meetingId: null }])),
   "GET /api/projects/77/issues": () => jsonOk(page([issue(1, "REGISTERED"), issue(2, "CLOSED"), issue(3, "RESOLVING")])),
-  "GET /api/projects/77/risk-overloads": () =>
-    jsonOk({ scope: "ASSIGNEES", thresholdPercent: 100, runDate: "2026-12-11", assignees: [{ userId: 11, name: "이개발", allocationPercent: 130, allocatedEffort: 6.5, availableDays: 5 }], departments: [] }),
+  "GET /api/projects/77/risk-score": () => jsonOk(riskScore()),
 };
 
 const ROUTES = [{ path: "/projects/:projectId", element: <OverviewPage /> }];
@@ -314,14 +321,32 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(within(attention).getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(lateTab.id);
   });
 
-  it("이슈는 미해결 수를 세고, 등록일이 없는 서버 응답이라 추이 대신 안내를 보인다. 인력 편중은 배정률로 보인다", async () => {
-    renderServer();
+  it("이슈는 미해결 수와 등록 추이를 보이고, AI 리스크는 점수·지연 건수·예상 종료·과부하 인원을 보인다", async () => {
+    const { calls } = renderServer();
     const issues = section(T.issuesTitle);
     expect(await within(issues).findByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy();
-    expect(within(issues).getByText(T.issuesTrendUnsupported)).toBeTruthy();
-    const overload = section(T.overloadTitle);
-    expect(await within(overload).findByText("이개발")).toBeTruthy();
-    expect(within(overload).getByText("130%")).toBeTruthy();
+    expect(within(issues).getByRole("list", { name: T.issuesTrend })).toBeTruthy();
+    expect(within(issues).getByText(formatLabel(T.issuesTrendThisWeek, { count: 2 }))).toBeTruthy();
+    const risk = section(R.cardTitle);
+    expect(await within(risk).findByText(formatLabel(R.scoreValue, { value: "64" }))).toBeTruthy();
+    expect(within(risk).getByText(formatLabel(R.peopleValue, { count: 1 }))).toBeTruthy();
+    expect(within(risk).getByText(/\+2영업일/)).toBeTruthy();
+    expect(within(risk).getByRole("link", { name: new RegExp(R.cardOpen) }).getAttribute("href")).toBe("/projects/77/risk");
+    expect(calls.some((c) => c.path === "/api/projects/77/risk-score?includeTasks=false")).toBe(true);
+  });
+
+  it("AI 리스크: 분석 전·점수 미산정·과부하 조회 제한은 0이나 정상으로 보이지 않고, API가 없으면 알린다", async () => {
+    renderServer({ "GET /api/projects/77/risk-score": () => jsonOk(null) });
+    expect(await within(section(R.cardTitle)).findByText(R.cardNotAnalyzed)).toBeTruthy();
+    cleanup();
+    renderServer({ "GET /api/projects/77/risk-score": () => jsonOk(riskScore({ riskScore: null }, { overloadedCount: null })) });
+    const risk = section(R.cardTitle);
+    expect(await within(risk).findByText(R.cardNotScored)).toBeTruthy();
+    expect(within(risk).getByText(R.restricted)).toBeTruthy();
+    expect(within(risk).queryByText(formatLabel(R.scoreValue, { value: "0" }))).toBeNull();
+    cleanup();
+    renderServer({ "GET /api/projects/77/risk-score": () => jsonFail(404, "not found") });
+    expect(await within(section(R.cardTitle)).findByText(R.cardApiMissing)).toBeTruthy();
   });
 
   it("한 영역이 실패해도 다른 영역은 보이고, 다시 시도하면 회복한다", async () => {

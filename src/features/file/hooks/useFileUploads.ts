@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { uploadProjectFile, type ProjectFile } from "@/features/file/api/projectFileApi";
+import type { FileEntry } from "@/features/file/api/fileSpace";
+import type { ApiResult } from "@/shared/api/client";
 import { PROJECT_FILE_TEXT } from "@/features/file/i18n/ko";
 import { interpretUploadFailure, uploadBlockReason } from "@/features/file/utils/projectFileRules";
 
@@ -15,13 +16,14 @@ export interface UploadItem {
  * 고른 파일을 한 개씩 차례로 올린다(서버는 요청마다 한 파일을 받는다). 파일마다 결과를 남기고, 하나가 실패해도 다음 파일을 이어서 올린다.
  * 화면을 떠나면 진행 중인 요청을 취소하고 남은 파일은 보내지 않는다.
  */
-export const useFileUploads = function ({
-  projectId,
+export const useFileUploads = function <F extends FileEntry>({
+  upload,
   onUploaded,
   onStale,
 }: {
-  projectId: number;
-  onUploaded: (file: ProjectFile) => void;
+  /** 파일 하나를 올리는 요청(프로젝트 파일·개인 파일) */
+  upload: (file: File, signal: AbortSignal) => Promise<ApiResult<F>>;
+  onUploaded: (file: F) => void;
   /** 서버에 저장됐는지 모르는 파일이 있었거나 내 권한이 바뀌었다. 목록과 권한을 다시 받는다 */
   onStale: () => void;
 }) {
@@ -55,7 +57,7 @@ export const useFileUploads = function ({
         continue;
       }
       patch(key, { status: "uploading" });
-      const result = await uploadProjectFile({ projectId, file, signal: controller.signal });
+      const result = await upload(file, controller.signal);
       if (!mountedRef.current) return;
       if (result.ok === true) {
         patch(key, { status: "done" });

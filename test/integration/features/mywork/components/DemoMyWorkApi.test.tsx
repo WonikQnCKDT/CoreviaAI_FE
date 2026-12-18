@@ -5,8 +5,7 @@ import MyWorkPage from "@/pages/mywork/page";
 import CalendarPage from "@/pages/calendar/page";
 import ProjectDetailLayout from "@/pages/project-detail/layout";
 import ServerNotificationBell from "@/features/notification/components/ServerNotificationBell";
-import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
-import { TASK_FILTERS } from "@/features/mywork/utils/filters";
+import { SCHEDULE_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { projects } from "@/mocks/projects";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -34,13 +33,13 @@ describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () =
   it("수정 창의 [일정 삭제]가 켜져 있고, 확인하면 지우고 목록을 다시 받는다", async () => {
     const { fetchMock } = stubFetch({});
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderApp({ mode: "demo", route: "/calendar?date=2026-12-07&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
+    renderApp({ mode: "demo", route: "/calendar?date=2027-01-15&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
     const dialog = await screen.findByRole("dialog");
     const remove = within(dialog).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement;
     expect(remove.disabled).toBe(false);
     expect(within(dialog).queryByText(SCHEDULE_TEXT.noDelete)).toBeNull();
     fireEvent.click(remove);
-    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "12월 주간회의" }))).toBeTruthy();
+    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "1월 주간회의" }))).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -48,7 +47,7 @@ describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () =
   it("확인을 취소하면 지우지 않는다", async () => {
     stubFetch({});
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    renderApp({ mode: "demo", route: "/calendar?date=2026-12-07&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
+    renderApp({ mode: "demo", route: "/calendar?date=2027-01-15&schedule=s9", routes: [{ path: "/calendar", element: <CalendarPage /> }] });
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }));
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -107,12 +106,16 @@ describe("내 업무 목록 필터 — 주소로 정해 열기(전체 현황 카
   it("?filter=late면 지연 필터로 연다", async () => {
     stubFetch({});
     renderApp({ mode: "demo", route: "/?tab=todo&filter=late", routes: [{ path: "/", element: <MyWorkPage /> }] });
-    await waitFor(() => expect(pressed(TASK_FILTERS.find((item) => item.key === "late")?.label ?? "")).toBe("true"));
+    await waitFor(() => expect(pressed(TODO_TEXT.kpiLate)).toBe("true"));
+    // 데모 모드도 목록 위 한 줄이 지금 보는 범위를 알린다
+    expect(await screen.findByText(new RegExp(`^${TODO_TEXT.kpiLate} \\d+건만 보고 있어요$`))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: TODO_TEXT.filterReset }));
+    await waitFor(() => expect(pressed(TODO_TEXT.kpiOpen)).toBe("true"));
   });
 
   it("모르는 값이면 저장된 필터(기본 진행 중)로 연다", async () => {
     stubFetch({});
     renderApp({ mode: "demo", route: "/?tab=todo&filter=bogus", routes: [{ path: "/", element: <MyWorkPage /> }] });
-    await waitFor(() => expect(pressed(TASK_FILTERS.find((item) => item.key === "open")?.label ?? "")).toBe("true"));
+    await waitFor(() => expect(pressed(TODO_TEXT.kpiOpen)).toBe("true"));
   });
 });

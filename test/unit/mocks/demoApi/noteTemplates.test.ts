@@ -85,7 +85,7 @@ describe("목록", () => {
 
 describe("개인 템플릿", () => {
   it("만들고 고치고 지운다. 남의 개인 템플릿은 목록에 없고 읽기·수정·삭제가 404", async () => {
-    const created = must(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "  주간 회고  ", content: "# {{title}}" }));
+    const created = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "  주간 회고  ", content: "# {{title}}" }));
     expect(created).toMatchObject({ scope: "PERSONAL", projectId: null, kind: "CUSTOM", name: "주간 회고", content: "# {{title}}" });
     expect(must(await templateApi.fetchTemplates({ scope: "PERSONAL" })).map((item) => item.id)).toEqual([created.id]);
 
@@ -103,10 +103,10 @@ describe("개인 템플릿", () => {
   });
 
   it("이름: 공백만·101자는 400, 100자는 된다. 본문 50,001자는 400", async () => {
-    expect(failureOf(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "   ", content: "" }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateNameRequired });
-    expect(failureOf(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "가".repeat(101), content: "" }))).toMatchObject({ status: 400 });
-    expect((await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "가".repeat(100), content: "" })).ok).toBe(true);
-    expect(failureOf(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "긴 본문", content: "a".repeat(50_001) }))).toMatchObject({ status: 400 });
+    expect(failureOf(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "   ", content: "" }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateNameRequired });
+    expect(failureOf(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "가".repeat(101), content: "" }))).toMatchObject({ status: 400 });
+    expect((await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "가".repeat(100), content: "" })).ok).toBe(true);
+    expect(failureOf(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "긴 본문", content: "a".repeat(50_001) }))).toMatchObject({ status: 400 });
   });
 
   it("종류를 주지 않으면 CUSTOM", async () => {
@@ -115,7 +115,7 @@ describe("개인 템플릿", () => {
   });
 
   it("sourceNoteId: 내 노트 본문을 복사하고(원본은 그대로), 본문과 함께 주거나 남의 노트면 거부", async () => {
-    const note = must(await noteApi.createNote({ folderId: null, title: "원본", content: "# 원본 본문" }));
+    const note = must(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "원본", content: "# 원본 본문" }));
     const copied = await apiRequest<{ id: number; content: string }>({ method: "POST", path: "/me/note-templates", body: { scope: "PERSONAL", name: "복사", sourceNoteId: Number(note.id) } });
     expect(must(copied).content).toBe("# 원본 본문");
     expect(must(await noteApi.fetchNote({ noteId: note.id })).markdown).toBe("# 원본 본문");
@@ -131,22 +131,22 @@ describe("개인 템플릿", () => {
 describe("프로젝트·시스템 템플릿 권한", () => {
   it("PM은 만들고 고친다. 멤버는 읽기만 하고 생성·수정·삭제는 403", async () => {
     const p1 = projectNo("p1");
-    const created = must(await templateApi.createTemplate({ scope: "PROJECT", projectId: p1, kind: "MEETING", name: "스프린트 회의", content: "# {{title}}" }));
+    const created = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PROJECT", projectId: p1, kind: "MEETING", name: "스프린트 회의", content: "# {{title}}" }));
     expect(created).toMatchObject({ scope: "PROJECT", projectId: p1 });
 
     asUser("u2");
     expect(must(await templateApi.fetchTemplates({ scope: "PROJECT", projectId: p1 })).map((item) => item.name)).toEqual(["스프린트 회의"]);
-    expect(failureOf(await templateApi.createTemplate({ scope: "PROJECT", projectId: p1, kind: "CUSTOM", name: "멤버", content: "" }))).toMatchObject({ status: 403, message: DEMO_TEXT.pmOnly });
+    expect(failureOf(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PROJECT", projectId: p1, kind: "CUSTOM", name: "멤버", content: "" }))).toMatchObject({ status: 403, message: DEMO_TEXT.pmOnly });
     expect(failureOf(await templateApi.updateTemplate({ templateId: created.id, name: "변경", content: "" }))).toMatchObject({ status: 403 });
     expect(failureOf(await templateApi.deleteTemplate({ templateId: created.id }))).toMatchObject({ status: 403 });
   });
 
   it("볼 수 없게 되면 프로젝트 템플릿은 404, 보이지만 PM이 아닌 프로젝트에 만들면 403", async () => {
-    const created = must(await templateApi.createTemplate({ scope: "PROJECT", projectId: projectNo("p3"), kind: "CUSTOM", name: "비공개", content: "" }));
+    const created = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PROJECT", projectId: projectNo("p3"), kind: "CUSTOM", name: "비공개", content: "" }));
     asUser("u9");
     expect(failureOf(await apiRequest({ path: `/me/note-templates/${created.id}` }))).toMatchObject({ status: 404, message: DEMO_TEXT.noteTemplateNotFound });
     asUser("u1");
-    expect(failureOf(await templateApi.createTemplate({ scope: "PROJECT", projectId: projectNo("p4"), kind: "CUSTOM", name: "남의 프로젝트", content: "" }))).toMatchObject({ status: 403 });
+    expect(failureOf(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PROJECT", projectId: projectNo("p4"), kind: "CUSTOM", name: "남의 프로젝트", content: "" }))).toMatchObject({ status: 403 });
   });
 
   it("프로젝트 템플릿에 projectId가 없거나 sourceNoteId를 주면 400", async () => {
@@ -184,7 +184,7 @@ describe("기본 양식", () => {
   });
 
   it("종류를 보내지 않고 만든 내 템플릿은 사용자 지정(CUSTOM)이다", async () => {
-    expect(must(await templateApi.createTemplate({ scope: "PERSONAL", name: "종류 없음", content: "" })).kind).toBe("CUSTOM");
+    expect(must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", name: "종류 없음", content: "" })).kind).toBe("CUSTOM");
   });
 });
 
@@ -209,8 +209,8 @@ describe("미리보기·노트 만들기", () => {
   });
 
   it("노트를 만들면 채운 본문의 복사본이 되고, 템플릿을 고쳐도 노트는 그대로다", async () => {
-    const template = must(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "일일 메모", content: "# {{title}}\n\n{{date}}" }));
-    const note = must(await templateApi.createNoteFromTemplate({ templateId: template.id, folderId: null, title: "" }));
+    const template = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "일일 메모", content: "# {{title}}\n\n{{date}}" }));
+    const note = must(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: template.id, folderId: null, title: "" }));
     expect(note.title).toBe("일일 메모");
     expect(note.markdown).toBe("# 일일 메모\n\n2026-12-01");
     const { defaultFolderId } = must(await noteApi.fetchFolders());
@@ -222,23 +222,23 @@ describe("미리보기·노트 만들기", () => {
 
   it("업무일지 노트는 값이 필요하고, 제목 201자·없는 폴더·남의 템플릿은 거부한다", async () => {
     const worklog = await systemTemplate("업무일지");
-    expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "" }))).toMatchObject({ status: 400 });
+    expect(failureOf(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: worklog.id, folderId: null, title: "" }))).toMatchObject({ status: 400 });
     const fields = { linkedTask: "", progress: 50, durationMinutes: 90, completed: false };
-    const note = must(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "오늘", worklog: fields }));
+    const note = must(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: worklog.id, folderId: null, title: "오늘", worklog: fields }));
     expect(note.markdown).toContain("| 90분 |");
-    expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: null, title: "가".repeat(201), worklog: fields }))).toMatchObject({ status: 400 });
-    expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: worklog.id, folderId: "99999", title: "x", worklog: fields }))).toMatchObject({ status: 404 });
+    expect(failureOf(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: worklog.id, folderId: null, title: "가".repeat(201), worklog: fields }))).toMatchObject({ status: 400 });
+    expect(failureOf(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: worklog.id, folderId: "99999", title: "x", worklog: fields }))).toMatchObject({ status: 404 });
 
-    const mine = must(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "내 것", content: "" }));
+    const mine = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "내 것", content: "" }));
     asUser("u2");
-    expect(failureOf(await templateApi.createNoteFromTemplate({ templateId: mine.id, folderId: null, title: "" }))).toMatchObject({ status: 404 });
+    expect(failureOf(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: mine.id, folderId: null, title: "" }))).toMatchObject({ status: 404 });
   });
 });
 
 describe("시스템 기본 템플릿 관리(관리자 API)", () => {
   it("시스템 관리자는 만들고 고치고 지운다. 만든 템플릿은 모두의 기본 템플릿 목록에 보인다", async () => {
     asUser("u13");
-    const created = must(await templateApi.createSystemTemplate({ kind: "MEETING", name: "  분기 회의  ", content: "# {{title}}" }));
+    const created = must(await templateApi.createSystemTemplate({ requestId: "test-request-id", kind: "MEETING", name: "  분기 회의  ", content: "# {{title}}" }));
     expect(created).toMatchObject({ scope: "SYSTEM", kind: "MEETING", name: "분기 회의", projectId: null });
     asUser("u1");
     expect(must(await templateApi.fetchTemplates({ scope: "SYSTEM" }))[0].name).toBe("분기 회의");
@@ -251,11 +251,11 @@ describe("시스템 기본 템플릿 관리(관리자 API)", () => {
   it("관리자가 아니면 403, 시스템 템플릿이 아닌 ID는 404, 종류가 없거나 이름이 비면 400", async () => {
     const meeting = await systemTemplate("회의록");
     expect(failureOf(await templateApi.updateSystemTemplate({ templateId: meeting.id, name: "x", content: "" }))).toMatchObject({ status: 403, message: DEMO_TEXT.adminOnly });
-    expect(failureOf(await templateApi.createSystemTemplate({ kind: "CUSTOM", name: "x", content: "" }))).toMatchObject({ status: 403 });
-    const personal = must(await templateApi.createTemplate({ scope: "PERSONAL", kind: "CUSTOM", name: "내 것", content: "" }));
+    expect(failureOf(await templateApi.createSystemTemplate({ requestId: "test-request-id", kind: "CUSTOM", name: "x", content: "" }))).toMatchObject({ status: 403 });
+    const personal = must(await templateApi.createTemplate({ requestId: "test-request-id", scope: "PERSONAL", kind: "CUSTOM", name: "내 것", content: "" }));
     asUser("u13");
     expect(failureOf(await templateApi.deleteSystemTemplate({ templateId: personal.id }))).toMatchObject({ status: 404, message: DEMO_TEXT.noteTemplateNotFound });
     expect(failureOf(await apiRequest({ method: "POST", path: "/admin/note-templates", body: { name: "종류 없음" } }))).toMatchObject({ status: 400 });
-    expect(failureOf(await templateApi.createSystemTemplate({ kind: "CUSTOM", name: " ", content: "" }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateNameRequired });
+    expect(failureOf(await templateApi.createSystemTemplate({ requestId: "test-request-id", kind: "CUSTOM", name: " ", content: "" }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTemplateNameRequired });
   });
 });

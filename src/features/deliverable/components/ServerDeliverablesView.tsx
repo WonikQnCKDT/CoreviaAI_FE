@@ -30,6 +30,7 @@ import type { ApiFailure } from "@/shared/api/client";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 import { formatLabel } from "@/shared/i18n/store";
+import { useRequestKey } from "@/hooks/useRequestKey";
 
 type ListState =
   | { phase: "loading" }
@@ -75,6 +76,7 @@ export default function ServerDeliverablesView({
   canSubmit: boolean;
   canReview: boolean;
 }) {
+  const versionKey = useRequestKey();
   const { account } = useAuth();
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [phases, setPhases] = useState<ServerProjectPhase[]>([]);
@@ -289,11 +291,14 @@ export default function ServerDeliverablesView({
       if (mounted.current) setBusy(false);
       return;
     }
+    const input = { comment, fileId, requestApproval };
     const result = await createDeliverableVersion({
       projectId,
       deliverableId,
-      input: { comment, fileId, requestApproval },
+      input,
+      requestId: versionKey.keyFor(JSON.stringify({ deliverableId, ...input })),
     });
+    if (result.ok === true) versionKey.done();
     await afterWrite(result.ok === true, result.ok === false ? result.failure : undefined);
   };
 

@@ -13,6 +13,8 @@ import {
 } from "@/features/mywork/api/scheduleApi";
 import { jsonFail, jsonOk, stubFetch } from "@test/support/appHarness";
 
+const TEST_REQUEST_ID = "5c1e1f0a-0000-4000-8000-000000000001";
+
 const event = (overrides: Record<string, unknown> = {}) => ({
   id: 1, title: "회의", startAt: "2026-12-01T00:00:00Z", endAt: "2026-12-01T01:00:00Z", allDay: false, memo: null, createdAt: "", updatedAt: "", ...overrides,
 });
@@ -44,10 +46,10 @@ describe("개인 일정", () => {
       "PATCH /api/me/events/1": () => jsonOk(event()),
     });
     const input = { title: " 회의 ", startAt: "2026-12-01T00:00:00.000Z", endAt: "2026-12-01T01:00:00.000Z", allDay: false, memo: "  " };
-    await createEvent({ input });
+    await createEvent({ requestId: TEST_REQUEST_ID, input });
     await updateEvent({ eventId: 1, input });
     expect(calls.map((c) => c.body)).toEqual([
-      { title: "회의", startAt: input.startAt, endAt: input.endAt, allDay: false, memo: null },
+      { requestId: TEST_REQUEST_ID, title: "회의", startAt: input.startAt, endAt: input.endAt, allDay: false, memo: null },
       { title: "회의", startAt: input.startAt, endAt: input.endAt, allDay: false, memo: null },
     ]);
   });
