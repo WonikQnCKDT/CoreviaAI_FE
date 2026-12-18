@@ -92,7 +92,7 @@ describe("04 WBS 조회·범위", () => {
   it("단계별 트리를 주고 하위작업 기간·진척률은 하위작업으로 산출한다", async () => {
     const tree = must(await fetchWbsTree({ projectId: P1 }));
     const parent = find(tree, task("t101"));
-    expect(parent).toMatchObject({ phaseId: PHASE_ANALYSIS, scheduleDerived: true, startDate: "2026-08-10", endDate: "2026-09-04" });
+    expect(parent).toMatchObject({ phaseId: PHASE_ANALYSIS, scheduleDerived: true, startDate: "2026-09-18", endDate: "2026-10-13" });
     expect(parent?.subtasks.map((s) => s.id)).toEqual([task("t1011"), task("t1012")]);
     expect(parent?.assignees).toEqual([{ id: user("u4"), name: "정민재" }]);
   });
@@ -401,7 +401,7 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
       [{ ...base, tasks: [a, { ...b, tempId: a.tempId }] }, 400],
       [{ ...base, tasks: [{ ...a, dependencies: ["T-999"] }, b] }, 400],
       [{ ...base, tasks: [{ ...a, dependencies: [b.tempId] }, b] }, 400],
-      [{ ...base, tasks: [{ ...a, endDate: "2026-12-31" }, b] }, 400],
+      [{ ...base, tasks: [{ ...a, endDate: "2027-12-31" }, b] }, 400],
       [{ ...base, tasks: [{ ...a, assigneeUserId: user("u9") }, b] }, 400],
       [{ ...base, tasks: [], milestones: [] }, 400],
     ];

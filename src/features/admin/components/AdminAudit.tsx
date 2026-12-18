@@ -28,7 +28,7 @@ export default function AdminAudit() {
 
 function DemoAdminAudit() {
   const { auditLogs, users } = useDemoStore();
-  const [from, setFrom] = useState("2026-11-01");
+  const [from, setFrom] = useState("2026-12-10");
   const [to, setTo] = useState(TODAY);
   const [userId, setUserId] = useState("all");
   const [type, setType] = useState<"all" | AuditType>("all");
@@ -56,7 +56,7 @@ function DemoAdminAudit() {
   }, [auditLogs]);
 
   const reset = () => {
-    setFrom("2026-11-01");
+    setFrom("2026-12-10");
     setTo(TODAY);
     setUserId("all");
     setType("all");

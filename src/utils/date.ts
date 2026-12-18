@@ -1,6 +1,6 @@
 import { SHARED_DATE_TEXT } from "@/shared/i18n/literal/date";
 import { formatLabel } from "@/shared/i18n/store";
-export const TODAY = "2026-11-08";
+export const TODAY = "2026-12-17";
 
 const WEEKDAYS = () => [SHARED_DATE_TEXT.il, SHARED_DATE_TEXT.wol, SHARED_DATE_TEXT.hwa, SHARED_DATE_TEXT.su, SHARED_DATE_TEXT.mok, SHARED_DATE_TEXT.geum, SHARED_DATE_TEXT.to];
 

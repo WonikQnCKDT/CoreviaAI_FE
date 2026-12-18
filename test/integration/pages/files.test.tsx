@@ -140,7 +140,7 @@ describe("내 파일 검색·즐겨찾기 (SCRUM-207)", () => {
   it("데모 모드: 같은 화면에서 내 파일 즐겨찾기만 보기가 동작하고 게시일은 날짜만 보인다", async () => {
     renderApp({ mode: "demo", route: "/files", routes: ROUTES });
     const list = within(await screen.findByRole("region", { name: PERSONAL_FILE_TEXT.listAria }));
-    expect(list.getByText("2026-11-04").getAttribute("title")).toBe(formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: "2026-11-04", time: "09:20" }));
+    expect(list.getByText("2026-12-13").getAttribute("title")).toBe(formatLabel(PROJECT_FILE_TEXT.createdAtTitle, { date: "2026-12-13", time: "09:20" }));
     fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.favoriteOnly }));
     expect(await screen.findByText(PROJECT_FILE_TEXT.noMatch)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: PROJECT_FILE_TEXT.resetQuery }));

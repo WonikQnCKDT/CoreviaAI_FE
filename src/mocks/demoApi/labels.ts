@@ -29,7 +29,7 @@ import {
 export const DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v2";
 const LEGACY_DEMO_ADMIN_LABELS_STORAGE_KEY = "coreviaai-demo-api-labels-v1";
 
-const SEED_AT = "2026-11-02T00:00:00Z";
+const SEED_AT = "2026-12-11T00:00:00Z";
 
 /**
  * i18n_labels 시드(ERD 02 관리). 앞쪽은 Flyway 시드 그대로: V9 공통 코드 라벨 18행 → V24 메뉴 라벨 5행 → V36 메뉴 라벨 1행.

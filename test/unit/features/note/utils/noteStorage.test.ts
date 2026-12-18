@@ -48,6 +48,6 @@ describe("시드 연결·태그", () => {
     expect(apiNotes.length).toBeGreaterThanOrEqual(3);
     expect(new Set(apiNotes.map((note) => note.folderId)).size).toBeGreaterThanOrEqual(3);
     expect(noteSeed.notes.some((note) => note.ownerId === "u1" && note.tags.length === 0)).toBe(true);
-    expect(schedules.some((schedule) => schedule.title === "12월 주간회의" && schedule.userId === "u1")).toBe(true);
+    expect(schedules.some((schedule) => schedule.title === "1월 주간회의" && schedule.userId === "u1")).toBe(true);
   });
 });

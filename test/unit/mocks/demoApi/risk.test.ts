@@ -10,7 +10,7 @@ import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState } from "@/types";
 
 /**
- * 데모 AI 리스크 API — 14-6 제안 형식(ERD 10: 점수, DELAY 감지, 대응 제안·승인). 기준일 2026-11-08.
+ * 데모 AI 리스크 API — 14-6 제안 형식(ERD 10: 점수, DELAY 감지, 대응 제안·승인). 기준일 2026-12-17.
  * 시드 p1 대응 제안 rs1(t1212 종료일 연장)·rs2·rs3, PM u1.
  */
 const memoryStorage = () => {
@@ -43,7 +43,7 @@ beforeEach(() => {
       return state;
     },
   });
-  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-11-08T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
+  installDemoTransport(createDemoApi({ storage: memoryStorage(), now: () => new Date("2026-12-17T03:00:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
 });
 afterEach(() => {
   installDemoTransport(null);
@@ -62,8 +62,8 @@ describe("리스크 점수는 없다 (명세 최종안에서 FR-AIR-06 삭제)",
 
 describe("지연 감지 (FR-AIR-01, DELAY 4사유)", () => {
   it("마감 경과·진척 부족·선행 지연·마일스톤 지연 예상을 사유·수치와 함께 준다", async () => {
-    setTask("t1213", { status: "todo", startDate: "2026-10-01", endDate: "2026-11-05" });
-    setTask("t1212", { status: "progress", startDate: "2026-11-01", endDate: "2026-11-10", progress: 10, predecessors: ["t1213"] });
+    setTask("t1213", { status: "todo", startDate: "2026-11-09", endDate: "2026-12-14" });
+    setTask("t1212", { status: "progress", startDate: "2026-12-10", endDate: "2026-12-19", progress: 10, predecessors: ["t1213"] });
     const { items } = must(await fetchDelayDetections({ projectId: P1 }));
     const of = (reason: string, taskId: string) => items.find((d) => d.reason === reason && d.targetId === toDemoNumber("task", taskId));
     expect(of("overdue", "t1213")?.metricValue).toBe(3);
@@ -73,7 +73,7 @@ describe("지연 감지 (FR-AIR-01, DELAY 4사유)", () => {
   });
 
   it("목표일이 7일 이내인데 연결 작업이 미완료인 마일스톤은 지연 예상(남은 일수)", async () => {
-    const milestone = must(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "검색 오픈", targetDate: "2026-11-12", taskIds: [toDemoNumber("task", "t1212")] }));
+    const milestone = must(await createMilestone({ requestId: "test-request-id", projectId: P1, name: "검색 오픈", targetDate: "2026-12-21", taskIds: [toDemoNumber("task", "t1212")] }));
     const { items } = must(await fetchDelayDetections({ projectId: P1 }));
     expect(items.find((d) => d.reason === "milestoneAtRisk" && d.targetId === milestone.id)).toMatchObject({ targetType: "milestone", targetName: "검색 오픈", metricValue: 4 });
   });
@@ -93,7 +93,7 @@ describe("대응 제안·승인 (FR-AIR-08·09, PM만)", () => {
 
     const approved = must(await decideRiskResponse({ projectId: P1, responseId: first.id, approve: true }));
     expect(approved).toMatchObject({ status: "approved", decidedByName: "김서연" });
-    expect(state.tasks.find((t) => t.id === "t1212")?.endDate).toBe("2026-11-25");
+    expect(state.tasks.find((t) => t.id === "t1212")?.endDate).toBe("2027-01-01");
     expect(state.history.some((h) => h.taskId === "t1212" && h.field.includes("종료일"))).toBe(true);
 
     const before = state.tasks.find((t) => t.id === "t1231")?.assigneeId;

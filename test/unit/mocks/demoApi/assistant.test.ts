@@ -60,7 +60,7 @@ describe("데모 AI 도우미 — 답", () => {
     const reply = await ask("요구사항 파일 찾아줘");
     expect(reply.mode).toBe("KB_ANSWER");
     expect(reply.aiGenerated).toBe(false);
-    expect(reply.cards).toEqual([{ type: "file", projectId: 1, fileId: 1, name: "통합검색_요구사항_초안.txt", projectName: expect.any(String), createdAt: "2026-11-05T01:30:00Z" }]);
+    expect(reply.cards).toEqual([{ type: "file", projectId: 1, fileId: 1, name: "통합검색_요구사항_초안.txt", projectName: expect.any(String), createdAt: "2026-12-14T01:30:00Z" }]);
     expect(reply.steps[0].label).toMatch(/프로젝트 파일 \d+개 검색/);
   });
 

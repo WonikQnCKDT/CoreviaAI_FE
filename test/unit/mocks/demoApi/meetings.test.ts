@@ -99,7 +99,7 @@ describe("08 회의록 조회", () => {
       [itemNo("ma3"), "open"],
     ]);
     expect(detail.actionItems[0].taskId).toBe(toDemoNumber("task", "t125"));
-    expect(detail.heldAt).toBe("2026-11-05T00:00:00.000Z");
+    expect(detail.heldAt).toBe("2026-12-14T00:00:00.000Z");
   });
 
   it("시스템 관리자·없는 회의록·회의록 기능이 꺼진 프로젝트는 404", async () => {

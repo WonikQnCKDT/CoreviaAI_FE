@@ -2,9 +2,9 @@ import { Link, useNavigate } from "react-router-dom";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { useAuth } from "@/features/auth/authContext";
 import { MoreButton, Panel } from "@/features/dashboard/components/DashboardParts";
-import { useTodayAgenda, type AgendaItem } from "@/features/dashboard/hooks/useTodayAgenda";
+import { AGENDA_LOOKAHEAD_DAYS, useTodayAgenda, type AgendaItem } from "@/features/dashboard/hooks/useTodayAgenda";
 import { MYWORK_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
-import { dayParts, monthDayWeekday } from "@/features/dashboard/utils/dateText";
+import { dayParts, isWeekend, monthDayWeekday } from "@/features/dashboard/utils/dateText";
 import type { MyWorkSummary } from "@/features/dashboard/utils/myWorkDashboard";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
@@ -79,7 +79,7 @@ function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: nu
 
 /**
  * 내 업무 › 할 일 탭의 옆 영역(2026-12-12 현황·할 일 통합). 목록에 없는 정보만 둔다:
- * 오늘 업무일지·일정, 내 업무 상태, 이번 주 마감, 참여 프로젝트. 좁은 화면에서는 목록 아래로 내려간다.
+ * 오늘 업무일지·일정(없으면 다음 일정), 내 업무 상태, 이번 주 마감, 참여 프로젝트. 좁은 화면에서는 목록 아래로 내려간다.
  * 할 일이 하나도 없으면 그릴 것이 없는 상태·이번 주 마감은 숨기고, 이번 주 마감만 0건이면 7칸 대신 한 줄로 알린다.
  */
 export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Props) {
@@ -89,16 +89,21 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
   const agenda = useTodayAgenda(today);
   const hasItems = summary.status.total > 0;
   const agendaItems = agenda.state.phase === "ready" ? agenda.state.items : [];
+  const nextItem = agenda.state.phase === "ready" ? agenda.state.next : null;
+  const weekend = isWeekend(today);
   const participating = summary.projectIds
     .map((id) => findProjectByNumber(projects, id, mode))
     .filter((project) => project !== undefined)
     .slice(0, PROJECTS_SHOWN);
   const weekFrom = summary.week[0]?.date ?? today;
   const weekTo = summary.week[summary.week.length - 1]?.date ?? today;
+  const written = agenda.state.phase === "ready" && agenda.state.worklogWritten;
+  // 주말에는 미작성이어도 재촉하지 않는다. 버튼은 보조 버튼으로 두어 위쪽 [할 일 추가]와 강조가 겹치지 않게 한다
   const worklog =
     agenda.state.phase === "ready"
-      ? { value: agenda.state.worklogWritten ? T.cardWorklogDone : T.cardWorklogTodo, hint: agenda.state.worklogWritten ? T.cardWorklogHintDone : T.cardWorklogHintTodo }
+      ? { value: written ? T.cardWorklogDone : T.cardWorklogTodo, hint: written ? T.cardWorklogHintDone : weekend ? T.cardWorklogHintWeekend : T.cardWorklogHintTodo }
       : { value: "-", hint: agenda.state.phase === "error" ? T.cardWorklogUnknown : T.loading };
+  const calendarDate = agendaItems.length === 0 && nextItem ? nextItem.date : today;
 
   return (
     <div className="space-y-4">
@@ -110,16 +115,16 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
             </p>
             <p className="mt-0.5 text-[12px] text-fg-muted">{worklog.hint}</p>
           </div>
-          <button type="button" className="btn-primary shrink-0" onClick={onOpenJournal}>
-            {T.writeWorklog}
+          <button type="button" className="btn-outline shrink-0" onClick={onOpenJournal}>
+            {written ? T.viewWorklog : T.writeWorklog}
           </button>
         </div>
         <div className="mt-4 border-t border-line pt-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h4 className="text-[14px] font-semibold text-fg-strong">{formatLabel(T.agendaTitle, { count: agendaItems.length })}</h4>
+            <h4 className="text-[14px] font-semibold text-fg-strong">{agendaItems.length > 0 ? formatLabel(T.agendaTitle, { count: agendaItems.length }) : T.agendaTitleNone}</h4>
             <MoreButton
               label={agendaItems.length > AGENDA_SHOWN ? formatLabel(T.agendaMore, { count: agendaItems.length - AGENDA_SHOWN }) : T.agendaOpen}
-              onClick={() => navigate(`/calendar?date=${today}`)}
+              onClick={() => navigate(`/calendar?date=${calendarDate}`)}
             />
           </div>
           {agenda.state.phase === "loading" ? (
@@ -132,7 +137,20 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
               </button>
             </p>
           ) : agendaItems.length === 0 ? (
-            <p className="text-[12px] text-fg-tertiary">{T.agendaEmpty}</p>
+            <div className="space-y-2">
+              <p className="text-[12px] text-fg-tertiary">{weekend ? T.agendaEmptyWeekend : T.agendaEmpty}</p>
+              {nextItem ? (
+                <p className="flex items-center gap-2 rounded-lg bg-surface-subtle px-3 py-2 text-[13px]">
+                  <span className="shrink-0 text-[11.5px] font-semibold text-fg-link">{T.agendaNext}</span>
+                  <span className="shrink-0 tabular-nums text-fg-secondary">
+                    {monthDayWeekday(nextItem.date)} {nextItem.time ?? T.agendaAllDay}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-fg-strong" title={nextItem.title}>{nextItem.title}</span>
+                </p>
+              ) : (
+                <p className="text-[12px] text-fg-tertiary">{formatLabel(T.agendaNoUpcoming, { days: AGENDA_LOOKAHEAD_DAYS })}</p>
+              )}
+            </div>
           ) : (
             <ul className="space-y-2">
               {agendaItems.slice(0, AGENDA_SHOWN).map((item) => (
@@ -170,6 +188,7 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal }: Prop
             ))}
           </dl>
         </div>
+        {summary.status.noDue > 0 && <p className="mt-3 text-[11.5px] text-fg-tertiary">{formatLabel(T.statusNoDue, { count: summary.status.noDue })}</p>}
       </Panel>
       )}
 
