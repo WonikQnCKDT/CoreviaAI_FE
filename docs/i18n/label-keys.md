@@ -3133,7 +3133,6 @@
 | `screen.project.projectDetailOverview.aiLineOpen` | AI 리스크 자세히 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.aiLineOpenScreen` | AI 리스크 화면 열기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.aiLineOverloaded` | 과부하 {count}명 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.aiLineRetry` | 다시 시도 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.aiLineScore` | 위험 {value}점 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.attentionTitle` | 확인이 필요한 업무 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.baseDate` | 기준일 {date} | screen.project.projectDetailOverview |
@@ -3145,10 +3144,10 @@
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesLineLabel` | 이슈 요약 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesLoading` | 이슈를 불러오는 중이에요 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpenValue` | 미해결 이슈 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendUnsupported` | 등록일 정보가 없어 추이를 표시할 수 없습니다. | screen.project.projectDetailOverview |
@@ -3188,7 +3187,6 @@
 | `screen.project.projectDetailOverview.progress` | 전체 진척률 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.progressTip` | 최하위 업무의 진척률을 예상 작업량으로 가중 평균한 값입니다. 자동 계산되며 직접 수정할 수 없습니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.progressTipLabel` | 전체 진척률 계산 기준 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.referenceTitle` | 참고 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.remaining` | D-{days} | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.retry` | 다시 시도 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.stageCurrent` | 현재 단계 | screen.project.projectDetailOverview |

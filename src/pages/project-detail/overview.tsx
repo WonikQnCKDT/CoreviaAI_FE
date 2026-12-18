@@ -8,7 +8,7 @@ import OverviewStart from "@/features/project/components/overview/OverviewStart"
 import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTasks";
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
-import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
+import OverviewIssueLine, { type IssueSummary } from "@/features/project/components/overview/OverviewIssueLine";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -204,6 +204,7 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         today={today}
         risk={data.risk.state}
         onRetryRisk={data.risk.reload}
+        issueLine={<OverviewIssueLine projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />}
       />
 
       {empty ? (
@@ -241,15 +242,6 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
           />
         </>
       )}
-
-      <section aria-labelledby="overview-reference">
-        <h3 id="overview-reference" className="mb-2 text-[13px] font-semibold text-foreground-600">
-          {T.referenceTitle}
-        </h3>
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-          <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />
-        </div>
-      </section>
     </div>
   );
 }

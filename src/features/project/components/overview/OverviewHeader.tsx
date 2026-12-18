@@ -27,6 +27,8 @@ interface Props {
   /** AI 리스크 요약(10 GET risk-score). 판정·지연 업무·종료 칸과 아래 AI 줄에 함께 쓴다 */
   risk: SectionState<RiskScore | null>;
   onRetryRisk: () => void;
+  /** AI 줄 아래 이슈 한 줄(예전 맨 아래 이슈 카드). 이슈 기능을 쓰지 않으면 없다 */
+  issueLine?: ReactNode;
 }
 
 /** 판정별 모양. 색만으로 구분하지 않도록 아이콘과 판정 글자를 함께 둔다 */
@@ -65,8 +67,9 @@ const verdictLines = function (verdict: Verdict, progress: number | null, elapse
  * 주관 부서·PM·기간·인원·코드는 맨 아래 한 줄로 작게 둔다. 프로젝트 설명은 접어 둔다.
  * AI 리스크를 이 카드에 합친다(2026-12-18, SCRUM-155): 판정에 AI 종료 지연을 반영하고, 지연 업무 칸에 지연 위험 건수,
  * 종료 칸에 지연 예상(늦을 때만), 숫자 아래 한 줄에 분석 기준일·점수·진행 부진·과부하를 둔다. 오늘 기준 값과 섞이지 않게 'AI'를 붙인다.
+ * 그 아래에 미해결 이슈·4주 추이 한 줄(issueLine)을 둔다(맨 아래 이슈 카드를 합침).
  */
-export default function OverviewHeader({ project, users, progress, lateCount, taskCount, today, risk, onRetryRisk }: Props) {
+export default function OverviewHeader({ project, users, progress, lateCount, taskCount, today, risk, onRetryRisk, issueLine }: Props) {
   const [codeCopied, setCodeCopied] = useState(false);
   const pm = users.find((u) => u.id === project.pmId);
   const elapsed = elapsedPercent(project.startDate, project.endDate, today);
@@ -141,6 +144,7 @@ export default function OverviewHeader({ project, users, progress, lateCount, ta
       </dl>
 
       <AiLine projectId={project.id} risk={risk} onRetry={onRetryRisk} />
+      {issueLine}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-background-200 pt-3 text-[13px] text-foreground-700">
         <Meta label={T.dept}>{depts.length > 0 ? depts.join(", ") : "-"}</Meta>
@@ -214,7 +218,7 @@ function AiLine({ projectId, risk, onRetry }: { projectId: string; risk: Section
         <>
           <span className="text-rose-600">{risk.message}</span>
           <button type="button" className="btn-ghost min-h-[24px] px-2 py-0.5 text-[12.5px]" onClick={onRetry}>
-            {T.aiLineRetry}
+            {T.retry}
           </button>
         </>
       );
