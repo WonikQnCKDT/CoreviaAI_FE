@@ -1,4 +1,4 @@
-import { apiRequest, type ApiResult } from "@/shared/api/client";
+import { apiRequest, apiStreamRequest, isDemoTransportInstalled, type ApiResult, type ApiStreamEvent } from "@/shared/api/client";
 
 /** SUMMARY: 현재 노트 요약, KB_ANSWER: 자료를 찾아 쓴 답, NO_EVIDENCE: 근거 없음(추측 답 없음) */
 export type AssistantMode = "SUMMARY" | "KB_ANSWER" | "NO_EVIDENCE";
@@ -121,12 +121,47 @@ export const toAssistantReply = function (dto: unknown): AssistantReply | null {
 };
 
 /**
- * AI 도우미 질문(FR-KB-03). 서버가 질문으로 요약(현재 노트)인지 자료 검색인지 정한다.
- * 서버 응답은 최대 28초 안에 오므로 제한 시간은 35초로 둔다. 데모 모드는 데모 API가 같은 경로로 답한다.
+ * AI 도우미 질문(FR-KB-03). 실제 서버는 도구 선택 진행과 답 조각을 SSE로 보내며, 데모 모드는 규칙 기반 응답을 사용한다.
  */
-export const askAssistant = async function (question: string, currentNoteId: number | null, signal?: AbortSignal): Promise<ApiResult<AssistantReply>> {
-  const result = await apiRequest<unknown>({ method: "POST", path: "/ai/assistant", body: { question, currentNoteId }, signal, timeoutMs: 35_000 });
-  if (result.ok === false) return result;
-  const reply = toAssistantReply(result.data);
-  return reply ? { ok: true, data: reply } : { ok: false, failure: { kind: "http", status: 502, code: null, message: null } };
+const toStreamReply = (value: unknown): AssistantReply | null => {
+  if (!isRecord(value) || typeof value.answer !== "string") return null;
+  const mode: AssistantMode = value.intent === "NOTE_SUMMARY" || value.intent === "WORKLOG_SUMMARY" ? "SUMMARY" : value.outcome === "NO_EVIDENCE" || value.outcome === "UNSUPPORTED" ? "NO_EVIDENCE" : "KB_ANSWER";
+  const cards: AssistantCard[] = [];
+  if (Array.isArray(value.sources)) for (const source of value.sources) {
+    if (!isRecord(source)) continue;
+    const id = positiveInt(source.sourceId);
+    const title = text(source.title);
+    if (!id || !title) continue;
+    if (source.type === "KB") cards.push({ type: "kb", registrationId: id, versionNo: null, title, snippet: null });
+    if (source.type === "NOTE") cards.push({ type: "note", noteId: id, title, snippet: null, updatedAt: null });
+  }
+  return { mode, found: mode !== "NO_EVIDENCE", answer: value.answer, aiGenerated: value.aiGenerated === true, steps: [], cards: cards.slice(0, MAX_CARDS) };
+};
+
+export type AssistantStreamUpdate = { type: "progress"; message: string } | { type: "delta"; text: string };
+
+/** 실제 서버에서는 SSE를 사용하고 데모는 기존 규칙 기반 API를 유지한다. */
+export const askAssistant = async function (
+  question: string, currentNoteId: number | null, signal?: AbortSignal,
+  onUpdate?: (update: AssistantStreamUpdate) => void,
+): Promise<ApiResult<AssistantReply>> {
+  if (isDemoTransportInstalled()) {
+    const result = await apiRequest<unknown>({ method: "POST", path: "/ai/assistant", body: { question, currentNoteId }, signal, timeoutMs: 35_000 });
+    if (result.ok === false) return result;
+    const reply = toAssistantReply(result.data);
+    if (!reply) return { ok: false, failure: { kind: "http", status: 502, code: null, message: null } };
+    onUpdate?.({ type: "delta", text: reply.answer });
+    return { ok: true, data: reply };
+  }
+  let finalReply: AssistantReply | null = null;
+  let streamError: { code?: string; message?: string } | null = null;
+  const response = await apiStreamRequest({ method: "POST", path: "/ai/assistant/stream", body: { question, currentNoteId, currentProjectId: null }, signal, timeoutMs: 120_000 }, (event: ApiStreamEvent) => {
+    if (event.event === "progress" && isRecord(event.data) && typeof event.data.message === "string") onUpdate?.({ type: "progress", message: event.data.message });
+    if (event.event === "delta" && isRecord(event.data) && typeof event.data.text === "string") onUpdate?.({ type: "delta", text: event.data.text });
+    if (event.event === "result") finalReply = toStreamReply(event.data);
+    if (event.event === "error" && isRecord(event.data)) streamError = { code: text(event.data.code) ?? undefined, message: text(event.data.message) ?? undefined };
+  });
+  if (!response.ok) return response;
+  if (streamError) return { ok: false, failure: { kind: "http", status: 422, code: streamError.code ?? null, message: streamError.message ?? null } };
+  return finalReply ? { ok: true, data: finalReply } : { ok: false, failure: { kind: "http", status: 502, code: null, message: "스트림에 최종 답변이 없습니다" } };
 };

@@ -24,6 +24,8 @@ interface Exchange {
   /** 답을 기다리는 중이면 pending */
   status: "pending" | "done" | "failed" | "timeout";
   reply: AssistantReply | null;
+  streamedAnswer: string;
+  progress: string;
   noteId: number | null;
   save: SaveState | null;
 }
@@ -43,8 +45,8 @@ const SUGGESTIONS: Suggestion[] = [
 
 /**
  * 모든 화면에서 쓰는 AI 도우미 패널(SCRUM-203). 상단바 버튼이나 Ctrl/⌘+K로 열고, 화면을 옮겨도 대화가 남는다.
- * 질문은 api·데모 모드 모두 POST /ai/assistant로 보낸다(데모 모드는 데모 API가 같은 모양으로 답한다).
- * 답 아래 카드는 서버가 준 cards·sources로만 그린다.
+ * API 모드는 SSE로 진행 상태와 답 조각을 표시하고, 데모 모드는 규칙 기반 API 응답을 쓴다.
+ * 답 아래 카드는 서버가 돌려준 출처로만 그린다.
  */
 export default function AssistantPanel() {
   const { open, setOpen, note, width, setWidth } = useAssistant();
@@ -106,11 +108,13 @@ export default function AssistantPanel() {
     setStatus("");
     setInput("");
     const id = nextId.current++;
-    setExchanges((prev) => [...prev, { id, question, status: "pending", reply: null, noteId, save: null }]);
+    setExchanges((prev) => [...prev, { id, question, status: "pending", reply: null, streamedAnswer: "", progress: "", noteId, save: null }]);
     const abort = new AbortController();
     controller.current = abort;
     asking.current = true;
-    const result = await askAssistant(question, noteId, abort.signal);
+    const result = await askAssistant(question, noteId, abort.signal, (update) => {
+      setExchanges((prev) => prev.map((item) => item.id !== id ? item : update.type === "delta" ? { ...item, streamedAnswer: item.streamedAnswer + update.text } : { ...item, progress: update.message }));
+    });
     if (controller.current === abort) {
       controller.current = null;
       asking.current = false;
@@ -260,9 +264,12 @@ export default function AssistantPanel() {
                     <i className="ri-sparkling-2-fill text-primary-600" aria-hidden="true" /> {T.assistant}
                   </p>
                   {exchange.status === "pending" && (
-                    <p role="status" className="flex items-center gap-2 text-[12.5px] text-foreground-600">
-                      <i className="ri-loader-4-line animate-spin motion-reduce:animate-none" aria-hidden="true" /> {T.thinking}
-                    </p>
+                    <>
+                      <p role="status" className="flex items-center gap-2 text-[12.5px] text-foreground-600">
+                        <i className="ri-loader-4-line animate-spin motion-reduce:animate-none" aria-hidden="true" /> {exchange.progress || T.thinking}
+                      </p>
+                      {exchange.streamedAnswer && <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[21px] text-foreground-900">{exchange.streamedAnswer}</p>}
+                    </>
                   )}
                   {(exchange.status === "failed" || exchange.status === "timeout") && (
                     <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800">

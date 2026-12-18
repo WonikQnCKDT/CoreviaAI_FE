@@ -325,7 +325,7 @@ describe("05 칸반 보드", () => {
 });
 
 describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
-  const generate = () => generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "" } });
+  const generate = () => generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } });
 
   /** 초안에서 분석 단계 작업 두 개와 첫 마일스톤만 고른 반영 본문 */
   const bodyFrom = (draft: WbsDraft, overrides: Partial<ApplyDraftBody> = {}): ApplyDraftBody => {
@@ -360,7 +360,7 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     as("u2");
     expect(statusOf(await generate())).toBe(403);
     as("u1");
-    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: " ", requirementsText: "", constraints: [], userInstruction: "" } }))).toBe(400);
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: " ", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }))).toBe(400);
     state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, method: "none" } : p)) };
     expect(statusOf(await generate())).toBe(404);
   });
@@ -440,7 +440,7 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: phases[0].id, fields: fields() }));
     expect(state.tasks.find((t) => toDemoNumber("task", t.id) === created.taskId)?.stage).toBe("custom:기획");
 
-    const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }));
+    const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }));
     expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set(phases.map(({ id }) => id)));
     expect(draft.tasks[0].name).toBe("기획 수행");
   });
@@ -461,6 +461,6 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     expect(must(await fetchProjectPhases({ projectId: P1 }))).toEqual([]);
     const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: null, fields: fields() }));
     expect(find(created.tasks, created.taskId)?.phaseId).toBeNull();
-    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "" } }))).toBe(404);
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }))).toBe(404);
   });
 });

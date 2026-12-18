@@ -523,6 +523,8 @@ export interface DraftInput {
   requirementsText: string;
   constraints: string[];
   userInstruction: string;
+  /** 첨부할 노트 ID. 서버가 요청자의 열람 권한을 확인한 뒤 본문을 읽는다 */
+  noteIds: number[];
 }
 
 /**
@@ -538,6 +540,7 @@ export const generateWbsDraft = async function ({ projectId, input, signal }: { 
     requirementsText: input.requirementsText.trim() || null,
     constraints: input.constraints.map((c) => c.trim()).filter(Boolean),
     userInstruction: input.userInstruction.trim() || null,
+    noteIds: input.noteIds,
   };
   const result = await apiRequest<WbsDraftDto>({
     method: "POST",

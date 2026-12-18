@@ -10,7 +10,7 @@ import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 /**
- * 모든 화면의 AI 도우미(SCRUM-203). 데모는 데모 API(POST /ai/assistant)가, api 모드는 서버 응답 흉내(stubFetch)가 답한다.
+ * 모든 화면의 AI 도우미(SCRUM-203). 데모는 데모 API(POST /ai/assistant)가, api 모드는 서버 SSE 응답 흉내(stubFetch)가 답한다.
  * 두 모드가 같은 패널·같은 요청을 쓴다.
  */
 const LocationProbe = () => {
@@ -40,6 +40,14 @@ const renderPanel = (mode: "demo" | "api", withNote = false) =>
       },
     ],
   });
+
+const sseOk = (answer = "외부 반출은 금지예요.") => new Response([
+  'event: start\ndata: {"requestId":"r1","sessionId":1,"userMessageId":2}\n\n',
+  'event: progress\ndata: {"stage":"GENERATING","message":"답변 생성 중"}\n\n',
+  `event: delta\ndata: ${JSON.stringify({ text: answer })}\n\n`,
+  `event: result\ndata: ${JSON.stringify({ outcome: "ANSWERED", answer, aiGenerated: true, intent: "KB_SEARCH", sources: [{ type: "KB", sourceId: 3, title: "정보보안 지침" }], pendingAction: null })}\n\n`,
+  'event: done\ndata: {"requestId":"r1","sessionId":1}\n\n',
+].join(""), { status: 200, headers: { "Content-Type": "text/event-stream" } });
 
 const panel = () => screen.getByRole("complementary", { name: T.panelTitle });
 /** 닫힌(hidden) 패널은 접근성 트리에 없으므로 요소로 찾는다 */
@@ -202,22 +210,41 @@ describe("AI 도우미 패널 (api)", () => {
   const answer = { mode: "KB_ANSWER", found: true, answer: "외부 반출은 금지예요.", aiGenerated: true, sources: [{ registrationId: 3, versionNo: 2, title: "정보보안 지침" }] };
 
   it("지금 서버 응답(sources만)도 지식 허브 카드로 보이고, 누르면 노트 화면에서 그 문서를 연다", async () => {
-    const { calls } = stubFetch({ "POST /api/ai/assistant": () => jsonOk(answer) });
+    const { calls } = stubFetch({ "POST /api/ai/assistant/stream": () => sseOk(answer.answer) });
     renderPanel("api");
     openWithShortcut();
     askText("보안 지침 알려줘");
     const card = await within(panel()).findByRole("button", { name: `정보보안 지침 · ${T.cardKb}` });
     expect(within(panel()).getByText(T.aiGenerated)).toBeTruthy();
-    expect(calls.find((call) => call.path === "/api/ai/assistant")?.body).toEqual({ question: "보안 지침 알려줘", currentNoteId: null });
+    expect(calls.find((call) => call.path === "/api/ai/assistant/stream")?.body).toEqual({ question: "보안 지침 알려줘", currentNoteId: null, currentProjectId: null });
     fireEvent.click(card);
     expect(location()).toBe("/notes?entry=3");
+  });
+
+  it("답이 끝나기 전에 progress와 delta를 즉시 표시한다", async () => {
+    let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
+    const encoder = new TextEncoder();
+    const response = () => new Response(new ReadableStream<Uint8Array>({ start(value) { controller = value; } }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    stubFetch({ "POST /api/ai/assistant/stream": response });
+    renderPanel("api");
+    openWithShortcut();
+    askText("보안 지침 알려줘");
+    await waitFor(() => expect(controller).not.toBeNull());
+    await act(async () => controller?.enqueue(encoder.encode('event: progress\ndata: {"message":"관련 자료 검색 중"}\n\nevent: delta\ndata: {"text":"검색 중간 답"}\n\n')));
+    expect(await within(panel()).findByText("관련 자료 검색 중")).toBeTruthy();
+    expect(within(panel()).getByText("검색 중간 답")).toBeTruthy();
+    await act(async () => {
+      controller?.enqueue(encoder.encode(`event: result\ndata: ${JSON.stringify({ outcome: "ANSWERED", answer: "검색 중간 답", aiGenerated: true, intent: "KB_SEARCH", sources: [], pendingAction: null })}\n\nevent: done\ndata: {}\n\n`));
+      controller?.close();
+    });
+    expect(await within(panel()).findByText("검색 중간 답")).toBeTruthy();
   });
 
   it("실패하면 안내와 다시 묻기를 보이고, 다시 물으면 같은 질문을 보낸다. 기다리는 동안은 보내기가 꺼진다", async () => {
     let reply: (response: Response) => void = () => undefined;
     let attempt = 0;
     const { calls } = stubFetch({
-      "POST /api/ai/assistant": () => {
+      "POST /api/ai/assistant/stream": () => {
         attempt += 1;
         return attempt === 1 ? jsonFail(500, "서버 오류") : new Promise<Response>((resolve) => (reply = resolve));
       },
@@ -230,27 +257,27 @@ describe("AI 도우미 패널 (api)", () => {
     await within(panel()).findByText(T.thinking);
     fireEvent.change(within(panel()).getByLabelText(T.placeholder), { target: { value: "다른 질문" } });
     expect((within(panel()).getByRole("button", { name: T.send }) as HTMLButtonElement).disabled).toBe(true);
-    await act(async () => reply(jsonOk(answer)));
+    await act(async () => reply(sseOk(answer.answer)));
     expect(await within(panel()).findByText("외부 반출은 금지예요.")).toBeTruthy();
-    expect(calls.filter((call) => call.path === "/api/ai/assistant").map((call) => call.body)).toEqual([
-      { question: "보안 지침 알려줘", currentNoteId: null },
-      { question: "보안 지침 알려줘", currentNoteId: null },
+    expect(calls.filter((call) => call.path === "/api/ai/assistant/stream").map((call) => call.body)).toEqual([
+      { question: "보안 지침 알려줘", currentNoteId: null, currentProjectId: null },
+      { question: "보안 지침 알려줘", currentNoteId: null, currentProjectId: null },
     ]);
   });
 
   it("같은 순간에 두 번 보내도 질문은 한 번만 간다", async () => {
-    const { calls } = stubFetch({ "POST /api/ai/assistant": () => jsonOk(answer) });
+    const { calls } = stubFetch({ "POST /api/ai/assistant/stream": () => sseOk(answer.answer) });
     renderPanel("api");
     openWithShortcut();
     const suggestion = within(panel()).getByRole("button", { name: new RegExp(T.suggestKb) });
     fireEvent.click(suggestion);
     fireEvent.click(suggestion);
     expect(await within(panel()).findByText("외부 반출은 금지예요.")).toBeTruthy();
-    expect(calls.filter((call) => call.path === "/api/ai/assistant")).toHaveLength(1);
+    expect(calls.filter((call) => call.path === "/api/ai/assistant/stream")).toHaveLength(1);
   });
 
   it("응답 모양이 어긋나면 실패로 보인다", async () => {
-    stubFetch({ "POST /api/ai/assistant": () => jsonOk({ answer: 3 }) });
+    stubFetch({ "POST /api/ai/assistant/stream": () => new Response("", { status: 200, headers: { "Content-Type": "text/event-stream" } }) });
     renderPanel("api");
     openWithShortcut();
     askText("질문");
@@ -258,18 +285,18 @@ describe("AI 도우미 패널 (api)", () => {
   });
 
   it("노트 화면에서는 열린 노트를 맥락으로 보내고 요약 추천을 맨 앞에 둔다. 맥락을 빼면 보내지 않는다", async () => {
-    const { calls } = stubFetch({ "POST /api/ai/assistant": () => jsonOk({ ...answer, mode: "SUMMARY", sources: [] }) });
+    const { calls } = stubFetch({ "POST /api/ai/assistant/stream": () => sseOk("열린 노트 요약입니다.") });
     renderPanel("api", true);
     openWithShortcut();
     expect(within(panel()).getByText(formatLabel(T.contextNote, { title: "회의 메모" }))).toBeTruthy();
     const suggestions = within(panel()).getAllByRole("listitem");
     expect(suggestions[0].textContent).toContain(T.suggestSummary);
     fireEvent.click(within(panel()).getByRole("button", { name: new RegExp(T.suggestSummary) }));
-    await waitFor(() => expect(calls.some((call) => call.path === "/api/ai/assistant")).toBe(true));
+    await waitFor(() => expect(calls.some((call) => call.path === "/api/ai/assistant/stream")).toBe(true));
     fireEvent.click(within(panel()).getByRole("button", { name: T.contextRemove }));
-    await within(panel()).findByText("외부 반출은 금지예요.");
+    await within(panel()).findByText("열린 노트 요약입니다.");
     askText("다시 정리해 줘");
-    await waitFor(() => expect(calls.filter((call) => call.path === "/api/ai/assistant")).toHaveLength(2));
-    expect(calls.filter((call) => call.path === "/api/ai/assistant").map((call) => (call.body as { currentNoteId: number | null }).currentNoteId)).toEqual([5, null]);
+    await waitFor(() => expect(calls.filter((call) => call.path === "/api/ai/assistant/stream")).toHaveLength(2));
+    expect(calls.filter((call) => call.path === "/api/ai/assistant/stream").map((call) => (call.body as { currentNoteId: number | null }).currentNoteId)).toEqual([5, null]);
   });
 });

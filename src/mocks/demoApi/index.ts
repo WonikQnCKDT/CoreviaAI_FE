@@ -16,6 +16,7 @@ import { createKnowledgeHubHandler } from "@/mocks/demoApi/knowledgeHub";
 import { createNoteHandler } from "@/mocks/demoApi/notes";
 import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
 import { createProjectCalendarHandler } from "@/mocks/demoApi/projectCalendar";
+import { createProjectListHandler } from "@/mocks/demoApi/projectLists";
 import { createProjectNoteHandler } from "@/mocks/demoApi/projectNotes";
 import { createProjectSettingsHandler } from "@/mocks/demoApi/projectSettings";
 import { createProjectWorkHandler } from "@/mocks/demoApi/projects";
@@ -71,6 +72,7 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createProjectNoteHandler(context),
     createProjectSettingsHandler(context),
     createProjectCalendarHandler(context),
+    createProjectListHandler(context),
     createProjectWorkHandler(context),
     createMeetingHandler(context),
     createFileHandler(context, fileContents, fileCopySources),

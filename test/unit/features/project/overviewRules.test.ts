@@ -90,9 +90,19 @@ describe("projectVerdict (지금 상태 판정)", () => {
   it("앞서 있어도 지연 업무가 있으면 주의, 종료일이 지나면 위험", () => {
     expect(projectVerdict({ ...base, progress: 80, lateCount: 1 }).level).toBe("caution");
     const over = projectVerdict({ ...base, progress: 99, lateCount: 0, today: "2026-12-22" });
-    expect(over).toEqual({ level: "risk", gap: 1, daysLeft: -1 });
+    expect(over).toEqual({ level: "risk", gap: 1, daysLeft: -1, aiDelayDays: null });
     // 종료일 당일은 지난 것이 아니다
     expect(projectVerdict({ ...base, progress: 100, lateCount: 0, today: "2026-12-21" }).level).toBe("ok");
+  });
+  it("AI가 종료 지연을 예상하면(1영업일 이상) 주의. 0·음수·모름(null)은 반영하지 않고, 더 무거운 판정은 그대로", () => {
+    expect(projectVerdict({ ...base, progress: 80, lateCount: 0, aiDelayDays: 1 })).toEqual({ level: "caution", gap: -30, daysLeft: 10, aiDelayDays: 1 });
+    expect(projectVerdict({ ...base, progress: 80, lateCount: 0, aiDelayDays: 0 })).toEqual({ level: "ok", gap: -30, daysLeft: 10, aiDelayDays: null });
+    expect(projectVerdict({ ...base, progress: 80, lateCount: 0, aiDelayDays: -2 }).level).toBe("ok");
+    expect(projectVerdict({ ...base, progress: 80, lateCount: 0, aiDelayDays: null }).level).toBe("ok");
+    expect(projectVerdict({ ...base, progress: 30, lateCount: 0, aiDelayDays: 3 }).level).toBe("risk");
+    expect(projectVerdict({ ...base, progress: 100, lateCount: 0, aiDelayDays: 3, done: true }).level).toBe("done");
+    // 판정할 다른 값이 없어도 AI 지연 예상이 있으면 보류하지 않는다
+    expect(projectVerdict({ progress: null, startDate: null, endDate: null, lateCount: null, aiDelayDays: 2, done: false, today: "2026-12-11" }).level).toBe("caution");
   });
   it("완료된 프로젝트는 완료, 판단할 값이 없으면 보류", () => {
     expect(projectVerdict({ ...base, progress: 10, lateCount: 3, done: true }).level).toBe("done");
@@ -190,7 +200,7 @@ describe("toAgendaEvents (캘린더 응답 → 일정)", () => {
 describe("projectVerdict (업무가 없는 새 프로젝트)", () => {
   const base = { progress: 0, startDate: "2026-12-01", endDate: "2026-12-21", lateCount: 0, done: false };
   it("업무가 0건이면 뒤처져 보여도 '준비 중'이고, 업무를 모르면(null) 원래 판정을 쓴다", () => {
-    expect(projectVerdict({ ...base, taskCount: 0, today: "2026-12-15" })).toEqual({ level: "preparing", gap: null, daysLeft: 6 });
+    expect(projectVerdict({ ...base, taskCount: 0, today: "2026-12-15" })).toEqual({ level: "preparing", gap: null, daysLeft: 6, aiDelayDays: null });
     expect(projectVerdict({ ...base, taskCount: null, today: "2026-12-15" }).level).toBe("risk");
     expect(projectVerdict({ ...base, taskCount: 1, today: "2026-12-02" }).level).toBe("ok");
   });

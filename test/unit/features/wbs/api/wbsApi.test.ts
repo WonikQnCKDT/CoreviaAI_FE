@@ -237,13 +237,22 @@ describe("변경 요청 본문", () => {
 });
 
 describe("AI 초안", () => {
+  it("생성 요청은 첨부 노트의 ID만 보낸다", async () => {
+    const { calls } = stubFetch({ "POST /api/projects/7/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") });
+    await generateWbsDraft({
+      projectId: 7,
+      input: { projectPurpose: "목적", requirementsText: "", constraints: [], userInstruction: "", noteIds: [3, 5] },
+    });
+    expect(calls[0].body).toMatchObject({ noteIds: [3, 5] });
+  });
+
   it("생성 요청은 빈 값을 null로, 빈 제약조건 줄은 뺀다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") });
     const result = await generateWbsDraft({
       projectId: 7,
-      input: { projectPurpose: " 발주 전산화 ", requirementsText: "", constraints: ["12월 오픈", " ", ""], userInstruction: " " },
+      input: { projectPurpose: " 발주 전산화 ", requirementsText: "", constraints: ["12월 오픈", " ", ""], userInstruction: " ", noteIds: [] },
     });
-    expect(calls[0].body).toEqual({ projectPurpose: "발주 전산화", requirementsText: null, constraints: ["12월 오픈"], userInstruction: null });
+    expect(calls[0].body).toEqual({ projectPurpose: "발주 전산화", requirementsText: null, constraints: ["12월 오픈"], userInstruction: null, noteIds: [] });
     expect(result).toMatchObject({ ok: false, failure: { status: 503 } });
   });
 
@@ -264,7 +273,7 @@ describe("AI 초안", () => {
       let settled = false;
       const pending = generateWbsDraft({
         projectId: 7,
-        input: { projectPurpose: "목적", requirementsText: "요구", constraints: [], userInstruction: "" },
+        input: { projectPurpose: "목적", requirementsText: "요구", constraints: [], userInstruction: "", noteIds: [] },
       }).then((result) => {
         settled = true;
         return result;
