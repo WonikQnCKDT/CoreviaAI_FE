@@ -3,7 +3,7 @@ import { fetchMyRiskOverloads, type MyOverload } from "@/features/mywork/api/myR
 import type { ApiFailure } from "@/shared/api/client";
 
 /**
- * 이번 주 내 공수(GET /me/risk-overloads, SCRUM-89)를 한 번 받아 위쪽 AI 리스크 경고 줄과 옆 '이번 주' 패널이 함께 쓴다.
+ * 이번 주 내 공수(GET /me/risk-overloads, SCRUM-89)를 한 번 받아 배너의 AI 리스크 문장과 옆 '이번 주' 패널이 함께 쓴다.
  * enabled가 false면(다른 탭·할 일 0건) 부르지 않는다. reloadKey가 바뀌면(진척률 저장 등) 다시 받는다.
  */
 

@@ -20,14 +20,13 @@ import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/Tod
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
-import { MY_RISK_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
+import { TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
-import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
+import { isTaskFilter, loadTaskFilter, saveTaskFilter, type TaskFilter } from "@/features/mywork/utils/filters";
 import { riskLineOf } from "@/features/mywork/utils/riskLine";
 import { isFirstTodo, matchesFilter, orderTodos, todoStats } from "@/features/mywork/utils/todoRules";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
-import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -111,7 +110,7 @@ export default function ServerMyWorkPage() {
     return requested !== null && isTaskFilter(requested) ? requested : loadTaskFilter();
   });
   const { dialog, dialogError, busy, notice, submitDialog, toggleDone, remove, closeDialog, openCreate, openEdit } = useTodoMutations(reload);
-  /** 진척률 저장 결과 안내. 저장하면 목록과 내 공수 카드를 다시 받는다 */
+  /** 진척률 저장 결과 안내. 저장하면 목록과 이번 주 내 공수를 다시 받는다 */
   const [progressNotice, setProgressNotice] = useState<string | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const onProgressSaved = (message: string) => {
@@ -132,7 +131,7 @@ export default function ServerMyWorkPage() {
   useEffect(() => {
     if (tab === "todo" && focusTodoKey) focusRowRef.current?.scrollIntoView?.({ block: "center" });
   }, [tab, focusTodoKey, state.phase]);
-  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, risk: 0, open: 0, done: 0 };
+  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
   const visible = orderTodos(all.filter((item) => matchesFilter(item, filter)));
   const firstItems = visible.filter(isFirstTodo);
@@ -141,7 +140,7 @@ export default function ServerMyWorkPage() {
   const summary = useMemo(() => (ready ? summarizeMyWork(ready.active, ready.done, todayText) : null), [ready, todayText]);
   /** 진행 중·완료가 모두 0건(신입·미배정)이면 0만 늘어선 카드·필터 대신 시작하기 안내를 보인다. 배너·옆 영역과 같은 기준(summary)을 쓴다 */
   const nothingYet = summary !== null && summary.status.total === 0;
-  // 내 공수는 한 번 받아 위쪽 경고 줄과 옆 '이번 주' 패널이 함께 쓴다
+  // 내 공수는 한 번 받아 배너의 AI 리스크 문장과 옆 '이번 주' 패널이 함께 쓴다
   const weeklyLoad = useMyWeeklyLoad(tab === "todo" && ready !== null && !nothingYet, loadKey);
   // 내 공수의 업무 번호로 내 할 일 목록에서 업무 이름을 찾는다(같은 번호 체계)
   const taskTitles = useMemo(() => new Map((ready?.active ?? []).filter((item) => item.source === "task").map((item) => [`${item.projectId}:${item.id}`, item.title])), [ready]);
