@@ -107,6 +107,10 @@ describe("내 업무 목록 필터 — 주소로 정해 열기(전체 현황 카
     stubFetch({});
     renderApp({ mode: "demo", route: "/?tab=todo&filter=late", routes: [{ path: "/", element: <MyWorkPage /> }] });
     await waitFor(() => expect(pressed(TODO_TEXT.kpiLate)).toBe("true"));
+    // 데모 모드도 목록 위 한 줄이 지금 보는 범위를 알린다
+    expect(await screen.findByText(new RegExp(`^${TODO_TEXT.kpiLate} \\d+건만 보고 있어요$`))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: TODO_TEXT.filterReset }));
+    await waitFor(() => expect(pressed(TODO_TEXT.kpiOpen)).toBe("true"));
   });
 
   it("모르는 값이면 저장된 필터(기본 진행 중)로 연다", async () => {

@@ -1242,6 +1242,9 @@
 | `mywork.todo.editTitle` | 할 일 수정 | mywork.todo |
 | `mywork.todo.empty` | 표시할 항목이 없습니다. | mywork.todo |
 | `mywork.todo.emptyHint` | 개인 할 일을 추가하거나, 프로젝트에서 업무를 배정받으면 여기에 표시됩니다. | mywork.todo |
+| `mywork.todo.filterAll` | 전체 할 일 {count}건 | mywork.todo |
+| `mywork.todo.filterReset` | 전체 보기 | mywork.todo |
+| `mywork.todo.filterShowing` | {label} {count}건만 보고 있어요 | mywork.todo |
 | `mywork.todo.firstGroup` | 먼저 할 일 {count}건 | mywork.todo |
 | `mywork.todo.invalid` | 입력값을 확인해 주세요. | mywork.todo |
 | `mywork.todo.kpiDone` | 완료한 할 일 | mywork.todo |
@@ -1265,7 +1268,6 @@
 | `mywork.todo.notFound` | 할 일을 찾을 수 없습니다. 이미 삭제되었을 수 있어 목록을 새로 불러왔습니다. | mywork.todo |
 | `mywork.todo.openProject` | 프로젝트에서 보기 | mywork.todo |
 | `mywork.todo.overdue` | 지연 | mywork.todo |
-| `mywork.todo.refreshNote` | 1분마다 자동으로 새로 고칩니다. | mywork.todo |
 | `mywork.todo.reopened` | '{name}'의 완료를 해제했습니다. | mywork.todo |
 | `mywork.todo.restGroup` | 그 밖의 할 일 {count}건 | mywork.todo |
 | `mywork.todo.retry` | 다시 시도 | mywork.todo |
@@ -1275,7 +1277,6 @@
 | `mywork.todo.sourceApproval` | 산출물 승인 | mywork.todo |
 | `mywork.todo.sourcePersonal` | 개인 | mywork.todo |
 | `mywork.todo.sourceTask` | 배정 업무 | mywork.todo |
-| `mywork.todo.taskNote` | 배정 업무의 상태는 프로젝트의 칸반에서 바꿉니다. | mywork.todo |
 | `mywork.todo.timeout` | 응답이 늦어 요청을 멈췄습니다. 같은 내용으로 다시 저장하면 중복 없이 처리됩니다. | mywork.todo |
 | `mywork.todo.titleControl` | 할 일에는 줄바꿈·탭 같은 제어 문자를 쓸 수 없습니다. | mywork.todo |
 | `mywork.todo.titleLabel` | 할 일 | mywork.todo |

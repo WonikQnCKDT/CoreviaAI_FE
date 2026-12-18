@@ -151,6 +151,8 @@ export default function ServerMyWorkPage() {
 
   /** 위 요약 카드가 목록 필터다(2026-12-18 필터 버튼 줄을 없앰). 누르면 화면은 그대로 두고 아래 목록만 바꾼다 */
   const applyKpi = (next: TaskFilter) => setFilter(next);
+  /** 카드 이름(목록 위 한 줄에 쓴다). 카드와 같은 문구다 */
+  const filterLabel: Record<TaskFilter, string> = { open: TODO_TEXT.kpiOpen, late: TODO_TEXT.kpiLate, today: TODO_TEXT.kpiToday, soon: TODO_TEXT.kpiSoon, done: TODO_TEXT.kpiDone };
 
   const todoBody = () => {
     if (state.phase === "loading") return <p role="status" className="py-10 text-center text-[13px] text-foreground-500">{TODO_TEXT.loading}</p>;
@@ -168,7 +170,19 @@ export default function ServerMyWorkPage() {
     if (nothingYet) return <MyWorkStartCard onAddTodo={() => openCreate()} onOpenJournal={() => setTab("journal")} />;
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-foreground-500">{TODO_TEXT.taskNote} · {TODO_TEXT.refreshNote}</p>
+        {/* 지금 어느 카드로 거른 목록인지 글로 알린다. 카드를 누르면 목록만 바뀌어 왜 줄었는지 헷갈리지 않게 한다 */}
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-[12.5px] text-foreground-700">
+            {filter === "open"
+              ? formatLabel(TODO_TEXT.filterAll, { count: visible.length })
+              : formatLabel(TODO_TEXT.filterShowing, { label: filterLabel[filter], count: visible.length })}
+          </p>
+          {filter !== "open" && (
+            <button type="button" className="btn-ghost px-2 py-1 text-[12px]" onClick={() => applyKpi("open")}>
+              {TODO_TEXT.filterReset}
+            </button>
+          )}
+        </div>
         {state.truncated && <p className="text-[11.5px] text-amber-700">{TODO_TEXT.truncated}</p>}
 
         {visible.length === 0 ? (

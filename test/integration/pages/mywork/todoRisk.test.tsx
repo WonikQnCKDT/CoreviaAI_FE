@@ -234,6 +234,33 @@ describe("요약 카드 = 목록 필터", () => {
     // 다른 테스트에 남지 않게 되돌린다
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
+
+  it("목록 위 한 줄이 지금 보는 범위를 알리고, '전체 보기'로 되돌린다. 칸반·새로 고침 안내 줄은 없다", async () => {
+    stubFetch(handlers([task({ id: 12, title: "늦은 업무", overdue: true, dueDate: "2026-12-10" }), task({ id: 13, title: "여유 업무", risk: null })]));
+    renderServer();
+    const cards = await screen.findByRole("group", { name: TODO_TEXT.kpiGroup });
+    expect(await screen.findByText(formatLabel(TODO_TEXT.filterAll, { count: 2 }))).toBeTruthy();
+    // 전체 할 일에서는 되돌릴 것이 없어 버튼을 두지 않는다
+    expect(screen.queryByRole("button", { name: TODO_TEXT.filterReset })).toBeNull();
+    expect(screen.queryByText(/칸반에서 바꿉니다|자동으로 새로 고칩니다/)).toBeNull();
+
+    fireEvent.click(within(cards).getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiLate}`) }));
+    expect(screen.getByText(formatLabel(TODO_TEXT.filterShowing, { label: TODO_TEXT.kpiLate, count: 1 }))).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: TODO_TEXT.filterReset }));
+    expect(within(cards).getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiOpen}`) }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(formatLabel(TODO_TEXT.filterAll, { count: 2 }))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: TODO_TEXT.filterReset })).toBeNull();
+  });
+
+  it("고른 카드에 해당 항목이 없으면 0건이라고 알리고 빈 목록 안내를 보인다", async () => {
+    stubFetch(handlers([task({ id: 13, title: "여유 업무", risk: null })]));
+    renderServer();
+    const cards = await screen.findByRole("group", { name: TODO_TEXT.kpiGroup });
+    fireEvent.click(within(cards).getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiLate}`) }));
+    expect(screen.getByText(formatLabel(TODO_TEXT.filterShowing, { label: TODO_TEXT.kpiLate, count: 0 }))).toBeTruthy();
+    expect(screen.getByText(TODO_TEXT.empty)).toBeTruthy();
+  });
 });
 
 describe("참여 프로젝트의 AI 위험 점수", () => {
