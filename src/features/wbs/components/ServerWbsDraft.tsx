@@ -96,7 +96,9 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     );
   }
 
-  const { phases, members } = state;
+  const { phases, members, tree } = state;
+  // 초안은 빈 WBS를 처음 짤 때만 쓴다. 업무가 하나라도 있으면 안내 없이 생성 버튼만 잠근다(2026-12-18 결정)
+  const locked = generated || tree.length > 0;
   const backLink = (
     <Link to={`/projects/${project.id}/wbs`} className="btn-outline py-1.5 text-[12px]">
       {WBS_DRAFT_TEXT.goWbs}
@@ -116,7 +118,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
 
   const generate = async (event: FormEvent) => {
     event.preventDefault();
-    if (busyRef.current || generated) return;
+    if (busyRef.current || locked) return;
     const payload = draftInput();
     const invalid = validateDraftInput(payload);
     if (invalid) {
@@ -264,8 +266,8 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
         </fieldset>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {generated && <p id="wbs-draft-generated" className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.generatedOnce}</p>}
-          <button type="submit" className="btn-primary" disabled={busy !== null || generated} aria-describedby={generated ? "wbs-draft-generated" : undefined}>
-            <i className={generated ? "ri-lock-line" : "ri-sparkling-2-line"} /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
+          <button type="submit" className="btn-primary" disabled={busy !== null || locked} aria-describedby={generated ? "wbs-draft-generated" : undefined}>
+            <i className={locked ? "ri-lock-line" : "ri-sparkling-2-line"} /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
           </button>
         </div>
       </form>

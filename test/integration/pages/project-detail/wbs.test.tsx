@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import WbsPage from "@/pages/project-detail/wbs";
 import WbsDraftPage from "@/pages/project-detail/wbs-draft";
-import { useDemoStore } from "@/stores/DemoStore";
+import { createInitialState, useDemoStore } from "@/stores/DemoStore";
 import { DEPENDENCY_TEXT, MILESTONE_TEXT, WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import { TASK_ASSIGNEEMULTISELECT_TEXT } from "@/features/task/i18n/literal/assigneeMultiSelect";
@@ -353,7 +353,7 @@ describe("api 모드 AI WBS 초안", () => {
   const generateButton = () => screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }) as HTMLButtonElement;
 
   it("AI가 아직 준비되지 않았으면(503) 그 이유를 보여 주고, 실패한 요청은 버튼을 잠그지 않는다", async () => {
-    renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") }, "/projects/77/wbs/draft");
+    renderServerWith({ ...baseHandlers("PM", []), "POST /api/projects/77/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
     expect(screen.getByText(WBS_DRAFT_TEXT.governanceInternal)).toBeTruthy();
     fillPurposeAndGenerate();
@@ -363,7 +363,7 @@ describe("api 모드 AI WBS 초안", () => {
   });
 
   it("초안을 한 번 만들면 생성 버튼이 잠기고 다시 눌러도 요청을 보내지 않는다", async () => {
-    const { calls } = renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
+    const { calls } = renderServerWith({ ...baseHandlers("PM", []), "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
     fillPurposeAndGenerate();
     await screen.findByRole("checkbox", { name: "요구사항 정리" });
@@ -378,7 +378,7 @@ describe("api 모드 AI WBS 초안", () => {
   it("첨부한 노트를 볼 수 없으면(404 NOTE_NOT_FOUND) 노트를 다시 고르라고 안내한다", async () => {
     renderServerWith(
       {
-        ...baseHandlers("PM"),
+        ...baseHandlers("PM", []),
         "POST /api/projects/77/wbs/ai-draft": () =>
           new Response(JSON.stringify({ success: false, response: null, error: { code: "NOTE_NOT_FOUND", message: "노트를 찾을 수 없습니다", status: 404 } }), { status: 404 }),
       },
@@ -393,7 +393,7 @@ describe("api 모드 AI WBS 초안", () => {
   it("고른 작업만 반영하고, 멤버가 아닌 담당 제안은 보내지 않으며, 토큰을 저장소에 남기지 않는다", async () => {
     const { calls } = renderServerWith(
       {
-        ...baseHandlers("PM"),
+        ...baseHandlers("PM", []),
         "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse),
         "POST /api/projects/77/wbs/ai-draft/apply": () => jsonOk({ taskIds: { "T-001": 201 }, milestoneIds: {} }),
       },
@@ -423,7 +423,7 @@ describe("api 모드 AI WBS 초안", () => {
     };
     const { calls } = renderServerWith(
       {
-        ...baseHandlers("PM"),
+        ...baseHandlers("PM", []),
         "GET /api/projects/77/phases": () => jsonOk([]),
         "POST /api/projects/77/wbs/ai-draft": () => jsonOk(unphasedDraft),
         "POST /api/projects/77/wbs/ai-draft/apply": () => jsonOk({ taskIds: { "T-001": 201 }, milestoneIds: {} }),
@@ -445,7 +445,7 @@ describe("api 모드 AI WBS 초안", () => {
   });
 
   it("만료 시각이 비었거나 형식이 틀리면 표시하지 않는다", async () => {
-    renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonOk({ ...draftResponse, expiresAt: "not-a-date" }) }, "/projects/77/wbs/draft");
+    renderServerWith({ ...baseHandlers("PM", []), "POST /api/projects/77/wbs/ai-draft": () => jsonOk({ ...draftResponse, expiresAt: "not-a-date" }) }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
     fillPurposeAndGenerate();
     await screen.findByRole("checkbox", { name: "요구사항 정리" });
@@ -453,12 +453,22 @@ describe("api 모드 AI WBS 초안", () => {
   });
 
   it("아무것도 고르지 않으면 반영 요청을 보내지 않는다", async () => {
-    const { calls } = renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
+    const { calls } = renderServerWith({ ...baseHandlers("PM", []), "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
     await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
     fillPurposeAndGenerate();
     fireEvent.click(await screen.findByRole("button", { name: WBS_DRAFT_TEXT.apply }));
     expect(await screen.findByText(WBS_DRAFT_TEXT.nothingSelected)).toBeTruthy();
     expect(calls.some((c) => c.path.endsWith("/ai-draft/apply"))).toBe(false);
+  });
+
+  it("WBS에 업무가 있으면 안내 없이 생성 버튼만 잠그고 요청을 보내지 않는다", async () => {
+    const { calls } = renderServerWith({ ...baseHandlers("PM"), "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
+    await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
+    expect(generateButton().disabled).toBe(true);
+    expect(screen.queryByText(WBS_DRAFT_TEXT.generatedOnce)).toBeNull();
+    fireEvent.change(screen.getByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "구매 발주를 전산화한다" } });
+    fireEvent.submit(generateButton().closest("form") as HTMLFormElement);
+    expect(calls.some((c) => c.path === "/api/projects/77/wbs/ai-draft")).toBe(false);
   });
 
   it("PM이 아니면 초안 화면을 쓸 수 없다고 안내하고 생성 요청을 보내지 않는다", async () => {
@@ -1252,6 +1262,19 @@ describe("WBS에서 상태 바꾸기·여러 담당자·단계 접기 (2026-11-3
 });
 
 describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () => {
+  /** 초안은 빈 WBS에서만 만들 수 있으므로 p1의 업무를 비운 데모 데이터를 넣는다 */
+  const emptyDemoWbs = () => {
+    const seed = createInitialState();
+    localStorage.setItem("coreviaai-demo-state-v3", JSON.stringify({ ...seed, tasks: seed.tasks.filter((t) => t.projectId !== "p1") }));
+  };
+
+  it("데모 p1처럼 WBS에 업무가 있으면 초안 생성 버튼이 잠겨 있다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
+    await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
+    expect((screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("데모 프로젝트도 api WBS 화면으로 데모 업무를 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/wbs", routes: ROUTES });
@@ -1262,6 +1285,7 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
 
   it("데모 PM은 AI WBS 초안을 만들어(데모 결과 안내) 고른 항목만 WBS에 반영한다", async () => {
     const { fetchMock } = stubFetch({});
+    emptyDemoWbs();
     renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
     fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
@@ -1280,6 +1304,7 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
 
   it("데모 PM이 첨부한 노트는 초안의 가정에 제목으로 남는다", async () => {
     stubFetch({});
+    emptyDemoWbs();
     renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
     fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
     fireEvent.click(await screen.findByRole("checkbox", { name: "AI 리스크 지표 아이디어" }));
