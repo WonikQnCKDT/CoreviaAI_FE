@@ -38,6 +38,9 @@ export const todoCreateFingerprint = (input: TodoInput): string => JSON.stringif
 
 /* ===== 필터·집계 ===== */
 
+/** AI가 지연 발생·지연 위험으로 판정한 업무('먼저 할 일'에 올리는 기준). 진척 부족·정상·완료와 분석 전(risk null)은 넣지 않는다 */
+export const isAiRisk = (item: TodoItem) => item.risk?.delayJudgment === "delayOccurred" || item.risk?.delayJudgment === "delayRisk";
+
 export const matchesFilter = function (item: TodoItem, filter: TaskFilter): boolean {
   if (filter === "today") return !item.done && item.urgency === 0;
   if (filter === "soon") return !item.done && item.urgency === 1;
@@ -47,19 +50,21 @@ export const matchesFilter = function (item: TodoItem, filter: TaskFilter): bool
 };
 
 /**
- * 먼저 할 순서(2026-12-12 결정, SCRUM-111): 지연(오래된 순) → 오늘 마감 → 마감 임박 → 그 밖의 마감일 순 → 마감일 없음 → 완료.
+ * 먼저 할 순서(2026-12-12 결정 SCRUM-111, AI 위험 추가 SCRUM-89):
+ * 지연(오래된 순) → 오늘 마감 → AI 위험(지연 발생·지연 위험 판정) → 마감 임박 → 그 밖의 마감일 순 → 마감일 없음 → 완료.
  * 같은 묶음 안에서는 마감일, 제목, 키 순이라 서버가 준 순서와 상관없이 늘 같다.
  */
 export const todoRank = function (item: TodoItem): number {
-  if (item.done) return 5;
+  if (item.done) return 6;
   if (item.overdue) return 0;
   if (item.urgency === 0) return 1;
-  if (item.urgency === 1) return 2;
-  return item.dueDate === null ? 4 : 3;
+  if (isAiRisk(item)) return 2;
+  if (item.urgency === 1) return 3;
+  return item.dueDate === null ? 5 : 4;
 };
 
-/** 지연·오늘 마감(먼저 할 일 묶음)인지 */
-export const isFirstTodo = (item: TodoItem) => todoRank(item) <= 1;
+/** 지연·오늘 마감·AI 위험(먼저 할 일 묶음)인지 */
+export const isFirstTodo = (item: TodoItem) => todoRank(item) <= 2;
 
 export const orderTodos = (items: TodoItem[]): TodoItem[] =>
   [...items].sort((a, b) => todoRank(a) - todoRank(b) || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || a.title.localeCompare(b.title, "ko") || a.key.localeCompare(b.key));

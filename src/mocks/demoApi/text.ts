@@ -277,6 +277,39 @@ export const DEMO_TEXT = {
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
+  /** 403 — AI 리스크 기준 계획·수동 분석·시뮬레이션은 프로젝트 PM만 */
+  riskPmOnly: "프로젝트 PM만 사용할 수 있습니다",
+  /** 404 RISK_SNAPSHOT_NOT_FOUND */
+  riskSnapshotNotFound: "선택한 분석 결과를 찾을 수 없습니다",
+  /** 400 INVALID_RISK_ANALYSIS_PERIOD */
+  riskPeriodInvalid: "분석 기간을 확인해 주세요. 시작일이 종료일보다 늦거나 90일을 넘을 수 없습니다",
+  /** 400 INVALID_RISK_SIMULATION */
+  riskSimulationInvalid: "시뮬레이션 변경 조건을 확인해 주세요",
+  /** 409 CONCURRENT_MODIFICATION — 기준 계획 */
+  riskBaselineConflict: "다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요",
+  /** 403 — 리스크 상세(시뮬레이션·추천·대응안·시나리오·리포트)는 공개 범위 안 내부 사용자만 */
+  riskDetailForbidden: "리스크 상세는 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다",
+  /** 404 RISK_SCENARIO_NOT_FOUND */
+  riskScenarioNotFound: "선택한 시나리오를 찾을 수 없습니다",
+  /** 400 RISK_SCENARIO_COMPARE_INVALID */
+  riskScenarioCompareInvalid: "비교할 시나리오를 2~5개 골라 주세요",
+  /** 400 — 시나리오 이름·변경 조건 */
+  riskScenarioInvalid: "시나리오 이름(1~100자)과 변경 조건(1~30개)을 확인해 주세요",
+  /** 409 REQUEST_ID_CONFLICT */
+  riskRequestIdConflict: "같은 요청 번호로 다른 내용이 이미 저장됐습니다",
+  /** 400 — 내 공수 전망 기간 */
+  myOverloadPeriodInvalid: "기간을 확인해 주세요. 시작일이 종료일보다 늦거나 90일을 넘을 수 없습니다",
+  /* ----- AI 리스크 데모 추천·대응안 문장(규칙 기반, LLM 미사용) ----- */
+  riskCandidateSupport: "{task}에 {helper} 지원 투입",
+  riskRationaleSupport: "{task}의 남은 공수를 {helper}와 나누면 예상 완료가 당겨집니다. 위험 점수 변화: {before}점 → {after}점",
+  riskAssumptionSupport: "{helper}가 {start}부터 {md}MD를 이 업무에 쓸 수 있다고 가정합니다",
+  riskResponseDelayEvidence: "{task}: 진척 {actual}% (계획 {planned}%), 예상 완료 {expected}",
+  riskResponseDelayAction: "남은 작업을 나누거나 지원 인력을 배정해 마감 전 완료를 확보하세요",
+  riskResponseOverloadEvidence: "{name}: 분석 기간 필요 {required}MD / 가용 {available}MD ({load}%)",
+  riskResponseOverloadAction: "업무 일부를 여유 있는 담당자에게 넘기거나 일정 조정을 검토하세요",
+  riskResponseImpactEvidence: "{task}의 지연이 후행 업무 {successors}개, 마일스톤 {milestones}개에 이어집니다",
+  riskResponseImpactAction: "선행 업무를 먼저 끝낼 수 있게 우선순위를 올리세요",
+  riskResponseAssumption: "데모 규칙 계산 결과입니다. 실제 서버는 LLM 설명을 함께 줄 수 있습니다",
   /** 인력 편중 부서 이름이 없을 때 */
   unaffiliated: "소속 없음",
 

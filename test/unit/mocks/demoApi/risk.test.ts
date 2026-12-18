@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMilestone } from "@/features/wbs/api/milestoneApi";
 import { decideRiskResponse, fetchDelayDetections, fetchRiskResponses } from "@/features/risk/api/riskApi";
-import { apiRequest } from "@/shared/api/client";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -50,9 +49,8 @@ afterEach(() => {
   disconnect();
 });
 
-describe("리스크 점수는 없다 (명세 최종안에서 FR-AIR-06 삭제)", () => {
-  it("점수 조회는 404이고, 지연 감지는 멤버가 아닌 경영진도 보며 볼 수 없는 사람은 404", async () => {
-    expect(statusOf(await apiRequest({ path: `/projects/${P1}/risk-score` }))).toBe(404);
+describe("지연 감지 조회 범위", () => {
+  it("지연 감지는 멤버가 아닌 경영진도 보며 볼 수 없는 사람은 404 (점수 API는 riskScore.test.ts)", async () => {
     as("u11");
     expect(statusOf(await fetchDelayDetections({ projectId: P1 }))).toBeNull();
     as("u13");

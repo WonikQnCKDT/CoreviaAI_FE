@@ -20,6 +20,9 @@ import { projectStages, stageLabelIn } from "@/utils/stages";
 import { displayProjectProgress } from "@/features/task/utils/taskTree";
 import { canCreateProject, canViewPortfolio, canViewProject, isExecutive, isRelatedProject, isSystemAdmin, projectDepts } from "@/utils/permission";
 import { PROJECT_TEXT, useServerProjectList } from "@/features/project/hooks/useServerProjects";
+import { projectNumberOf } from "@/features/project/utils/projectRef";
+import { RiskScoreCell, RiskSummaryCell } from "@/features/risk/components/ProjectRiskCells";
+import { RISK_BRIEF_TEXT } from "@/features/risk/i18n/ko";
 import type { Health } from "@/types";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { PROJECT_SORT_LABEL } from "@/shared/i18n/catalog/status";
@@ -75,7 +78,7 @@ export default function ProjectsPage() {
   const dismissCreated = () => navigate(location.pathname + location.search, { replace: true, state: null });
   // api 모드: 서버 목록(GET /api/projects)을 받아 화면 프로젝트로 연결하고, 서버 프로젝트만 보여준다.
   const [archivedOnly, setArchivedOnly] = useState(false);
-  const { isApi, state: listState, reload: reloadList } = useServerProjectList(archivedOnly);
+  const { isApi, state: listState, risk: riskState, reload: reloadList } = useServerProjectList(archivedOnly);
   const { codes: riskCodes } = useCommonCodes("RISK_LEVEL");
   const riskOptions = useMemo(
     () =>
@@ -180,18 +183,26 @@ export default function ProjectsPage() {
     });
 
     const riskIndex = new Map(summary.riskOrder.map((id, index) => [id, index]));
-    const withProgress = filtered.map((project) => ({
-      project,
-      progress: displayProjectProgress(tasks, project),
-      pmUser: users.find((u) => u.id === project.pmId),
-      reason: summary.reasons.get(project.id),
-    }));
+    const withProgress = filtered.map((project) => {
+      const number = projectNumberOf(project, mode);
+      return {
+        project,
+        progress: displayProjectProgress(tasks, project),
+        pmUser: users.find((u) => u.id === project.pmId),
+        reason: summary.reasons.get(project.id),
+        // 목록 API의 AI 리스크 요약. 모르는 값(받는 중·실패·미분석)은 undefined/null로 두고 정상으로 보지 않는다
+        risk: riskState.phase === "ready" && number !== undefined ? riskState.risks.get(number) : undefined,
+      };
+    });
+    // AI 위험 점수가 없으면(미분석·미산정·조회 전) 점수 있는 프로젝트 뒤로 보낸다
+    const aiScore = (row: (typeof withProgress)[number]) => row.risk?.riskScore ?? -1;
 
     withProgress.sort((a, b) => {
-      // 일정 위험 순: 위험 사유가 급한 프로젝트 → 위험 등급(위험 → 주의 → 정상 → 완료) → 종료일이 이른 순
+      // 일정 위험 순: 위험 사유가 급한 프로젝트 → AI 위험 점수가 높은 순 → 위험 등급(위험 → 주의 → 정상 → 완료) → 종료일이 이른 순
       if (sort === "risk") {
         return (
           (riskIndex.get(a.project.id) ?? Infinity) - (riskIndex.get(b.project.id) ?? Infinity) ||
+          aiScore(b) - aiScore(a) ||
           HEALTH_SEVERITY[a.project.status] - HEALTH_SEVERITY[b.project.status] ||
           a.project.endDate.localeCompare(b.project.endDate)
         );
@@ -206,7 +217,7 @@ export default function ProjectsPage() {
       return a.project.name.localeCompare(b.project.name, "ko");
     });
     return withProgress;
-  }, [scoped, tasks, users, search, status, dept, pm, focus, sort, summary]);
+  }, [scoped, tasks, users, search, status, dept, pm, focus, sort, summary, riskState, mode]);
 
   const counts = {
     ongoing: ongoing.length,
@@ -317,7 +328,7 @@ export default function ProjectsPage() {
     }
     return (
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1020px] border-collapse">
+        <table className="w-full min-w-[1260px] border-collapse">
           <thead>
             <tr>
               <th className="th">{PROJECT_LIST_TEXT.colNameCode}</th>
@@ -327,10 +338,12 @@ export default function ProjectsPage() {
               <th className="th w-[176px]">{PROJECT_LIST_TEXT.colPeriod}</th>
               <th className="th w-[140px]">{PROJECT_LIST_TEXT.colProgress}</th>
               <th className="th w-[168px]">{PROJECT_LIST_TEXT.colStatus}</th>
+              <th className="th w-[84px]">{RISK_BRIEF_TEXT.colScore}</th>
+              <th className="th w-[176px]">{RISK_BRIEF_TEXT.colSummary}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ project, progress, pmUser, reason }) => (
+            {rows.map(({ project, progress, pmUser, reason, risk }) => (
               <tr
                 key={project.id}
                 onClick={() => navigate(`/projects/${project.id}`)}
@@ -377,6 +390,12 @@ export default function ProjectsPage() {
                   <HealthBadge health={project.status} />
                   {/* 일정 위험 사유 한 줄(예전 현황 탭의 위험 프로젝트 표를 대신한다) */}
                   {reason && <p className={`mt-1 text-[11px] font-medium ${reason.kind === "milestoneSoon" ? "text-warning" : "text-danger"}`}>{reasonText(reason)}</p>}
+                </td>
+                <td className="td">
+                  <RiskScoreCell state={riskState.phase} risk={risk} />
+                </td>
+                <td className="td">
+                  <RiskSummaryCell state={riskState.phase} risk={risk} />
                 </td>
               </tr>
             ))}
