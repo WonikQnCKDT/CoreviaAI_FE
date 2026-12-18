@@ -38,11 +38,10 @@ export const todoCreateFingerprint = (input: TodoInput): string => JSON.stringif
 
 /* ===== 필터·집계 ===== */
 
-/** AI가 지연 발생·지연 위험으로 판정한 업무(경고 줄과 'AI 위험' 필터의 기준). 진척 부족·정상·완료와 분석 전(risk null)은 넣지 않는다 */
+/** AI가 지연 발생·지연 위험으로 판정한 업무('먼저 할 일'에 올리는 기준). 진척 부족·정상·완료와 분석 전(risk null)은 넣지 않는다 */
 export const isAiRisk = (item: TodoItem) => item.risk?.delayJudgment === "delayOccurred" || item.risk?.delayJudgment === "delayRisk";
 
 export const matchesFilter = function (item: TodoItem, filter: TaskFilter): boolean {
-  if (filter === "risk") return !item.done && isAiRisk(item);
   if (filter === "today") return !item.done && item.urgency === 0;
   if (filter === "soon") return !item.done && item.urgency === 1;
   if (filter === "late") return !item.done && item.overdue;
@@ -74,7 +73,6 @@ export const todoStats = (active: TodoItem[], done: TodoItem[]) => ({
   today: active.filter((i) => i.urgency === 0).length,
   soon: active.filter((i) => i.urgency === 1).length,
   late: active.filter((i) => i.overdue).length,
-  risk: active.filter(isAiRisk).length,
   open: active.length,
   done: done.length,
 });

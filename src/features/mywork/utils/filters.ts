@@ -1,13 +1,12 @@
 import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { TASK_FILTER_HINT } from "@/shared/i18n/catalog/status";
-export type TaskFilter = "open" | "today" | "soon" | "late" | "risk" | "done";
+export type TaskFilter = "open" | "today" | "soon" | "late" | "done";
 
 export const TASK_FILTERS: { key: TaskFilter; label: string }[] = [
   { key: "open", get label() { return TASK_FILTER_LABEL.open; } },
   { key: "today", get label() { return TASK_FILTER_LABEL.today; } },
   { key: "soon", get label() { return TASK_FILTER_LABEL.soon; } },
   { key: "late", get label() { return TASK_FILTER_LABEL.late; } },
-  { key: "risk", get label() { return TASK_FILTER_LABEL.risk; } },
   { key: "done", get label() { return TASK_FILTER_LABEL.done; } },
 ];
 

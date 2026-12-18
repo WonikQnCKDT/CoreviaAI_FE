@@ -6,12 +6,13 @@ interface KpiCardProps {
   value: number;
   unit?: string;
   hint: string;
-  tone: "primary" | "warning" | "danger" | "success";
+  tone: "neutral" | "primary" | "warning" | "danger" | "success";
   active?: boolean;
   onClick: () => void;
 }
 
 const TONE_STYLE: Record<KpiCardProps["tone"], { box: string; text: string }> = {
+  neutral: { box: "bg-background-100 text-foreground-600", text: "text-foreground-950" },
   primary: { box: "bg-primary-50 text-primary-600", text: "text-primary-600" },
   warning: { box: "bg-amber-50 text-amber-600", text: "text-amber-600" },
   danger: { box: "bg-rose-50 text-rose-600", text: "text-rose-600" },

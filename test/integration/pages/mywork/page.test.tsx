@@ -7,7 +7,6 @@ import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { TODO_REFRESH_MS } from "@/features/mywork/hooks/useServerTodos";
 import { MYWORK_TAB_TEXT } from "@/shared/i18n/catalog/menu";
 import { formatLabel } from "@/shared/i18n/store";
-import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
 const item = (overrides: Record<string, unknown> = {}) => ({
@@ -63,11 +62,11 @@ describe("api 모드 내 TODO", () => {
     expect(screen.getByRole("link", { name: `${TODO_TEXT.openProject}: API 설계` }).getAttribute("href")).toBe("/projects/77/kanban");
     // 배정 업무에는 완료 체크·수정·삭제가 없다(상태는 업무 API 책임)
     expect(screen.queryByRole("button", { name: `${TODO_TEXT.markDone}: API 설계` })).toBeNull();
-    // 개인 할 일은 데모와 같은 완료 처리 버튼, 필터 기준 안내가 있다
+    // 개인 할 일은 데모와 같은 완료 처리 버튼, 위 요약 카드가 목록 필터다
     expect(screen.getByRole("button", { name: `${TODO_TEXT.markDone}: 주간 보고서` }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
+    expect(screen.getByRole("group", { name: TODO_TEXT.kpiGroup })).toBeTruthy();
     expect(screen.queryByRole("button", { name: `${TODO_TEXT.delete}: API 설계` })).toBeNull();
-    // KPI 카드는 안내 문구(title)로 찾는다(필터 버튼과 이름이 겹친다)
+    // KPI 카드는 안내 문구(title)로 찾는다
     const kpi = (hint: string) => screen.getByTitle(hint);
     expect(kpi(TODO_TEXT.kpiTodayHint).textContent).toContain("1");
     expect(kpi(TODO_TEXT.kpiLateHint).textContent).toContain("1");
@@ -270,7 +269,7 @@ describe("데모 모드 내 업무 (api 화면 + 데모 API, 2026-11-30 결정)"
     renderApp({ mode: "demo", route: "/?tab=todo", routes: ROUTES });
     // 데모 저장소의 개인 할 일(김서연)이 데모 API(06 TODO 형식)로 온다
     expect(await screen.findByText("PM 정기 회의 안건 준비")).toBeTruthy();
-    expect(screen.getByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
+    expect(screen.getByRole("group", { name: TODO_TEXT.kpiGroup })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(MYWORK_TAB_TEXT.approval) }));
     expect(screen.queryByText(TODO_TEXT.approvalPendingTitle)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -283,7 +282,7 @@ describe("데모 모드 내 업무 (api 화면 + 데모 API, 2026-11-30 결정)"
     expect(await screen.findByText(formatLabel(TODO_TEXT.completed, { name: "PM 정기 회의 안건 준비" }))).toBeTruthy();
     // 진행 중 목록에서 빠지고, 완료 필터에서 완료 상태로 보인다
     await waitFor(() => expect(screen.queryByText("PM 정기 회의 안건 준비")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${TASK_FILTER_LABEL.done}\\s*\\d+$`) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiDone}`) }));
     expect((await screen.findByRole("button", { name: `${TODO_TEXT.markOpen}: PM 정기 회의 안건 준비` })).getAttribute("aria-pressed")).toBe("true");
   });
 });

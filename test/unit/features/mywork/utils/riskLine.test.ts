@@ -28,18 +28,17 @@ const date = monthDayWeekday("2026-12-16");
 const part = (judgment: string, count: number) => formatLabel(T.riskJudgedPart, { judgment, count });
 
 describe("riskLineOf — 배너 AI 리스크 문장", () => {
-  it("지연 발생·지연 위험 판정과 과부하가 함께 있으면 한 문장으로, 버튼을 둔다", () => {
+  it("지연 발생·지연 위험 판정과 과부하가 함께 있으면 한 문장으로 알린다", () => {
     const line = riskLineOf([judged("delayOccurred"), judged("delayRisk"), judged("delayRisk"), judged("normal")], over);
     expect(line).toEqual({
       tone: "risk",
-      canShowRisk: true,
       text: formatLabel(T.riskBoth, { date, judged: `${part(RISK_DASHBOARD_TEXT.judgeDelayOccurred, 1)} · ${part(RISK_DASHBOARD_TEXT.judgeDelayRisk, 2)}`, value: "185" }),
     });
   });
 
-  it("판정만 있으면 판정 문장, 과부하만 있으면 버튼 없는 공수 문장", () => {
-    expect(riskLineOf([judged("delayRisk")], load())).toMatchObject({ tone: "risk", canShowRisk: true, text: formatLabel(T.riskJudged, { date, judged: part(RISK_DASHBOARD_TEXT.judgeDelayRisk, 1) }) });
-    expect(riskLineOf([judged("normal")], over)).toMatchObject({ tone: "risk", canShowRisk: false, text: formatLabel(T.riskLoad, { date, value: "185" }) });
+  it("판정만 있으면 판정 문장, 과부하만 있으면 공수 문장", () => {
+    expect(riskLineOf([judged("delayRisk")], load())).toMatchObject({ tone: "risk", text: formatLabel(T.riskJudged, { date, judged: part(RISK_DASHBOARD_TEXT.judgeDelayRisk, 1) }) });
+    expect(riskLineOf([judged("normal")], over)).toMatchObject({ tone: "risk", text: formatLabel(T.riskLoad, { date, value: "185" }) });
   });
 
   it("완료한 업무의 판정과 진척 부족은 위험으로 세지 않는다", () => {

@@ -6,7 +6,6 @@ import { MYWORK_DASHBOARD_TEXT } from "@/features/dashboard/i18n/ko";
 import { monthDayWeekday } from "@/features/dashboard/utils/dateText";
 import { MY_RISK_TEXT as T, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { RISK_BRIEF_TEXT, RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
-import { TASK_FILTER_LABEL } from "@/shared/i18n/catalog/status";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
@@ -165,7 +164,6 @@ describe("내 할 일 진척률 수정", () => {
 
 describe("배너의 AI 리스크 문장", () => {
   const judged = (id: number, title: string, delayJudgment: string) => task({ id, title, risk: { snapshotId: 301, baseDate: "2026-12-16", calculatedAt: "2026-12-16T09:05:00Z", ruleVersion: "R1", delayJudgment } });
-  const pressedOf = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}\\s*\\d+$`) }).getAttribute("aria-pressed");
   const banner = () => screen.findByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel });
   const date = monthDayWeekday("2026-12-16");
   const judgedText = [
@@ -173,17 +171,12 @@ describe("배너의 AI 리스크 문장", () => {
     formatLabel(T.riskJudgedPart, { judgment: RISK_DASHBOARD_TEXT.judgeDelayRisk, count: 1 }),
   ].join(" · ");
 
-  it("판정 위험과 과부하를 배너 안 한 문장으로 알리고, '위험 업무 보기'는 목록을 AI 위험 업무로 좁힌다", async () => {
+  it("판정 위험과 과부하를 배너 안 한 문장으로 알리고, 배너에 버튼은 두지 않는다", async () => {
     stubFetch(handlers([judged(11, "API 설계", "DELAY_RISK"), judged(15, "DB 이관", "DELAY_OCCURRED"), judged(16, "화면 정리", "NORMAL")]));
     renderServer();
     const top = await banner();
     expect(await within(top).findByText(formatLabel(T.riskBoth, { date, judged: judgedText, value: "175" }))).toBeTruthy();
-    fireEvent.click(within(top).getByRole("button", { name: T.riskShow }));
-    expect(pressedOf(TASK_FILTER_LABEL.risk)).toBe("true");
-    const list = screen.getByRole("region", { name: TODO_TEXT.listLabel });
-    expect(within(list).getByText("API 설계")).toBeTruthy();
-    expect(within(list).getByText("DB 이관")).toBeTruthy();
-    expect(within(list).queryByText("화면 정리")).toBeNull();
+    expect(within(top).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("마감이 멀어도 AI 위험 판정 업무는 '먼저 할 일'에 들어간다", async () => {
@@ -194,7 +187,7 @@ describe("배너의 AI 리스크 문장", () => {
     expect(within(screen.getByRole("region", { name: formatLabel(TODO_TEXT.restGroup, { count: 1 }) })).getByText("화면 정리")).toBeTruthy();
   });
 
-  it("판정 위험 없이 과부하만 있으면 버튼 없이 공수만 알린다", async () => {
+  it("판정 위험 없이 과부하만 있으면 공수만 알린다", async () => {
     stubFetch(handlers([judged(16, "화면 정리", "NORMAL")]));
     renderServer();
     const top = await banner();
@@ -219,6 +212,27 @@ describe("배너의 AI 리스크 문장", () => {
     const top = await banner();
     expect(await within(top).findByText(T.riskNotAnalyzed)).toBeTruthy();
     expect(within(top).queryByText(/위험 업무가 없/)).toBeNull();
+  });
+});
+
+describe("요약 카드 = 목록 필터", () => {
+  it("전체 할 일 포함 카드 5개가 필터이고, 누르면 화면을 내리지 않고 아래 목록만 바꾼다", async () => {
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    stubFetch(handlers([task({ id: 12, title: "늦은 업무", overdue: true, dueDate: "2026-12-10" }), task({ id: 13, title: "여유 업무", risk: null })]));
+    renderServer();
+    const cards = await screen.findByRole("group", { name: TODO_TEXT.kpiGroup });
+    expect(within(cards).getAllByRole("button").map((card) => card.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false", "false"]);
+    expect(within(cards).getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiOpen}`) }).textContent).toContain("2");
+    fireEvent.click(within(cards).getByRole("button", { name: new RegExp(`^${TODO_TEXT.kpiLate}`) }));
+    const list = screen.getByRole("region", { name: TODO_TEXT.listLabel });
+    expect(within(list).getByText("늦은 업무")).toBeTruthy();
+    expect(within(list).queryByText("여유 업무")).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
+    // 필터 버튼 줄은 없다
+    expect(screen.queryByRole("button", { name: /^진행 중/ })).toBeNull();
+    // 다른 테스트에 남지 않게 되돌린다
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
 });
 
