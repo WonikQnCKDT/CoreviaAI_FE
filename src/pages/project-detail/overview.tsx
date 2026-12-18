@@ -208,9 +208,10 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
             {upcoming}
           </div>
 
-          {/* 이슈는 4주 추이 그래프가 있어 따로 카드로 두고, 같은 '확인할 것' 성격인 막혀 있는 것 옆에 둔다(2026-12-18). 이슈를 쓰지 않으면 막혀 있는 것이 전체 폭 */}
-          <div className={`grid grid-cols-1 items-start gap-4 ${issueOn ? "lg:grid-cols-3" : ""}`}>
-            <div className={issueOn ? "min-w-0 lg:col-span-2" : "min-w-0"}>
+          {/* 이슈는 4주 추이 그래프가 있어 따로 카드로 두고, 같은 '확인할 것' 성격인 막혀 있는 것 옆에 둔다(2026-12-18).
+              열 경계가 위 줄(내 할 일 · 다가오는 일정)과 맞도록 같은 1/2 + 1/2로 나눈다. 이슈를 쓰지 않으면 막혀 있는 것이 전체 폭 */}
+          <div className={`grid grid-cols-1 items-start gap-4 ${issueOn ? "lg:grid-cols-2" : ""}`}>
+            <div className="min-w-0">
               <OverviewAttention
                 projectId={project.id}
                 late={late}
