@@ -15,16 +15,16 @@ import { summarizeMyWork } from "@/features/dashboard/utils/myWorkDashboard";
 import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
-import MyRiskAlert from "@/features/mywork/components/MyRiskAlert";
 import MyWeeklyLoad from "@/features/mywork/components/MyWeeklyLoad";
 import { useMyWeeklyLoad } from "@/features/mywork/hooks/useMyWeeklyLoad";
 import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
-import { TODO_TEXT } from "@/features/mywork/i18n/ko";
+import { MY_RISK_TEXT, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_APPROVALTAB_TEXT } from "@/features/mywork/i18n/literal/approvalTab";
 import { isTaskFilter, loadTaskFilter, saveTaskFilter, TASK_FILTERS, type TaskFilter } from "@/features/mywork/utils/filters";
+import { riskLineOf } from "@/features/mywork/utils/riskLine";
 import { isFirstTodo, matchesFilter, orderTodos, todoStats } from "@/features/mywork/utils/todoRules";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
@@ -134,7 +134,7 @@ export default function ServerMyWorkPage() {
   useEffect(() => {
     if (tab === "todo" && focusTodoKey) focusRowRef.current?.scrollIntoView?.({ block: "center" });
   }, [tab, focusTodoKey, state.phase]);
-  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, risk: 0, delayOccurred: 0, delayRisk: 0, open: 0, done: 0 };
+  const stats = ready ? todoStats(ready.active, ready.done) : { today: 0, soon: 0, late: 0, risk: 0, open: 0, done: 0 };
   const all = ready ? [...ready.active, ...ready.done] : [];
   const visible = orderTodos(all.filter((item) => matchesFilter(item, filter)));
   const firstItems = visible.filter(isFirstTodo);
@@ -153,10 +153,10 @@ export default function ServerMyWorkPage() {
   };
   // 내 공수는 한 번 받아 위쪽 경고 줄과 옆 '이번 주' 패널이 함께 쓴다
   const weeklyLoad = useMyWeeklyLoad(tab === "todo" && ready !== null && !nothingYet, loadKey);
-  const loadData = weeklyLoad.state.phase === "ready" ? weeklyLoad.state.data : null;
   // 내 공수의 업무 번호로 내 할 일 목록에서 업무 이름을 찾는다(같은 번호 체계)
   const taskTitles = useMemo(() => new Map((ready?.active ?? []).filter((item) => item.source === "task").map((item) => [`${item.projectId}:${item.id}`, item.title])), [ready]);
-  const riskBaseDate = loadData?.baseDate ?? ready?.active.find((item) => item.risk?.baseDate)?.risk?.baseDate ?? null;
+  // 배너 아래 AI 리스크 문장(위험·이상 없음·분석 전). 할 일이 없으면(시작하기 안내) 두지 않는다
+  const riskLine = ready && !nothingYet ? riskLineOf(ready.active, weeklyLoad.state) : null;
   const projectName = (projectId: number) => findProjectByNumber(projects, projectId, mode)?.name ?? `#${projectId}`;
 
   /** 카드는 같은 화면의 목록을 거르고 목록으로 스크롤한다 */
@@ -254,9 +254,12 @@ export default function ServerMyWorkPage() {
                 <div className="min-w-0 flex-1">
                   <p className={`break-words text-[13px] ${item.done ? "text-foreground-500 line-through" : "text-foreground-950"}`}>{item.title}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-foreground-500">
-                    <Badge className={item.source === "personal" ? "border-background-300 text-foreground-600" : "border-primary-200 bg-primary-50 text-primary-700"}>
-                      {item.source === "task" ? TODO_TEXT.sourceTask : item.source === "deliverableApproval" ? TODO_TEXT.sourceApproval : TODO_TEXT.sourcePersonal}
-                    </Badge>
+                    {/* 배정 업무·개인은 아이콘·프로젝트 이름·업무 상태로 구분돼 배지를 두지 않는다. 하는 일이 다른 산출물 승인만 배지로 알린다 */}
+                    {item.source === "deliverableApproval" ? (
+                      <Badge className="border-primary-200 bg-primary-50 text-primary-700">{TODO_TEXT.sourceApproval}</Badge>
+                    ) : (
+                      <span className="sr-only">{item.source === "task" ? TODO_TEXT.sourceTask : TODO_TEXT.sourcePersonal}</span>
+                    )}
                     {item.projectId !== null && <span>{projectName(item.projectId)}</span>}
                     {item.taskStatus && <StatusBadge status={item.taskStatus} label={taskStatusLabelOf(TASK_STATUS_TO_CODE[item.taskStatus])} />}
                     <TodoJudgmentLink item={item} />
@@ -332,14 +335,31 @@ export default function ServerMyWorkPage() {
         </p>
       )}
 
-      {tab === "todo" && summary && <MyWorkBanner name={currentUser.name} summary={summary} />}
+      {tab === "todo" && summary && (
+        <MyWorkBanner
+          name={currentUser.name}
+          summary={summary}
+          extra={
+            riskLine && (
+              <p className={`mt-2.5 flex items-start gap-1.5 text-[13px] ${riskLine.tone === "risk" ? "font-semibold" : "opacity-80"}`}>
+                <i className={`${riskLine.tone === "risk" ? "ri-alarm-warning-line" : riskLine.tone === "calm" ? "ri-shield-check-line" : "ri-information-line"} mt-px text-[15px]`} aria-hidden="true" />
+                {riskLine.text}
+              </p>
+            )
+          }
+          action={
+            riskLine?.canShowRisk && (
+              <button type="button" className="btn-outline whitespace-nowrap bg-surface" onClick={() => applyKpi("risk")}>
+                {MY_RISK_TEXT.riskShow}
+              </button>
+            )
+          }
+        />
+      )}
       {tab === "todo" && progressNotice && (
         <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-caption text-success">
           {progressNotice}
         </p>
-      )}
-      {tab === "todo" && ready && !nothingYet && (
-        <MyRiskAlert delayOccurred={stats.delayOccurred} delayRisk={stats.delayRisk} load={loadData} baseDate={riskBaseDate} onShowRisk={() => applyKpi("risk")} />
       )}
       {tab === "todo" && !nothingYet && kpiCards}
       {tab === "todo" && (

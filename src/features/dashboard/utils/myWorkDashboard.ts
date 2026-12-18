@@ -21,8 +21,8 @@ export interface MyWorkSummary {
   weekRemaining: number;
   weekTotal: number;
   weekDone: number;
-  /** onTime은 기한이 남은 미완료(마감일 없는 할 일 포함), noDue는 그중 마감일이 없는 수 */
-  status: { done: number; onTime: number; late: number; noDue: number; total: number; percent: number };
+  /** onTime은 기한이 남은 미완료(마감일 없는 할 일 포함) */
+  status: { done: number; onTime: number; late: number; total: number; percent: number };
   week: WeekDay[];
   /** 배정 업무가 있는 프로젝트 번호(처음 나온 순) */
   projectIds: number[];
@@ -53,7 +53,7 @@ export const summarizeMyWork = function (active: TodoItem[], done: TodoItem[], t
     weekRemaining,
     weekTotal: weekRemaining + weekDone,
     weekDone,
-    status: { done: done.length, onTime: open.length - late, late, noDue: open.filter((item) => item.dueDate === null).length, total, percent: total === 0 ? 0 : Math.round((done.length / total) * 100) },
+    status: { done: done.length, onTime: open.length - late, late, total, percent: total === 0 ? 0 : Math.round((done.length / total) * 100) },
     week,
     projectIds,
   };

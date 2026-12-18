@@ -60,7 +60,7 @@ describe("필터·집계 (서버 urgency·overdue 기준)", () => {
   });
 
   it("KPI 수", () => {
-    expect(todoStats(items, done)).toEqual({ today: 1, soon: 1, late: 1, risk: 0, delayOccurred: 0, delayRisk: 0, open: 4, done: 1 });
+    expect(todoStats(items, done)).toEqual({ today: 1, soon: 1, late: 1, risk: 0, open: 4, done: 1 });
   });
 
   it("AI 위험은 지연 발생·지연 위험 판정만, 완료·진척 부족·정상·분석 전은 빼고 센다", () => {
@@ -70,7 +70,7 @@ describe("필터·집계 (서버 urgency·overdue 기준)", () => {
     const closed = [judged("d", "delayRisk", { done: true })];
     expect([...active, ...closed].filter((i) => matchesFilter(i, "risk")).map((i) => i.key)).toEqual(["o", "r1", "r2"]);
     expect(active.filter(isAiRisk)).toHaveLength(3);
-    expect(todoStats(active, closed)).toMatchObject({ risk: 3, delayOccurred: 1, delayRisk: 2 });
+    expect(todoStats(active, closed)).toMatchObject({ risk: 3 });
     expect(isTaskFilter("risk")).toBe(true);
   });
 });

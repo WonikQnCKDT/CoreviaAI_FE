@@ -86,18 +86,11 @@ describe("내 업무 옆 영역 — 오늘", () => {
   });
 });
 
-describe("내 업무 옆 영역 — 내 업무 상태 문구", () => {
-  it("기한 남음에 마감일 없는 할 일이 섞여 있으면 그 수를 따로 알린다", async () => {
-    await renderAt(THURSDAY, { todos: [openTodo(1, "2099-01-10"), openTodo(2, null), openTodo(3, null)] });
-    const status = await screen.findByRole("region", { name: T.statusTitle });
-    expect(within(status).getByText(T.statusOnTime)).toBeTruthy();
-    expect(within(status).getByText(formatLabel(T.statusNoDue, { count: 2 }))).toBeTruthy();
-    expect(within(status).getByText(formatLabel(T.statusBasis, { count: 3 }))).toBeTruthy();
-  });
-
-  it("마감일 없는 할 일이 없으면 안내를 넣지 않는다", async () => {
+describe("내 업무 옆 영역 — 구성", () => {
+  it("완료·지연 수는 위 요약 카드와 겹쳐 '내 업무 상태' 그래프를 두지 않는다(오늘·이번 주·참여 프로젝트만)", async () => {
     await renderAt(THURSDAY);
-    const status = await screen.findByRole("region", { name: T.statusTitle });
-    expect(within(status).queryByText(/마감일 없는 할 일/)).toBeNull();
+    expect(await screen.findByRole("region", { name: T.weekTitle })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "내 업무 상태" })).toBeNull();
+    expect(screen.queryByRole("img", { name: /완료율/ })).toBeNull();
   });
 });

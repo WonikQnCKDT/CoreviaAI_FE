@@ -1086,11 +1086,6 @@
 | `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
 | `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
 | `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
-| `mywork.risk.alertBase` | {date} 분석 기준 | mywork.risk |
-| `mywork.risk.alertJudged` | {judgment} {count}건 | mywork.risk |
-| `mywork.risk.alertLoad` | 이번 주 내 공수 {value}%(과부하 위험) | mywork.risk |
-| `mywork.risk.alertShow` | 위험 업무 보기 | mywork.risk |
-| `mywork.risk.alertTitle` | AI 리스크 | mywork.risk |
 | `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
 | `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
@@ -1130,6 +1125,17 @@
 | `mywork.risk.progressSaving` | 저장 중 | mywork.risk |
 | `mywork.risk.progressTimeout` | 응답이 늦어 요청을 멈췄습니다. 목록을 새로 불러왔으니 반영됐는지 확인해 주세요. | mywork.risk |
 | `mywork.risk.progressValue` | 진척 {value}% | mywork.risk |
+| `mywork.risk.riskBoth` | {date} AI 분석 결과 {judged}이 있고, 이번 주 내 공수가 {value}%로 과부하 위험이에요. | mywork.risk |
+| `mywork.risk.riskCalm` | {date} AI 분석 결과 위험 업무가 없어요. | mywork.risk |
+| `mywork.risk.riskCalmBoth` | {date} AI 분석 결과 위험 업무가 없고 이번 주 공수도 정상이에요. | mywork.risk |
+| `mywork.risk.riskCalmLoadFailed` | {date} AI 분석 결과 위험 업무는 없어요. 내 공수는 불러오지 못했어요. | mywork.risk |
+| `mywork.risk.riskJudged` | {date} AI 분석 결과 {judged}이 있어요. | mywork.risk |
+| `mywork.risk.riskJudgedPart` | {judgment} {count}건 | mywork.risk |
+| `mywork.risk.riskLatest` | 최근 | mywork.risk |
+| `mywork.risk.riskLoad` | {date} AI 분석 결과 이번 주 내 공수가 {value}%로 과부하 위험이에요. | mywork.risk |
+| `mywork.risk.riskNotAnalyzed` | AI 리스크는 아직 분석 전이에요. | mywork.risk |
+| `mywork.risk.riskShow` | 위험 업무 보기 | mywork.risk |
+| `mywork.risk.riskUnknown` | AI 리스크를 확인하지 못했어요. | mywork.risk |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTodo` | 할 일 추가 | mywork.schedule |
@@ -1709,16 +1715,7 @@
 | `portfolio.mywork.startWorklog` | 오늘 업무일지 쓰기 | portfolio.mywork |
 | `portfolio.mywork.startWorklogAction` | 일지 쓰기 | portfolio.mywork |
 | `portfolio.mywork.startWorklogHint` | 오늘 한 일을 짧게 남겨 두세요. | portfolio.mywork |
-| `portfolio.mywork.statusBasis` | 완료 포함 {count}건 기준 | portfolio.mywork |
-| `portfolio.mywork.statusChart` | 완료 {done}건, 기한 남음 {onTime}건, 지연 {late}건, 완료율 {percent}% | portfolio.mywork |
-| `portfolio.mywork.statusDone` | 완료 | portfolio.mywork |
-| `portfolio.mywork.statusLate` | 지연 | portfolio.mywork |
-| `portfolio.mywork.statusNoDue` | 기한 남음에는 마감일 없는 할 일 {count}건이 들어 있어요. | portfolio.mywork |
-| `portfolio.mywork.statusOnTime` | 기한 남음 | portfolio.mywork |
-| `portfolio.mywork.statusRate` | 완료율 | portfolio.mywork |
-| `portfolio.mywork.statusTitle` | 내 업무 상태 | portfolio.mywork |
 | `portfolio.mywork.todayTitle` | 오늘 | portfolio.mywork |
-| `portfolio.mywork.unitItems` | 건 | portfolio.mywork |
 | `portfolio.mywork.viewWorklog` | 일지 보기 | portfolio.mywork |
 | `portfolio.mywork.weekCalendar` | 캘린더에서 보기 | portfolio.mywork |
 | `portfolio.mywork.weekDayCount` | {count}건 | portfolio.mywork |

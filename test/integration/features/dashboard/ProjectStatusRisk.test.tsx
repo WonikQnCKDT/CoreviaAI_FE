@@ -6,6 +6,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import ProjectsPage from "@/pages/projects/page";
 import MyWorkPage from "@/pages/mywork/page";
 import { useDemoStore } from "@/stores/DemoStore";
+import { MY_RISK_TEXT } from "@/features/mywork/i18n/ko";
 import { MYWORK_DASHBOARD_TEXT, PROJECT_DASHBOARD_TEXT as T } from "@/features/dashboard/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { PROJECT_LIST_TEXT as L } from "@/features/project/i18n/ko";
@@ -220,11 +221,13 @@ describe("프로젝트 화면과 내 업무 화면(전체 현황 통합)", () =>
     expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).toBeNull();
   });
 
-  it("예전 현황 주소는 할 일 탭을 열고, 배너에는 버튼이 없으며, 지연 카드는 같은 화면 목록을 지연으로 거르고, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
+  it("예전 현황 주소는 할 일 탭을 열고, 배너 버튼은 AI 위험 업무 보기뿐이며, 지연 카드는 같은 화면 목록을 지연으로 거르고, 이번 주 마감은 캘린더 이번 주로 이어진다", async () => {
     sessionStorage.setItem("corevia-mywork-task-filter", "all");
     renderApp({ mode: "demo", route: "/?tab=overview", routes: PAGE_ROUTES });
     expect(await screen.findByRole("heading", { name: /밀린 업무가 \d+건/ })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).queryAllByRole("button")).toHaveLength(0);
+    // 배너의 버튼은 AI 리스크 문장의 '위험 업무 보기' 하나뿐(데모 데이터에 지연 위험 판정이 있다)
+    const banner = screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel });
+    expect((await within(banner).findAllByRole("button")).map((button) => button.textContent)).toEqual([MY_RISK_TEXT.riskShow]);
     // 없앤 '전체' 필터가 저장돼 있어도 '진행 중'으로 열리고, '전체' 버튼은 없다
     expect(screen.getAllByRole("button", { name: /^진행 중/, pressed: true }).length).toBeGreaterThan(0);
     expect(screen.queryAllByRole("button", { name: /^전체/ })).toHaveLength(0);

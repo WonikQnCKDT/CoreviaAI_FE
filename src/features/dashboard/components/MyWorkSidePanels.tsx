@@ -28,7 +28,6 @@ interface Props {
 
 const AGENDA_SHOWN = 2;
 const PROJECTS_SHOWN = 3;
-const CHART = { size: 132, stroke: 20 };
 /** 이번 주 마감은 사이드바 캘린더에서 이번 주를 표시해 연다 */
 const WEEK_CALENDAR = "/calendar?focus=week";
 
@@ -40,54 +39,10 @@ const durationText = (item: AgendaItem) => {
   return minutes === 0 ? formatLabel(T.agendaHours, { hours }) : formatLabel(T.agendaHoursMinutes, { hours, minutes });
 };
 
-/** 완료·기한 내·지연 비율 도넛. 색은 위 요약 카드와 맞춘다(완료 초록·지연 빨강). 숫자는 옆 범례와 화면 낭독기 이름으로도 알린다(색만으로 전하지 않는다) */
-function StatusDonut({ done, onTime, late, percent }: { done: number; onTime: number; late: number; percent: number }) {
-  const radius = (CHART.size - CHART.stroke) / 2;
-  const length = 2 * Math.PI * radius;
-  const total = done + onTime + late;
-  let offset = 0;
-  const arcs = [
-    { value: done, color: "stroke-success" },
-    { value: onTime, color: "stroke-action" },
-    { value: late, color: "stroke-danger" },
-  ].map((arc) => {
-    const size = total === 0 ? 0 : (arc.value / total) * length;
-    const item = { ...arc, size, offset };
-    offset += size;
-    return item;
-  });
-  return (
-    <div role="img" aria-label={formatLabel(T.statusChart, { done, onTime, late, percent })} className="relative shrink-0" style={{ width: CHART.size, height: CHART.size }}>
-      <svg width={CHART.size} height={CHART.size} viewBox={`0 0 ${CHART.size} ${CHART.size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={CHART.size / 2} cy={CHART.size / 2} r={radius} fill="none" strokeWidth={CHART.stroke} className="stroke-line-subtle" />
-        {arcs.map((arc, index) =>
-          arc.size > 0 ? (
-            <circle
-              key={index}
-              cx={CHART.size / 2}
-              cy={CHART.size / 2}
-              r={radius}
-              fill="none"
-              strokeWidth={CHART.stroke}
-              className={arc.color}
-              strokeDasharray={`${arc.size} ${length - arc.size}`}
-              strokeDashoffset={-arc.offset}
-            />
-          ) : null,
-        )}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
-        <span className="text-[24px] font-bold tabular-nums text-fg-strong">{percent}%</span>
-        <span className="text-[11.5px] text-fg-muted">{T.statusRate}</span>
-      </div>
-    </div>
-  );
-}
-
 /**
  * 내 업무 › 할 일 탭의 옆 영역(2026-12-12 현황·할 일 통합). 목록에 없는 정보만 둔다:
- * 오늘 업무일지·일정(없으면 다음 일정), 내 업무 상태, 이번 주 마감, 참여 프로젝트. 좁은 화면에서는 목록 아래로 내려간다.
- * 할 일이 하나도 없으면 그릴 것이 없는 상태·이번 주 마감은 숨기고, 이번 주 마감만 0건이면 7칸 대신 한 줄로 알린다.
+ * 오늘 업무일지·일정(없으면 다음 일정), 이번 주(내 공수·마감), 참여 프로젝트. 완료·지연 수는 위 요약 카드와 겹쳐 따로 두지 않는다. 좁은 화면에서는 목록 아래로 내려간다.
+ * 할 일이 하나도 없으면 이번 주 마감은 숨기고, 이번 주 마감만 0건이면 7칸 대신 한 줄로 알린다.
  */
 export default function MyWorkSidePanels({ summary, today, onOpenJournal, weekLoad }: Props) {
   const { mode } = useAuth();
@@ -184,33 +139,6 @@ export default function MyWorkSidePanels({ summary, today, onOpenJournal, weekLo
           )}
         </div>
       </Panel>
-
-      {hasItems && (
-      <Panel title={T.statusTitle} aside={<p className="text-[11.5px] text-fg-tertiary">{formatLabel(T.statusBasis, { count: summary.status.total })}</p>}>
-        <div className="flex flex-wrap items-center gap-5">
-          <StatusDonut done={summary.status.done} onTime={summary.status.onTime} late={summary.status.late} percent={summary.status.percent} />
-          <dl className="min-w-[130px] flex-1 space-y-3 text-[13px]">
-            {[
-              { label: T.statusDone, value: summary.status.done, dot: "bg-success", text: "text-fg-strong" },
-              { label: T.statusOnTime, value: summary.status.onTime, dot: "bg-action", text: "text-fg-strong" },
-              { label: T.statusLate, value: summary.status.late, dot: "bg-danger", text: "text-danger" },
-            ].map((row) => (
-              <div key={row.label} className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-fg-secondary">
-                  <span className={`h-2.5 w-2.5 rounded-full ${row.dot}`} aria-hidden="true" />
-                  {row.label}
-                </dt>
-                <dd className={`font-bold tabular-nums ${row.text}`}>
-                  {row.value}
-                  {T.unitItems}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        {summary.status.noDue > 0 && <p className="mt-3 text-[11.5px] text-fg-tertiary">{formatLabel(T.statusNoDue, { count: summary.status.noDue })}</p>}
-      </Panel>
-      )}
 
       {(hasItems || weekLoad) && (
       <Panel title={T.weekTitle} aside={<MoreButton label={T.weekCalendar} onClick={() => navigate(WEEK_CALENDAR)} />}>

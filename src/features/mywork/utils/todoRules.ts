@@ -75,8 +75,6 @@ export const todoStats = (active: TodoItem[], done: TodoItem[]) => ({
   soon: active.filter((i) => i.urgency === 1).length,
   late: active.filter((i) => i.overdue).length,
   risk: active.filter(isAiRisk).length,
-  delayOccurred: active.filter((i) => i.risk?.delayJudgment === "delayOccurred").length,
-  delayRisk: active.filter((i) => i.risk?.delayJudgment === "delayRisk").length,
   open: active.length,
   done: done.length,
 });

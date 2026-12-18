@@ -68,7 +68,7 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
     expect(todoTab.getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("button", { name: TODO_TEXT.filterGuide })).toBeTruthy();
     expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.bannerLabel })).toBeTruthy();
-    expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.statusTitle })).toBeTruthy();
+    expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.weekTitle })).toBeTruthy();
     expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.startTitle })).toBeNull();
     // 이번 주 마감이 0건이면 7칸 대신 한 줄로 알린다
     expect(screen.getByText(MYWORK_DASHBOARD_TEXT.weekEmpty)).toBeTruthy();
@@ -84,7 +84,6 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
     expect(screen.getByText(MYWORK_DASHBOARD_TEXT.bannerEmptyDetail)).toBeTruthy();
     expect(screen.queryByRole("button", { name: TODO_TEXT.filterGuide })).toBeNull();
     expect(screen.queryAllByRole("button", { name: /^지연/ })).toHaveLength(0);
-    expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.statusTitle })).toBeNull();
     expect(screen.queryByRole("region", { name: MYWORK_DASHBOARD_TEXT.weekTitle })).toBeNull();
     // 오늘(업무일지)·참여 프로젝트는 남고, 비어 있으면 안내 한 줄
     expect(screen.getByRole("region", { name: MYWORK_DASHBOARD_TEXT.todayTitle })).toBeTruthy();
