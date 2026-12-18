@@ -67,7 +67,7 @@ export default function OverviewAttention({ projectId, late, missing, unassigned
   };
 
   return (
-    <section className="card" aria-labelledby="overview-attention">
+    <section className="card h-full" aria-labelledby="overview-attention">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-background-200 px-5 py-3">
         <h3 id="overview-attention" className="text-[15px] font-semibold text-foreground-950">
           {T.attentionTitle}

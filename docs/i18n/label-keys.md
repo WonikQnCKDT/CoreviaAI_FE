@@ -3143,6 +3143,8 @@
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesAxisThisWeek` | 이번 주 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesAxisWeek` | {weeks}주 전 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |

@@ -327,8 +327,13 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(await within(issues).findByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy();
     expect(within(issues).getByRole("list", { name: T.issuesTrend })).toBeTruthy();
     expect(within(issues).getByText(formatLabel(T.issuesTrendThisWeek, { count: 2 }))).toBeTruthy();
+    // 그래프는 주 이름(3주 전~이번 주)을 아래에 둔다. 첫 막대와 마지막 막대
+    expect(within(issues).getByText(formatLabel(T.issuesAxisWeek, { weeks: 3 }))).toBeTruthy();
+    expect(within(issues).getByText(T.issuesAxisThisWeek)).toBeTruthy();
     expect(within(issues).getByRole("link", { name: new RegExp(T.issuesOpenPage) }).getAttribute("href")).toBe("/projects/77/issues");
-    // 막혀 있는 것과 같은 줄(형제)에 둔다
+    // 막혀 있는 것과 같은 줄(형제)에 두고, 두 카드가 줄 높이를 채운다
+    expect(issues.className).toContain("h-full");
+    expect(section(T.attentionTitle).className).toContain("h-full");
     expect(section(T.attentionTitle).parentElement?.parentElement).toBe(issues.parentElement);
     expect(screen.queryByRole("heading", { name: /^(AI 리스크|참고)$/ })).toBeNull();
   });

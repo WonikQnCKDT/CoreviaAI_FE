@@ -135,6 +135,8 @@ export const PROJECT_PROJECTDETAILOVERVIEW_TEXT = defineLabels("screen.project.p
   issuesTrend: "최근 4주 등록",
   issuesTrendWeek: "{weeks}주 전 {count}건",
   issuesTrendThisWeek: "이번 주 {count}건",
+  issuesAxisWeek: "{weeks}주 전",
+  issuesAxisThisWeek: "이번 주",
   issuesTrendUnsupported: "등록일 정보가 없어 추이를 표시할 수 없습니다.",
   issuesTruncated: "이슈가 많아 최근 일부만 셌습니다.",
   issuesOff: "이슈 기능을 쓰지 않는 프로젝트입니다.",
