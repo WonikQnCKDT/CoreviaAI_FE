@@ -75,8 +75,11 @@ export interface DraftContext {
   members: { userNo: number; roles: RoleKey[] }[];
 }
 
-/** 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 프로젝트 단계 수로 나눈다 */
-export const buildDraftProposal = function (context: DraftContext, input: DraftInputBody) {
+/**
+ * 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 프로젝트 단계 수로 나눈다.
+ * 첨부 노트(noteTitles)는 본문을 분석하지 않고, 참고했다는 사실만 가정(assumptions)에 남긴다
+ */
+export const buildDraftProposal = function (context: DraftContext, input: DraftInputBody, noteTitles: string[] = []) {
   const { project, today } = context;
   const template = buildWbsDraft(project, input.projectPurpose || input.requirementsText);
   const start = isDate(project.startDate) && project.startDate > today ? project.startDate : addDays(today, 1);
@@ -138,7 +141,10 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
     },
     warnings: [DEMO_TEXT.ruleBasedDraft],
     suggestions: input.constraints.length > 0 ? [DEMO_TEXT.draftConstraintsNote] : [],
-    assumptions: [demoText(DEMO_TEXT.draftPeriodAssumption, { start, end, count: projectStageKeys.length })],
+    assumptions: [
+      demoText(DEMO_TEXT.draftPeriodAssumption, { start, end, count: projectStageKeys.length }),
+      ...noteTitles.map((title) => demoText(DEMO_TEXT.draftNoteAssumption, { title })),
+    ],
     clarificationQuestions: input.requirementsText ? [] : [DEMO_TEXT.draftNeedsRequirements],
   };
 };

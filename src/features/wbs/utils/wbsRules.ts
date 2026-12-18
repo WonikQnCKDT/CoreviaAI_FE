@@ -502,6 +502,7 @@ export const interpretDraftFailure = function (action: DraftAction, failure: Api
   if (status === 400) return { message: failure.message || WBS_TEXT.invalid, discardDraft: false };
   if (status === 403) return { message: WBS_DRAFT_TEXT.pmOnly, discardDraft: false };
   if (status === 404) {
+    if (action === "generate" && failure.code === "NOTE_NOT_FOUND") return { message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false };
     // apply의 404는 AI_DRAFT_EXPIRED가 가장 흔하다(PROJECT_NOT_FOUND·FEATURE_DISABLED과 status가 같다)
     return action === "apply" ? { message: WBS_DRAFT_TEXT.expired, discardDraft: true } : { message: WBS_TEXT.unavailable, discardDraft: false };
   }

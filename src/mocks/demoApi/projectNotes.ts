@@ -80,6 +80,19 @@ const defaultProjectFolders = (project: Project): ProjectFolder[] => {
   ];
 };
 
+/**
+ * 요청자 권한으로 노트를 찾는다(서버 WbsDraftContextReader처럼 AI 초안 첨부에 쓴다).
+ * 내 노트이거나 내가 볼 수 있는 프로젝트에 공유된 노트만 준다. 없거나 볼 수 없으면 null(서버는 둘 다 NOTE_NOT_FOUND)
+ */
+export const readableDemoNote = function (context: DemoContext, demo: DemoState, noteNumber: number, me: string) {
+  const id = fromDemoNumber("note", noteNumber);
+  const note = storedData<NotesState>(context.storage, NOTES_STORAGE_KEY, parseNotesState, () => structuredClone(noteSeed))
+    .read()
+    .notes.find((item) => item.id === id);
+  if (!note) return null;
+  return note.ownerId === me || canReadSharedNote(context, demo, note.id, me) ? note : null;
+};
+
 /** 노트를 공유받은 프로젝트 중 내가 볼 수 있는 곳이 있으면 true(읽기 전용 열람 허용) */
 export const canReadSharedNote = function (context: DemoContext, demo: DemoState, noteId: string, me: string): boolean {
   return projectNoteShares(context)

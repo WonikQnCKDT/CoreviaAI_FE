@@ -3678,6 +3678,7 @@
 | `wbs.draft.feasibility` | 실현 가능성 | wbs.draft |
 | `wbs.draft.feasible` | 실현 가능 | wbs.draft |
 | `wbs.draft.generate` | 초안 만들기 | wbs.draft |
+| `wbs.draft.generatedOnce` | 이 화면에서는 초안을 한 번만 만들 수 있습니다. 다시 만들려면 화면을 새로 열어 주세요. | wbs.draft |
 | `wbs.draft.generating` | AI가 초안을 만드는 중입니다 | wbs.draft |
 | `wbs.draft.governanceExternal` | 이 기능은 외부 모델로 보낼 수 있습니다. 소스 본문은 빼고 언어와 줄 수만 전송합니다. | wbs.draft |
 | `wbs.draft.governanceInternal` | 사내 모델로 전송합니다. 비밀값·이메일·전화번호는 보내기 전에 가리고, 소스 본문은 외부 모델로 보내지 않습니다. | wbs.draft |
@@ -3689,6 +3690,7 @@
 | `wbs.draft.insufficientInfo` | 정보 부족 | wbs.draft |
 | `wbs.draft.milestoneDateRequired` | 선택한 마일스톤 '{name}'의 목표일을 입력해 주세요. | wbs.draft |
 | `wbs.draft.milestonesSection` | 마일스톤 ({count}) | wbs.draft |
+| `wbs.draft.noteNotFound` | 첨부한 노트 중 볼 수 없거나 삭제된 노트가 있습니다. 화면을 새로 열어 노트를 다시 골라 주세요. | wbs.draft |
 | `wbs.draft.notes` | 첨부 노트 (선택, 최대 5개) | wbs.draft |
 | `wbs.draft.notesEmpty` | 첨부할 수 있는 내 노트가 없습니다. | wbs.draft |
 | `wbs.draft.notesHint` | 고른 노트 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 노트만 나옵니다. | wbs.draft |

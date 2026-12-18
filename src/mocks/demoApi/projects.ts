@@ -3,6 +3,7 @@ import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
 import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
+import { readableDemoNote } from "@/mocks/demoApi/projectNotes";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { createTaskCommentRoutes } from "@/mocks/demoApi/taskComments";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
@@ -589,11 +590,15 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const input = readDraftInput(body);
     if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
+    // 첨부 노트는 요청자 권한으로 읽는다. 하나라도 볼 수 없으면 서버처럼 존재를 숨기고 404
+    const notes = input.noteIds.map((noteId) => readableDemoNote(context, scope.state, noteId, scope.me));
+    if (notes.some((note) => note === null)) return fail(404, DEMO_TEXT.noteNotFound, "NOTE_NOT_FOUND");
+    const noteTitles = notes.map((note) => note?.title.trim() || DEMO_TEXT.draftUntitledNote);
     const members = [
       { userNo: toDemoNumber("user", scope.project.pmId), roles: demoMemberRoles(scope.project, scope.project.pmId) },
       ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), roles: demoMemberRoles(scope.project, m.userId) })),
     ];
-    const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input);
+    const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input, noteTitles);
     const meta = metaStore.read();
     const aiDraftId = (meta.aiDraftSeq ?? 0) + 1;
     const draftToken = newToken();

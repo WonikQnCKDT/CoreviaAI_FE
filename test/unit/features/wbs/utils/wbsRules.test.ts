@@ -320,6 +320,9 @@ describe("실패 해석 (status 기준, code 없음)", () => {
       WBS_DRAFT_TEXT.sourceBlocked,
     );
     expect(interpretDraftFailure("generate", http(403)).message).toBe(WBS_DRAFT_TEXT.pmOnly);
+    // 첨부 노트를 볼 수 없으면 노트 안내, 같은 404라도 다른 코드는 기존 안내
+    expect(interpretDraftFailure("generate", { kind: "http", status: 404, code: "NOTE_NOT_FOUND", message: null })).toEqual({ message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false });
+    expect(interpretDraftFailure("generate", { kind: "http", status: 404, code: "PROJECT_NOT_FOUND", message: null }).message).toBe(WBS_TEXT.unavailable);
     expect(interpretDraftFailure("apply", http(404))).toEqual({ message: WBS_DRAFT_TEXT.expired, discardDraft: true });
     expect(interpretDraftFailure("apply", http(409))).toEqual({ message: WBS_DRAFT_TEXT.alreadyApplied, discardDraft: true });
     expect(interpretDraftFailure("apply", http(400, "선후행 관계에 순환이 있습니다"))).toEqual({ message: "선후행 관계에 순환이 있습니다", discardDraft: false });

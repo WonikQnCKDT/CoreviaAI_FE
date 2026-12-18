@@ -206,6 +206,8 @@ export const DEMO_TEXT = {
   draftStageReason: "{stage} 단계 기본 작업 틀",
   draftMilestoneReason: "{stage} 단계 종료 확인",
   draftPeriodAssumption: "{start} ~ {end} 기간을 {count}개 단계로 나눴습니다.",
+  draftNoteAssumption: "첨부 노트 '{title}'를 참고 자료로 받았습니다. 데모 초안은 노트 내용까지 분석하지 않습니다.",
+  draftUntitledNote: "제목 없는 노트",
 
   /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
   fileNotFound: "프로젝트 파일을 찾을 수 없습니다",
