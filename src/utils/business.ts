@@ -48,6 +48,8 @@ export interface MissingItem {
   dueDate: string;
   taskId?: string;
   meetingId?: string;
+  /** 회의 액션아이템 항목이면 그 액션아이템 ID */
+  actionItemId?: string;
   stage: StageKey | null;
 }
 
@@ -87,6 +89,7 @@ export function collectMissing(
         assigneeId: item.assigneeId,
         dueDate: item.dueDate,
         meetingId: meeting.id,
+        actionItemId: item.id,
         stage: item.stage,
       });
     });

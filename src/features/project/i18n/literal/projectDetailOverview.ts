@@ -62,7 +62,6 @@ export const PROJECT_PROJECTDETAILOVERVIEW_TEXT = defineLabels("screen.project.p
   endOn: "{date} 종료",
   noticeExpand: "고정 공지 펼치기",
   noticeCollapse: "고정 공지 접기",
-  descriptionToggle: "프로젝트 설명",
 
   startTitle: "시작하기",
   startDesc: "업무를 등록하면 내 할 일과 확인이 필요한 업무가 이곳에 보여요.",

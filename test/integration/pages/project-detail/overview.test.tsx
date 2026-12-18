@@ -425,6 +425,33 @@ describe("프로젝트 개요 (api 모드)", () => {
     await waitFor(() => expect(within(section(T.issuesTitle)).getByText(formatLabel(T.countValue, { count: 2 }))).toBeTruthy());
     expect(calls.some((c) => c.path.includes("/wbs/"))).toBe(false);
   });
+
+  it("고정 공지: 게시판을 쓰면 게시글 첫 쪽의 고정 글 제목을 맨 위 띠에 보인다", async () => {
+    seed = { detail: { ...detail, features: ["wbs", "issue", "board"] }, phases: [] };
+    const post = (id: number, title: string, pinned: boolean) => ({ id, title, body: null, pinned, authorUserId: 1, fileIds: [], version: 0 });
+    renderServer({ "GET /api/projects/77/posts": () => jsonOk(page([post(3, "  오픈 일정 고정 안내  ", true), post(2, "일반 글", false)])) });
+    expect(await screen.findByText("오픈 일정 고정 안내")).toBeTruthy();
+    expect(screen.getByText(T.pinnedNotice)).toBeTruthy();
+    expect(screen.queryByText("일반 글")).toBeNull();
+  });
+
+  it("고정 공지: 고정 글이 없거나 게시글을 볼 수 없으면(403) 띠를 두지 않고 나머지는 그대로 보인다", async () => {
+    seed = { detail: { ...detail, features: ["wbs", "issue", "board"] }, phases: [] };
+    const { calls } = renderServer({ "GET /api/projects/77/posts": () => jsonFail(403, "FORBIDDEN") });
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    await waitFor(() => expect(calls.some((c) => c.path.includes("/posts"))).toBe(true));
+    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+    cleanup();
+    renderServer({ "GET /api/projects/77/posts": () => jsonOk(page([{ id: 2, title: "일반 글", body: null, pinned: false, authorUserId: 1, fileIds: [], version: 0 }])) });
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    expect(screen.queryByText(T.pinnedNotice)).toBeNull();
+  });
+
+  it("게시판을 쓰지 않는 프로젝트는 게시글 API를 부르지 않는다", async () => {
+    const { calls } = renderServer();
+    await within(section(T.attentionTitle)).findByText("요구사항 정리");
+    expect(calls.some((c) => c.path.includes("/posts"))).toBe(false);
+  });
 });
 
 describe("프로젝트 개요 (데모 모드)", () => {
@@ -435,10 +462,21 @@ describe("프로젝트 개요 (데모 모드)", () => {
     expect(await screen.findByRole("list", { name: T.issuesTrend })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.upcomingTitle) })).toBeTruthy();
     expect(screen.getByRole("heading", { name: new RegExp(T.myTitle) })).toBeTruthy();
-    // 고정 공지는 테두리 없는 한 줄 띠로 맨 위에 둔다
+    // 고정 공지는 데모 API 게시판의 고정 글(시드 b1)을 api 모드와 같은 코드로 보인다
+    expect(await screen.findByText("12/22(화) 요구사항 변경 협의회 안내")).toBeTruthy();
     expect(screen.getByText(T.pinnedNotice)).toBeTruthy();
     // 데모 API의 프로젝트 캘린더도 불러와 캘린더 링크를 둔다(일정 표시는 api 모드와 같은 코드)
     expect(await within(section(T.upcomingTitle)).findByRole("link", { name: T.upcomingOpenCalendar })).toBeTruthy();
+  });
+
+  it("누락 의심도 데모 API(서버와 같은 사유 코드)로 받아 api 모드와 같은 문구로 보인다", async () => {
+    stubFetch({});
+    renderApp({ mode: "demo", route: "/projects/p1", routes: ROUTES });
+    const attention = await screen.findByRole("heading", { name: T.attentionTitle }).then((h) => h.closest("section") as HTMLElement);
+    const tab = await within(attention).findByRole("tab", { name: new RegExp(`${T.tabMissing}\\s*[1-9]`) });
+    fireEvent.click(tab);
+    const labels = Object.values(MISSING_REASON_LABEL);
+    await waitFor(() => expect(labels.some((label) => within(attention).queryAllByText(label).length > 0)).toBe(true));
   });
 
   it("데모 API의 AI 리스크도 api 모드처럼 상태 카드 안 한 줄로 보인다", async () => {

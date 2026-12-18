@@ -277,6 +277,7 @@ export const DEMO_TEXT = {
   approverCannotBePm: "PM은 게이트 승인자로 지정할 수 없습니다",
   /** 403 OVERLOAD_VIEW_FORBIDDEN */
   overloadForbidden: "인력 편중은 PM·개발자·QA·경영진만 볼 수 있습니다",
+  missingForbidden: "누락 의심은 프로젝트 멤버만 볼 수 있습니다",
   /** 403 — AI 리스크 기준 계획·수동 분석·시뮬레이션은 프로젝트 PM만 */
   riskPmOnly: "프로젝트 PM만 사용할 수 있습니다",
   /** 404 RISK_SNAPSHOT_NOT_FOUND */

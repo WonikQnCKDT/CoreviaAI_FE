@@ -62,7 +62,7 @@ const verdictLines = function (verdict: Verdict, progress: number | null, elapse
 
 /**
  * 프로젝트 상태: 판정(정상·주의·위험·준비 중)을 큰 글자로 먼저 보이고, 근거 숫자 4개(진척률·기간 경과·지연 업무·종료까지)를 나란히,
- * 주관 부서·PM·기간·인원·코드는 맨 아래 한 줄로 작게 둔다. 프로젝트 설명은 접어 둔다.
+ * 주관 부서·PM·기간·인원·코드는 맨 아래 한 줄로 작게 둔다. 프로젝트 설명은 명세(FR-PRJ-01)·서버 응답에 없어 보이지 않는다.
  * AI 리스크를 이 카드에 합친다(2026-12-18, SCRUM-155): 판정에 AI 종료 지연을 반영하고, 지연 업무 칸에 지연 위험 건수,
  * 종료 칸에 지연 예상(늦을 때만), 숫자 아래 한 줄에 분석 기준일·점수·진행 부진·과부하를 둔다. 오늘 기준 값과 섞이지 않게 'AI'를 붙인다.
  */
@@ -168,16 +168,6 @@ export default function OverviewHeader({ project, users, progress, lateCount, ta
           </button>
         </span>
       </div>
-
-      {project.description.trim() && (
-        <details className="group mt-2">
-          <summary className="inline-flex min-h-[24px] cursor-pointer list-none items-center gap-1 text-[12.5px] font-medium text-foreground-600 hover:text-primary-600 [&::-webkit-details-marker]:hidden">
-            <i className="ri-arrow-right-s-line transition-transform group-open:rotate-90" aria-hidden="true" />
-            {T.descriptionToggle}
-          </summary>
-          <p className="mt-1.5 text-[13.5px] leading-6 text-foreground-700 [overflow-wrap:anywhere] [word-break:keep-all]">{project.description}</p>
-        </details>
-      )}
     </section>
   );
 }

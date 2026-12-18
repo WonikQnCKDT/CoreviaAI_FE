@@ -3140,7 +3140,6 @@
 | `screen.project.projectDetailOverview.countValue` | {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.daysLate` | {days}일 지남 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dept` | 주관 부서 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.descriptionToggle` | 프로젝트 설명 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
