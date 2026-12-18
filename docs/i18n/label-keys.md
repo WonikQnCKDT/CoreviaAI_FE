@@ -3144,10 +3144,10 @@
 | `screen.project.projectDetailOverview.dueOn` | {date} 마감 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.elapsedLabel` | 기간 경과 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.endOn` | {date} 종료 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesLineLabel` | 이슈 요약 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesLoading` | 이슈를 불러오는 중이에요 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOff` | 이슈 기능을 쓰지 않는 프로젝트입니다. | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesOpen` | 미해결 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesOpenPage` | 이슈 보기 | screen.project.projectDetailOverview |
-| `screen.project.projectDetailOverview.issuesOpenValue` | 미해결 이슈 {count}건 | screen.project.projectDetailOverview |
+| `screen.project.projectDetailOverview.issuesTitle` | 이슈 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrend` | 최근 4주 등록 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendThisWeek` | 이번 주 {count}건 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.issuesTrendUnsupported` | 등록일 정보가 없어 추이를 표시할 수 없습니다. | screen.project.projectDetailOverview |

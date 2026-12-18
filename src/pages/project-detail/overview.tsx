@@ -8,7 +8,7 @@ import OverviewStart from "@/features/project/components/overview/OverviewStart"
 import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTasks";
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
-import OverviewIssueLine, { type IssueSummary } from "@/features/project/components/overview/OverviewIssueLine";
+import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -191,6 +191,8 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
     />
   );
 
+  const issuesCard = <OverviewIssuesCard projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />;
+
   return (
     <div className="space-y-4">
       {project.notice.trim() && <OverviewNotice notice={project.notice.trim()} />}
@@ -204,7 +206,6 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
         today={today}
         risk={data.risk.state}
         onRetryRisk={data.risk.reload}
-        issueLine={<OverviewIssueLine projectId={project.id} state={issueSummary} onRetry={data.issues.reload} />}
       />
 
       {empty ? (
@@ -222,6 +223,7 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
           />
           )}
           {agenda.phase === "ready" && agenda.data.length > 0 && upcoming}
+          {issueOn && issuesCard}
         </>
       ) : (
         <>
@@ -230,16 +232,22 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
             {upcoming}
           </div>
 
-          <OverviewAttention
-            projectId={project.id}
-            late={late}
-            missing={missing}
-            unassigned={unassigned}
-            notStarted={notStarted}
-            missingHasMore={missingHasMore}
-            onRetryLate={data.tree.reload}
-            onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
-          />
+          {/* 이슈는 4주 추이 그래프가 있어 따로 카드로 두고, 같은 '확인할 것' 성격인 막혀 있는 것 옆에 둔다(2026-12-18). 이슈를 쓰지 않으면 막혀 있는 것이 전체 폭 */}
+          <div className={`grid grid-cols-1 items-start gap-4 ${issueOn ? "lg:grid-cols-3" : ""}`}>
+            <div className={issueOn ? "min-w-0 lg:col-span-2" : "min-w-0"}>
+              <OverviewAttention
+                projectId={project.id}
+                late={late}
+                missing={missing}
+                unassigned={unassigned}
+                notStarted={notStarted}
+                missingHasMore={missingHasMore}
+                onRetryLate={data.tree.reload}
+                onRetryMissing={isApi ? data.missing.reload : data.tree.reload}
+              />
+            </div>
+            {issueOn && issuesCard}
+          </div>
         </>
       )}
     </div>
