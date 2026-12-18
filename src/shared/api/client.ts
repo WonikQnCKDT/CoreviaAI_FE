@@ -160,6 +160,90 @@ const reportForbidden = async function <T>(result: ApiResult<T>): Promise<ApiRes
   return result;
 };
 
+export interface ApiStreamEvent {
+  event: string;
+  data: unknown;
+}
+
+const sendStream = async function (options: RequestOptions, onEvent: (event: ApiStreamEvent) => void): Promise<ApiResult<null>> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = globalThis.setTimeout(() => { timedOut = true; controller.abort(); }, options.timeoutMs ?? 120_000);
+  const forwardAbort = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  options.signal?.addEventListener("abort", forwardAbort);
+  try {
+    const response = await fetch(`${API_BASE_URL}${options.path}`, {
+      method: options.method ?? "POST", credentials: "include", cache: "no-store",
+      headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
+      body: JSON.stringify(options.body), signal: controller.signal,
+    });
+    if (!response.ok) {
+      const envelope = await readEnvelope<unknown>(response);
+      const { code = null, message = null } = envelope?.error ?? {};
+      return { ok: false, failure: { kind: "http", status: response.status, code, message } };
+    }
+    if (!response.body) return { ok: false, failure: { kind: "http", status: 502, code: null, message: "SSE 응답 본문이 없습니다" } };
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let eventName = "message";
+    let data: string[] = [];
+    const dispatch = () => {
+      if (data.length) {
+        const raw = data.join("\n");
+        let value: unknown = raw;
+        try { value = JSON.parse(raw); } catch { /* Plain text SSE data is valid too. */ }
+        onEvent({ event: eventName, data: value });
+      }
+      eventName = "message";
+      data = [];
+    };
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const rawLine of lines) {
+        const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+        if (!line) { dispatch(); continue; }
+        if (line.startsWith(":")) continue;
+        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+      }
+      if (done) { if (buffer) data.push(buffer); dispatch(); break; }
+    }
+    return { ok: true, data: null };
+  } catch {
+    if (timedOut) return { ok: false, failure: { kind: "timeout" } };
+    if (options.signal?.aborted) return { ok: false, failure: { kind: "aborted" } };
+    return { ok: false, failure: { kind: "network" } };
+  } finally {
+    globalThis.clearTimeout(timer);
+    options.signal?.removeEventListener("abort", forwardAbort);
+  }
+};
+
+/** 세션 인증·401 재발급 정책을 유지하면서 POST SSE를 읽는다. */
+export const apiStreamRequest = async function (options: RequestOptions, onEvent: (event: ApiStreamEvent) => void): Promise<ApiResult<null>> {
+  const first = await sendStream(options, onEvent);
+  if (first.ok === true) return first;
+  if (options.scope === "public") return first;
+  if (isStatus(first.failure, 403)) return reportForbidden(first);
+  if (!isStatus(first.failure, 401)) return first;
+  const refresh = await refreshAccessToken();
+  if (refresh.kind === "unavailable") return { ok: false, failure: refresh.failure };
+  if (refresh.kind === "rejected") {
+    emitAuthEvent({ type: "sessionEnded", reason: "expired" });
+    return first;
+  }
+  const retried = await sendStream(options, onEvent);
+  if (retried.ok === true) return retried;
+  if (isStatus(retried.failure, 403)) return reportForbidden(retried);
+  if (isStatus(retried.failure, 401)) emitAuthEvent({ type: "sessionEnded", reason: "expired" });
+  return retried;
+};
+
 /** 데모 모드에서 서버 대신 요청을 받는 곳. 같은 경로·본문을 받아 API 명세 형식으로 답한다 */
 export type DemoTransport = <T>(options: RequestOptions) => Promise<ApiResult<T>>;
 
