@@ -18,6 +18,8 @@ import { fetchTaskPredecessors, replaceTaskPredecessors } from "@/features/wbs/a
 import { createMilestone, deleteMilestone, fetchMilestones, replaceMilestoneTasks } from "@/features/wbs/api/milestoneApi";
 import { createBoardColumn, deleteBoardColumn, fetchBoard, fetchTaskDetail, fetchTaskHistories, moveBoardCard } from "@/features/board/api/boardApi";
 import { fetchProjectPhases } from "@/features/project/api/projectApi";
+import { createNote } from "@/features/note/api/noteApi";
+import { createProjectNote } from "@/features/note/api/projectNoteApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -354,6 +356,24 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     // 단계의 첫 작업은 앞 단계 마지막 작업에 이어진다
     expect(draft.tasks.find((t) => t.phaseId === 102)?.dependencies).toHaveLength(1);
     expect(flatten(must(await fetchWbsTree({ projectId: P1 }))).length).toBe(before);
+  });
+
+  it("첨부 노트는 요청자 권한으로 읽는다: 내 노트·공유받은 노트는 제목을 가정에 남기고, 없거나 남의 개인 노트면 404 NOTE_NOT_FOUND", async () => {
+    const withNotes = (noteIds: number[]) =>
+      generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds } });
+    const mine = toDemoNumber("note", "nt-ai-1");
+    as("u2");
+    const privateNote = Number(must(await createNote({ folderId: null, title: "u2 개인 메모", requestId: TEST_REQUEST_ID })).id);
+    const sharedNote = Number(must(await createProjectNote({ projectId: P1, folderId: null, title: "u2 공유 메모", requestId: "5c1e1f0a-0000-4000-8000-000000000002" })));
+    as("u1");
+    const draft = must(await withNotes([mine, sharedNote]));
+    expect(draft.assumptions).toEqual(expect.arrayContaining([expect.stringContaining("'AI 리스크 지표 아이디어'"), expect.stringContaining("'u2 공유 메모'")]));
+    // 첨부가 없으면 노트 가정도 없다
+    expect(must(await generate()).assumptions.some((a) => a.includes("첨부 노트"))).toBe(false);
+    for (const noteIds of [[privateNote], [mine, 999_999]]) {
+      const result = await withNotes(noteIds);
+      expect(result.ok === false ? result.failure : null).toMatchObject({ kind: "http", status: 404, code: "NOTE_NOT_FOUND" });
+    }
   });
 
   it("PM이 아니면 403, 목적·요구사항이 모두 비면 400, 폭포수가 아니면 404", async () => {
