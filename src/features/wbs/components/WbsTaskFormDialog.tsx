@@ -5,7 +5,9 @@ import { actorsLabel } from "@/features/project/utils/memberRules";
 import { taskPriorityLabel, taskTypeLabel } from "@/features/board/utils/boardRules";
 import type { ServerProjectMember, ServerProjectPhase } from "@/features/project/api/projectApi";
 import type { TaskPriority, TaskType, WbsItem, WbsTaskCreateAttributes, WbsTaskFields } from "@/features/wbs/api/wbsApi";
+import HoursField from "@/features/wbs/components/HoursField";
 import { WBS_FORM_TEXT } from "@/features/wbs/i18n/ko";
+import { plainDecimal } from "@/features/wbs/utils/effortHours";
 import { isWbsPm, validateWbsForm, type WbsFormValues, type WbsViewer } from "@/features/wbs/utils/wbsRules";
 import { formatLabel } from "@/shared/i18n/store";
 
@@ -42,7 +44,8 @@ const initialValues = function (target: WbsFormTarget, initialDates?: Props["ini
       assigneeUserIds: item.assignees.length > 0 ? item.assignees.map((a) => a.id) : item.assignee ? [item.assignee.id] : [],
       startDate: item.startDate,
       endDate: item.endDate,
-      effort: item.estimatedEffort === null ? "" : String(item.estimatedEffort),
+      // 예전 MD만 있는 업무는 시간을 비워 둔다(시간을 지어내지 않는다, SCRUM-89)
+      hours: item.estimatedHours === null ? "" : (plainDecimal(item.estimatedHours) ?? ""),
       taskType: "task",
       priority: "medium",
       completionCriteria: "",
@@ -57,7 +60,7 @@ const initialValues = function (target: WbsFormTarget, initialDates?: Props["ini
     // 하위작업은 상위 작업 기간을 기본값으로 둔다
     startDate: base?.startDate ?? initialDates?.startDate ?? "",
     endDate: base?.endDate ?? initialDates?.endDate ?? "",
-    effort: "",
+    hours: "",
     taskType: "task",
     priority: "medium",
     completionCriteria: "",
@@ -71,6 +74,7 @@ const initialValues = function (target: WbsFormTarget, initialDates?: Props["ini
  */
 export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, initialDates, multiAssigneeSaved = false }: Props) {
   const [values, setValues] = useState<WbsFormValues>(() => initialValues(target, initialDates));
+  const [initialHours] = useState(values.hours);
   const [localError, setLocalError] = useState("");
   const pm = isWbsPm(viewer);
   const isTopLevel = target.kind === "createTask" || (target.kind === "edit" && target.item.parentTaskId === null);
@@ -99,7 +103,7 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    const result = validateWbsForm(values);
+    const result = validateWbsForm(values, initialHours);
     if (result.ok === false) {
       setLocalError(result.message);
       return;
@@ -196,10 +200,11 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
           </label>
         </div>
         {scheduleLocked && <p className="text-[11.5px] text-foreground-500">{WBS_FORM_TEXT.derivedNote}</p>}
-        <label className="block text-[12px] font-medium text-foreground-700">
-          {WBS_FORM_TEXT.effort}
-          <input className={fieldClass} inputMode="decimal" value={values.effort} onChange={(e) => set("effort", e.target.value)} />
-        </label>
+        <HoursField
+          value={values.hours}
+          onChange={(next) => set("hours", next)}
+          legacyMd={target.kind === "edit" && target.item.estimatedHours === null ? target.item.estimatedEffort : null}
+        />
         {target.kind !== "edit" && (
           <>
             <div className="grid grid-cols-2 gap-3">

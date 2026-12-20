@@ -8,6 +8,7 @@ import {
   fetchWbsTree,
   generateWbsDraft,
   moveWbsTask,
+  previewEffort,
   toDraft,
   toEffort,
   updateTaskProgress,
@@ -41,7 +42,7 @@ const taskDto = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const FIELDS = { name: "  설계  ", description: "  ", assigneeUserId: 11, assigneeUserIds: [11], startDate: "2026-12-01", endDate: "2026-12-05", estimatedEffort: 2 };
+const FIELDS = { name: "  설계  ", description: "  ", assigneeUserId: 11, assigneeUserIds: [11], startDate: "2026-12-01", endDate: "2026-12-05", estimatedHours: 16, hoursChanged: true };
 
 beforeEach(() => vi.stubGlobal("window", globalThis));
 afterEach(() => vi.unstubAllGlobals());
@@ -145,7 +146,7 @@ describe("변경 요청 본문", () => {
       assigneeUserId: 11,
       startDate: "2026-12-01",
       endDate: "2026-12-05",
-      estimatedEffort: 2,
+      estimatedHours: 16,
       parentTaskId: null,
       phaseId: 3,
     });
@@ -209,6 +210,37 @@ describe("변경 요청 본문", () => {
       body: { parentTaskId: null, phaseId: null, taskType: "TASK", priority: "MEDIUM" },
     });
     expect(result).toMatchObject({ ok: true, data: { taskId: 204, tasks: [{ phaseId: null, name: "설계" }] } });
+  });
+
+  it("수정: 시간을 바꾸지 않으면 시간 필드를 보내지 않고, 비우면 clearEstimatedHours, 새 값은 estimatedHours만", async () => {
+    const { calls } = stubFetch({ "PATCH /api/projects/7/wbs/tasks/101": () => jsonOk({ taskId: 101, tasks: [taskDto()] }) });
+    await updateWbsTask({ projectId: 7, taskId: 101, phaseId: 1, fields: { ...FIELDS, hoursChanged: false }, version: 4 });
+    await updateWbsTask({ projectId: 7, taskId: 101, phaseId: 1, fields: { ...FIELDS, estimatedHours: null, hoursChanged: true }, version: 4 });
+    await updateWbsTask({ projectId: 7, taskId: 101, phaseId: 1, fields: FIELDS, version: 4 });
+    const [keep, clear, set] = calls.map((c) => c.body as Record<string, unknown>);
+    expect(keep).not.toHaveProperty("estimatedHours");
+    expect(keep).not.toHaveProperty("clearEstimatedHours");
+    expect(clear).toMatchObject({ clearEstimatedHours: true });
+    expect(clear).not.toHaveProperty("estimatedHours");
+    expect(set).toMatchObject({ estimatedHours: 16 });
+    expect(set).not.toHaveProperty("clearEstimatedHours");
+    // MD는 응답 전용이라 어느 요청에도 보내지 않는다
+    for (const body of [keep, clear, set]) expect(body).not.toHaveProperty("estimatedEffort");
+  });
+
+  it("미리보기는 POST /me/effort-preview로 시간을 보내고 MD 문자열을 숫자로 바꾼다", async () => {
+    const { calls } = stubFetch({ "POST /api/me/effort-preview": () => jsonOk({ estimatedHours: "5.111554", estimatedEffort: "0.7" }) });
+    const result = await previewEffort({ hours: 5.111554 });
+    expect(calls[0].body).toEqual({ estimatedHours: 5.111554 });
+    expect(result).toEqual({ ok: true, data: { estimatedHours: 5.111554, estimatedEffort: 0.7 } });
+  });
+
+  it("트리 응답의 estimatedHours를 읽고, 예전 MD만 있는 업무는 시간을 비운다", async () => {
+    stubFetch({ "GET /api/projects/7/wbs/tasks": () => jsonOk({ tasks: [taskDto({ estimatedHours: "28", subtasks: [taskDto({ id: 102, parentTaskId: 101 })] })] }) });
+    const tree = await fetchWbsTree({ projectId: 7 });
+    if (tree.ok !== true) throw new Error("tree");
+    expect(tree.data[0]).toMatchObject({ estimatedEffort: 3.5, estimatedHours: 28 });
+    expect(tree.data[0].subtasks[0]).toMatchObject({ estimatedEffort: 3.5, estimatedHours: null });
   });
 
   it("수정은 version과 phaseId를 함께 보낸다", async () => {
@@ -309,6 +341,7 @@ describe("AI 초안", () => {
               name: "요구사항 분석",
               description: null,
               estimatedPersonDays: "3.5",
+              estimatedHours: "28",
               suggestedAssigneeId: 11,
               suggestedRole: "DEVELOPER",
               startDate: "2026-12-01",
@@ -330,7 +363,7 @@ describe("AI 초안", () => {
       clarificationQuestions: null,
     });
     expect(draft.tasks).toHaveLength(1);
-    expect(draft.tasks[0]).toMatchObject({ tempId: "T-001", phaseId: 1, estimatedPersonDays: 3.5, startDate: "2026-12-01", endDate: "", dependencies: ["T-000"] });
+    expect(draft.tasks[0]).toMatchObject({ tempId: "T-001", phaseId: 1, estimatedPersonDays: 3.5, estimatedHours: 28, startDate: "2026-12-01", endDate: "", dependencies: ["T-000"] });
     expect(draft.tasks[0].subtasks.map((s) => s.tempId)).toEqual(["ST-1"]);
     expect(draft.feasibility).toEqual({ status: "atRisk", reason: "기간 부족" });
     expect(draft.suggestions).toEqual([]);
