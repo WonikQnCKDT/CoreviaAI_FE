@@ -706,7 +706,6 @@
 | `button.expandMenu` | 메뉴 펼치기 | button |
 | `button.filterAll` | 전체 | button |
 | `button.generateDraft` | 초안 생성 | button |
-| `button.generateWeeklyReportDraft` | AI 주간 리포트 초안 생성 | button |
 | `button.goBack` | 뒤로 가기 | button |
 | `button.help` | 도움말 | button |
 | `button.hide` | 숨기기 | button |
@@ -1041,7 +1040,7 @@
 | `menu.project.nav` | 프로젝트 메뉴 | menu.project |
 | `menu.project.overview` | 개요 | menu.project |
 | `menu.project.projectNotes` | 노트 | menu.project |
-| `menu.project.report` | 주간 리포트 | menu.project |
+| `menu.project.report` | 보고서 | menu.project |
 | `menu.project.risk` | AI 리스크 | menu.project |
 | `menu.project.settings` | 멤버·설정 | menu.project |
 | `menu.project.wbs` | WBS | menu.project |
@@ -1516,6 +1515,7 @@
 | `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
 | `note.tag.MEETING` | 회의록 | note.tag |
+| `note.tag.PROGRESS_REPORT` | 진행보고서 | note.tag |
 | `note.tag.WEEKLY_REPORT` | 주간보고서 | note.tag |
 | `note.tag.WORKLOG` | 업무일지 | note.tag |
 | `note.tagsLabel` | 태그 | note |
@@ -2311,6 +2311,184 @@
 | `project.userSearch.placeholder` | 이름으로 찾기 (2자 이상) | project.userSearch |
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
+| `report.editor.aiDraftBadge` | AI 초안 | report.editor |
+| `report.editor.bodyLabel` | 보고서 본문(Markdown) | report.editor |
+| `report.editor.bodyRequired` | 본문을 입력해 주세요. 최대 {max}자입니다. | report.editor |
+| `report.editor.cancel` | 취소 | report.editor |
+| `report.editor.charCount` | {count} / {max}자 | report.editor |
+| `report.editor.clickToEdit` | 제목이나 내용을 클릭하여 바로 수정 | report.editor |
+| `report.editor.confirmCancelBody` | 저장하지 않은 내용은 사라집니다. | report.editor |
+| `report.editor.confirmCancelTitle` | 수정한 내용을 취소할까요? | report.editor |
+| `report.editor.confirmDiscardDraft` | 생성한 초안을 저장하지 않고 닫을까요? | report.editor |
+| `report.editor.conflict` | 다른 곳에서 먼저 수정했습니다. 최신 내용을 확인한 뒤 다시 저장해 주세요. | report.editor |
+| `report.editor.discard` | 취소하기 | report.editor |
+| `report.editor.doneEditing` | 미리보기 | report.editor |
+| `report.editor.doneSubtitle` | AI 생성 완료 | report.editor |
+| `report.editor.editBody` | 본문 수정 | report.editor |
+| `report.editor.editSubtitle` | 보고서 수정 | report.editor |
+| `report.editor.expired` | 보고서를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다. | report.editor |
+| `report.editor.footerHint` | 변경한 내용은 저장 시 반영됩니다. | report.editor |
+| `report.editor.generatedBadge` | 생성된 보고서 | report.editor |
+| `report.editor.generatingHint` | 선택한 자료 양에 따라 30초 정도 걸릴 수 있습니다. | report.editor |
+| `report.editor.generatingTitle` | AI가 보고서를 작성하고 있어요 | report.editor |
+| `report.editor.keepEditing` | 계속 수정 | report.editor |
+| `report.editor.loadFailed` | 보고서를 불러오지 못했습니다. | report.editor |
+| `report.editor.loading` | 보고서를 불러오는 중입니다 | report.editor |
+| `report.editor.personalWarning` | 개인 노트에서 반영된 내용을 확인하세요. 저장하면 프로젝트 구성원이 보고서를 열람할 수 있습니다. | report.editor |
+| `report.editor.rankedNote` | AI가 근거를 검증하지 못한 항목은 원문으로 보완했습니다. | report.editor |
+| `report.editor.save` | 보고서 저장 | report.editor |
+| `report.editor.saved` | 보고서를 저장했습니다. | report.editor |
+| `report.editor.saveFailed` | 보고서를 저장하지 못했습니다. | report.editor |
+| `report.editor.saving` | 저장 중… | report.editor |
+| `report.editor.stepActive` | 진행 중 | report.editor |
+| `report.editor.stepAnalyze` | 내용 분석 · 분류 | report.editor |
+| `report.editor.stepCollect` | 참조 자료 수집 | report.editor |
+| `report.editor.stepDone` | 완료 | report.editor |
+| `report.editor.stepDraft` | 보고서 초안 작성 | report.editor |
+| `report.editor.stepWaiting` | 대기 | report.editor |
+| `report.editor.titleLabel` | 보고서 제목 | report.editor |
+| `report.editor.titleRequired` | 제목을 입력해 주세요. 최대 {max}자입니다. | report.editor |
+| `report.generator.aiFailed` | AI가 초안을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요. | report.generator |
+| `report.generator.aiTimeout` | 초안 생성 시간이 초과되었습니다. 자료 수를 줄여 다시 시도해 주세요. | report.generator |
+| `report.generator.clearAll` | 표시된 자료 해제 | report.generator |
+| `report.generator.conflict` | 생성하는 동안 선택한 자료가 바뀌었습니다. 목록을 다시 불러왔습니다. | report.generator |
+| `report.generator.emptyGroup` | 이 기간에 #{tag} 태그가 붙은 노트가 없습니다. | report.generator |
+| `report.generator.forbidden` | 이 프로젝트에서 보고서를 만들 권한이 없습니다. | report.generator |
+| `report.generator.generate` | AI로 생성 | report.generator |
+| `report.generator.generating` | 생성 중… | report.generator |
+| `report.generator.groupCount` | {count}건 | report.generator |
+| `report.generator.hint` | 프로젝트 노트가 기본 선택됩니다. 내 개인 노트는 필요한 경우 별도로 선택하세요. | report.generator |
+| `report.generator.invalid` | 선택한 기간이나 자료를 확인해 주세요. 내용이 너무 길면 자료 수를 줄여 주세요. | report.generator |
+| `report.generator.nextWeek` | 다음 주 | report.generator |
+| `report.generator.noteNotFound` | 선택한 노트 중 읽을 수 없거나 바뀐 노트가 있습니다. 목록을 다시 불러왔습니다. | report.generator |
+| `report.generator.period` | 보고 기간 | report.generator |
+| `report.generator.periodPending` | 자료를 선택하면 기간이 정해집니다 | report.generator |
+| `report.generator.periodValue` | {start} ~ {end} | report.generator |
+| `report.generator.personalBadge` | 나만 보기 | report.generator |
+| `report.generator.personalGroup` | 내 개인 노트 | report.generator |
+| `report.generator.prevWeek` | 이전 주 | report.generator |
+| `report.generator.projectBadge` | 프로젝트 공유 | report.generator |
+| `report.generator.projectGroup` | 프로젝트 노트 | report.generator |
+| `report.generator.retry` | 다시 시도 | report.generator |
+| `report.generator.riskIncluded` | AI 리스크 분석 · {start} ~ {end} | report.generator |
+| `report.generator.selectAll` | 표시된 자료 전체 선택 | report.generator |
+| `report.generator.selectedCount` | {selected} / {total}건 선택 | report.generator |
+| `report.generator.selectSome` | 참조 자료를 1건 이상 선택해 주세요. | report.generator |
+| `report.generator.sourceMeta` | {date} · {author} | report.generator |
+| `report.generator.sources` | 참조 자료 | report.generator |
+| `report.generator.sourcesFailed` | 참조 자료를 불러오지 못했습니다. | report.generator |
+| `report.generator.sourcesLoading` | 참조 자료를 불러오는 중입니다 | report.generator |
+| `report.generator.sourceTag` | 참조 태그: #{tag} | report.generator |
+| `report.generator.tagHint` | 노트에 #{tag} 태그를 붙이면 여기에 나타납니다. | report.generator |
+| `report.generator.thisWeek` | 금주로 | report.generator |
+| `report.generator.tooMany` | 참조 자료는 최대 {max}건까지 선택할 수 있습니다. | report.generator |
+| `report.kind.MEETING` | 회의록 | report.kind |
+| `report.kind.MEETING_hint` | 회의 내용 · 결정 사항 · 후속 조치 | report.kind |
+| `report.kind.MEETING_period` | 선택한 회의 기록의 최초 작성일부터 마지막 작성일까지 | report.kind |
+| `report.kind.PROGRESS` | 진행 보고서 | report.kind |
+| `report.kind.PROGRESS_hint` | 프로젝트 누적 진행 현황 및 주요 이슈 | report.kind |
+| `report.kind.PROGRESS_period` | 선택 자료의 최초 작성일부터 오늘까지 | report.kind |
+| `report.kind.RISK` | AI 리스크 분석 보고서 | report.kind |
+| `report.kind.RISK_hint` | 일정 지연 · 업무 과부하 · 일정 영향도 | report.kind |
+| `report.kind.WEEKLY` | 주간 보고서 | report.kind |
+| `report.kind.WEEKLY_hint` | 주간 실적 및 다음 주 계획 | report.kind |
+| `report.kind.WEEKLY_period` | 선택한 주의 월요일부터 일요일까지 | report.kind |
+| `report.list.allKinds` | 전체 유형 | report.list |
+| `report.list.archived` | 보관된 프로젝트는 읽기 전용입니다. | report.list |
+| `report.list.close` | 닫기 | report.list |
+| `report.list.colAuthor` | 작성자 | report.list |
+| `report.list.colManage` | 관리 | report.list |
+| `report.list.colNote` | 노트 반영 | report.list |
+| `report.list.colPeriod` | 보고 기간 | report.list |
+| `report.list.colReport` | 보고서 | report.list |
+| `report.list.colSaved` | 저장일시 | report.list |
+| `report.list.conflict` | 다른 곳에서 먼저 수정했습니다. 목록을 다시 불러왔습니다. | report.list |
+| `report.list.copied` | 프로젝트 노트에 반영했습니다. | report.list |
+| `report.list.copyToNote` | 노트에 반영 | report.list |
+| `report.list.count` | {count}건 | report.list |
+| `report.list.delete` | 삭제 | report.list |
+| `report.list.deleteBody` | 이미 반영된 프로젝트 노트는 삭제하지 않고 보존합니다. | report.list |
+| `report.list.deleteConfirm` | 삭제 | report.list |
+| `report.list.deleted` | 보고서를 삭제했습니다. | report.list |
+| `report.list.deleteFailed` | 보고서를 삭제하지 못했습니다. | report.list |
+| `report.list.deleteTitle` | 보고서를 삭제할까요? | report.list |
+| `report.list.downloadFailed` | 파일을 내려받지 못했습니다. | report.list |
+| `report.list.downloadMarkdown` | Markdown 다운로드 | report.list |
+| `report.list.downloadPdf` | PDF 다운로드 | report.list |
+| `report.list.edit` | 수정 | report.list |
+| `report.list.empty` | 저장된 보고서가 없습니다. | report.list |
+| `report.list.emptySearch` | 조건에 맞는 보고서가 없습니다. | report.list |
+| `report.list.footer` | 전체 {total}건 · {from}–{to}건 표시 | report.list |
+| `report.list.footerUnknown` | {from}–{to}건 표시 | report.list |
+| `report.list.kindLabel` | 보고서 유형 | report.list |
+| `report.list.latest` | 최신 저장순 | report.list |
+| `report.list.loadFailed` | 저장된 보고서를 불러오지 못했습니다. | report.list |
+| `report.list.loading` | 저장된 보고서를 불러오는 중입니다 | report.list |
+| `report.list.more` | {title} 더보기 | report.list |
+| `report.list.network` | 서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. | report.list |
+| `report.list.nextPage` | 다음 쪽 | report.list |
+| `report.list.noFolder` | 반영할 프로젝트 노트 폴더가 없습니다. 노트 화면에서 폴더를 확인해 주세요. | report.list |
+| `report.list.noteDone` | 반영 완료 | report.list |
+| `report.list.noteFailed` | 프로젝트 노트에 반영하지 못했습니다. | report.list |
+| `report.list.noteForbidden` | 프로젝트 노트를 편집할 권한이 없습니다. | report.list |
+| `report.list.noteNone` | 미반영 | report.list |
+| `report.list.noteOutdated` | 변경 미반영 | report.list |
+| `report.list.oldest` | 오래된 저장순 | report.list |
+| `report.list.open` | 열기 | report.list |
+| `report.list.openNote` | 연결 노트 보기 | report.list |
+| `report.list.pageLabel` | {page}쪽 | report.list |
+| `report.list.pageSize` | {size}개씩 보기 | report.list |
+| `report.list.pagination` | 쪽 이동 | report.list |
+| `report.list.pdfForbidden` | 리스크 분석 보고서는 리스크 상세를 볼 수 있는 내부 사용자만 열 수 있습니다. | report.list |
+| `report.list.previewFrame` | 리스크 분석 보고서 PDF | report.list |
+| `report.list.prevPage` | 이전 쪽 | report.list |
+| `report.list.print` | PDF 저장 / 인쇄 | report.list |
+| `report.list.printFailed` | 인쇄 창을 열지 못했습니다. 브라우저의 팝업 차단을 확인해 주세요. | report.list |
+| `report.list.reset` | 초기화 | report.list |
+| `report.list.resyncBody` | 보고서의 현재 제목과 본문으로 연결된 프로젝트 노트를 덮어씁니다. | report.list |
+| `report.list.resynced` | 연결 노트를 다시 반영했습니다. | report.list |
+| `report.list.resyncNote` | 노트 다시 반영 | report.list |
+| `report.list.resyncTitle` | 연결 노트를 다시 반영할까요? | report.list |
+| `report.list.retry` | 다시 시도 | report.list |
+| `report.list.search` | 검색 | report.list |
+| `report.list.searchLabel` | 보고서 제목 | report.list |
+| `report.list.searchPlaceholder` | 보고서 제목 검색 | report.list |
+| `report.list.serverError` | 서버 오류가 발생했습니다. 잠시 뒤 다시 시도해 주세요. | report.list |
+| `report.list.sortLabel` | 정렬 | report.list |
+| `report.list.timeout` | 응답 시간이 초과되었습니다. 잠시 뒤 다시 시도해 주세요. | report.list |
+| `report.list.title` | 저장된 보고서 | report.list |
+| `report.list.unknown` | 요청을 처리하지 못했습니다. | report.list |
+| `report.list.unknownAuthor` | 알 수 없음 | report.list |
+| `report.list.viewNote` | 노트 보기 | report.list |
+| `report.page.archived` | 보관된 프로젝트는 읽기 전용이라 보고서를 만들거나 고칠 수 없습니다. | report.page |
+| `report.page.description` | 내 개인 노트, 프로젝트 노트 및 분석 결과를 바탕으로 보고서를 작성합니다. | report.page |
+| `report.page.kindGroup` | 보고서 종류 | report.page |
+| `report.page.noteOff` | 이 프로젝트는 노트 기능을 쓰지 않아 노트로 보고서를 만들 수 없습니다. | report.page |
+| `report.page.riskNoDetail` | AI 리스크 분석 보고서는 리스크 상세를 볼 수 있는 내부 사용자만 이용할 수 있습니다. | report.page |
+| `report.page.riskOnlyPm` | AI 리스크 분석 보고서는 프로젝트 PM만 만들 수 있습니다. | report.page |
+| `report.page.riskWbsOff` | 이 프로젝트는 업무 계획(WBS) 기능을 쓰지 않아 리스크 분석 보고서를 만들 수 없습니다. | report.page |
+| `report.page.title` | 보고서 | report.page |
+| `report.risk.asOf` | 분석 기준일 | report.risk |
+| `report.risk.created` | 리스크 분석 보고서를 저장했습니다. | report.risk |
+| `report.risk.defaultTitle` | AI 리스크 분석 · {start} ~ {end} | report.risk |
+| `report.risk.end` | 분석 종료일 | report.risk |
+| `report.risk.failed` | 리스크 분석 보고서를 만들지 못했습니다. 저장된 보고서 목록을 확인한 뒤 다시 시도해 주세요. | report.risk |
+| `report.risk.generate` | 보고서 생성 | report.risk |
+| `report.risk.generating` | 생성 중… | report.risk |
+| `report.risk.help` | 기준일: 현재일 자동 적용 · 시작일: 다음 영업일 고정 · 계획 종료일 {projectEnd} · 최대 {max}일 | report.risk |
+| `report.risk.helpNoEnd` | 기준일: 현재일 자동 적용 · 시작일: 다음 영업일 고정 · 최대 {max}일 | report.risk |
+| `report.risk.invalidPeriod` | 분석 종료일을 확인해 주세요. 시작일 이후, 최대 {max}일, 프로젝트 종료일 이내여야 합니다. | report.risk |
+| `report.risk.periodFailed` | 분석 기간을 불러오지 못했습니다. | report.risk |
+| `report.risk.periodLoading` | 분석 기간을 확인하는 중입니다 | report.risk |
+| `report.risk.pmOnly` | 프로젝트 PM만 리스크 분석 보고서를 만들 수 있습니다. | report.risk |
+| `report.risk.progressTitle` | AI 리스크 분석 보고서 | report.risk |
+| `report.risk.showSaved` | 기존 분석 보고서 보기 | report.risk |
+| `report.risk.snapshotMissing` | 분석 결과를 찾을 수 없습니다. 다시 생성해 주세요. | report.risk |
+| `report.risk.start` | 분석 시작일 | report.risk |
+| `report.risk.stepAnalyze` | 리스크 분석 실행 | report.risk |
+| `report.risk.stepPdf` | PDF 보고서 저장 | report.risk |
+| `report.risk.stepPeriod` | 분석 기간 확인 | report.risk |
+| `report.risk.workdays` | 영업일 {count}일 | report.risk |
 | `risk.brief.cardApiMissing` | AI 리스크 API를 아직 사용할 수 없습니다. | risk.brief |
 | `risk.brief.colScore` | 위험 점수 | risk.brief |
 | `risk.brief.colSummary` | 위험 요약 | risk.brief |
@@ -3230,47 +3408,6 @@
 | `screen.project.projectDetailOverview.viewAllLate` | WBS에서 전체 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.viewAllMissing` | 누락 의심 전체 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.wbsOff` | WBS 기능을 쓰지 않는 프로젝트라 업무·마일스톤 정보가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.chajuGyehoek` | 차주 계획 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.chajuYejeongEopmugaEopsseupnida` | 차주 예정 업무가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.dangyeMailseuton` | 단계 · 마일스톤 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.delayCount` | 일정 지연 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · 규칙 집계 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.generating` | 초안을 만드는 중 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.geumjuSiljeok` | 금주 실적 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhaeGeumjuSiljeokChajuGye` | 기간을 선택해 금주 실적·차주 계획·이슈·리스크를 초안으로 정리합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhaeJuseyo` | 기간을 선택해 주세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhagoChoaneulSaengseongha` | 기간을 선택하고 초안을 생성해 보세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 데모 데이터로 계산한 건수입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.haedangGiganeWanryoJinhaengEopmugaEopsse` | 해당 기간에 완료·진행 업무가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.haedangGiganMailseutoniEopsseupnida` | 해당 기간 마일스톤이 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 데모 데이터를 규칙으로 집계한 초안입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.isyu` | 이슈 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jadongBalsonggwaPdfNaebonaegineunIbeonBe` | 자동 발송과 PDF 내보내기는 이번 범위에 포함되지 않습니다. 초안은 화면에서만 확인합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jakseongja` | · 작성자 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jongryoil` | 종료일 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jongryoiliSijakilbodaPpareulSuEopsseupni` | 종료일이 시작일보다 빠를 수 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.juganRipoteu` | 주간 리포트 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.mihaegyeolIsyugaEopsseupnida` | 미해결 이슈가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.overloadCount` | 인력 편중 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.pmiJuganRipoteuChoaneulSaengseonghalSuIs` | PM이 주간 리포트 초안을 생성할 수 있습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.pmmanSaengseongGaneung` | PM만 생성 가능 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.riskEvidence` | 리스크 근거 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.saengseong` | · 생성 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.saengseongdoenJuganRipoteugaEopsseupnida` | 생성된 주간 리포트가 없습니다 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.serverFactsNote` | 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.serverRequestFailed` | 주간 리포트를 만들지 못했습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityCritical` | 치명 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityMajor` | 높음 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityMinor` | 보통 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityTrivial` | 사소 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.sijakil` | 시작일 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.worklogCount` | 업무일지 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.yocheongsahang` | 요청사항 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.yoyak` | 요약 | screen.project.projectDetailReport |
 | `screen.project.projectDetailWbs.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.chongYesangJakeopryang` | 총 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.daegi` | 대기 | screen.project.projectDetailWbs |

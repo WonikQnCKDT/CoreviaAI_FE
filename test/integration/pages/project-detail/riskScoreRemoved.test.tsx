@@ -46,9 +46,9 @@ describe("리스크 점수를 보이지 않는다", () => {
     Object.values(METHODOLOGY_LABEL).forEach((label) => expect(screen.queryByText(label)).toBeNull());
   });
 
-  it("주간 리포트(데모)는 'AI 초안 · 데모' 배지와 점수가 없다", async () => {
+  it("보고서(데모)는 'AI 초안 · 데모' 배지와 점수가 없다", async () => {
     renderApp({ mode: "demo", route: "/projects/p1/report", routes: [{ path: "/projects/:projectId/report", element: <ReportPage /> }] });
-    await screen.findByRole("heading", { name: "주간 리포트" });
+    await screen.findByRole("heading", { name: "보고서" });
     expect(screen.queryByText(/AI 초안 · 데모/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/리스크 점수/);
   });

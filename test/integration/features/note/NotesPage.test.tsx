@@ -264,19 +264,25 @@ describe("노트 화면 (데모)", () => {
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toHaveLength(100);
   });
 
-  it("태그는 업무일지·회의록·주간보고서 세 버튼으로만 켜고 끄며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
+  it("태그는 업무일지·회의록·주간보고서·진행보고서 네 버튼 중 하나만 고르며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
     await renderNotes();
     const group = screen.getByRole("group", { name: NOTE_TEXT.tagsLabel });
-    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서"]);
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서", "진행보고서"]);
     expect(within(group).queryByRole("textbox")).toBeNull();
     const meeting = within(group).getByRole("button", { name: "회의록" });
     expect(meeting.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(meeting);
+    // 시드 nt-project-1의 진행보고서 태그는 회의록으로 바뀐다(한 노트에 태그 하나)
     await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["MEETING"]));
     expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(group).getByRole("button", { name: "진행보고서" }).getAttribute("aria-pressed")).toBe("false");
 
-    fireEvent.click(within(group).getByRole("button", { name: "회의록" }));
+    fireEvent.click(within(group).getByRole("button", { name: "업무일지" }));
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["WORKLOG"]));
+    expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(within(group).getByRole("button", { name: "업무일지" }));
     await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual([]));
   });
 
@@ -790,7 +796,7 @@ describe("노트 화면 (api 모드)", () => {
     expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
-    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);

@@ -333,4 +333,4 @@ export const NOTE_HUB_TEXT = defineLabels("note.hub", {
 });
 
 /** 노트 고정 태그 표시 이름(코드는 noteRules의 NOTE_TAGS) */
-export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서" });
+export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서", PROGRESS_REPORT: "진행보고서" });

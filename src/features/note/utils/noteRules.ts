@@ -10,7 +10,7 @@ export const NOTE_TITLE_MAX = 200;
 /** 서버 검증과 같다(NoteFolderRequest name ≤ 100) */
 export const FOLDER_NAME_MAX = 100;
 /** 노트 태그는 이 세 가지로 고정한다(서버 노트 API와 같은 코드). 화면에는 NOTE_TAG_LABEL로 보인다 */
-export const NOTE_TAGS = ["WORKLOG", "MEETING", "WEEKLY_REPORT"] as const;
+export const NOTE_TAGS = ["WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"] as const;
 export type NoteTagCode = (typeof NOTE_TAGS)[number];
 export const isNoteTag = (value: unknown): value is NoteTagCode => typeof value === "string" && (NOTE_TAGS as readonly string[]).includes(value);
 /** 태그 표시 이름. 고정 태그가 아닌 옛 값은 그대로 보인다 */

@@ -6,8 +6,10 @@ export const DEMO_SEED_DATE_STORAGE_KEY = "coreviaai-demo-seed-date";
 /**
  * 시드 판(版). 기준일은 그대로인데 시드 날짜를 고쳤을 때 올린다(브라우저 저장본을 다시 지우게 한다).
  * 2: 끝나 가던 p1·p2의 남은 테스트·이행 단계와 종료일을 4주 미룸(2026-12-17)
+ * 3: 보고서 참조용 노트 태그(진행보고서·주간보고서)를 시드 노트에 붙임(2026-12-20)
+ * 4: 노트 태그를 한 종류만 두도록 시드 노트의 두 번째 태그를 뺌(2026-12-20)
  */
-const DEMO_SEED_REVISION = 2;
+const DEMO_SEED_REVISION = 4;
 /** 저장소에 적는 시드 표시: 기준일과 판 */
 export const DEMO_SEED_ID = `${TODAY}#${DEMO_SEED_REVISION}`;
 const DEMO_PREFIX = "coreviaai-demo-";
