@@ -116,6 +116,20 @@ describe("노트", () => {
     expect(new Set(notes.map((note) => note.id)).size).toBe(notes.length);
   });
 
+  it("tag를 주면 그 태그 노트만 주고(폴더 조건은 보지 않음, 서버와 같다), 모르는 태그는 400", async () => {
+    const all = must(await noteApi.fetchAllNotes()).notes;
+    const worklogs = must(await noteApi.fetchAllNotes({ tag: "WORKLOG" })).notes;
+    expect(worklogs.length).toBeGreaterThan(0);
+    expect(worklogs.length).toBeLessThan(all.length);
+    expect(worklogs.every((note) => note.tags.includes("WORKLOG"))).toBe(true);
+    expect(worklogs.map((note) => note.id)).toEqual(all.filter((note) => note.tags.includes("WORKLOG")).map((note) => note.id));
+    // 없는 폴더를 같이 줘도 tag가 우선이다
+    const withFolder = await apiRequest<{ items: { id: number }[] }>({ path: "/me/notes?tag=WORKLOG&folderId=999999" });
+    expect(must(withFolder).items.map((item) => String(item.id))).toEqual(worklogs.map((note) => note.id));
+    expect(failureOf(await apiRequest({ path: "/me/notes?tag=worklog" }))?.status).toBe(400);
+    expect(failureOf(await apiRequest({ path: "/me/notes?tag=" }))?.status).toBe(400);
+  });
+
   it("만들기: 제목은 비울 수 없고(400) 200자까지, 본문은 50,000자까지, 폴더를 안 정하면 수신함", async () => {
     expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: " " }))).toMatchObject({ status: 400, message: DEMO_TEXT.noteTitleRequired });
     expect(failureOf(await noteApi.createNote({ requestId: "test-request-id", folderId: null, title: "가".repeat(201) }))?.status).toBe(400);

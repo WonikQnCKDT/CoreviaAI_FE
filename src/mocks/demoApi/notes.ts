@@ -191,10 +191,13 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
   const notes = (me: string, method: string, query: URLSearchParams, body: Record<string, unknown> | null): DemoResult => {
     const state = withInbox(store.read(), me);
     if (method === "GET") {
-      const folderRaw = query.get("folderId");
+      // 서버 NoteService.listNotes와 같다: tag가 있으면 그 태그 노트만(폴더 조건은 보지 않음), 모르는 태그는 400
+      const tag = query.get("tag");
+      if (tag !== null && !isNoteTag(tag)) return fail(400, DEMO_TEXT.invalidRequest);
+      const folderRaw = tag === null ? query.get("folderId") : null;
       const folder = folderRaw === null ? null : myFolder(state, me, folderRaw);
       if (folderRaw !== null && !folder) return fail(404, DEMO_TEXT.noteFolderNotFound);
-      const mine = state.notes.filter((note) => note.ownerId === me && (!folder || note.folderId === folder.id));
+      const mine = state.notes.filter((note) => note.ownerId === me && (tag === null ? !folder || note.folderId === folder.id : note.tags.includes(tag)));
       const pageResult = descendingPage(mine.map((note) => ({ ...summaryDto(note), id: noteNumber(note.id) })), query);
       return pageResult ? ok(pageResult) : fail(400, DEMO_TEXT.invalidRequest);
     }

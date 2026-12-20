@@ -31,7 +31,11 @@ export default function WorklogNotesCard() {
       if (controller.signal.aborted) return;
       setState(
         result.ok === true
-          ? { phase: "ready", notes: [...result.data.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) }
+          ? {
+              phase: "ready",
+              // 서버가 tag=WORKLOG로 걸러 주지만, 태그가 없는 노트가 섞여 와도 보이지 않게 한 번 더 거른다
+              notes: result.data.notes.filter((note) => note.tags.includes("WORKLOG")).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+            }
           : { phase: "error", message: interpretScheduleFailure("load", result.failure).message },
       );
     });

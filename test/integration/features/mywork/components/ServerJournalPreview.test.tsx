@@ -94,6 +94,31 @@ describe("업무일지 탭 구성", () => {
     expect(screen.queryByText(/전체 \d+개/)).toBeNull();
   });
 
+  it("서버가 업무일지 태그가 없는 노트를 섞어 보내도 업무일지 태그 노트만 보인다", async () => {
+    stubFetch(
+      handlers(() =>
+        jsonOk({
+          items: [note(1, "업무일지 노트", "2026-11-28T03:00:00Z"), { ...note(2, "회의 메모", "2026-11-29T03:00:00Z"), tags: ["MEETING"] }, { ...note(3, "태그 없는 메모", "2026-11-30T03:00:00Z"), tags: [] }],
+          nextCursor: null,
+          hasNext: false,
+        }),
+      ),
+    );
+    renderTab();
+    await screen.findByText("업무일지 노트");
+    expect(screen.queryByText("회의 메모")).toBeNull();
+    expect(screen.queryByText("태그 없는 메모")).toBeNull();
+  });
+
+  it("데모 모드도 업무일지 태그 노트만 보인다(데모 API가 tag로 거른다)", async () => {
+    renderApp({ mode: "demo", route: "/", routes: [{ path: "/", element: <ServerJournalTab today={TODAY} /> }] });
+    const card = await screen.findByRole("region", { name: WORKLOG_TEXT.notesTitle });
+    await within(card).findByText("이번 주 개인 할 일");
+    // 업무일지 태그가 없는 시드 노트(회의록 태그 노트 등)는 보이지 않는다
+    expect(within(card).queryByText("업무포털 요구사항 정리")).toBeNull();
+    expect(within(card).queryByText("권한 체계 회의 메모")).toBeNull();
+  });
+
   it("노트가 없으면 빈 안내, 불러오기에 실패하면 다시 시도로 받는다", async () => {
     let fail = true;
     stubFetch(handlers(() => (fail ? jsonFail(500, "오류") : jsonOk({ items: [], nextCursor: null, hasNext: false }))));
