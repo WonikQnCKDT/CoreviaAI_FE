@@ -329,3 +329,18 @@ h1, h2, h3, h4, h5, h6 {
     overflow: hidden;
   }
 }
+
+/* 보고서 인쇄(프로젝트 상세 > 보고서 > PDF 저장/인쇄): 인쇄할 때는 보고서 영역만 보인다 */
+.report-print-root {
+  display: none;
+}
+
+@media print {
+  body > *:not(.report-print-root) {
+    display: none !important;
+  }
+
+  .report-print-root {
+    display: block;
+  }
+}

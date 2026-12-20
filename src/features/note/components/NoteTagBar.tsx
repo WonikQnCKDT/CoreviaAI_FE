@@ -8,7 +8,8 @@ interface NoteTagBarProps {
 }
 
 /**
- * 노트 맨 아래 태그 영역. 태그는 업무일지·회의록·주간보고서 세 가지로 고정하고(데모·api 같음), 눌러서 켜고 끈다.
+ * 노트 맨 아래 태그 영역. 태그는 업무일지·회의록·주간보고서·진행보고서 네 가지로 고정하고(데모·api 같음), 눌러서 켜고 끈다.
+ * 진행보고서는 프로젝트 보고서의 참조 자료를 고르는 태그다(SCRUM-154).
  * 넣지 않아도 저장된다.
  */
 export default function NoteTagBar({ tags, onAdd, onRemove }: NoteTagBarProps) {

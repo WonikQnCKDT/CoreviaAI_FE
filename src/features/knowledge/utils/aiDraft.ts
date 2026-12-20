@@ -156,71 +156,6 @@ export function buildWbsDraft(project: Project, _purpose: string): { tasks: Draf
   return { tasks, milestones };
 }
 
-/* ===== 주간 리포트 초안 (규칙 기반 데모) ===== */
-export interface WeeklyReportDraft {
-  period: { start: string; end: string };
-  summary: string;
-  progress: number;
-  doneThisWeek: Task[];
-  progressThisWeek: Task[];
-  nextWeek: Task[];
-  milestones: { name: string; date: string; stage: StageKey }[];
-  issues: Issue[];
-  riskEvidence: { label: string; value: string }[];
-  requests: string[];
-  journalCount: number;
-}
-
-export function buildWeeklyReport(
-  project: Project,
-  allTasks: Task[],
-  issues: Issue[],
-  journals: Journal[],
-  start: string,
-  end: string,
-): WeeklyReportDraft {
-  const tasks = allTasks.filter((t) => t.projectId === project.id);
-  const leaves = leafTasks(tasks);
-  const doneThisWeek = leaves.filter((t) => t.status === "done" && t.endDate >= start && t.endDate <= end);
-  const progressThisWeek = leaves.filter((t) => t.status !== "done" && t.endDate >= start && t.endDate <= end);
-  const nextWeek = leaves.filter((t) => t.status !== "done" && t.endDate > end && t.endDate <= addDays(end, 7));
-  const projectIssues = issues.filter((i) => i.projectId === project.id && i.status !== "closed");
-  const late = leaves.filter((t) => isLateTask(t, TODAY));
-  const journalCount = journals.filter((j) => j.date >= start && j.date <= end).length;
-
-  const summary = formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1P2GiganDonganP3GeonuiEopmureulWanryoha, { p1: formatDate(start), p2: formatDate(end), p3: doneThisWeek.length, p4: projectProgress(allTasks, project.id), p5: projectIssues.length, p6: late.length });
-
-  const requests: string[] = [];
-  if (late.length > 0) requests.push(formatLabel(KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmuP1GeonuiIljeongJaejojeongYeob, { p1: late.length }));
-  if (projectIssues.some((i) => i.severity === "critical" || i.severity === "high")) {
-    requests.push(KNOWLEDGE_AIDRAFT_TEXT.simgakdoNopeunIsyuuiJochiDamdangjawaGiha);
-  }
-  if (nextWeek.length === 0) requests.push(KNOWLEDGE_AIDRAFT_TEXT.chajuGyehoekEopmugaBieoIssseupnidaWbsIlj);
-  if (requests.length === 0) requests.push(KNOWLEDGE_AIDRAFT_TEXT.teukiYocheongSahangiEopsseupnida);
-
-  return {
-    period: { start, end },
-    summary,
-    progress: projectProgress(allTasks, project.id),
-    doneThisWeek,
-    progressThisWeek,
-    nextWeek,
-    milestones: project.milestones
-      .filter((m) => m.date >= start && m.date <= addDays(end, 7))
-      .map((m) => ({ name: m.name, date: m.date, stage: m.stage })),
-    issues: projectIssues,
-    riskEvidence: [
-      { label: KNOWLEDGE_AIDRAFT_TEXT.jiyeonEopmu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: late.length }) },
-      { label: KNOWLEDGE_AIDRAFT_TEXT.mihaegyeolIsyu, value: formatLabel(KNOWLEDGE_AIDRAFT_TEXT.p1Geon, { p1: projectIssues.length }) },
-      ...(projectStages(project).some(({ key }) => key === "test")
-        ? [{ label: KNOWLEDGE_AIDRAFT_TEXT.teseuteuDangyeJincheok, value: `${stageProgress(allTasks, project.id, "test")}%` }]
-        : []),
-    ],
-    requests,
-    journalCount,
-  };
-}
-
 /* ===== 지식사전 AI 질문 (가상 문서 기반 데모) ===== */
 export interface KnowledgeAnswer {
   answer: string;
@@ -272,10 +207,6 @@ export function answerKnowledgeQuestion(question: string, docs: KnowledgeDoc[]):
     sources: ranked.map((entry) => entry.doc),
     noEvidence: false,
   };
-}
-
-export function defaultReportRange(): { start: string; end: string } {
-  return { start: addDays(TODAY, -6), end: TODAY };
 }
 
 export function meetingSummaryText(meeting: Meeting): string {

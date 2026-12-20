@@ -45,7 +45,7 @@ export const PROJECT_MENU_TEXT = defineLabels("menu.project", {
   files: "파일",
   projectNotes: "노트",
   risk: "AI 리스크",
-  report: "주간 리포트",
+  report: "보고서",
   settings: "멤버·설정",
   workPlanViews: "업무 보기 전환",
 });

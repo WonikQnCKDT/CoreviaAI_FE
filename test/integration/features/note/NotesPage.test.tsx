@@ -245,20 +245,21 @@ describe("노트 화면 (데모)", () => {
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
   });
 
-  it("태그는 업무일지·회의록·주간보고서 세 버튼으로만 켜고 끄며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
+  it("태그는 업무일지·회의록·주간보고서·진행보고서 네 버튼으로만 켜고 끄며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
     await renderNotes();
     const group = screen.getByRole("group", { name: NOTE_TEXT.tagsLabel });
-    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서"]);
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서", "진행보고서"]);
     expect(within(group).queryByRole("textbox")).toBeNull();
     const meeting = within(group).getByRole("button", { name: "회의록" });
     expect(meeting.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(meeting);
-    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["MEETING"]));
+    // 시드 nt-project-1에는 보고서용 진행보고서 태그가 붙어 있다
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["MEETING", "PROGRESS_REPORT"]));
     expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(within(group).getByRole("button", { name: "회의록" }));
-    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual([]));
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["PROGRESS_REPORT"]));
   });
 
   it("연결된 업무는 칸반의 업무 상세로, 일정은 그 날짜의 캘린더 일정 상세로 간다", async () => {
@@ -771,7 +772,7 @@ describe("노트 화면 (api 모드)", () => {
     expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
-    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);

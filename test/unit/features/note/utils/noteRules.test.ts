@@ -183,9 +183,10 @@ describe("노트", () => {
 });
 
 describe("태그·연결", () => {
-  it("태그는 고정 태그 세 가지만 남기고, 중복 없이 정해진 순서로 맞춘다", () => {
-    expect(NOTE_TAGS).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT"]);
-    expect(normalizeTags(["WEEKLY_REPORT", "MEETING", "WORKLOG", "MEETING"])).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT"]);
+  it("태그는 고정 태그 네 가지(진행보고서는 보고서용, SCRUM-154)만 남기고, 중복 없이 정해진 순서로 맞춘다", () => {
+    expect(NOTE_TAGS).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"]);
+    expect(normalizeTags(["PROGRESS_REPORT", "WEEKLY_REPORT", "MEETING", "WORKLOG", "MEETING"])).toEqual(["WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"]);
+    expect(noteTagLabel("PROGRESS_REPORT")).toBe("진행보고서");
     expect(normalizeTags(["검토", "meeting", 1, null])).toEqual([]);
     expect(normalizeTags([])).toEqual([]);
     expect(isNoteTag("MEETING")).toBe(true);

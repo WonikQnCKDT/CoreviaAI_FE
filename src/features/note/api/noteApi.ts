@@ -151,7 +151,7 @@ export const deleteFolder = async ({ folderId }: { folderId: string }) => map(aw
 /* ===== 노트 ===== */
 
 /** 내 노트 목록을 끝까지 받는다(본문 없이). 상한을 넘으면 truncated */
-export const fetchAllNotes = async function ({ signal, tag }: { signal?: AbortSignal; tag?: "WORKLOG" | "MEETING" | "WEEKLY_REPORT" } = {}): Promise<ApiResult<{ notes: Note[]; truncated: boolean }>> {
+export const fetchAllNotes = async function ({ signal, tag }: { signal?: AbortSignal; tag?: "WORKLOG" | "MEETING" | "WEEKLY_REPORT" | "PROGRESS_REPORT" } = {}): Promise<ApiResult<{ notes: Note[]; truncated: boolean }>> {
   const notes: Note[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page += 1) {
