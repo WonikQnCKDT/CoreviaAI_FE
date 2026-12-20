@@ -191,8 +191,9 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
   const notes = (me: string, method: string, query: URLSearchParams, body: Record<string, unknown> | null): DemoResult => {
     const state = withInbox(store.read(), me);
     if (method === "GET") {
-      // 서버 NoteService.listNotes와 같다: tag가 있으면 그 태그 노트만(폴더 조건은 보지 않음), 모르는 태그는 400
-      const tag = query.get("tag");
+      // 서버 NoteService.listNotes와 같다: tag가 있으면 그 태그 노트만(폴더 조건은 보지 않음), 모르는 태그는 400.
+      // 빈 값(tag=)은 Spring이 null로 바꾸므로 조건 없음으로 본다
+      const tag = query.get("tag") || null;
       if (tag !== null && !isNoteTag(tag)) return fail(400, DEMO_TEXT.invalidRequest);
       const folderRaw = tag === null ? query.get("folderId") : null;
       const folder = folderRaw === null ? null : myFolder(state, me, folderRaw);
