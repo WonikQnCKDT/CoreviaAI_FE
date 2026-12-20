@@ -1488,12 +1488,14 @@
 | `note.section.author` | 작성자 {name} | note.section |
 | `note.section.close` | 닫기 | note.section |
 | `note.section.companyDoc` | 회사 문서 | note.section |
+| `note.section.deleteProjectNoteBody` | ‘{name}’ 노트 원본을 삭제할까요? 공유된 모든 위치에서 사라지며 복구할 수 없습니다. 폴더는 유지됩니다. | note.section |
 | `note.section.hub` | 지식 허브 | note.section |
 | `note.section.hubCompany` | 전사 공용 | note.section |
 | `note.section.hubEmpty` | 공개된 문서가 없습니다. | note.section |
 | `note.section.hubFailed` | 지식 허브를 불러오지 못했습니다. | note.section |
 | `note.section.hubManage` | 지식허브 관리 | note.section |
 | `note.section.loading` | 불러오는 중… | note.section |
+| `note.section.localOrder` | 위·아래 이동은 현재 브라우저에만 저장됩니다. | note.section |
 | `note.section.newProjectNote` | {name}에 새 노트 | note.section |
 | `note.section.newProjectNoteTitle` | 새 프로젝트 노트 | note.section |
 | `note.section.openOriginal` | 원본 노트 열기 | note.section |
@@ -1504,6 +1506,7 @@
 | `note.section.projects` | 프로젝트 | note.section |
 | `note.section.projectsEmpty` | 노트를 쓸 수 있는 프로젝트가 없습니다. | note.section |
 | `note.section.projectsFailed` | 프로젝트를 불러오지 못했습니다. | note.section |
+| `note.section.projectTemplateMissing` | 이 폴더의 기본 양식을 찾을 수 없습니다. 시스템 관리자에게 확인해 주세요. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |
