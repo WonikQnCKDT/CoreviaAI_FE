@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useLocation } from "react-router-dom";
 import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import { JOURNAL_SUMMARY_TEXT, WORKLOG_TEXT } from "@/features/mywork/i18n/ko";
 import { resetCodeCache } from "@/shared/codes/codeStore";
@@ -10,28 +11,13 @@ import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness
 vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
 
 /**
- * api 모드 업무일지 AI 요약(Figma '업무일지 AI 요약 화면', Confluence 06-2 POST /api/me/worklogs/summary, SCRUM-126).
- * 기준 응답: BE develop WorklogSummaryResponse.
+ * 업무일지 오른쪽 영역: 조회 기간·일지 목록(GET /api/me/worklogs)과 노트로 가는 버튼.
+ * AI 요약은 보고서 탭으로 옮겨 이 화면에서 뺐다(SCRUM-126). 요약 API를 부르지 않는지도 확인한다.
  */
 
 const TODAY = "2026-12-01";
 
 const worklog = (logDate: string, content: string) => ({ logDate, content, createdAt: "", updatedAt: "" });
-
-const summaryDto = (overrides: Record<string, unknown> = {}) => ({
-  aiDraftId: 31,
-  completed: [{ text: "통합검색 API 2차 리뷰 진행", sourceWorklogIds: [11] }],
-  inProgress: [{ text: "권한 체계 초안 설계", sourceWorklogIds: [12, 11] }],
-  issues: [{ text: "11월 오픈 일정 리스크", sourceWorklogIds: [99] }],
-  warnings: ["일부 일지가 짧아 요약 정확도가 낮을 수 있습니다."],
-  sources: [
-    { worklogId: 11, date: "2026-11-28", url: "/api/me/worklogs/2026-11-28" },
-    { worklogId: 12, date: "2026-11-30", url: "/api/me/worklogs/2026-11-30" },
-  ],
-  missingDates: ["2026-11-25", "2026-11-26"],
-  insufficientDates: ["2026-11-27"],
-  ...overrides,
-});
 
 /** 왼쪽(그날 노트·업무 기록)과 오른쪽(기간 목록) 기본 응답 */
 const baseHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}): Parameters<typeof stubFetch>[0] => ({
@@ -44,8 +30,20 @@ const baseHandlers = (overrides: Parameters<typeof stubFetch>[0] = {}): Paramete
   ...overrides,
 });
 
-const renderTab = () => renderApp({ mode: "api", route: "/", routes: [{ path: "/", element: <ServerJournalTab today={TODAY} /> }] });
-const summarizeButton = () => screen.getByRole("button", { name: new RegExp(JOURNAL_SUMMARY_TEXT.summarize) });
+const Where = () => {
+  const location = useLocation();
+  return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+};
+
+const renderTab = () =>
+  renderApp({
+    mode: "api",
+    route: "/",
+    routes: [
+      { path: "/", element: <ServerJournalTab today={TODAY} /> },
+      { path: "/notes", element: <Where /> },
+    ],
+  });
 
 beforeEach(() => {
   resetCodeCache();
@@ -78,7 +76,7 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
     expect(await screen.findByText(JOURNAL_SUMMARY_TEXT.listEmpty)).toBeTruthy();
   });
 
-  it("기간은 양끝 포함 366일까지 되고, 367일이면 막고 요약 버튼을 끈다(목록도 요청하지 않는다)", async () => {
+  it("기간은 양끝 포함 366일까지 되고, 367일이면 막는다(목록도 요청하지 않는다)", async () => {
     const { calls } = stubFetch(baseHandlers());
     renderTab();
     await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
@@ -88,7 +86,6 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
 
     fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: "2025-11-30" } });
     expect(await screen.findByText(formatLabel(JOURNAL_SUMMARY_TEXT.rangeTooLong, { max: 366 }))).toBeTruthy();
-    expect((summarizeButton() as HTMLButtonElement).disabled).toBe(true);
     expect(calls.some((c) => c.path.includes("from=2025-11-30"))).toBe(false);
   });
 
@@ -117,7 +114,6 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
     fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: start } });
     expect((await screen.findByRole("alert")).textContent).toBe(JOURNAL_SUMMARY_TEXT.rangeOrder);
     expect((screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeEnd) as HTMLInputElement).value).toBe("2026-12-01");
-    expect((summarizeButton() as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) })).toBeNull();
     expect(listCalls()).toBe(before);
   });
@@ -132,85 +128,21 @@ describe("api 모드 업무일지 — 조회 기간·일지 목록", () => {
   });
 });
 
-describe("api 모드 업무일지 — AI 요약", () => {
-  it("AI 요약을 누르면 기간을 POST로 보내고 완료·진행·이슈 카드와 근거 일지 링크·확인할 점·AI 초안 안내를 보인다", async () => {
-    const { calls } = stubFetch(baseHandlers({ "POST /api/me/worklogs/summary": () => jsonOk(summaryDto()) }));
+describe("api 모드 업무일지 — AI 요약 없음, 노트로 가기", () => {
+  it("AI 요약 버튼이 없고 요약 API도 부르지 않는다", async () => {
+    const { calls } = stubFetch(baseHandlers());
     renderTab();
     await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
-    fireEvent.click(summarizeButton());
-
-    const done = await screen.findByRole("region", { name: JOURNAL_SUMMARY_TEXT.done });
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ from: "2026-11-25", to: "2026-12-01" });
-    expect(within(done).getByText("통합검색 API 2차 리뷰 진행")).toBeTruthy();
-    const progress = screen.getByRole("region", { name: JOURNAL_SUMMARY_TEXT.progress });
-    // 근거 일지는 날짜 오름차순, 중복 없이
-    expect(within(progress).getAllByRole("button", { name: /근거 일지 열기$/ }).map((b) => b.textContent)).toEqual(["2026-11-28", "2026-11-30"]);
-    // 모르는 일지 ID(99)는 링크로 만들지 않는다
-    const issue = screen.getByRole("region", { name: JOURNAL_SUMMARY_TEXT.issue });
-    expect(within(issue).queryByRole("button", { name: /근거 일지 열기$/ })).toBeNull();
-
-    const notes = screen.getByRole("region", { name: JOURNAL_SUMMARY_TEXT.warningsTitle });
-    expect(within(notes).getByText("일부 일지가 짧아 요약 정확도가 낮을 수 있습니다.")).toBeTruthy();
-    expect(within(notes).getByText(formatLabel(JOURNAL_SUMMARY_TEXT.missingDates, { count: 2, dates: "2026-11-25, 2026-11-26" }))).toBeTruthy();
-    expect(within(notes).getByText(formatLabel(JOURNAL_SUMMARY_TEXT.insufficientDates, { count: 1, dates: "2026-11-27" }))).toBeTruthy();
-    expect(screen.getByText(JOURNAL_SUMMARY_TEXT.aiNotice)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /AI 요약/ })).toBeNull();
+    expect(calls.some((c) => c.path.includes("/summary"))).toBe(false);
   });
 
-  it("근거 일지 링크를 누르면 날짜별 작업 기록 날짜를 연다", async () => {
-    stubFetch(baseHandlers({ "POST /api/me/worklogs/summary": () => jsonOk(summaryDto()) }));
+  it("'노트에서 업무일지 보기'를 누르면 노트 화면을 #업무일지 검색으로 연다(기간 오류여도 쓸 수 있다)", async () => {
+    stubFetch(baseHandlers());
     renderTab();
     await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
-    fireEvent.click(summarizeButton());
-    const done = await screen.findByRole("region", { name: JOURNAL_SUMMARY_TEXT.done });
-    fireEvent.click(within(done).getByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openSource, { date: "2026-11-28" }) }));
-    expect((screen.getByLabelText(WORKLOG_TEXT.date) as HTMLInputElement).value).toBe("2026-11-28");
-  });
-
-  it("요약할 본문이 없으면(aiDraftId=null) 카드 대신 안내를 보이고, 일지 목록으로 돌아갈 수 있다", async () => {
-    stubFetch(
-      baseHandlers({
-        "POST /api/me/worklogs/summary": () =>
-          jsonOk(summaryDto({ aiDraftId: null, completed: [], inProgress: [], issues: [], warnings: [], sources: [], insufficientDates: [] })),
-      }),
-    );
-    renderTab();
-    await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
-    fireEvent.click(summarizeButton());
-    expect(await screen.findByText(JOURNAL_SUMMARY_TEXT.noContent)).toBeTruthy();
-    expect(screen.queryByRole("region", { name: JOURNAL_SUMMARY_TEXT.done })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(JOURNAL_SUMMARY_TEXT.backToList) }));
-    expect(await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) })).toBeTruthy();
-  });
-
-  it.each([
-    [504, JOURNAL_SUMMARY_TEXT.aiTimeout],
-    [503, JOURNAL_SUMMARY_TEXT.aiUnavailable],
-    [502, JOURNAL_SUMMARY_TEXT.aiFailed],
-    [422, JOURNAL_SUMMARY_TEXT.sourceBlocked],
-  ])("요약이 %i로 실패하면 이유를 보이고 다시 시도할 수 있다(목록은 그대로)", async (status, message) => {
-    let fail = true;
-    const { calls } = stubFetch(
-      baseHandlers({ "POST /api/me/worklogs/summary": () => (fail ? jsonFail(status, "server") : jsonOk(summaryDto())) }),
-    );
-    renderTab();
-    await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
-    fireEvent.click(summarizeButton());
-    expect(await screen.findByText(message)).toBeTruthy();
-    expect(screen.getByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) })).toBeTruthy();
-    fail = false;
-    const alert = screen.getAllByRole("alert").find((el) => el.textContent?.includes(message)) as HTMLElement;
-    fireEvent.click(within(alert).getByRole("button", { name: WORKLOG_TEXT.retry }));
-    expect(await screen.findByRole("region", { name: JOURNAL_SUMMARY_TEXT.done })).toBeTruthy();
-    expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
-  });
-
-  it("기간을 바꾸면 이전 기간의 요약을 닫는다", async () => {
-    stubFetch(baseHandlers({ "POST /api/me/worklogs/summary": () => jsonOk(summaryDto()) }));
-    renderTab();
-    await screen.findByRole("button", { name: formatLabel(JOURNAL_SUMMARY_TEXT.openLog, { date: "2026-11-28" }) });
-    fireEvent.click(summarizeButton());
-    await screen.findByRole("region", { name: JOURNAL_SUMMARY_TEXT.done });
-    fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: "2026-11-20" } });
-    await waitFor(() => expect(screen.queryByRole("region", { name: JOURNAL_SUMMARY_TEXT.done })).toBeNull());
+    fireEvent.change(screen.getByLabelText(JOURNAL_SUMMARY_TEXT.rangeStart), { target: { value: "2026-12-05" } });
+    fireEvent.click(screen.getByRole("link", { name: JOURNAL_SUMMARY_TEXT.openNotes }));
+    expect(await screen.findByTestId("where")).toHaveProperty("textContent", `/notes?q=${encodeURIComponent("#업무일지")}`);
   });
 });

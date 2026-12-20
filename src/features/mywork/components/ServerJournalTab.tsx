@@ -9,7 +9,7 @@ import { fetchAllNotes } from "@/features/note/api/noteApi";
 import type { NoteTemplate } from "@/features/note/api/noteTemplateApi";
 import NoteTemplatePicker from "@/features/note/components/NoteTemplatePicker";
 import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
-import ServerWorklogSummaryPanel from "@/features/mywork/components/ServerWorklogSummaryPanel";
+import ServerWorklogListPanel from "@/features/mywork/components/ServerWorklogListPanel";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
 import {
@@ -39,8 +39,8 @@ const formOf = (task: CalendarTask, entry: WorklogTaskEntry | undefined): TaskLo
 });
 
 /**
- * api 모드 업무일지(FR-PSN-03·04): 왼쪽은 날짜별 노트(본인만) + 그날 기간에 걸친 담당 업무별 기록(진척률·소요 시간·완료),
- * 오른쪽은 Figma '업무일지 AI 요약 화면'의 조회 기간·일지 목록·AI 요약(ServerWorklogSummaryPanel).
+ * 업무일지(FR-PSN-03): 왼쪽은 날짜별 노트(본인만) + 그날 기간에 걸친 담당 업무별 기록(진척률·소요 시간·완료),
+ * 오른쪽은 조회 기간·일지 목록과 노트로 가는 버튼(ServerWorklogListPanel). AI 요약은 보고서 탭으로 옮겨 뺐다(SCRUM-126).
  * 노트 원문은 브라우저 저장소에 남기지 않는다. Markdown 미리보기는 MarkdownPreview가 노드를 React 요소로 그리며(HTML 문자열 사용 안 함), 입력칸은 텍스트로만 다룬다.
  * 업무 기록은 저장 직전에 업무 상세로 최신 업무 version을 받아 보낸다(서버가 진척·완료를 업무에 반영).
  */
@@ -284,7 +284,7 @@ export default function ServerJournalTab({
       </div>
 
       <div className="lg:col-span-3">
-        <ServerWorklogSummaryPanel today={today} selectedDate={date} onSelectDate={changeDate} refreshKey={listRevision} />
+        <ServerWorklogListPanel today={today} selectedDate={date} onSelectDate={changeDate} refreshKey={listRevision} />
       </div>
     </div>
   );

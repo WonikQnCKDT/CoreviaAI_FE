@@ -38,7 +38,7 @@ import { NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i1
 import { useAssistantNote } from "@/features/assistant/assistantContext";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
-import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
+import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, NOTES_QUERY_MAX, NOTES_QUERY_PARAM, titleFromFileName } from "@/features/note/utils/noteRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -128,6 +128,8 @@ const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  /** 주소의 검색어(?q=)는 들어올 때 한 번만 검색칸에 넣는다 */
+  const [initialQuery] = useState(() => searchParams.get(NOTES_QUERY_PARAM)?.slice(0, NOTES_QUERY_MAX) ?? "");
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -849,6 +851,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             expandedIds={expandedIds}
             manualSort={demoExtras}
             tagSearch={demoExtras}
+            initialQuery={initialQuery}
             defaultFolderId={defaultFolderId}
             onToggleFolder={(id) => setExpandedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))}
             onSelectFolder={(id) => {

@@ -12,7 +12,6 @@ import {
   saveWorklogTask,
   updateEvent,
 } from "@/features/mywork/api/scheduleApi";
-import { summarizeWorklogs } from "@/features/mywork/api/worklogSummaryApi";
 import { fetchNotifications, fetchUnreadCount, markNotificationRead } from "@/features/notification/api/notificationApi";
 import { fetchTaskDetail } from "@/features/board/api/boardApi";
 import { approvalRequestsForUser } from "@/features/gate/utils/gate";
@@ -245,21 +244,6 @@ describe("06-2 업무일지 (명세 구조: 날짜당 노트 1건 + 업무별 �
     expect(after.version).toBe(detail.version + 1);
     expect(must(await saveWorklogTask({ logDate: "2026-11-08", taskId: taskNo(mine.id), input: { ...base, progress: 100, completed: true, taskVersion: after.version, version: 1 } }))).toMatchObject({ completed: true });
     expect(state.tasks.find((t) => t.id === mine.id)?.status).toBe("done");
-  });
-
-  it("AI 요약(데모 규칙): 본문이 없으면 aiDraftId=null, 있으면 완료·진행·이슈와 근거·미작성 날짜를 준다", async () => {
-    const empty = must(await summarizeWorklogs({ from: "2027-01-01", to: "2027-01-03" }));
-    expect(empty).toMatchObject({ aiDraftId: null, completed: [], inProgress: [], issues: [], missingDates: ["2027-01-01", "2027-01-02", "2027-01-03"] });
-    must(await saveWorklog({ logDate: "2027-01-01", content: "로그인 API 개발을 완료했습니다.\n배포 일정 지연 리스크가 있습니다." }));
-    must(await saveWorklog({ logDate: "2027-01-02", content: "" }));
-    const summary = must(await summarizeWorklogs({ from: "2027-01-01", to: "2027-01-03" }));
-    expect(summary.aiDraftId).toBeGreaterThan(0);
-    expect(summary.completed[0]).toMatchObject({ sourceDates: ["2027-01-01"] });
-    expect(summary.issues.length).toBeGreaterThan(0);
-    expect(summary.warnings).toEqual([DEMO_TEXT.ruleBasedSummary]);
-    expect(summary.missingDates).toEqual(["2027-01-03"]);
-    expect(summary.insufficientDates).toEqual(["2027-01-02"]);
-    expect(statusOf(await summarizeWorklogs({ from: "2026-01-01", to: "2027-01-02" }))).toBe(400);
   });
 });
 

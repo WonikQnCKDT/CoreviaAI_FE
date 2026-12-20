@@ -202,46 +202,21 @@ export const WORKLOG_TEXT = defineLabels("mywork.worklog", {
   previewEmpty: "미리볼 내용이 없습니다.",
 });
 
-
-/**
- * 업무일지 요약 카드 (FR-PSN-04). 완료·진행·이슈 세 영역의 틀이다.
- * 데모는 규칙으로 채우고, api 모드의 AI 요약(SCRUM-126)이 같은 틀에 결과를 넣는다.
- */
+/** 업무일지 오른쪽 영역: 조회 기간·일지 목록·노트로 가기 (FR-PSN-03). AI 요약은 보고서 탭으로 옮겨 이 화면에서 뺐다(SCRUM-126) */
 export const JOURNAL_SUMMARY_TEXT = defineLabels("mywork.journalSummary", {
   rangeTitle: "조회 기간",
   rangeStart: "시작일",
   rangeEnd: "종료일",
   journalCount: "업무일지 {count}건",
-  summarize: "AI 요약",
-  summarizing: "요약 중",
-  analyzing: "AI가 업무일지를 분석하고 있습니다…",
-  resultTitle: "AI 요약 결과",
-  backToList: "일지 목록으로",
-  done: "완료 업무",
-  progress: "진행 업무",
-  issue: "이슈",
-  sectionEmpty: "이 기간에 해당하는 업무가 없습니다.",
-  more: "외 {count}건 더 있습니다.",
-  aiNotice: "AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요.",
-  close: "요약 닫기",
+  openNotes: "노트에서 업무일지 보기",
+  openNotesHint: "노트 화면에서 업무일지 태그가 붙은 내 노트를 찾아 보여 줍니다.",
   emptyHint: "조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요.",
-  // api 모드(AI 요약 API, SCRUM-126)
   listEmpty: "선택한 기간에 작성한 업무일지가 없습니다.",
   listLoadFailed: "업무일지 목록을 불러오지 못했습니다.",
   emptyContent: "(내용 없음)",
   openLog: "{date} 업무일지 열기",
-  sources: "근거 일지",
-  openSource: "{date} 근거 일지 열기",
-  noContent: "선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요.",
-  warningsTitle: "확인할 점",
-  missingDates: "작성하지 않은 날 {count}일: {dates}",
-  insufficientDates: "내용이 비어 있는 날 {count}일: {dates}",
   rangeOrder: "시작일은 종료일보다 앞선 날짜로 골라 주세요.",
   rangeTooLong: "조회 기간은 {max}일 이내로 골라 주세요.",
-  aiFailed: "AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  aiUnavailable: "AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-  aiTimeout: "AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요.",
-  sourceBlocked: "소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요.",
 });
 
 /** 내 할 일의 AI 리스크 판정·진척률·내 공수 전망 문구 (10. AI 리스크 분석 API v2, SCRUM-89). {value} 등은 FE가 값을 넣는 자리 */
