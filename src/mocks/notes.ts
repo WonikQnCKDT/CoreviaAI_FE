@@ -253,7 +253,7 @@ export const noteSeed: NotesState = {
       ].join("\n"),
       folderId: null,
       order: 3,
-      tags: ["MEETING", "WEEKLY_REPORT"],
+      tags: ["MEETING"],
       links: [
         { kind: "schedule", id: "s9" },
         { kind: "task", id: "t141" },

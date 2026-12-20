@@ -181,11 +181,12 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     if (raw === undefined || raw === null) return undefined;
     return typeof raw === "string" && raw.length <= CONTENT_MAX ? raw : null;
   };
-  /** 태그 목록: 고정 태그(WORKLOG·MEETING·WEEKLY_REPORT·PROGRESS_REPORT)만 받는다. 다른 값이 있으면 400 */
+  /** 태그 목록: 고정 태그(WORKLOG·MEETING·WEEKLY_REPORT·PROGRESS_REPORT) 한 종류만 받는다(명세 11). 다른 값이나 두 종류 이상이면 400 */
   const tagsOf = (raw: unknown): string[] | null | undefined => {
     if (raw === undefined) return undefined;
     if (!Array.isArray(raw) || !raw.every(isNoteTag)) return null;
-    return normalizeTags(raw);
+    const tags = normalizeTags(raw);
+    return tags.length > 1 ? null : tags;
   };
 
   const notes = (me: string, method: string, query: URLSearchParams, body: Record<string, unknown> | null): DemoResult => {
