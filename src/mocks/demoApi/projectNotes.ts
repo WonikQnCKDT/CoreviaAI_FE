@@ -1,5 +1,5 @@
 import type { NotesState } from "@/features/note/types";
-import { addNote, NOTE_TITLE_MAX, parseNotesState } from "@/features/note/utils/noteRules";
+import { addNote, isNoteTag, NOTE_TITLE_MAX, parseNotesState } from "@/features/note/utils/noteRules";
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
@@ -15,7 +15,8 @@ import type { DemoState, Project } from "@/types";
 
 /**
  * 데모 프로젝트 노트 API.
- * - POST /projects/{projectId}/project-notes {folderId, title, content}: 지정한 프로젝트 기본 폴더에 노트를 저장하고 프로젝트에 공유한다.
+ * - POST /projects/{projectId}/project-notes {folderId, title, content, tag}: 지정한 프로젝트 기본 폴더에 노트를 저장하고 프로젝트에 공유한다.
+ *   tag(WORKLOG·MEETING 등)를 주면 그 태그 하나를 단다.
  *   응답은 새 노트 ID(숫자). 프로젝트 멤버이고 노트 기능이 켜져 있어야 한다(아니면 403, 볼 수 없는 프로젝트는 404).
  * - GET /projects/{projectId}/note-folders: 프로젝트 기본 폴더 트리를 돌려준다.
  * - PATCH /projects/{projectId}/note-folders/{folderId} {name}: 폴더 이름을 바꾼다(앞뒤 공백 제거, 1~100자).
@@ -195,6 +196,9 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
       return fail(400, DEMO_TEXT.noteContentTooLong);
     }
     const content = typeof rawContent === "string" ? rawContent : "";
+    // BE CreateNoteRequest.tag(NoteTag): 없으면 태그 없이, 모르는 값은 400
+    const rawTag = body?.tag;
+    if (rawTag !== undefined && rawTag !== null && !isNoteTag(rawTag)) return fail(400, DEMO_TEXT.invalidRequest);
     const folderNumber = typeof body?.folderId === "number" ? parsePositiveInt(String(body.folderId)) : null;
     const requestedFolderId = folderNumber === null ? null : fromDemoNumber("noteFolder", folderNumber);
     const targetProjectFolder = requestedFolderId ? projectFolders.find((folder) => folder.id === requestedFolderId && folder.parentId !== null) : null;
@@ -205,7 +209,8 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
       : { ...state, folders: [...state.folders, { id: inbox, ownerId: me, name: DEMO_TEXT.noteInbox, parentId: null, order: 0 }] };
     const id = `nt-${newRequestId()}`;
     const now = context.now().toISOString();
-    const next = addNote(withInbox, { id, ownerId: me, folderId: targetProjectFolder?.id ?? inbox, now, title, markdown: content });
+    const created = addNote(withInbox, { id, ownerId: me, folderId: targetProjectFolder?.id ?? inbox, now, title, markdown: content });
+    const next = isNoteTag(rawTag) ? { ...created, notes: created.notes.map((note) => (note.id === id ? { ...note, tags: [rawTag] } : note)) } : created;
     if (!notesStore.write(next)) return fail(500, DEMO_TEXT.storageFailed);
     if (!shares.write([...shares.read(), { noteId: id, projectId: project.id, ...(targetProjectFolder ? { folderId: targetProjectFolder.id } : {}) }])) return fail(500, DEMO_TEXT.storageFailed);
     return ok(toDemoNumber("note", id));

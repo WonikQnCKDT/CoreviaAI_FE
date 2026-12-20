@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import EmptyState from "@/components/ui/EmptyState";
+import MeetingCreateDialog from "@/features/meeting/components/MeetingCreateDialog";
 import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
 import { meetingNotesOf } from "@/features/meeting/utils/meetingNoteRules";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
@@ -28,7 +29,7 @@ const updatedLabel = (iso: string) => {
 /**
  * 프로젝트 상세 회의록 탭(SCRUM-191: 회의록은 노트 문서로 작성한다).
  * 이 프로젝트에 공유된 노트(GET /projects/{id}/project-notes) 중 '회의록' 태그 노트를 왼쪽에 보이고,
- * 고른 노트의 본문을 오른쪽에 읽기 전용으로 보인다. 작성·수정은 노트 화면에서 한다.
+ * 고른 노트의 본문을 오른쪽에 읽기 전용으로 보인다. [새 회의록]은 회의록 태그 노트를 만들어 노트 편집기로 보내고, 수정도 노트 화면에서 한다.
  * 서버가 태그 조건을 받지 않아 FE에서 거른다. 다른 멤버가 쓴 노트는 노트 화면 목록에 없어 이 탭에서만 읽는다.
  */
 export default function MeetingNotesView({ projectId }: { projectId: number }) {
@@ -37,6 +38,7 @@ export default function MeetingNotesView({ projectId }: { projectId: number }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailState>({ phase: "loading" });
   const [detailRevision, setDetailRevision] = useState(0);
+  const [creating, setCreating] = useState(false);
   const listController = useRef<AbortController | null>(null);
 
   const loadList = useCallback(() => {
@@ -85,9 +87,12 @@ export default function MeetingNotesView({ projectId }: { projectId: number }) {
   }, [activeId, detailRevision]);
 
   const newButton = (
-    <Link to={PROJECT_NOTES_PATH} className="btn-primary">
-      <i className="ri-add-line" aria-hidden="true" /> {MEETING_TEXT.newInNotes}
-    </Link>
+    <>
+      <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
+        <i className="ri-add-line" aria-hidden="true" /> {MEETING_TEXT.newMeeting}
+      </button>
+      <MeetingCreateDialog projectId={projectId} open={creating} onClose={() => setCreating(false)} />
+    </>
   );
 
   const header = (
@@ -96,7 +101,7 @@ export default function MeetingNotesView({ projectId }: { projectId: number }) {
         <h3 className="text-[14px] font-semibold text-foreground-950">{MEETING_TEXT.title}</h3>
         <p className="mt-0.5 text-[11.5px] text-foreground-500">{MEETING_TEXT.description}</p>
       </div>
-      {newButton}
+      {list.phase !== "unavailable" && newButton}
     </div>
   );
 

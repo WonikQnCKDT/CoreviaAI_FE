@@ -74,6 +74,17 @@ describe("프로젝트 노트", () => {
     expect(items.every((item) => Array.isArray(item.tags))).toBe(true);
   });
 
+  it("만들 때 tag를 주면 그 태그 하나를 달고, 모르는 tag(소문자 등)는 400", async () => {
+    const folders = must(await projectNoteApi.fetchProjectNoteFolders(projectNo("p1")));
+    const meetingFolder = folders.find((folder) => folder.name === "회의록" && folder.parentId !== null);
+    expect(meetingFolder).toBeTruthy();
+    const id = must(await projectNoteApi.createProjectNote({ projectId: projectNo("p1"), folderId: meetingFolder!.id, title: "새 회의", tag: "MEETING", requestId: "00000000-0000-4000-8000-000000000001" }));
+    const items = must(await projectNoteApi.fetchProjectNotes(projectNo("p1")));
+    expect(items.find((item) => item.id === id)).toMatchObject({ title: "새 회의", tags: ["MEETING"], folderId: meetingFolder!.id });
+    const bad = await apiRequest<number>({ method: "POST", path: `/projects/${projectNo("p1")}/project-notes`, body: { requestId: "00000000-0000-4000-8000-000000000002", folderId: meetingFolder!.id, title: "잘못된 태그", tag: "meeting" } });
+    expect(failureOf(bad)).toMatchObject({ status: 400 });
+  });
+
   it("노트 기능이 꺼진 프로젝트는 BE처럼 목록·만들기 모두 404", async () => {
     state = { ...state, projects: state.projects.map((project) => (project.id === "p1" ? { ...project, features: [] } : project)) };
     expect(failureOf(await fetchProjectNotes(projectNo("p1")))).toMatchObject({ status: 404 });

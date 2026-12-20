@@ -346,7 +346,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     opened.current = true;
     const raw = searchParams.get("note");
     const requested = raw ? resolveNoteParam(raw) : null;
-    const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    // 내 노트 목록에 없는 노트(프로젝트 폴더 노트 등)는 최근 노트를 먼저 열고, 아래 효과가 그 노트를 직접 받아 바꿔 연다
+    const found = requested ? state.notes.find((note) => note.id === requested) : undefined;
+    const first = found || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
     if (first) openNote(first.id, first.id === requested);
   }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
 
@@ -356,6 +358,31 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setPendingOpenId(null);
     openNote(pendingOpenId);
   }, [pendingOpenId, state.notes, openNote]);
+
+  /**
+   * 내 노트 목록에 없는 노트를 ID로 받아 연다. 서버 내 노트 목록(/me/notes)은 프로젝트 폴더 노트를 주지 않는다.
+   * 내 노트면 목록에 넣어 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다.
+   * quietNotFound: 주소(?note=)로 온 없는·볼 수 없는 노트(404)는 알리지 않고 지금 노트를 둔다.
+   */
+  const openNoteById = useCallback(
+    (noteId: string, quietNotFound = false) => {
+      const request = ++sharedRequest.current;
+      void noteApi.fetchNote({ noteId }).then((result) => {
+        if (request !== sharedRequest.current) return;
+        if (result.ok === false) {
+          if (quietNotFound && result.failure.kind === "http" && result.failure.status === 404) return;
+          return notifyFailure(result.failure);
+        }
+        if (!result.data.readOnly) {
+          setState((prev) => (prev.notes.some((note) => note.id === noteId) ? prev : { ...prev, notes: [...prev.notes, result.data] }));
+          setPendingOpenId(noteId);
+          return;
+        }
+        setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
+      });
+    },
+    [notifyFailure],
+  );
 
   /**
    * 이 화면을 연 채로 주소가 ?note=, ?entry=(지식 허브 문서), ?company=(전사 문서)로 바뀌면(AI 도우미 카드 등) 그 노트·문서를 연다.
@@ -376,9 +403,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const requested = resolveNoteParam(noteParam);
       if (requested && state.notes.some((note) => note.id === requested)) openNote(requested);
       else if (requested) {
-        setPendingOpenId(requested);
+        // 방금 AI 답을 저장한 노트처럼 새 폴더에 있을 수 있어 목록을 다시 받은 뒤 그 노트를 직접 받아 연다
         void loadTree().then((result) => {
-          if (result !== null && result !== true) notifyFailure(result);
+          if (result === null) return;
+          if (result !== true) return notifyFailure(result);
+          openNoteById(requested, true);
         });
       }
     }
@@ -392,22 +421,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       },
       { replace: true },
     );
-  }, [tree.status, noteParam, entryParam, companyParam, hub, resolveNoteParam, state.notes, openNote, loadTree, notifyFailure, setSearchParams]);
+  }, [tree.status, noteParam, entryParam, companyParam, hub, resolveNoteParam, state.notes, openNote, openNoteById, loadTree, notifyFailure, setSearchParams]);
 
   /** 프로젝트 노트: 내 노트면 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다 */
   const openProjectNote = (noteId: string) => {
     if (state.notes.some((note) => note.id === noteId)) return openNote(noteId);
-    const request = ++sharedRequest.current;
-    void noteApi.fetchNote({ noteId }).then((result) => {
-      if (request !== sharedRequest.current) return;
-      if (result.ok === false) return notifyFailure(result.failure);
-      if (!result.data.readOnly) {
-        setState((prev) => prev.notes.some((note) => note.id === noteId) ? prev : { ...prev, notes: [...prev.notes, result.data] });
-        setPendingOpenId(noteId);
-        return;
-      }
-      setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
-    });
+    openNoteById(noteId);
   };
 
   const onProjectNoteCreated = (noteId: string) => {

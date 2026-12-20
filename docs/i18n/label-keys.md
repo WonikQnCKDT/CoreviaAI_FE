@@ -878,17 +878,23 @@
 | `layout.topbar.unsavedBody` | 저장하지 않은 입력이 있을 때만 이 확인을 표시합니다. 입력을 마무리하려면 계속 작성하기를 선택해 주세요. | layout.topbar |
 | `layout.topbar.unsavedDescription` | 이 화면에서 나가면 작성 중인 내용은 저장되지 않습니다. | layout.topbar |
 | `layout.topbar.unsavedTitle` | 저장하지 않은 내용이 있습니다 | layout.topbar |
+| `meeting.notes.cancel` | 취소 | meeting.notes |
 | `meeting.notes.count` | 회의록 {count}개 | meeting.notes |
+| `meeting.notes.create` | 만들기 | meeting.notes |
+| `meeting.notes.createDescription` | 프로젝트 '회의록' 폴더에 회의록 태그를 단 노트를 만들고 노트 편집기에서 엽니다. | meeting.notes |
+| `meeting.notes.createForbidden` | 이 프로젝트에서 회의록을 만들 권한이 없습니다. | meeting.notes |
+| `meeting.notes.creating` | 만드는 중… | meeting.notes |
 | `meeting.notes.description` | 이 프로젝트에 공유된 '회의록' 태그 노트입니다. | meeting.notes |
 | `meeting.notes.detailFailed` | 본문을 불러오지 못했습니다. | meeting.notes |
 | `meeting.notes.detailLoading` | 본문을 불러오는 중입니다 | meeting.notes |
 | `meeting.notes.empty` | 회의록이 없습니다. | meeting.notes |
 | `meeting.notes.emptyBody` | 본문이 없습니다. | meeting.notes |
-| `meeting.notes.emptyHint` | 노트에서 '회의록' 태그를 달고 이 프로젝트에 공유하면 여기에 보입니다. | meeting.notes |
+| `meeting.notes.emptyHint` | [새 회의록]으로 만들거나, 노트에서 '회의록' 태그를 달고 이 프로젝트에 공유하면 여기에 보입니다. | meeting.notes |
 | `meeting.notes.emptySearch` | 검색에 맞는 회의록이 없습니다. | meeting.notes |
+| `meeting.notes.folderMissing` | 프로젝트 노트에 '회의록' 폴더가 없어 만들 수 없습니다. 노트 화면에서 프로젝트 폴더를 확인해 주세요. | meeting.notes |
 | `meeting.notes.loadFailed` | 회의록을 불러오지 못했습니다. | meeting.notes |
 | `meeting.notes.loading` | 회의록을 불러오는 중입니다 | meeting.notes |
-| `meeting.notes.newInNotes` | 노트에서 새 회의록 | meeting.notes |
+| `meeting.notes.newMeeting` | 새 회의록 | meeting.notes |
 | `meeting.notes.openInNotes` | 노트에서 열기 | meeting.notes |
 | `meeting.notes.readOnlyNote` | 다른 멤버가 쓴 회의록이라 읽기만 할 수 있습니다. | meeting.notes |
 | `meeting.notes.retry` | 다시 시도 | meeting.notes |
@@ -896,6 +902,9 @@
 | `meeting.notes.searchPlaceholder` | 제목으로 검색 | meeting.notes |
 | `meeting.notes.select` | 회의록을 고르면 여기에 보입니다. | meeting.notes |
 | `meeting.notes.title` | 회의록 | meeting.notes |
+| `meeting.notes.titleLabel` | 제목 | meeting.notes |
+| `meeting.notes.titlePlaceholder` | 예: 2차 스프린트 회의 | meeting.notes |
+| `meeting.notes.titleRequired` | 제목을 입력해 주세요. | meeting.notes |
 | `meeting.notes.unavailable` | 이 프로젝트는 노트 기능을 쓰지 않아 회의록을 볼 수 없습니다. | meeting.notes |
 | `meeting.notes.untitled` | 제목 없음 | meeting.notes |
 | `meeting.notes.updated` | {date} ({weekday}) 수정 | meeting.notes |

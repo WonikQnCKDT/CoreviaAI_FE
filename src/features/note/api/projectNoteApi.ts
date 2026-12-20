@@ -1,3 +1,4 @@
+import type { NoteTagCode } from "@/features/note/utils/noteRules";
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 export interface ProjectNoteFolder {
@@ -61,16 +62,20 @@ export async function createProjectNote({
   projectId,
   folderId,
   title,
+  tag,
   requestId,
   signal,
 }: {
   projectId: number;
   folderId: number | null;
   title: string;
+  /** 만들 때 달 노트 태그(BE CreateNoteRequest.tag). 없으면 태그 없이 만든다 */
+  tag?: NoteTagCode;
   requestId: string;
   signal?: AbortSignal;
 }): Promise<ApiResult<string>> {
-  const body = folderId === null ? { requestId, title, content: "" } : { requestId, folderId, title, content: "" };
+  const base = folderId === null ? { requestId, title, content: "" } : { requestId, folderId, title, content: "" };
+  const body = tag ? { ...base, tag } : base;
   const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal });
   if (result.ok === false) return result;
   return Number.isInteger(result.data) && result.data > 0 ? { ok: true, data: String(result.data) } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };

@@ -506,3 +506,24 @@ describe("지식 허브 (api 모드)", () => {
     expect(await within(dialog).findByText(HUB_TEXT.failed)).toBeTruthy();
   });
 });
+
+describe("주소로 프로젝트 노트 열기 (api 모드, 회의록 탭의 노트에서 열기·새 회의록)", () => {
+  it("내 노트 목록(/me/notes)에 없는 프로젝트 폴더 노트도 ?note=로 받아 편집기에 연다", async () => {
+    const { calls } = apiHandlers({
+      "GET /api/me/notes/202": () => jsonOk({ id: 202, folderId: 12, title: "2차 스프린트 회의", content: "", createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", tags: ["MEETING"], readOnly: false }),
+      "GET /api/me/notes/202/links": () => jsonOk([]),
+    });
+    renderApp({ mode: "api", route: "/notes?note=202", routes });
+    await waitFor(() => expect((screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement).value).toBe("2차 스프린트 회의"));
+    expect(calls.some((call) => call.path === "/api/me/notes/202")).toBe(true);
+  });
+
+  it("없는 노트(404)면 알리지 않고 최근 노트를 그대로 둔다", async () => {
+    apiHandlers({ "GET /api/me/notes/999": () => jsonFail(404, "노트를 찾을 수 없습니다") });
+    renderApp({ mode: "api", route: "/notes?note=999", routes });
+    await waitFor(() => expect((screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement).value).toBe("주간 회의"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText("노트를 찾을 수 없습니다")).toBeNull();
+    expect((screen.getByLabelText(NOTE_TEXT.titleLabel) as HTMLInputElement).value).toBe("주간 회의");
+  });
+});
