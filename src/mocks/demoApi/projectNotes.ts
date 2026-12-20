@@ -22,7 +22,7 @@ import type { DemoState, Project } from "@/types";
  * - DELETE /projects/{projectId}/note-folders/{folderId}: 비어 있는 하위 폴더만 지운다(루트 폴더·노트가 있는 폴더는 409).
  *   두 요청 모두 BE NoteService처럼 볼 수 없는 프로젝트·노트 기능 꺼짐은 404, NOTE_EDIT 권한이 없으면 403이다.
  * - GET /projects/{projectId}/project-notes: 공유된 프로젝트 노트 목록을 돌려준다.
- *   볼 수 있는 프로젝트의 공유 노트 요약(최근 수정순)을 준다.
+ *   볼 수 있는 프로젝트의 공유 노트 요약(최근 수정순, tags 포함)을 준다. 노트 기능이 꺼져 있으면 BE처럼 404다.
  * 공유한 노트는 다른 멤버가 GET /me/notes/{id}로 읽을 수 있고(readOnly), 고치기·지우기는 작성자만 한다.
  */
 
@@ -162,7 +162,8 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
     const projectId = number === null ? null : fromDemoNumber("project", number);
     const project = demo.projects.find((item) => item.id === projectId);
     if (!project || !canSeeDemoProject(context, demo, project, me)) return fail(404, DEMO_TEXT.projectNoteProjectNotFound);
-    if (!noteFeatureOn(project)) return fail(403, DEMO_TEXT.projectNoteForbidden);
+    // BE requireNotesEnabled: 노트 기능이 꺼진 프로젝트도 404 PROJECT_NOT_FOUND
+    if (!noteFeatureOn(project)) return fail(404, DEMO_TEXT.projectNoteProjectNotFound, "PROJECT_NOT_FOUND");
     const projectFolders = currentFolders(project);
     if (foldersOnly) {
       if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
@@ -181,6 +182,7 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
           updatedAt: note.updatedAt,
           authorUserId: toDemoNumber("user", note.ownerId),
           authorName: demo.users.find((user) => user.id === note.ownerId)?.name ?? null,
+          tags: note.tags,
         }));
       return ok(list);
     }

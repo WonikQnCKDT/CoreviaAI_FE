@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as noteApi from "@/features/note/api/noteApi";
+import * as projectNoteApi from "@/features/note/api/projectNoteApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest, installDemoTransport, type ApiResult } from "@/shared/api/client";
@@ -10,7 +11,7 @@ import type { DemoState } from "@/types";
 
 /**
  * 데모 프로젝트 노트 API. 만들기는 서버와 같고(만든 사람의 수신함 + 프로젝트 공유, 응답은 새 노트 ID),
- * 목록은 서버에 없는 데모 확장이다. 시드: p1에 u1의 프로젝트 노트 3건 공유, u2는 p1 멤버, p3은 멤버 전용(u4는 멤버 아님).
+ * 목록은 서버 GET /projects/{id}/project-notes와 같다. 시드: p1에 u1의 프로젝트 노트 3건 공유, u2는 p1 멤버, p3은 멤버 전용(u4는 멤버 아님).
  */
 const memoryStorage = () => {
   const data = new Map<string, string>();
@@ -29,7 +30,7 @@ const asUser = (userId: string) => {
   state = { ...state, currentUserId: userId };
 };
 const projectNo = (id: string) => toDemoNumber("project", id);
-/** 화면은 아직 프로젝트 노트 API를 부르지 않아(SCRUM-191) 데모 API를 바로 부른다 */
+/** 작성자 이름(데모 확장 필드)까지 보려고 데모 API를 바로 부른다 */
 const fetchProjectNotes = async (projectId: number): Promise<ApiResult<{ id: string; title: string; updatedAt: string; authorName: string | null }[]>> => {
   const result = await apiRequest<{ id: number; title: string; updatedAt: string; authorName: string | null }[]>({ path: `/projects/${projectId}/project-notes` });
   if (result.ok === false) return result;
@@ -65,6 +66,18 @@ describe("프로젝트 노트", () => {
     expect(items.map((item) => item.title)).toEqual(expect.arrayContaining(["업무포털 요구사항 정리", "화면 목록과 우선순위", "권한 체계 회의 메모"]));
     expect(items.every((item) => item.authorName === "김서연")).toBe(true);
     expect(items.map((item) => item.updatedAt)).toEqual([...items.map((item) => item.updatedAt)].sort().reverse());
+  });
+
+  it("목록에 서버처럼 노트 태그가 들어 있어 회의록 노트를 고를 수 있다", async () => {
+    const items = must(await projectNoteApi.fetchProjectNotes(projectNo("p1")));
+    expect(items.find((item) => item.title === "권한 체계 회의 메모")?.tags).toEqual(["MEETING"]);
+    expect(items.every((item) => Array.isArray(item.tags))).toBe(true);
+  });
+
+  it("노트 기능이 꺼진 프로젝트는 BE처럼 목록·만들기 모두 404", async () => {
+    state = { ...state, projects: state.projects.map((project) => (project.id === "p1" ? { ...project, features: [] } : project)) };
+    expect(failureOf(await fetchProjectNotes(projectNo("p1")))).toMatchObject({ status: 404 });
+    expect(failureOf(await createProjectNote(projectNo("p1"), "기능 꺼짐"))).toMatchObject({ status: 404 });
   });
 
   it("만들면 새 노트 ID를 주고, 만든 사람 수신함에 있으며 목록에 나온다", async () => {

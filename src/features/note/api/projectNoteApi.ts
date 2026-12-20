@@ -15,6 +15,7 @@ interface ProjectNoteDto {
   updatedAt: string;
   authorUserId?: number | null;
   authorName?: string | null;
+  tags?: unknown;
 }
 
 export interface ProjectNoteSummary {
@@ -23,6 +24,8 @@ export interface ProjectNoteSummary {
   title: string;
   updatedAt: string;
   authorName: string;
+  /** 노트 태그(WORKLOG·MEETING 등). 서버 NoteSummaryResponse.tags */
+  tags: string[];
 }
 
 export const fetchProjectNoteFolders = async function (projectId: number, signal?: AbortSignal): Promise<ApiResult<ProjectNoteFolder[]>> {
@@ -50,7 +53,7 @@ export const fetchProjectNotes = async function (projectId: number, signal?: Abo
     ok: true,
     data: items
       .filter((item) => Number.isInteger(item?.id) && item.id > 0)
-      .map((item) => ({ id: String(item.id), folderId: item.folderId ?? null, title: typeof item.title === "string" ? item.title : "", updatedAt: item.updatedAt ?? "", authorName: item.authorName ?? "" })),
+      .map((item) => ({ id: String(item.id), folderId: item.folderId ?? null, title: typeof item.title === "string" ? item.title : "", updatedAt: item.updatedAt ?? "", authorName: item.authorName ?? "", tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === "string") : [] })),
   };
 };
 

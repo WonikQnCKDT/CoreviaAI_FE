@@ -144,16 +144,13 @@ describe("권한 표를 바꾸면 바로 따른다", () => {
     expect(failureOf(await call("POST", "/board/columns"))).toEqual(pmOnly);
   });
 
-  it("회의록·파일: 없음이면 쓰기만 막히고 조회는 된다. 비멤버의 회의록은 회의록 오류가 먼저다", async () => {
-    await grant({ actor: "dev", action: "meetingEdit", scope: "none" }, { actor: "dev", action: "fileUpload", scope: "none" });
+  it("파일: 없음이면 쓰기만 막히고 조회는 된다", async () => {
+    await grant({ actor: "dev", action: "fileUpload", scope: "none" });
     as("u2");
-    expect(failureOf(await call("POST", "/meetings"))).toEqual(FORBIDDEN);
     expect(failureOf(await uploadProjectFile({ projectId: P1, file: new File(["내용"], "a.txt") }))).toEqual(FORBIDDEN);
     // 시드 파일 2는 u2가 올렸지만 업로드 권한이 없으면 지우지도 못한다
     expect(failureOf(await deleteProjectFile({ projectId: P1, fileId: 2 }))).toEqual(FORBIDDEN);
     expect((await fetchProjectFiles({ projectId: P1 })).ok).toBe(true);
-    as("u9");
-    expect(failureOf(await call("POST", "/meetings"))).toEqual([403, DEMO_TEXT.meetingWriteForbidden]);
   });
 
   it("업무일지로 진척률을 바꾸는 것도 업무 편집 권한이 필요하다", async () => {
