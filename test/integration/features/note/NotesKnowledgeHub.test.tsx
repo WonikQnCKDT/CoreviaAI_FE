@@ -199,7 +199,7 @@ describe("지식 허브 (api 모드)", () => {
         { id: 13, parentId: 10, name: "주간보고서", sortOrder: 2, defaultFolder: true },
       ]),
       "GET /api/projects/77/project-notes": () => jsonOk([
-        { id: 101, folderId: 11, title: "프로젝트 업무일지", updatedAt: "2026-12-06T00:00:00Z", authorName: "개발자" },
+        { id: 201, folderId: 11, title: "프로젝트 업무일지", updatedAt: "2026-12-06T00:00:00Z", authorName: "개발자" },
       ]),
     });
     renderApp({ mode: "api", route: "/notes", routes });
