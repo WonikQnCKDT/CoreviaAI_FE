@@ -6,7 +6,7 @@ import {
   fetchCalendarItems,
   fetchEvents,
   fetchWorklog,
-  fetchWorklogs,
+  fetchWorklogDates,
   fetchWorklogTasks,
   saveWorklog,
   saveWorklogTask,
@@ -207,9 +207,8 @@ describe("06-2 개인 일정", () => {
 
 describe("06-2 업무일지 (명세 구조: 날짜당 노트 1건 + 업무별 기록)", () => {
   it("데모 일지를 날짜별 노트로 옮겨 시작하고, 기간 목록은 날짜 오름차순·양끝 포함", async () => {
-    const list = must(await fetchWorklogs({ from: "2026-11-09", to: "2026-12-17" }));
-    expect(list.length).toBeGreaterThan(0);
-    const dates = list.map((w) => w.logDate);
+    const dates = must(await fetchWorklogDates({ from: "2026-11-09", to: "2026-12-17" }));
+    expect(dates.length).toBeGreaterThan(0);
     expect(dates).toEqual([...dates].sort());
     expect(new Set(dates).size).toBe(dates.length);
   });

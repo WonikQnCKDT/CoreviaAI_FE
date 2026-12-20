@@ -200,23 +200,16 @@ export const WORKLOG_TEXT = defineLabels("mywork.worklog", {
   editTab: "입력",
   previewTab: "미리보기",
   previewEmpty: "미리볼 내용이 없습니다.",
-});
-
-/** 업무일지 오른쪽 영역: 조회 기간·일지 목록·노트로 가기 (FR-PSN-03). AI 요약은 보고서 탭으로 옮겨 이 화면에서 뺐다(SCRUM-126) */
-export const JOURNAL_SUMMARY_TEXT = defineLabels("mywork.journalSummary", {
-  rangeTitle: "조회 기간",
-  rangeStart: "시작일",
-  rangeEnd: "종료일",
-  journalCount: "업무일지 {count}건",
-  openNotes: "노트에서 업무일지 보기",
-  openNotesHint: "노트 화면에서 업무일지 태그가 붙은 내 노트를 찾아 보여 줍니다.",
-  emptyHint: "조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요.",
-  listEmpty: "선택한 기간에 작성한 업무일지가 없습니다.",
-  listLoadFailed: "업무일지 목록을 불러오지 못했습니다.",
-  emptyContent: "(내용 없음)",
-  openLog: "{date} 업무일지 열기",
-  rangeOrder: "시작일은 종료일보다 앞선 날짜로 골라 주세요.",
-  rangeTooLong: "조회 기간은 {max}일 이내로 골라 주세요.",
+  // 오른쪽 업무일지 노트 카드
+  notesTitle: "내 업무일지 노트",
+  notesLoading: "업무일지 노트를 불러오는 중입니다",
+  notesLoadFailed: "업무일지 노트를 불러오지 못했습니다.",
+  notesEmpty: "업무일지 노트가 없습니다.",
+  notesEmptyHint: "노트에 업무일지 태그를 붙이면 여기에 보입니다.",
+  notesCount: "최근 {shown}개 / 전체 {total}개",
+  notesUpdated: "{date} ({weekday}) 수정",
+  notesAll: "노트에서 모두 보기",
+  untitled: "제목 없음",
 });
 
 /** 내 할 일의 AI 리스크 판정·진척률·내 공수 전망 문구 (10. AI 리스크 분석 API v2, SCRUM-89). {value} 등은 FE가 값을 넣는 자리 */
