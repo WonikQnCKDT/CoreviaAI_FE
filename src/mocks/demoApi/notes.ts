@@ -17,7 +17,7 @@ import {
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
-import { canReadSharedNote } from "@/mocks/demoApi/projectNotes";
+import { canReadSharedNote, moveSharedNote } from "@/mocks/demoApi/projectNotes";
 import { descendingPage, fail, isRecord, ok, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { noteSeed } from "@/mocks/notes";
@@ -208,7 +208,11 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     const folder = folderRaw === null || folderRaw === undefined ? state.folders.find((item) => item.id === inboxIdOf(me)) : myFolder(state, me, folderRaw as number);
     if (!folder) return fail(404, DEMO_TEXT.noteFolderNotFound);
     const id = `nt-${newRequestId()}`;
-    const next = addNote(state, { id, ownerId: me, folderId: folder.id, now: nowIso(), title, markdown: content ?? "" });
+    const tags = tagsOf(body?.tags);
+    if (tags === null) return fail(400, DEMO_TEXT.invalidRequest);
+    const now = nowIso();
+    const added = addNote(state, { id, ownerId: me, folderId: folder.id, now, title, markdown: content ?? "" });
+    const next = tags?.length ? updateNote(added, me, id, { tags }, now) : added;
     const created = next.notes.find((note) => note.id === id);
     return created ? save(next, ok(noteDto(created))) : fail(500, DEMO_TEXT.storageFailed);
   };
@@ -238,7 +242,12 @@ export const createNoteHandler = function (context: DemoContext): DemoHandler {
     if (tags === null) return fail(400, DEMO_TEXT.invalidRequest);
     const folderRaw = body?.folderId;
     const folder = folderRaw === null || folderRaw === undefined ? null : myFolder(state, me, folderRaw as number);
-    if (folderRaw !== null && folderRaw !== undefined && !folder) return fail(404, DEMO_TEXT.noteFolderNotFound);
+    if (folderRaw != null && !folder) {
+      const bridge = demoStoreBridge();
+      if (typeof folderRaw !== "number" || !bridge || title !== undefined || content !== undefined || tags !== undefined ||
+          !moveSharedNote(context, bridge.read(), me, note.id, folderRaw)) return fail(404, DEMO_TEXT.noteFolderNotFound);
+      return ok(noteDto(note));
+    }
     const now = nowIso();
     let next = updateNote(state, me, note.id, { ...(title === undefined ? {} : { title }), ...(content === undefined ? {} : { markdown: content }), ...(tags === undefined ? {} : { tags }) }, now);
     if (folder) next = moveNote(next, me, note.id, folder.id, now);

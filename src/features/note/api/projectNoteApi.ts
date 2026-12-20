@@ -1,3 +1,4 @@
+import type { NoteTag } from "@/features/note/api/noteTemplateApi";
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 export interface ProjectNoteFolder {
@@ -58,16 +59,20 @@ export async function createProjectNote({
   projectId,
   folderId,
   title,
+  content = "",
+  tag,
   requestId,
   signal,
 }: {
   projectId: number;
   folderId: number | null;
   title: string;
+  content?: string;
+  tag?: NoteTag;
   requestId: string;
   signal?: AbortSignal;
 }): Promise<ApiResult<string>> {
-  const body = folderId === null ? { requestId, title, content: "" } : { requestId, folderId, title, content: "" };
+  const body = { requestId, title, content, ...(folderId === null ? {} : { folderId }), ...(tag ? { tag } : {}) };
   const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal });
   if (result.ok === false) return result;
   return Number.isInteger(result.data) && result.data > 0 ? { ok: true, data: String(result.data) } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };
