@@ -14,6 +14,7 @@ import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
 import { createKnowledgeHubHandler } from "@/mocks/demoApi/knowledgeHub";
 import { createNoteHandler } from "@/mocks/demoApi/notes";
+import { createNoteReportHandler } from "@/mocks/demoApi/noteReports";
 import { createNoteTemplateHandler } from "@/mocks/demoApi/noteTemplates";
 import { createProjectCalendarHandler } from "@/mocks/demoApi/projectCalendar";
 import { createProjectListHandler } from "@/mocks/demoApi/projectLists";
@@ -78,6 +79,8 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createFileHandler(context, fileContents, fileCopySources),
     createRiskHandler(context),
     createRiskScoreHandler(context),
+    // 보고서는 노트·리스크 데모 API를 불러 초안·PDF를 만든다(각 API의 권한 판정을 그대로 따른다)
+    createNoteReportHandler(context, (request) => dispatch(request)),
     createAiGovernanceHandler(),
     // AI 도우미는 다른 데모 API를 불러 자료를 찾는다(각 API의 권한 판정을 그대로 따른다). 데모 날짜 기준은 다른 데모 화면과 같은 TODAY
     createAssistantHandler((path) => dispatch({ method: "GET", url: new URL(path, "http://demo.invalid"), body: null, form: null }), () => TODAY),

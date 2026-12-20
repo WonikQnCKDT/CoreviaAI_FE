@@ -1052,7 +1052,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 })}
                 <NoteTagBar
                   tags={activeNote.tags}
-                  onAdd={(tag) => saveTags(activeNote.id, (tags) => (tags.includes(tag) ? tags : [...tags, tag]))}
+                  onAdd={(tag) => saveTags(activeNote.id, () => [tag])}
                   onRemove={(tag) => saveTags(activeNote.id, (tags) => tags.filter((item) => item !== tag))}
                 />
                 <p className="mt-4 flex items-center gap-1.5 text-[10.5px] text-fg-placeholder">
