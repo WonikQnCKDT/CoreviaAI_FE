@@ -35,6 +35,8 @@ interface NoteFolderPanelProps {
   manualSort: boolean;
   /** #태그 검색 안내를 보일지(태그를 쓸 수 있는 모드) */
   tagSearch: boolean;
+  /** 처음 검색어(주소 ?q=, 다른 화면에서 '#업무일지'처럼 넘겨 온다) */
+  initialQuery?: string;
   /** 기본 폴더(수신함). 옮기거나 지울 수 없다 */
   defaultFolderId: string | null;
   /** "개인" 구역(내 폴더·노트 트리)을 펼쳤는지. 접으면 트리를 숨긴다 */
@@ -63,7 +65,7 @@ const sortLabel = (mode: NotesSortMode) => (mode === "manual" ? NOTE_TEXT.sortMa
 /** 노트 왼쪽 패널: 검색, 새 노트·새 폴더·정렬·전체 접기, 폴더 트리, 이름 변경·이동·삭제 대화 상자 */
 export default function NoteFolderPanel(props: NoteFolderPanelProps) {
   const { state, titleOf, selectedFolderId, activeNoteId, expandedIds } = props;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(props.initialQuery ?? "");
   const sortModes = props.manualSort ? SORT_ORDER : SORT_ORDER.filter((mode) => mode !== "manual");
   const [sortMode, setSortMode] = useState<NotesSortMode>(sortModes[0]);
   const nextSort = () => setSortMode((prev) => sortModes[(sortModes.indexOf(prev) + 1) % sortModes.length]);

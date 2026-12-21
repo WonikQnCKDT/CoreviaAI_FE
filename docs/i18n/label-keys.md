@@ -1052,39 +1052,6 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
-| `mywork.journalSummary.aiFailed` | AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiTimeout` | AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiUnavailable` | AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
-| `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
-| `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
-| `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
-| `mywork.journalSummary.emptyContent` | (내용 없음) | mywork.journalSummary |
-| `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
-| `mywork.journalSummary.insufficientDates` | 내용이 비어 있는 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
-| `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
-| `mywork.journalSummary.listEmpty` | 선택한 기간에 작성한 업무일지가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.listLoadFailed` | 업무일지 목록을 불러오지 못했습니다. | mywork.journalSummary |
-| `mywork.journalSummary.missingDates` | 작성하지 않은 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
-| `mywork.journalSummary.noContent` | 선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.openLog` | {date} 업무일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
-| `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 앞선 날짜로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
-| `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.sourceBlocked` | 소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.sources` | 근거 일지 | mywork.journalSummary |
-| `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
-| `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
-| `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
 | `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
@@ -1301,7 +1268,15 @@
 | `mywork.worklog.notAssignee` | 이 업무를 기록할 권한이 없습니다. 담당이나 권한이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
 | `mywork.worklog.noteHint` | Markdown으로 기록할 수 있습니다. 본인만 볼 수 있습니다. | mywork.worklog |
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
+| `mywork.worklog.notesAll` | 노트에서 모두 보기 | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
+| `mywork.worklog.notesCount` | 최근 {shown}개 / 전체 {total}개 | mywork.worklog |
+| `mywork.worklog.notesEmpty` | 업무일지 노트가 없습니다. | mywork.worklog |
+| `mywork.worklog.notesEmptyHint` | 노트에 업무일지 태그를 붙이면 여기에 보입니다. | mywork.worklog |
+| `mywork.worklog.notesLoadFailed` | 업무일지 노트를 불러오지 못했습니다. | mywork.worklog |
+| `mywork.worklog.notesLoading` | 업무일지 노트를 불러오는 중입니다 | mywork.worklog |
+| `mywork.worklog.notesTitle` | 내 업무일지 노트 | mywork.worklog |
+| `mywork.worklog.notesUpdated` | {date} ({weekday}) 수정 | mywork.worklog |
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
 | `mywork.worklog.openCalendar` | 캘린더에서 이 날 보기 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
@@ -1324,6 +1299,7 @@
 | `mywork.worklog.today` | 오늘 | mywork.worklog |
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
+| `mywork.worklog.untitled` | 제목 없음 | mywork.worklog |
 | `note.addColumnEnd` | 맨 오른쪽에 열 추가 | note |
 | `note.addColumnLeft` | 왼쪽에 열 추가 | note |
 | `note.addColumnRight` | 오른쪽에 열 추가 | note |

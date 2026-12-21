@@ -160,7 +160,6 @@ export const DEMO_TEXT = {
   /** 400 INVALID_BOARD_COLUMN_ORDER */
   invalidColumnOrder: "컬럼 순서에는 보드의 모든 컬럼을 한 번씩 넣어야 합니다. 새로고침한 뒤 다시 시도해 주세요",
   /** AI 요약 경고: 데모는 규칙 기반 결과 */
-  ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
 
   /* ----- 01 인증 ----- */
   /** 400 INVALID_CREDENTIALS(없는 아이디·틀린 비밀번호를 구분하지 않는다) */

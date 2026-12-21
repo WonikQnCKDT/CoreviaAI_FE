@@ -8,6 +8,7 @@ import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
 import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
+import { notesTagSearchPath } from "@/features/note/utils/noteRules";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest } from "@/shared/api/client";
 import { toDemoNumber } from "@/shared/demo/demoIds";
@@ -243,6 +244,24 @@ describe("노트 화면 (데모)", () => {
     expect(within(results).getAllByRole("button").map((button) => button.textContent)).toEqual([expect.stringContaining("업무포털 요구사항 정리")]);
     fireEvent.change(screen.getByLabelText(NOTE_TEXT.search), { target: { value: "없는-검색어-zzz" } });
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
+  });
+
+  it("주소 ?q=로 들어오면 그 검색어로 찾아 둔다(내 업무 업무일지의 '노트에서 업무일지 보기')", async () => {
+    await renderNotes(notesTagSearchPath("WORKLOG"));
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toBe("#업무일지");
+    const results = within(screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle })).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(results).toEqual([expect.stringContaining("이번 주 개인 할 일")]);
+    // 검색칸을 비우면 평소 트리로 돌아간다
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.clearSearch }));
+    expect(screen.queryByText(NOTE_TEXT.searchEmpty)).toBeNull();
+  });
+
+  it("주소 검색어가 비었으면 검색하지 않고, 너무 길면 100자까지만 넣는다", async () => {
+    await renderNotes("/notes?q=");
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toBe("");
+    cleanup();
+    await renderNotes(`/notes?q=${"가".repeat(150)}`);
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toHaveLength(100);
   });
 
   it("태그는 업무일지·회의록·주간보고서·진행보고서 네 버튼 중 하나만 고르며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
