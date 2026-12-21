@@ -3703,6 +3703,7 @@
 | `wbs.draft.applying` | 반영 중 | wbs.draft |
 | `wbs.draft.assumptions` | 가정 | wbs.draft |
 | `wbs.draft.atRisk` | 위험 있음 | wbs.draft |
+| `wbs.draft.companyNotFound` | 첨부한 회사 문서 중 삭제된 문서가 있습니다. 화면을 새로 열어 다시 골라 주세요. | wbs.draft |
 | `wbs.draft.constraints` | 제약조건 (선택, 한 줄에 하나) | wbs.draft |
 | `wbs.draft.constraintsInvalid` | 제약조건은 최대 20개, 각 200자 이하로 입력해 주세요. | wbs.draft |
 | `wbs.draft.description` | 프로젝트 목적이나 요구사항을 입력하면 AI가 WBS 초안을 만듭니다. 초안은 WBS에 바로 들어가지 않고, PM이 고른 항목만 반영됩니다. | wbs.draft |
@@ -3727,8 +3728,8 @@
 | `wbs.draft.noteNotFound` | 첨부한 노트 중 볼 수 없거나 삭제된 노트가 있습니다. 화면을 새로 열어 노트를 다시 골라 주세요. | wbs.draft |
 | `wbs.draft.notes` | 근거 자료 (선택, 합쳐서 최대 5개) | wbs.draft |
 | `wbs.draft.notesEmpty` | 첨부할 수 있는 노트나 지식 허브 문서가 없습니다. | wbs.draft |
-| `wbs.draft.notesHint` | 고른 노트와 지식 허브 문서의 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 자료만 나옵니다. | wbs.draft |
-| `wbs.draft.notesLimit` | 노트와 지식 허브 문서는 합쳐서 최대 5개까지 첨부할 수 있습니다. | wbs.draft |
+| `wbs.draft.notesHint` | 고른 노트와 지식 허브 문서(공개 문서·회사 문서)의 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 자료만 나옵니다. | wbs.draft |
+| `wbs.draft.notesLimit` | 노트와 지식 허브 문서·회사 문서는 합쳐서 최대 5개까지 첨부할 수 있습니다. | wbs.draft |
 | `wbs.draft.nothingSelected` | 반영할 항목을 하나 이상 선택해 주세요. | wbs.draft |
 | `wbs.draft.pmOnly` | AI 초안 생성과 반영은 프로젝트 PM만 할 수 있습니다. | wbs.draft |
 | `wbs.draft.purpose` | 프로젝트 목적 | wbs.draft |
@@ -3741,6 +3742,7 @@
 | `wbs.draft.selectAll` | 전체 선택 | wbs.draft |
 | `wbs.draft.selectNone` | 전체 해제 | wbs.draft |
 | `wbs.draft.sourceBlocked` | 소스코드 본문은 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | wbs.draft |
+| `wbs.draft.sourceCompany` | 회사 문서 | wbs.draft |
 | `wbs.draft.sourceHub` | 지식 허브 | wbs.draft |
 | `wbs.draft.sourceLoadFailed` | {source} 목록을 불러오지 못했습니다. | wbs.draft |
 | `wbs.draft.sourceLoading` | 근거 자료 목록을 불러오는 중입니다. | wbs.draft |

@@ -468,15 +468,22 @@ export const interpretWbsFailure = function (action: WbsAction, failure: ApiFail
  * AI 초안
  * ===================================================================== */
 
-/** AI 초안에 첨부할 수 있는 자료 개수 상한. 서버는 노트(noteIds)와 지식 허브 문서(knowledgeIds)를 합쳐 5개까지 받는다 */
+/** AI 초안에 첨부할 수 있는 자료 개수 상한. 서버는 노트(noteIds)·지식 허브 문서(knowledgeIds)·회사 문서(companyNoteIds)를 합쳐 5개까지 받는다 */
 export const MAX_DRAFT_NOTES = 5;
 
-/** 노트와 지식 허브 문서를 합친 첨부 개수. 서버처럼 같은 번호는 한 번만 센다 */
-export const draftAttachmentCount = (input: Pick<DraftInput, "noteIds" | "knowledgeIds">) =>
-  new Set(input.noteIds).size + new Set(input.knowledgeIds).size;
+/** 세 종류를 합친 첨부 개수. 서버처럼 같은 번호는 한 번만 센다 */
+export const draftAttachmentCount = (input: Pick<DraftInput, "noteIds" | "knowledgeIds" | "companyNoteIds">) =>
+  new Set(input.noteIds).size + new Set(input.knowledgeIds).size + new Set(input.companyNoteIds).size;
 
-/** 첨부 자료의 출처. 개인·프로젝트 노트는 noteIds, 지식 허브 문서는 knowledgeIds(registrationId)로 보낸다 */
-export type DraftSourceKind = "personal" | "project" | "hub";
+/**
+ * 첨부 자료의 출처. 개인·프로젝트 노트는 noteIds, 지식 허브 공개 문서는 knowledgeIds(registrationId),
+ * 회사 문서(전사 공용)는 companyNoteIds로 보낸다
+ */
+export type DraftSourceKind = "personal" | "project" | "hub" | "company";
+
+/** 출처별로 요청 본문에 담을 필드 */
+export const draftIdField = (kind: DraftSourceKind): "noteIds" | "knowledgeIds" | "companyNoteIds" =>
+  kind === "hub" ? "knowledgeIds" : kind === "company" ? "companyNoteIds" : "noteIds";
 
 export interface DraftSource {
   kind: DraftSourceKind;
@@ -485,11 +492,12 @@ export interface DraftSource {
 }
 
 /**
- * 세 목록을 한 첨부 목록으로 합친다. 순서는 개인 노트 → 프로젝트 노트 → 지식 허브.
+ * 네 목록을 한 첨부 목록으로 합친다. 순서는 개인 노트 → 프로젝트 노트 → 지식 허브 → 회사 문서.
+ * 번호 체계가 다른 목록(노트·등록 번호·회사 문서)끼리는 숫자가 같아도 다른 자료다.
  * 내 노트를 프로젝트에 공유하면 두 목록에 같은 노트가 나오므로, 번호가 같은 프로젝트 노트는 개인 노트로 한 번만 둔다.
  * 번호가 양의 정수가 아닌 항목은 서버가 받지 않으므로 뺀다.
  */
-export const mergeDraftSources = function (lists: { personal: { id: number; title: string }[]; project: { id: number; title: string }[]; hub: { id: number; title: string }[] }): DraftSource[] {
+export const mergeDraftSources = function (lists: Record<DraftSourceKind, { id: number; title: string }[]>): DraftSource[] {
   const valid = (item: { id: number }) => Number.isInteger(item.id) && item.id > 0;
   const noteIds = new Set<number>();
   const result: DraftSource[] = [];
@@ -500,11 +508,13 @@ export const mergeDraftSources = function (lists: { personal: { id: number; titl
       result.push({ kind, id: item.id, title: item.title });
     }
   }
-  const hubIds = new Set<number>();
-  for (const item of lists.hub.filter(valid)) {
-    if (hubIds.has(item.id)) continue;
-    hubIds.add(item.id);
-    result.push({ kind: "hub", id: item.id, title: item.title });
+  for (const kind of ["hub", "company"] as const) {
+    const ids = new Set<number>();
+    for (const item of lists[kind].filter(valid)) {
+      if (ids.has(item.id)) continue;
+      ids.add(item.id);
+      result.push({ kind, id: item.id, title: item.title });
+    }
   }
   return result;
 };
@@ -546,6 +556,7 @@ export const interpretDraftFailure = function (action: DraftAction, failure: Api
   if (status === 404) {
     if (action === "generate" && failure.code === "NOTE_NOT_FOUND") return { message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false };
     if (action === "generate" && failure.code === "KNOWLEDGE_REGISTRATION_NOT_FOUND") return { message: WBS_DRAFT_TEXT.hubNotFound, discardDraft: false };
+    if (action === "generate" && failure.code === "KNOWLEDGE_COMPANY_NOTE_NOT_FOUND") return { message: WBS_DRAFT_TEXT.companyNotFound, discardDraft: false };
     // apply의 404는 AI_DRAFT_EXPIRED가 가장 흔하다(PROJECT_NOT_FOUND·FEATURE_DISABLED과 status가 같다)
     return action === "apply" ? { message: WBS_DRAFT_TEXT.expired, discardDraft: true } : { message: WBS_TEXT.unavailable, discardDraft: false };
   }

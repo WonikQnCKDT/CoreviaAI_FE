@@ -480,6 +480,8 @@ describe("api 모드 AI WBS 초안", () => {
         nextCursor: null,
         hasNext: false,
       }),
+    "GET /api/knowledge-hub/company-notes": () =>
+      jsonOk([{ id: 45, folderId: null, title: "WBS 초안 생성 매뉴얼", content: "", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z", readOnly: true }]),
   };
   const sourceBox = (title: string) => screen.getByRole("checkbox", { name: new RegExp(title) }) as HTMLInputElement;
   /** 프로젝트 노트는 노트 기능이 켜진 프로젝트에서만 받는다 */
@@ -496,11 +498,12 @@ describe("api 모드 AI WBS 초안", () => {
     expect(within(sourceBox("킥오프 회의록").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourceProject)).toBeTruthy();
     expect(within(sourceBox("API 설계 가이드").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourceHub)).toBeTruthy();
     expect(within(sourceBox("개인 메모 1").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourcePersonal)).toBeTruthy();
+    expect(within(sourceBox("WBS 초안 생성 매뉴얼").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourceCompany)).toBeTruthy();
 
-    for (const title of ["개인 메모 1", "개인 메모 2", "킥오프 회의록", "API 설계 가이드"]) fireEvent.click(sourceBox(title));
+    for (const title of ["개인 메모 1", "킥오프 회의록", "API 설계 가이드", "보안 체크리스트"]) fireEvent.click(sourceBox(title));
     expect(screen.getByText(formatLabel(WBS_DRAFT_TEXT.sourcePicked, { count: 4, max: 5 }))).toBeTruthy();
-    expect(sourceBox("보안 체크리스트").disabled).toBe(false);
-    fireEvent.click(sourceBox("보안 체크리스트"));
+    expect(sourceBox("WBS 초안 생성 매뉴얼").disabled).toBe(false);
+    fireEvent.click(sourceBox("WBS 초안 생성 매뉴얼"));
     // 5개를 고르면 나머지는 막힌다(고른 것은 풀 수 있다)
     expect(sourceBox("개인 메모 3").disabled).toBe(true);
     expect(sourceBox("개인 메모 1").disabled).toBe(false);
@@ -514,9 +517,10 @@ describe("api 모드 AI WBS 초안", () => {
 
     fillPurposeAndGenerate();
     await screen.findByRole("checkbox", { name: "요구사항 정리" });
-    const body = calls.find((c) => c.path === "/api/projects/77/wbs/ai-draft")?.body as { noteIds: number[]; knowledgeIds: number[] };
-    expect(body.noteIds).toEqual([1, 2, 20]);
+    const body = calls.find((c) => c.path === "/api/projects/77/wbs/ai-draft")?.body as { noteIds: number[]; knowledgeIds: number[]; companyNoteIds: number[] };
+    expect(body.noteIds).toEqual([1, 20]);
     expect(body.knowledgeIds).toEqual([46, 48]);
+    expect(body.companyNoteIds).toEqual([45]);
   });
 
   it("검색어와 맞는 자료가 없으면 안내하고, 자료가 하나도 없으면 빈 목록 안내를 보인다", async () => {
@@ -527,7 +531,7 @@ describe("api 모드 AI WBS 초안", () => {
     cleanup();
     const empty = { items: [], nextCursor: null, hasNext: false };
     renderServerWith(
-      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonOk(empty) },
+      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonOk(empty), "GET /api/knowledge-hub/company-notes": () => jsonOk([]) },
       "/projects/77/wbs/draft",
     );
     expect(await screen.findByText(WBS_DRAFT_TEXT.notesEmpty)).toBeTruthy();
@@ -544,7 +548,7 @@ describe("api 모드 AI WBS 초안", () => {
   it("한 목록이 실패하고 나머지가 비었으면 '자료 없음' 대신 실패만 알린다", async () => {
     const empty = { items: [], nextCursor: null, hasNext: false };
     renderServerWith(
-      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonFail(500, "서버 오류") },
+      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonFail(500, "서버 오류"), "GET /api/knowledge-hub/company-notes": () => jsonOk([]) },
       "/projects/77/wbs/draft",
     );
     expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceHub }))).toBeTruthy();
@@ -588,6 +592,24 @@ describe("api 모드 AI WBS 초안", () => {
     fillPurposeAndGenerate();
     expect(await screen.findByText(WBS_DRAFT_TEXT.hubNotFound)).toBeTruthy();
     expect(generateButton().disabled).toBe(false);
+  });
+
+  it("공개 등록 문서가 없어도 지식 허브의 회사 문서는 고를 수 있고, 삭제된 회사 문서면(404 KNOWLEDGE_COMPANY_NOTE_NOT_FOUND) 다시 고르라고 안내한다", async () => {
+    const empty = { items: [], nextCursor: null, hasNext: false };
+    const { calls } = renderServerWith(
+      {
+        ...baseHandlers("PM", []),
+        ...sourceHandlers,
+        "GET /api/knowledge-hub/entries": () => jsonOk(empty),
+        "POST /api/projects/77/wbs/ai-draft": () =>
+          new Response(JSON.stringify({ success: false, response: null, error: { code: "KNOWLEDGE_COMPANY_NOTE_NOT_FOUND", message: "회사 노트를 찾을 수 없습니다", status: 404 } }), { status: 404 }),
+      },
+      "/projects/77/wbs/draft",
+    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: /WBS 초안 생성 매뉴얼/ }));
+    fillPurposeAndGenerate();
+    expect(await screen.findByText(WBS_DRAFT_TEXT.companyNotFound)).toBeTruthy();
+    expect((calls.find((c) => c.path === "/api/projects/77/wbs/ai-draft")?.body as { companyNoteIds: number[] }).companyNoteIds).toEqual([45]);
   });
 
   it("고른 작업만 반영하고, 멤버가 아닌 담당 제안은 보내지 않으며, 토큰을 저장소에 남기지 않는다", async () => {

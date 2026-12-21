@@ -287,7 +287,7 @@ describe("입력 검증", () => {
   });
 
   it("AI 초안 입력: 목적·요구사항 중 하나 필수, 길이·개수 상한", () => {
-    const base = { projectPurpose: "", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] as number[], knowledgeIds: [] as number[] };
+    const base = { projectPurpose: "", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] as number[], knowledgeIds: [] as number[], companyNoteIds: [] as number[] };
     expect(validateDraftInput(base)).toBe(WBS_DRAFT_TEXT.inputRequired);
     expect(validateDraftInput({ ...base, requirementsText: "발주" })).toBeNull();
     expect(validateDraftInput({ ...base, projectPurpose: "a".repeat(2001) })).toBe(WBS_DRAFT_TEXT.purposeTooLong);
@@ -301,6 +301,10 @@ describe("입력 검증", () => {
     expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 2, 3], knowledgeIds: [7, 8, 9] })).toBe(WBS_DRAFT_TEXT.notesLimit);
     expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 1, 2, 3], knowledgeIds: [7, 7, 8] })).toBeNull();
     expect(validateDraftInput({ ...base, projectPurpose: "a", knowledgeIds: [1, 2, 3, 4, 5, 6] })).toBe(WBS_DRAFT_TEXT.notesLimit);
+    // 회사 문서도 합산에 들어간다
+    expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 2], knowledgeIds: [7], companyNoteIds: [1, 2] })).toBeNull();
+    expect(validateDraftInput({ ...base, projectPurpose: "a", noteIds: [1, 2], knowledgeIds: [7], companyNoteIds: [1, 2, 3] })).toBe(WBS_DRAFT_TEXT.notesLimit);
+    expect(validateDraftInput({ ...base, projectPurpose: "a", companyNoteIds: [1, 2, 3, 4, 5, 5] })).toBeNull();
   });
 });
 
@@ -329,10 +333,11 @@ describe("실패 해석 (status 기준, code 없음)", () => {
     expect(interpretWbsFailure("create", http(409))).toEqual({ message: WBS_TEXT.limitExceeded, reload: false });
   });
 
-  it("AI 초안 생성 404: 노트는 NOTE_NOT_FOUND, 지식 허브 문서는 KNOWLEDGE_REGISTRATION_NOT_FOUND로 안내를 나눈다", () => {
+  it("AI 초안 생성 404: 노트·지식 허브 공개 문서·회사 문서마다 안내를 나눈다", () => {
     const notFound = (code: string): ApiFailure => ({ kind: "http", status: 404, code, message: "없음" });
     expect(interpretDraftFailure("generate", notFound("NOTE_NOT_FOUND"))).toEqual({ message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false });
     expect(interpretDraftFailure("generate", notFound("KNOWLEDGE_REGISTRATION_NOT_FOUND"))).toEqual({ message: WBS_DRAFT_TEXT.hubNotFound, discardDraft: false });
+    expect(interpretDraftFailure("generate", notFound("KNOWLEDGE_COMPANY_NOTE_NOT_FOUND"))).toEqual({ message: WBS_DRAFT_TEXT.companyNotFound, discardDraft: false });
     // 반영(apply)의 404는 코드와 상관없이 초안 만료로 본다
     expect(interpretDraftFailure("apply", notFound("KNOWLEDGE_REGISTRATION_NOT_FOUND"))).toEqual({ message: WBS_DRAFT_TEXT.expired, discardDraft: true });
   });
@@ -703,32 +708,35 @@ describe("단계 기간·예상공수 자동 산출 (derivePhaseSummary)", () =>
 });
 
 describe("AI 초안 근거 자료 목록 (개인 노트·프로젝트 노트·지식 허브)", () => {
-  it("개인 → 프로젝트 → 지식 허브 순으로 합치고, 개인 노트와 번호가 같은 프로젝트 노트는 한 번만 둔다", () => {
+  it("개인 → 프로젝트 → 지식 허브 → 회사 문서 순으로 합치고, 개인 노트와 번호가 같은 프로젝트 노트는 한 번만 둔다", () => {
     const merged = mergeDraftSources({
       personal: [{ id: 3, title: "내 메모" }],
       project: [{ id: 3, title: "내 메모(공유)" }, { id: 9, title: "회의록" }],
       hub: [{ id: 3, title: "허브 문서" }],
+      company: [{ id: 3, title: "회사 문서" }],
     });
-    // 지식 허브 번호는 노트 번호와 다른 체계라 같은 3이어도 따로 둔다
+    // 노트·등록 번호·회사 문서 id는 서로 다른 체계라 같은 3이어도 따로 둔다
     expect(merged).toEqual([
       { kind: "personal", id: 3, title: "내 메모" },
       { kind: "project", id: 9, title: "회의록" },
       { kind: "hub", id: 3, title: "허브 문서" },
+      { kind: "company", id: 3, title: "회사 문서" },
     ]);
   });
 
   it("빈 목록이면 빈 배열, 번호가 양의 정수가 아니거나 같은 목록에서 겹치면 뺀다", () => {
-    expect(mergeDraftSources({ personal: [], project: [], hub: [] })).toEqual([]);
+    expect(mergeDraftSources({ personal: [], project: [], hub: [], company: [] })).toEqual([]);
     const merged = mergeDraftSources({
       personal: [{ id: 0, title: "0" }, { id: -1, title: "음수" }, { id: 1.5, title: "소수" }, { id: Number.NaN, title: "NaN" }, { id: 1, title: "첫" }],
       project: [],
       hub: [{ id: 2, title: "a" }, { id: 2, title: "a 중복" }],
+      company: [{ id: 0, title: "0" }, { id: 9, title: "b" }, { id: 9, title: "b 중복" }],
     });
-    expect(merged.map((item) => `${item.kind}:${item.id}`)).toEqual(["personal:1", "hub:2"]);
+    expect(merged.map((item) => `${item.kind}:${item.id}`)).toEqual(["personal:1", "hub:2", "company:9"]);
   });
 
   it("제목 검색은 대소문자·앞뒤 공백을 무시하고, 이미 고른 자료는 검색어와 맞지 않아도 남긴다", () => {
-    const sources = mergeDraftSources({ personal: [{ id: 1, title: "API 설계" }, { id: 2, title: "회의록" }], project: [], hub: [{ id: 5, title: "Api 가이드" }] });
+    const sources = mergeDraftSources({ personal: [{ id: 1, title: "API 설계" }, { id: 2, title: "회의록" }], project: [], hub: [{ id: 5, title: "Api 가이드" }], company: [] });
     const none = () => false;
     expect(filterDraftSources(sources, "", none)).toHaveLength(3);
     expect(filterDraftSources(sources, "   ", none)).toHaveLength(3);

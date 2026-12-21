@@ -548,8 +548,10 @@ export interface DraftInput {
   userInstruction: string;
   /** 첨부할 노트 ID(개인·프로젝트 노트). 서버가 요청자의 열람 권한을 확인한 뒤 본문을 읽는다 */
   noteIds: number[];
-  /** 첨부할 지식 허브 공개 문서의 등록 번호(registrationId). 노트와 합쳐 5개까지 */
+  /** 첨부할 지식 허브 공개 문서의 등록 번호(registrationId) */
   knowledgeIds: number[];
+  /** 첨부할 회사 문서(전사 공용 문서) ID. 노트·지식 허브 문서와 합쳐 5개까지 */
+  companyNoteIds: number[];
 }
 
 /**
@@ -567,6 +569,7 @@ export const generateWbsDraft = async function ({ projectId, input, signal }: { 
     userInstruction: input.userInstruction.trim() || null,
     noteIds: input.noteIds,
     knowledgeIds: input.knowledgeIds,
+    companyNoteIds: input.companyNoteIds,
   };
   const result = await apiRequest<WbsDraftDto>({
     method: "POST",

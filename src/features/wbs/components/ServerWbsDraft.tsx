@@ -5,7 +5,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { fetchAiGovernance, type AiModelScope } from "@/features/wbs/api/aiGovernanceApi";
 import { fetchAllNotes } from "@/features/note/api/noteApi";
 import { fetchProjectNotes } from "@/features/note/api/projectNoteApi";
-import { searchHub } from "@/features/knowledge/api/knowledgeHubApi";
+import { listCompanyNotes, searchHub } from "@/features/knowledge/api/knowledgeHubApi";
 import { applyWbsDraft, generateWbsDraft, type DraftInput, type WbsDraft } from "@/features/wbs/api/wbsApi";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
@@ -13,6 +13,7 @@ import {
   buildApplyBody,
   canManageWbs,
   draftAttachmentCount,
+  draftIdField,
   filterDraftSources,
   interpretDraftFailure,
   MAX_DRAFT_NOTES,
@@ -39,18 +40,24 @@ interface Review {
 /** 제안 업무의 예상 공수 표기(시간이 있으면 시간과 MD 함께, SCRUM-89) */
 const draftEffort = (task: WbsDraft["tasks"][number]) => effortLabel(task.estimatedPersonDays, task.estimatedHours);
 
-const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[], knowledgeIds: [] as number[] };
+const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[], knowledgeIds: [] as number[], companyNoteIds: [] as number[] };
 
 type LoadState = "loading" | "ready" | "error";
 type SourceList = { id: number; title: string }[];
 
-const SOURCE_KINDS: DraftSourceKind[] = ["personal", "project", "hub"];
-const sourceLabel = (kind: DraftSourceKind) =>
-  kind === "personal" ? WBS_DRAFT_TEXT.sourcePersonal : kind === "project" ? WBS_DRAFT_TEXT.sourceProject : WBS_DRAFT_TEXT.sourceHub;
+const SOURCE_KINDS: DraftSourceKind[] = ["personal", "project", "hub", "company"];
+const SOURCE_LABEL: Record<DraftSourceKind, () => string> = {
+  personal: () => WBS_DRAFT_TEXT.sourcePersonal,
+  project: () => WBS_DRAFT_TEXT.sourceProject,
+  hub: () => WBS_DRAFT_TEXT.sourceHub,
+  company: () => WBS_DRAFT_TEXT.sourceCompany,
+};
+const sourceLabel = (kind: DraftSourceKind) => SOURCE_LABEL[kind]();
 const SOURCE_BADGE_CLASS: Record<DraftSourceKind, string> = {
   personal: "border-slate-200 bg-slate-50 text-slate-700",
   project: "border-sky-200 bg-sky-50 text-sky-700",
   hub: "border-amber-200 bg-amber-50 text-amber-800",
+  company: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
 /**
@@ -71,8 +78,8 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   // 이 화면에서는 초안을 한 번만 만든다. 생성에 성공하면 반영 여부와 상관없이 화면을 다시 열 때까지 잠그고, 실패한 요청은 잠그지 않는다
   const [generated, setGenerated] = useState(false);
   const [modelScope, setModelScope] = useState<AiModelScope>("INTERNAL");
-  const [lists, setLists] = useState<Record<DraftSourceKind, SourceList>>({ personal: [], project: [], hub: [] });
-  const [loadStates, setLoadStates] = useState<Record<DraftSourceKind, LoadState>>({ personal: "loading", project: "loading", hub: "loading" });
+  const [lists, setLists] = useState<Record<DraftSourceKind, SourceList>>({ personal: [], project: [], hub: [], company: [] });
+  const [loadStates, setLoadStates] = useState<Record<DraftSourceKind, LoadState>>({ personal: "loading", project: "loading", hub: "loading", company: "loading" });
   const [sourceQuery, setSourceQuery] = useState("");
   const busyRef = useRef(false);
 
@@ -86,7 +93,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     return () => controller.abort();
   }, []);
 
-  // 근거 자료 세 목록(개인 노트·프로젝트 노트·지식 허브)은 따로 받는다. 하나가 실패해도 나머지는 고를 수 있다
+  // 근거 자료 네 목록(개인 노트·프로젝트 노트·지식 허브 공개 문서·회사 문서)은 따로 받는다. 하나가 실패해도 나머지는 고를 수 있다
   useEffect(() => {
     const controller = new AbortController();
     const settle = (kind: DraftSourceKind, items: SourceList | null) => {
@@ -107,6 +114,10 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     // 지식 허브는 BE가 등록 번호(registrationId)로 받는다
     void searchHub("", controller.signal).then((result) =>
       settle("hub", result.ok === false ? null : result.data.map((entry) => ({ id: entry.registrationId, title: entry.title }))),
+    );
+    // 회사 문서(전사 공용)는 관리자가 바로 공개하는 문서라 등록 번호가 없다. BE는 회사 문서 id(companyNoteIds)로 받는다
+    void listCompanyNotes(controller.signal).then((result) =>
+      settle("company", result.ok === false ? null : (Array.isArray(result.data) ? result.data : []).map((note) => ({ id: note.id, title: note.title }))),
     );
     return () => controller.abort();
   }, [projectId, noteFeatureOn]);
@@ -150,6 +161,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     userInstruction: input.userInstruction,
     noteIds: input.noteIds,
     knowledgeIds: input.knowledgeIds,
+    companyNoteIds: input.companyNoteIds,
   });
 
   const generate = async (event: FormEvent) => {
@@ -220,12 +232,12 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     );
 
   const sources = mergeDraftSources(lists);
-  const isPicked = (source: DraftSource) => (source.kind === "hub" ? input.knowledgeIds : input.noteIds).includes(source.id);
+  const isPicked = (source: DraftSource) => input[draftIdField(source.kind)].includes(source.id);
   const visibleSources = filterDraftSources(sources, sourceQuery, isPicked);
   const pickedCount = draftAttachmentCount(input);
   const sourcesLoading = SOURCE_KINDS.some((kind) => loadStates[kind] === "loading");
   const togglePick = (source: DraftSource, picked: boolean) => {
-    const key = source.kind === "hub" ? "knowledgeIds" : "noteIds";
+    const key = draftIdField(source.kind);
     setInput((prev) => ({ ...prev, [key]: picked ? [...prev[key], source.id] : prev[key].filter((id) => id !== source.id) }));
   };
 
