@@ -284,9 +284,11 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   /*
-   * 사용자 관리 표: 표가 놓인 폭(컨테이너 폭)이 줄면 만료일 → 직무 → 마지막 로그인 순으로 열을 숨기고,
-   * 숨긴 값은 계정 유형·이름 아래 한 줄로 보인다. 남은 열도 다 안 들어가는 폭에서만 가로로 스크롤한다.
-   * 표 최소 폭은 다음 열을 숨기는 기준 폭과 맞추고, 마지막 단계(1000px)는 역할 선택이 잘리지 않는 폭으로 둔다.
+   * 사용자 관리 표(SCRUM-97): 표가 놓인 폭(컨테이너 폭)이 줄면 시스템 관리자가 덜 보는 것부터 접는다.
+   * 1320 만료일 → 1200 직무 → 1080 마지막 로그인 → 1000 관리 버튼을 [수정]+[⋯]로 → 860 지식 허브 열 → 720 부서 → 600 카드형.
+   * 숨긴 값은 이름·계정 유형 아래 줄(허브는 이름 옆 배지)로 보이고, 이름·상태·시스템 역할·계정 유형은 끝까지 남긴다.
+   * 표 최소 폭은 다음 단계 기준 폭과 맞춰, 단계 사이에서만 잠깐 가로 스크롤한다.
+   * 열 숨김은 카드형의 td 표시 규칙보다 앞서도록 .users-table을 붙여 우선순위를 높인다.
    */
   .users-table-container {
     container-type: inline-size;
@@ -296,15 +298,30 @@ h1, h2, h3, h4, h5, h6 {
     min-width: 1320px;
   }
 
-  /* 숨긴 열 대신 보이는 줄. display는 여기서만 정한다(유틸리티 block을 붙이면 아래 숨김 규칙을 덮어쓴다) */
+  .users-th-manage {
+    width: 20rem;
+  }
+
+  /* 숨긴 열 대신 보이는 줄·배지·버튼 묶음. display는 여기서만 정한다(유틸리티 block·flex를 붙이면 숨김 규칙을 덮어쓴다) */
   .users-expiry-line,
   .users-job-line,
-  .users-login-line {
+  .users-login-line,
+  .users-dept-line,
+  .users-hub-line {
     display: block;
   }
 
+  .users-hub-badge {
+    display: inline-block;
+  }
+
+  .users-actions-full,
+  .users-actions-compact {
+    display: flex;
+  }
+
   @container (max-width: 1319px) {
-    .users-col-expiry {
+    .users-table .users-col-expiry {
       display: none;
     }
 
@@ -314,7 +331,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   @container (max-width: 1199px) {
-    .users-col-job {
+    .users-table .users-col-job {
       display: none;
     }
 
@@ -324,12 +341,105 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   @container (max-width: 1079px) {
-    .users-col-login {
+    .users-table .users-col-login {
       display: none;
     }
 
     .users-table {
       min-width: 1000px;
+    }
+  }
+
+  @container (max-width: 999px) {
+    .users-table .users-actions-full {
+      display: none;
+    }
+
+    .users-table .users-th-manage {
+      width: auto;
+    }
+
+    .users-table {
+      min-width: 860px;
+    }
+  }
+
+  @container (max-width: 859px) {
+    .users-table .users-col-hub {
+      display: none;
+    }
+
+    .users-table {
+      min-width: 720px;
+    }
+  }
+
+  @container (max-width: 719px) {
+    .users-table .users-col-dept {
+      display: none;
+    }
+
+    .users-table {
+      min-width: 600px;
+    }
+  }
+
+  /* 카드형: 머리글을 숨기고 행마다 이름·상태 / 계정 유형·역할 / 관리 순으로 쌓는다 */
+  @container (max-width: 599px) {
+    .users-table {
+      min-width: 0;
+    }
+
+    .users-table,
+    .users-table tbody {
+      display: block;
+    }
+
+    .users-table thead {
+      display: none;
+    }
+
+    .users-table .users-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.5rem 1rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .users-table .users-row > td {
+      padding: 0;
+      border: 0;
+    }
+
+    .users-table .users-cell-user {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .users-table .users-cell-status {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+
+    /* 둘째 줄: 왼쪽 계정 유형, 오른쪽 시스템 역할 */
+    .users-table .users-cell-type {
+      grid-column: 1;
+      align-self: center;
+    }
+
+    .users-table .users-cell-role {
+      grid-column: 2;
+      justify-self: end;
+    }
+
+    .users-table .users-cell-role .field {
+      width: auto;
+    }
+
+    .users-table .users-cell-manage {
+      grid-column: 1 / -1;
+      justify-self: end;
     }
   }
 
@@ -347,6 +457,25 @@ h1, h2, h3, h4, h5, h6 {
 
   @container (min-width: 1080px) {
     .users-login-line {
+      display: none;
+    }
+  }
+
+  @container (min-width: 1000px) {
+    .users-actions-compact {
+      display: none;
+    }
+  }
+
+  @container (min-width: 860px) {
+    .users-hub-badge,
+    .users-hub-line {
+      display: none;
+    }
+  }
+
+  @container (min-width: 720px) {
+    .users-dept-line {
       display: none;
     }
   }

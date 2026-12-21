@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { WBS_TEXT } from "@/features/wbs/i18n/ko";
 
-export interface WbsRowMenuItem {
+export interface RowMenuItem {
   key: string;
   label: string;
   icon: string;
@@ -13,9 +12,11 @@ export interface WbsRowMenuItem {
 }
 
 interface Props {
-  /** 버튼 이름에 붙여 어느 작업의 메뉴인지 알린다 */
+  /** 버튼·메뉴의 접근 가능한 이름 앞부분과 툴팁(예: "작업 관리", "사용자 관리") */
+  label: string;
+  /** 버튼 이름에 붙여 어느 행의 메뉴인지 알린다 */
   name: string;
-  items: WbsRowMenuItem[];
+  items: RowMenuItem[];
   disabled?: boolean;
 }
 
@@ -25,11 +26,11 @@ const MENU_WIDTH = 176;
 const VIEWPORT_GAP = 8;
 
 /**
- * WBS 작업 행의 관리 메뉴(⋯). 행마다 아이콘 여러 개를 늘어놓지 않고 한 버튼에 모은다.
+ * 표 행의 관리 메뉴(⋯). 행마다 버튼 여러 개를 늘어놓지 않고 한 버튼에 모은다(WBS 작업 행, 사용자 관리 표).
  * 표가 가로 스크롤 영역 안에 있어 메뉴가 잘리지 않도록 body에 띄운다.
  * 키보드: 열면 첫 항목에 초점, ↑↓·Home·End로 이동, Esc로 닫고 버튼으로 돌아간다.
  */
-export default function WbsRowMenu({ name, items, disabled = false }: Props) {
+export default function RowMenu({ label, name, items, disabled = false }: Props) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -101,8 +102,8 @@ export default function WbsRowMenu({ name, items, disabled = false }: Props) {
         ref={buttonRef}
         type="button"
         className="btn-ghost h-7 w-7 justify-center px-0 py-0 text-[15px]"
-        aria-label={`${WBS_TEXT.moreActions}: ${name}`}
-        title={WBS_TEXT.moreActions}
+        aria-label={`${label}: ${name}`}
+        title={label}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
@@ -115,7 +116,7 @@ export default function WbsRowMenu({ name, items, disabled = false }: Props) {
           <div
             ref={menuRef}
             role="menu"
-            aria-label={`${WBS_TEXT.moreActions}: ${name}`}
+            aria-label={`${label}: ${name}`}
             onKeyDown={onMenuKeyDown}
             className="fixed z-50 rounded-lg border border-background-300 bg-background-50 p-1 shadow-panel"
             style={{ top: position?.top ?? 0, left: position?.left ?? 0, width: MENU_WIDTH, visibility: position ? "visible" : "hidden" }}

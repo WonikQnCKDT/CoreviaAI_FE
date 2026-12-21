@@ -64,7 +64,8 @@ describe("ServerUsersPanel 사용자·조직 관리 (FR-ADM-02, SCRUM-97)", () =
 
     renderPanel();
     const row = (await screen.findByText("홍길동")).closest("tr") as HTMLElement;
-    expect(within(row).getByText("개발팀")).toBeTruthy();
+    // 좁은 폭용 부서 줄(이름 아래)도 DOM에 있으므로 부서 칸 안에서 찾는다(jsdom은 컨테이너 쿼리로 숨기지 않는다)
+    expect(within(row.querySelector(".users-col-dept") as HTMLElement).getByText("개발팀")).toBeTruthy();
 
     fireEvent.click(within(row).getByRole("button", { name: BUTTON_TEXT.deactivate }));
     const dialog = await screen.findByRole("dialog");
@@ -208,8 +209,9 @@ describe("ServerUsersPanel 지식 허브 관리자 지정 (FR-ADM-13, SCRUM-196)
     const toggle = await hubSwitch("홍길동");
     fireEvent.click(toggle);
 
-    const row = toggle.closest("tr") as HTMLElement;
-    expect((await within(row).findByRole("alert")).textContent).toBe("사용자를 찾을 수 없습니다");
+    // 좁은 폭용 오류 줄(이름 아래)도 DOM에 있으므로 지식 허브 칸 안에서 찾는다
+    const hubCell = toggle.closest("td") as HTMLElement;
+    expect((await within(hubCell).findByRole("alert")).textContent).toBe("사용자를 찾을 수 없습니다");
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     expect(calls.some((c) => c.method === "GET" && c.path === "/api/admin/users/7")).toBe(true);
   });
@@ -224,14 +226,14 @@ describe("ServerUsersPanel 지식 허브 관리자 지정 (FR-ADM-13, SCRUM-196)
     renderPanel();
     const toggle = await hubSwitch("홍길동");
     fireEvent.click(toggle);
-    const row = toggle.closest("tr") as HTMLElement;
-    expect((await within(row).findByRole("alert")).textContent).toBe("추가 역할 값을 확인해 주세요");
+    const hubCell = toggle.closest("td") as HTMLElement;
+    expect((await within(hubCell).findByRole("alert")).textContent).toBe("추가 역할 값을 확인해 주세요");
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(toggle.getAttribute("aria-describedby")).toBe("hub-error-7");
 
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
-    expect(within(row).queryByRole("alert")).toBeNull();
+    expect(within(hubCell).queryByRole("alert")).toBeNull();
   });
 
   it("필터를 바꿔 목록을 새로 받으면 이전 줄의 오류 메시지는 남지 않는다", async () => {
@@ -242,10 +244,11 @@ describe("ServerUsersPanel 지식 허브 관리자 지정 (FR-ADM-13, SCRUM-196)
     });
     renderPanel();
     fireEvent.click(await hubSwitch("홍길동"));
-    expect(await screen.findByText("추가 역할 값을 확인해 주세요")).toBeTruthy();
+    // 지식 허브 칸과 좁은 폭용 줄에 같은 메시지가 있다
+    expect((await screen.findAllByText("추가 역할 값을 확인해 주세요")).length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByRole("combobox", { name: ADMIN_TEXT.colStatus }), { target: { value: "active" } });
-    await waitFor(() => expect(screen.queryByText("추가 역할 값을 확인해 주세요")).toBeNull());
+    await waitFor(() => expect(screen.queryAllByText("추가 역할 값을 확인해 주세요")).toEqual([]));
     expect(await hubSwitch("홍길동")).toBeTruthy();
   });
 
@@ -282,7 +285,7 @@ describe("ServerUsersPanel 지식 허브 관리자 지정 (FR-ADM-13, SCRUM-196)
 
 describe("좁은 폭의 사용자 표 (SCRUM-97)", () => {
   // jsdom은 컨테이너 쿼리를 계산하지 않으므로, 숨김 순서를 정하는 클래스와 숨긴 값을 대신 보일 줄이 붙었는지 확인한다
-  it("만료일·직무·마지막 로그인 열에만 숨김 클래스가 붙고, 숨긴 값은 계정 유형·이름 아래 줄로 준비된다", async () => {
+  it("만료일·부서·직무·지식 허브·마지막 로그인 열에 숨김 클래스가 붙고, 숨긴 값은 계정 유형·이름 아래 줄로 준비된다", async () => {
     stubFetch({
       "GET /api/admin/departments": () =>
         jsonOk({ items: [{ id: 3, parentId: null, name: "개발팀", status: "ACTIVE", activeMemberCount: 1 }], nextCursor: null, hasNext: false }),
@@ -304,21 +307,80 @@ describe("좁은 폭의 사용자 표 (SCRUM-97)", () => {
 
     const hideClassOf = (cell: Element) => [...cell.classList].find((name) => name.startsWith("users-col-")) ?? null;
     expect([...table.querySelectorAll("thead th")].map(hideClassOf)).toEqual([
-      null, null, "users-col-expiry", null, "users-col-job", null, null, null, "users-col-login", null,
+      null, null, "users-col-expiry", "users-col-dept", "users-col-job", null, "users-col-hub", null, "users-col-login", null,
     ]);
     // 본문 칸도 머리글과 같은 열을 숨긴다
     expect([...row.querySelectorAll(":scope > td")].map(hideClassOf)).toEqual([
-      null, null, "users-col-expiry", null, "users-col-job", null, null, null, "users-col-login", null,
+      null, null, "users-col-expiry", "users-col-dept", "users-col-job", null, "users-col-hub", null, "users-col-login", null,
     ]);
 
     expect(row.querySelector(".users-expiry-line")?.textContent).toBe("만료 2027-06-30");
     expect(row.querySelector(".users-job-line")?.textContent).toBe("백엔드 개발");
+    expect(row.querySelector(".users-dept-line")?.textContent).toBe("개발팀");
     expect(row.querySelector(".users-login-line")?.textContent).toMatch(/^마지막 로그인 /);
 
     // 사내 계정·직무 없음·로그인 기록 없음이면 만료·직무 줄은 없고 로그인 줄은 '로그인 기록 없음'
     const other = screen.getByText("김철수").closest("tr") as HTMLElement;
     expect(other.querySelector(".users-expiry-line")).toBeNull();
     expect(other.querySelector(".users-job-line")).toBeNull();
+    expect(other.querySelector(".users-hub-badge")).toBeNull();
     expect(other.querySelector(".users-login-line")?.textContent).toBe(ADMIN_TEXT.neverLoggedIn);
+  });
+});
+
+describe("좁은 폭의 관리 메뉴 (SCRUM-97)", () => {
+  const departments = () => jsonOk({ items: [], nextCursor: null, hasNext: false });
+  const openMenu = async (name: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: `${ADMIN_TEXT.userMenu}: ${name}` }));
+    return screen.getByRole("menu", { name: `${ADMIN_TEXT.userMenu}: ${name}` });
+  };
+
+  it("[수정]과 ⋯ 메뉴만 남긴 묶음이 따로 있고, 메뉴에는 외부 계정·이력·비밀번호 초기화·허브 지정·비활성화가 있다", async () => {
+    stubFetch({
+      "GET /api/admin/departments": departments,
+      "GET /api/admin/users": () => jsonOk({ items: [userDto()], nextCursor: null, hasNext: false }),
+    });
+    renderPanel();
+    const row = (await screen.findByText("홍길동")).closest("tr") as HTMLElement;
+    const compact = row.querySelector(".users-actions-compact") as HTMLElement;
+    expect(within(compact).getAllByRole("button").map((button) => button.textContent?.trim() || button.getAttribute("aria-label"))).toEqual([
+      BUTTON_TEXT.edit,
+      `${ADMIN_TEXT.userMenu}: 홍길동`,
+    ]);
+    expect(row.querySelector(".users-actions-full")).not.toBeNull();
+
+    const menu = await openMenu("홍길동");
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      ADMIN_TEXT.externalAccountButton,
+      BUTTON_TEXT.history,
+      BUTTON_TEXT.resetPassword,
+      ADMIN_TEXT.hubAdminGrantMenu,
+      BUTTON_TEXT.deactivate,
+    ]);
+  });
+
+  it("메뉴로 지식 허브 관리자를 지정하면 같은 API를 부르고, 이름 옆에 배지가 생긴다", async () => {
+    const { calls } = stubFetch({
+      "GET /api/admin/departments": departments,
+      "GET /api/admin/users": () => jsonOk({ items: [userDto()], nextCursor: null, hasNext: false }),
+      "PATCH /api/admin/users/7/additional-roles": () => jsonOk(userDto({ additionalRoles: ["KNOWLEDGE_HUB_ADMIN"] })),
+    });
+    renderPanel();
+    fireEvent.click(within(await openMenu("홍길동")).getByRole("menuitem", { name: ADMIN_TEXT.hubAdminGrantMenu }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && c.path === "/api/admin/users/7/additional-roles")).toBe(true));
+    const row = (await screen.findByText("홍길동")).closest("tr") as HTMLElement;
+    await waitFor(() => expect(row.querySelector(".users-hub-badge")?.textContent).toBe(ADMIN_TEXT.hubAdminBadge));
+    expect(within(await openMenu("홍길동")).getByRole("menuitem", { name: ADMIN_TEXT.hubAdminRevokeMenu })).toBeTruthy();
+  });
+
+  it("본인 줄의 메뉴에서는 비활성화를 고를 수 없다", async () => {
+    stubFetch({
+      "GET /api/admin/departments": departments,
+      "GET /api/admin/users": () => jsonOk({ items: [userDto({ id: 1, loginId: "admin.sys", name: "관리자", systemRole: "SYSTEM_ADMIN" })], nextCursor: null, hasNext: false }),
+    });
+    renderPanel();
+    const item = within(await openMenu("관리자")).getByRole("menuitem", { name: BUTTON_TEXT.deactivate });
+    expect(item.hasAttribute("disabled")).toBe(true);
   });
 });
