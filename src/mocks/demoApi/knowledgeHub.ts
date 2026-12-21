@@ -88,9 +88,9 @@ const parse = (raw: unknown): HubData | null => {
 
 const companyKey = (id: number) => `company:${id}`;
 
-export const createKnowledgeHubHandler = function (context: DemoContext): DemoHandler {
+/** 지식 허브 저장소. 핸들러와 다른 데모 API(AI WBS 초안 첨부)가 같은 데이터를 읽는다 */
+const demoHubStore = function (context: DemoContext) {
   const notesStore = storedData<NotesState>(context.storage, NOTES_STORAGE_KEY, parseNotesState, () => structuredClone(noteSeed));
-  const nowIso = () => context.now().toISOString();
 
   /** 시드: 회사 문서 22건(공통 6건 + 부서별 2건씩), 김서연(u1)의 공개 2건(1건은 원본 변경)·대기 1건·반려 1건 */
   const seed = (): HubData => {
@@ -139,6 +139,12 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     },
     write: stored.write,
   };
+  return { notesStore, store };
+};
+
+export const createKnowledgeHubHandler = function (context: DemoContext): DemoHandler {
+  const { notesStore, store } = demoHubStore(context);
+  const nowIso = () => context.now().toISOString();
   const save = (data: HubData, success: DemoResult) => (store.write(data) ? success : fail(500, DEMO_TEXT.storageFailed));
 
   const copyToNote = (me: string, body: Record<string, unknown> | null): DemoResult => {
@@ -394,4 +400,17 @@ export const createKnowledgeHubHandler = function (context: DemoContext): DemoHa
     if (company) return companyNotes(me, method, company[1], body);
     return fail(404, DEMO_TEXT.notFound);
   };
+};
+
+/**
+ * 공개 중인 지식 허브 문서를 등록 번호로 찾는다(서버 KnowledgeHubBrowseService.getPublished처럼 AI WBS 초안 첨부에 쓴다).
+ * 승인된 버전이 있고 원본 노트가 남아 있는 등록만 준다. 없으면 null(서버는 KNOWLEDGE_REGISTRATION_NOT_FOUND 404)
+ */
+export const readPublishedDemoEntry = function (context: DemoContext, registrationId: number) {
+  const { notesStore, store } = demoHubStore(context);
+  const data = store.read();
+  const registration = data.registrations.find((item) => item.id === registrationId && item.status === "APPROVED");
+  if (!registration || !notesStore.read().notes.some((note) => note.id === registration.noteId)) return null;
+  const version = data.versions.find((item) => item.id === registration.approvedVersionId);
+  return version ? { noteNumber: toDemoNumber("note", registration.noteId), title: version.title } : null;
 };

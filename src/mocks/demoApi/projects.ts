@@ -3,6 +3,7 @@ import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
 import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
+import { readPublishedDemoEntry } from "@/mocks/demoApi/knowledgeHub";
 import { readableDemoNote } from "@/mocks/demoApi/projectNotes";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { createTaskCommentRoutes } from "@/mocks/demoApi/taskComments";
@@ -608,7 +609,13 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     // 첨부 노트는 요청자 권한으로 읽는다. 하나라도 볼 수 없으면 서버처럼 존재를 숨기고 404
     const notes = input.noteIds.map((noteId) => readableDemoNote(context, scope.state, noteId, scope.me));
     if (notes.some((note) => note === null)) return fail(404, DEMO_TEXT.noteNotFound, "NOTE_NOT_FOUND");
-    const noteTitles = notes.map((note) => note?.title.trim() || DEMO_TEXT.draftUntitledNote);
+    // 지식 허브 공개 문서도 같은 방식: 공개 중이 아니면 404. 노트로 이미 첨부한 원본과 같은 문서는 한 번만 담는다
+    const entries = input.knowledgeIds.map((registrationId) => readPublishedDemoEntry(context, registrationId));
+    if (entries.some((entry) => entry === null)) return fail(404, DEMO_TEXT.hubRegistrationNotFound, "KNOWLEDGE_REGISTRATION_NOT_FOUND");
+    const noteTitles = [
+      ...notes.map((note) => note?.title.trim() || DEMO_TEXT.draftUntitledNote),
+      ...entries.filter((entry) => entry && !input.noteIds.includes(entry.noteNumber)).map((entry) => entry?.title.trim() || DEMO_TEXT.draftUntitledNote),
+    ];
     const members = [
       { userNo: toDemoNumber("user", scope.project.pmId), roles: demoMemberRoles(scope.project, scope.project.pmId) },
       ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), roles: demoMemberRoles(scope.project, m.userId) })),

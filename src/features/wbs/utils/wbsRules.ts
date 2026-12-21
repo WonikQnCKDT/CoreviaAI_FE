@@ -468,8 +468,53 @@ export const interpretWbsFailure = function (action: WbsAction, failure: ApiFail
  * AI 초안
  * ===================================================================== */
 
-/** AI 초안에 첨부할 수 있는 노트 개수 상한. 서버 DTO의 @Size(max = 5)와 맞춘다 */
+/** AI 초안에 첨부할 수 있는 자료 개수 상한. 서버는 노트(noteIds)와 지식 허브 문서(knowledgeIds)를 합쳐 5개까지 받는다 */
 export const MAX_DRAFT_NOTES = 5;
+
+/** 노트와 지식 허브 문서를 합친 첨부 개수. 서버처럼 같은 번호는 한 번만 센다 */
+export const draftAttachmentCount = (input: Pick<DraftInput, "noteIds" | "knowledgeIds">) =>
+  new Set(input.noteIds).size + new Set(input.knowledgeIds).size;
+
+/** 첨부 자료의 출처. 개인·프로젝트 노트는 noteIds, 지식 허브 문서는 knowledgeIds(registrationId)로 보낸다 */
+export type DraftSourceKind = "personal" | "project" | "hub";
+
+export interface DraftSource {
+  kind: DraftSourceKind;
+  id: number;
+  title: string;
+}
+
+/**
+ * 세 목록을 한 첨부 목록으로 합친다. 순서는 개인 노트 → 프로젝트 노트 → 지식 허브.
+ * 내 노트를 프로젝트에 공유하면 두 목록에 같은 노트가 나오므로, 번호가 같은 프로젝트 노트는 개인 노트로 한 번만 둔다.
+ * 번호가 양의 정수가 아닌 항목은 서버가 받지 않으므로 뺀다.
+ */
+export const mergeDraftSources = function (lists: { personal: { id: number; title: string }[]; project: { id: number; title: string }[]; hub: { id: number; title: string }[] }): DraftSource[] {
+  const valid = (item: { id: number }) => Number.isInteger(item.id) && item.id > 0;
+  const noteIds = new Set<number>();
+  const result: DraftSource[] = [];
+  for (const kind of ["personal", "project"] as const) {
+    for (const item of lists[kind].filter(valid)) {
+      if (noteIds.has(item.id)) continue;
+      noteIds.add(item.id);
+      result.push({ kind, id: item.id, title: item.title });
+    }
+  }
+  const hubIds = new Set<number>();
+  for (const item of lists.hub.filter(valid)) {
+    if (hubIds.has(item.id)) continue;
+    hubIds.add(item.id);
+    result.push({ kind: "hub", id: item.id, title: item.title });
+  }
+  return result;
+};
+
+/** 제목 검색(대소문자 무시). 이미 고른 자료는 검색어와 상관없이 계속 보인다 */
+export const filterDraftSources = function (sources: DraftSource[], query: string, isPicked: (source: DraftSource) => boolean) {
+  const keyword = query.trim().toLocaleLowerCase();
+  if (!keyword) return sources;
+  return sources.filter((source) => isPicked(source) || source.title.toLocaleLowerCase().includes(keyword));
+};
 
 export const validateDraftInput = function (input: DraftInput): string | null {
   const purpose = input.projectPurpose.trim();
@@ -480,7 +525,7 @@ export const validateDraftInput = function (input: DraftInput): string | null {
   const constraints = input.constraints.map((c) => c.trim()).filter(Boolean);
   if (constraints.length > 20 || constraints.some((c) => c.length > 200)) return WBS_DRAFT_TEXT.constraintsInvalid;
   if (input.userInstruction.trim().length > 1000) return WBS_DRAFT_TEXT.instructionTooLong;
-  if (input.noteIds.length > MAX_DRAFT_NOTES) return WBS_DRAFT_TEXT.notesLimit;
+  if (draftAttachmentCount(input) > MAX_DRAFT_NOTES) return WBS_DRAFT_TEXT.notesLimit;
   return null;
 };
 
@@ -500,6 +545,7 @@ export const interpretDraftFailure = function (action: DraftAction, failure: Api
   if (status === 403) return { message: WBS_DRAFT_TEXT.pmOnly, discardDraft: false };
   if (status === 404) {
     if (action === "generate" && failure.code === "NOTE_NOT_FOUND") return { message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false };
+    if (action === "generate" && failure.code === "KNOWLEDGE_REGISTRATION_NOT_FOUND") return { message: WBS_DRAFT_TEXT.hubNotFound, discardDraft: false };
     // apply의 404는 AI_DRAFT_EXPIRED가 가장 흔하다(PROJECT_NOT_FOUND·FEATURE_DISABLED과 status가 같다)
     return action === "apply" ? { message: WBS_DRAFT_TEXT.expired, discardDraft: true } : { message: WBS_TEXT.unavailable, discardDraft: false };
   }

@@ -462,6 +462,106 @@ describe("api 모드 AI WBS 초안", () => {
     expect(generateButton().disabled).toBe(false);
   });
 
+  /** 근거 자료 세 목록: 개인 노트 4개, 프로젝트 노트 2개(1개는 개인 노트 공유본), 지식 허브 2개 */
+  const sourceHandlers = {
+    "GET /api/me/notes": () =>
+      jsonOk({ items: [1, 2, 3, 4].map((id) => ({ id, folderId: null, title: `개인 메모 ${id}`, updatedAt: "2026-12-01T00:00:00Z" })), nextCursor: null, hasNext: false }),
+    "GET /api/projects/77/project-notes": () =>
+      jsonOk([
+        { id: 4, folderId: null, title: "개인 메모 4", updatedAt: "2026-12-01T00:00:00Z" },
+        { id: 20, folderId: null, title: "킥오프 회의록", updatedAt: "2026-12-01T00:00:00Z" },
+      ]),
+    "GET /api/knowledge-hub/entries": () =>
+      jsonOk({
+        items: [
+          { registrationId: 46, noteId: 900, versionId: 45, versionNo: 1, title: "API 설계 가이드", content: "" },
+          { registrationId: 48, noteId: 901, versionId: 47, versionNo: 1, title: "보안 체크리스트", content: "" },
+        ],
+        nextCursor: null,
+        hasNext: false,
+      }),
+  };
+  const sourceBox = (title: string) => screen.getByRole("checkbox", { name: new RegExp(title) }) as HTMLInputElement;
+
+  it("근거 자료는 한 목록에 출처를 붙여 보이고, 제목으로 찾으며, 합쳐 5개까지 골라 노트·지식 허브 번호를 나눠 보낸다", async () => {
+    const { calls } = renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
+    await screen.findByRole("checkbox", { name: /API 설계 가이드/ });
+    // 개인 노트를 공유한 프로젝트 노트(4)는 한 번만 나온다
+    expect(screen.getAllByRole("checkbox", { name: /개인 메모 4/ })).toHaveLength(1);
+    expect(within(sourceBox("킥오프 회의록").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourceProject)).toBeTruthy();
+    expect(within(sourceBox("API 설계 가이드").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourceHub)).toBeTruthy();
+    expect(within(sourceBox("개인 메모 1").closest("label") as HTMLElement).getByText(WBS_DRAFT_TEXT.sourcePersonal)).toBeTruthy();
+
+    for (const title of ["개인 메모 1", "개인 메모 2", "킥오프 회의록", "API 설계 가이드"]) fireEvent.click(sourceBox(title));
+    expect(screen.getByText(formatLabel(WBS_DRAFT_TEXT.sourcePicked, { count: 4, max: 5 }))).toBeTruthy();
+    expect(sourceBox("보안 체크리스트").disabled).toBe(false);
+    fireEvent.click(sourceBox("보안 체크리스트"));
+    // 5개를 고르면 나머지는 막힌다(고른 것은 풀 수 있다)
+    expect(sourceBox("개인 메모 3").disabled).toBe(true);
+    expect(sourceBox("개인 메모 1").disabled).toBe(false);
+
+    // 제목 검색: 맞지 않는 자료는 숨기지만 이미 고른 자료는 남긴다
+    fireEvent.change(screen.getByLabelText(WBS_DRAFT_TEXT.sourceSearch), { target: { value: "체크" } });
+    expect(screen.queryByRole("checkbox", { name: /개인 메모 3/ })).toBeNull();
+    expect(sourceBox("개인 메모 1").checked).toBe(true);
+    fireEvent.change(screen.getByLabelText(WBS_DRAFT_TEXT.sourceSearch), { target: { value: "없는 제목" } });
+    expect(screen.queryByText(WBS_DRAFT_TEXT.sourceSearchEmpty)).toBeNull();
+
+    fillPurposeAndGenerate();
+    await screen.findByRole("checkbox", { name: "요구사항 정리" });
+    const body = calls.find((c) => c.path === "/api/projects/77/wbs/ai-draft")?.body as { noteIds: number[]; knowledgeIds: number[] };
+    expect(body.noteIds).toEqual([1, 2, 20]);
+    expect(body.knowledgeIds).toEqual([46, 48]);
+  });
+
+  it("검색어와 맞는 자료가 없으면 안내하고, 자료가 하나도 없으면 빈 목록 안내를 보인다", async () => {
+    renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers }, "/projects/77/wbs/draft");
+    await screen.findByRole("checkbox", { name: /API 설계 가이드/ });
+    fireEvent.change(screen.getByLabelText(WBS_DRAFT_TEXT.sourceSearch), { target: { value: "없는 제목" } });
+    expect(screen.getByText(WBS_DRAFT_TEXT.sourceSearchEmpty)).toBeTruthy();
+    cleanup();
+    const empty = { items: [], nextCursor: null, hasNext: false };
+    renderServerWith(
+      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonOk(empty) },
+      "/projects/77/wbs/draft",
+    );
+    expect(await screen.findByText(WBS_DRAFT_TEXT.notesEmpty)).toBeTruthy();
+  });
+
+  it("한 목록만 못 받으면 그 출처만 실패를 알리고 나머지 자료는 고를 수 있다", async () => {
+    renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "GET /api/knowledge-hub/entries": () => jsonFail(500, "서버 오류") }, "/projects/77/wbs/draft");
+    expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceHub }))).toBeTruthy();
+    expect(await screen.findByRole("checkbox", { name: /킥오프 회의록/ })).toBeTruthy();
+    expect(screen.queryByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourcePersonal }))).toBeNull();
+  });
+
+  it("한 목록이 실패하고 나머지가 비었으면 '자료 없음' 대신 실패만 알린다", async () => {
+    const empty = { items: [], nextCursor: null, hasNext: false };
+    renderServerWith(
+      { ...baseHandlers("PM", []), "GET /api/me/notes": () => jsonOk(empty), "GET /api/projects/77/project-notes": () => jsonOk([]), "GET /api/knowledge-hub/entries": () => jsonFail(500, "서버 오류") },
+      "/projects/77/wbs/draft",
+    );
+    expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceHub }))).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(WBS_DRAFT_TEXT.sourceLoading)).toBeNull());
+    expect(screen.queryByText(WBS_DRAFT_TEXT.notesEmpty)).toBeNull();
+  });
+
+  it("첨부한 지식 허브 문서가 공개 해제됐으면(404 KNOWLEDGE_REGISTRATION_NOT_FOUND) 다시 고르라고 안내한다", async () => {
+    renderServerWith(
+      {
+        ...baseHandlers("PM", []),
+        ...sourceHandlers,
+        "POST /api/projects/77/wbs/ai-draft": () =>
+          new Response(JSON.stringify({ success: false, response: null, error: { code: "KNOWLEDGE_REGISTRATION_NOT_FOUND", message: "등록 요청을 찾을 수 없습니다", status: 404 } }), { status: 404 }),
+      },
+      "/projects/77/wbs/draft",
+    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: /API 설계 가이드/ }));
+    fillPurposeAndGenerate();
+    expect(await screen.findByText(WBS_DRAFT_TEXT.hubNotFound)).toBeTruthy();
+    expect(generateButton().disabled).toBe(false);
+  });
+
   it("고른 작업만 반영하고, 멤버가 아닌 담당 제안은 보내지 않으며, 토큰을 저장소에 남기지 않는다", async () => {
     const { calls } = renderServerWith(
       {
@@ -1379,7 +1479,20 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
     emptyDemoWbs();
     renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
     fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
-    fireEvent.click(await screen.findByRole("checkbox", { name: "AI 리스크 지표 아이디어" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: new RegExp(`^AI 리스크 지표 아이디어\\s*${WBS_DRAFT_TEXT.sourcePersonal}$`) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
+    expect(await screen.findByText(/첨부 노트 'AI 리스크 지표 아이디어'를 참고 자료로 받았습니다/)).toBeTruthy();
+  });
+
+  it("데모 PM은 지식 허브 공개 문서도 근거 자료로 첨부할 수 있다(api 모드와 같은 목록·요청)", async () => {
+    stubFetch({});
+    emptyDemoWbs();
+    renderApp({ mode: "demo", route: "/projects/p1/wbs/draft", routes: ROUTES });
+    fireEvent.change(await screen.findByLabelText(WBS_DRAFT_TEXT.purpose), { target: { value: "사내 포털 검색을 고도화한다" } });
+    const hubBoxes = await screen.findAllByRole("checkbox", { name: new RegExp(`${WBS_DRAFT_TEXT.sourceHub}$`) });
+    expect(hubBoxes.length).toBeGreaterThan(0);
+    const hubBox = await screen.findByRole("checkbox", { name: new RegExp(`^AI 리스크 지표 아이디어\\s*${WBS_DRAFT_TEXT.sourceHub}$`) });
+    fireEvent.click(hubBox);
     fireEvent.click(screen.getByRole("button", { name: new RegExp(WBS_DRAFT_TEXT.generate) }));
     expect(await screen.findByText(/첨부 노트 'AI 리스크 지표 아이디어'를 참고 자료로 받았습니다/)).toBeTruthy();
   });
