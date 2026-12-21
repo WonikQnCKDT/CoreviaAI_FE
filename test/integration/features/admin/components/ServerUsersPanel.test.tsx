@@ -279,3 +279,46 @@ describe("ServerUsersPanel 지식 허브 관리자 지정 (FR-ADM-13, SCRUM-196)
     expect(change.textContent).toBe(`${HISTORY_FIELD_TEXT.additionalRoles} ${ADMIN_TEXT.none}→${ADDITIONAL_ROLE_TEXT[HUB]}, FUTURE_ROLE`);
   });
 });
+
+describe("좁은 폭의 사용자 표 (SCRUM-97)", () => {
+  // jsdom은 컨테이너 쿼리를 계산하지 않으므로, 숨김 순서를 정하는 클래스와 숨긴 값을 대신 보일 줄이 붙었는지 확인한다
+  it("만료일·직무·마지막 로그인 열에만 숨김 클래스가 붙고, 숨긴 값은 계정 유형·이름 아래 줄로 준비된다", async () => {
+    stubFetch({
+      "GET /api/admin/departments": () =>
+        jsonOk({ items: [{ id: 3, parentId: null, name: "개발팀", status: "ACTIVE", activeMemberCount: 1 }], nextCursor: null, hasNext: false }),
+      "GET /api/admin/users": () =>
+        jsonOk({
+          items: [
+            userDto({ accountType: "EXTERNAL", externalExpiresOn: "2027-06-30", externalProjectIds: [5] }),
+            userDto({ id: 8, loginId: "kim.cs", name: "김철수", jobTitle: null, lastLoginAt: null }),
+          ],
+          nextCursor: null,
+          hasNext: false,
+        }),
+    });
+    renderPanel();
+    const row = (await screen.findByText("홍길동")).closest("tr") as HTMLElement;
+    const table = row.closest("table") as HTMLElement;
+    expect(table.classList.contains("users-table")).toBe(true);
+    expect(table.parentElement?.classList.contains("users-table-container")).toBe(true);
+
+    const hideClassOf = (cell: Element) => [...cell.classList].find((name) => name.startsWith("users-col-")) ?? null;
+    expect([...table.querySelectorAll("thead th")].map(hideClassOf)).toEqual([
+      null, null, "users-col-expiry", null, "users-col-job", null, null, null, "users-col-login", null,
+    ]);
+    // 본문 칸도 머리글과 같은 열을 숨긴다
+    expect([...row.querySelectorAll(":scope > td")].map(hideClassOf)).toEqual([
+      null, null, "users-col-expiry", null, "users-col-job", null, null, null, "users-col-login", null,
+    ]);
+
+    expect(row.querySelector(".users-expiry-line")?.textContent).toBe("만료 2027-06-30");
+    expect(row.querySelector(".users-job-line")?.textContent).toBe("백엔드 개발");
+    expect(row.querySelector(".users-login-line")?.textContent).toMatch(/^마지막 로그인 /);
+
+    // 사내 계정·직무 없음·로그인 기록 없음이면 만료·직무 줄은 없고 로그인 줄은 '로그인 기록 없음'
+    const other = screen.getByText("김철수").closest("tr") as HTMLElement;
+    expect(other.querySelector(".users-expiry-line")).toBeNull();
+    expect(other.querySelector(".users-job-line")).toBeNull();
+    expect(other.querySelector(".users-login-line")?.textContent).toBe(ADMIN_TEXT.neverLoggedIn);
+  });
+});

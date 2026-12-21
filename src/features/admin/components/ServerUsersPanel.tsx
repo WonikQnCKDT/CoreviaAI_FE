@@ -277,19 +277,19 @@ const ServerUsersPanel = function () {
     }
     return (
       <>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1320px] border-collapse">
+        <div className="users-table-container overflow-x-auto">
+          <table className="users-table w-full border-collapse">
             <thead>
               <tr>
                 <th className="th">{ADMIN_TEXT.colUser}</th>
                 <th className="th w-36">{ADMIN_TEXT.colAccountType}</th>
-                <th className="th w-28">{ADMIN_TEXT.colExternalExpiry}</th>
+                <th className="th users-col-expiry w-28">{ADMIN_TEXT.colExternalExpiry}</th>
                 <th className="th w-40">{ADMIN_TEXT.colDepartment}</th>
-                <th className="th w-32">{ADMIN_TEXT.colJobTitle}</th>
+                <th className="th users-col-job w-32">{ADMIN_TEXT.colJobTitle}</th>
                 <th className="th w-40">{ADMIN_TEXT.colSystemRole}</th>
                 <th className="th w-32">{ADMIN_TEXT.colHubAdmin}</th>
                 <th className="th w-20">{ADMIN_TEXT.colStatus}</th>
-                <th className="th w-36">{ADMIN_TEXT.colLastLogin}</th>
+                <th className="th users-col-login w-36">{ADMIN_TEXT.colLastLogin}</th>
                 <th className="th w-80">{ADMIN_TEXT.colManage}</th>
               </tr>
             </thead>
@@ -315,24 +315,33 @@ const ServerUsersPanel = function () {
                             )}
                           </span>
                           <span className="block font-mono text-xs text-foreground-500">{loginId}</span>
+                          {/* 직무·마지막 로그인 열을 숨긴 폭에서는 이름 아래에 보인다 */}
+                          {jobTitle && <span className="users-job-line text-xs text-foreground-600">{jobTitle}</span>}
+                          <span className="users-login-line whitespace-nowrap text-xs tabular-nums text-foreground-500">
+                            {lastLoginAt ? formatLabel(ADMIN_TEXT.lastLoginInline, { time: formatDateTime({ iso: lastLoginAt }) }) : ADMIN_TEXT.neverLoggedIn}
+                          </span>
                         </span>
                       </span>
                     </td>
                     <td className="td text-xs">
                       <span>{accountType === "EXTERNAL" ? ADMIN_TEXT.accountTypeExternal : ADMIN_TEXT.accountTypeInternal}</span>
+                      {/* 만료일 열을 숨긴 폭에서는 계정 유형 아래에 보인다 */}
+                      {accountType === "EXTERNAL" && externalExpiresOn && (
+                        <span className="users-expiry-line whitespace-nowrap tabular-nums text-foreground-600">{formatLabel(ADMIN_TEXT.expiryInline, { date: externalExpiresOn })}</span>
+                      )}
                     </td>
-                    <td className="td text-xs tabular-nums text-foreground-600">
+                    <td className="td users-col-expiry text-xs tabular-nums text-foreground-600">
                       {accountType === "EXTERNAL" && externalExpiresOn ? <time dateTime={externalExpiresOn}>{externalExpiresOn}</time> : <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}
                     </td>
                     <td className="td text-xs">{departmentName || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
-                    <td className="td text-xs text-foreground-600">{jobTitle || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
+                    <td className="td users-col-job text-xs text-foreground-600">{jobTitle || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
                     <td className="td">
                       <label className="sr-only" htmlFor={`role-${id}`}>
                         {formatLabel(ADMIN_TEXT.userRoleAria, { name })}
                       </label>
                       <select
                         id={`role-${id}`}
-                        className="field text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                        className="field min-w-[8.5rem] text-xs disabled:cursor-not-allowed disabled:opacity-60"
                         value={role}
                         disabled={isSelf}
                         title={isSelf ? ADMIN_TEXT.ownAccountLocked : undefined}
@@ -382,7 +391,7 @@ const ServerUsersPanel = function () {
                         {STATUS_TEXT[userStatus]}
                       </span>
                     </td>
-                    <td className="td text-xs tabular-nums text-foreground-600">
+                    <td className="td users-col-login text-xs tabular-nums text-foreground-600">
                       {lastLoginAt ? (
                         <time dateTime={lastLoginAt}>{formatDateTime({ iso: lastLoginAt })}</time>
                       ) : (

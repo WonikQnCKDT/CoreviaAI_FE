@@ -79,6 +79,10 @@ export const ADMIN_TEXT = defineLabels("admin", {
   colUser: "사용자",
   colAccountType: "계정 유형",
   colExternalExpiry: "만료일",
+  /** 만료일 열을 숨긴 좁은 폭에서 계정 유형 아래에 붙는 한 줄 */
+  expiryInline: "만료 {date}",
+  /** 마지막 로그인 열을 숨긴 좁은 폭에서 이름 아래에 붙는 한 줄 */
+  lastLoginInline: "마지막 로그인 {time}",
   accountTypeInternal: "사내",
   accountTypeExternal: "외부 협력사",
   fieldAccountType: "계정 유형",

@@ -283,6 +283,74 @@ h1, h2, h3, h4, h5, h6 {
     }
   }
 
+  /*
+   * 사용자 관리 표: 표가 놓인 폭(컨테이너 폭)이 줄면 만료일 → 직무 → 마지막 로그인 순으로 열을 숨기고,
+   * 숨긴 값은 계정 유형·이름 아래 한 줄로 보인다. 남은 열도 다 안 들어가는 폭에서만 가로로 스크롤한다.
+   * 표 최소 폭은 다음 열을 숨기는 기준 폭과 맞추고, 마지막 단계(1000px)는 역할 선택이 잘리지 않는 폭으로 둔다.
+   */
+  .users-table-container {
+    container-type: inline-size;
+  }
+
+  .users-table {
+    min-width: 1320px;
+  }
+
+  /* 숨긴 열 대신 보이는 줄. display는 여기서만 정한다(유틸리티 block을 붙이면 아래 숨김 규칙을 덮어쓴다) */
+  .users-expiry-line,
+  .users-job-line,
+  .users-login-line {
+    display: block;
+  }
+
+  @container (max-width: 1319px) {
+    .users-col-expiry {
+      display: none;
+    }
+
+    .users-table {
+      min-width: 1200px;
+    }
+  }
+
+  @container (max-width: 1199px) {
+    .users-col-job {
+      display: none;
+    }
+
+    .users-table {
+      min-width: 1080px;
+    }
+  }
+
+  @container (max-width: 1079px) {
+    .users-col-login {
+      display: none;
+    }
+
+    .users-table {
+      min-width: 1000px;
+    }
+  }
+
+  @container (min-width: 1320px) {
+    .users-expiry-line {
+      display: none;
+    }
+  }
+
+  @container (min-width: 1200px) {
+    .users-job-line {
+      display: none;
+    }
+  }
+
+  @container (min-width: 1080px) {
+    .users-login-line {
+      display: none;
+    }
+  }
+
   /* ---------- motion ---------- */
   @keyframes dialog-in {
     from {

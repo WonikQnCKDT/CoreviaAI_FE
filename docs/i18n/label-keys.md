@@ -192,6 +192,7 @@
 | `admin.errorLog.toDate` | 종료일 | admin.errorLog |
 | `admin.errorLog.user` | 사용자 | admin.errorLog |
 | `admin.errorLog.userIdFallback` | 사용자 #{id} | admin.errorLog |
+| `admin.expiryInline` | 만료 {date} | admin |
 | `admin.externalAccountButton` | 외부 계정 설정 | admin |
 | `admin.externalAccountDescription` | 계정 유형과 외부 사용자의 만료일 및 접근 가능한 프로젝트를 설정합니다. | admin |
 | `admin.externalAccountSaved` | 계정 유형과 외부 접근 범위를 저장했습니다. | admin |
@@ -299,6 +300,7 @@
 | `admin.labelGroup.project` | 프로젝트 | admin.labelGroup |
 | `admin.labelGroup.risk` | 리스크 | admin.labelGroup |
 | `admin.labelGroup.work` | WBS·업무 | admin.labelGroup |
+| `admin.lastLoginInline` | 마지막 로그인 {time} | admin |
 | `admin.loadDepartmentsFailed` | 부서 목록을 불러오지 못했습니다 | admin |
 | `admin.loadHistoryFailed` | 변경 이력을 불러오지 못했습니다 | admin |
 | `admin.loading` | 불러오는 중입니다 | admin |
