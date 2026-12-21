@@ -256,15 +256,15 @@ export const createEvent = async function ({ input, requestId, signal }: { input
   return mapResult(result, (dto) => toEvent(dto));
 };
 
-/** PATCH /api/me/events/{eventId} — 보낸 값으로 덮어쓴다. 삭제 API는 없다(보류) */
+/** PATCH /api/me/events/{eventId} — 보낸 값으로 덮어쓴다 */
 export const updateEvent = async function ({ eventId, input, signal }: { eventId: number; input: EventInput; signal?: AbortSignal }) {
   const result = await apiRequest<ScheduleDto>({ method: "PATCH", path: `/me/events/${enc(eventId)}`, body: eventBody(input), signal });
   return mapResult(result, (dto) => toEvent(dto));
 };
 
 /**
- * DELETE /api/me/events/{eventId} — 06-2 명세에 없다(삭제 정책 보류, docs/backend-requests.md 14-1).
- * 데모 API만 받는다. 화면은 데모 모드에서만 이 함수를 쓴다(api 모드는 삭제 버튼을 꺼 둔다).
+ * DELETE /api/me/events/{eventId} (204) — 본인 일정만. 없거나 남의 일정은 404 SCHEDULE_NOT_FOUND.
+ * BE develop PersonalScheduleController.delete 기준(06-2 명세에는 아직 없다).
  */
 export const deleteEvent = async function ({ eventId, signal }: { eventId: number; signal?: AbortSignal }) {
   const result = await apiRequest<null>({ method: "DELETE", path: `/me/events/${enc(eventId)}`, signal });

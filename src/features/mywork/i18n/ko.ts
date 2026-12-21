@@ -110,7 +110,6 @@ export const SCHEDULE_TEXT = defineLabels("mywork.schedule", {
   openProjectOf: "{name} 프로젝트 열기",
   todosFailed: "할 일을 불러오지 못해 캘린더에 표시하지 않았습니다.",
   edit: "수정",
-  noDelete: "개인 일정 삭제는 아직 지원하지 않습니다(정책 보류).",
   delete: "일정 삭제",
   confirmDelete: "'{name}' 일정을 삭제할까요?",
   deleted: "'{name}' 일정을 삭제했습니다.",

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Modal from "@/components/ui/Modal";
 import type { EventInput } from "@/features/mywork/api/scheduleApi";
 import { SCHEDULE_TEXT } from "@/features/mywork/i18n/ko";
@@ -11,9 +11,7 @@ interface Props {
   error: string;
   onClose: () => void;
   onSubmit: (input: EventInput) => void;
-  /**
-   * 일정 삭제. 넘기지 않으면(api 모드: 서버 삭제 API가 정책 보류로 없음) 버튼을 보이되 끄고 이유를 안내한다.
-   */
+  /** 일정 삭제. 넘기면 수정 창에 [일정 삭제] 버튼을 둔다(등록 창·프로젝트 일정은 넘기지 않는다) */
   onDelete?: () => void;
   /** 창 제목. 기본은 개인 일정 추가·수정 */
   title?: string;
@@ -23,7 +21,6 @@ interface Props {
 
 /** 개인 일정 등록·수정. 시각은 한국 시각으로 입력받아 UTC로 보낸다. 종일은 시작일 00:00 ~ 종료일 다음 날 00:00 */
 export default function ServerScheduleDialog({ mode, initial, submitting, error, onClose, onSubmit, onDelete, title, withMemo = true }: Props) {
-  const noDeleteId = useId();
   const [form, setForm] = useState<EventForm>(initial);
   const [localError, setLocalError] = useState("");
   const set = <K extends keyof EventForm>(key: K, value: EventForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -47,27 +44,19 @@ export default function ServerScheduleDialog({ mode, initial, submitting, error,
     <Modal
       open
       title={title ?? (mode === "create" ? SCHEDULE_TEXT.addTitle : SCHEDULE_TEXT.editTitle)}
-      description={mode === "edit" && !onDelete ? SCHEDULE_TEXT.noDelete : undefined}
       onClose={onClose}
       width="max-w-md"
       footer={
         <div className="flex items-center justify-end gap-2">
-          {mode === "edit" && (
+          {mode === "edit" && onDelete && (
             <button
               type="button"
               className="btn-ghost mr-auto text-rose-600 disabled:cursor-not-allowed disabled:text-foreground-400"
               onClick={onDelete}
-              disabled={submitting || !onDelete}
-              aria-describedby={onDelete ? undefined : noDeleteId}
-              title={onDelete ? undefined : SCHEDULE_TEXT.noDelete}
+              disabled={submitting}
             >
               <i className="ri-delete-bin-line" aria-hidden="true" /> {SCHEDULE_TEXT.delete}
             </button>
-          )}
-          {mode === "edit" && !onDelete && (
-            <span id={noDeleteId} className="sr-only">
-              {SCHEDULE_TEXT.noDelete}
-            </span>
           )}
           <button type="button" className="btn-outline" onClick={onClose} disabled={submitting}>{SCHEDULE_TEXT.cancel}</button>
           <button type="submit" form="server-schedule-form" className="btn-primary" disabled={submitting}>

@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () => {
+describe("데모 모드 캘린더 — 개인 일정 삭제", () => {
   it("수정 창의 [일정 삭제]가 켜져 있고, 확인하면 지우고 목록을 다시 받는다", async () => {
     const { fetchMock } = stubFetch({});
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -37,7 +37,6 @@ describe("데모 모드 캘린더 — 개인 일정 삭제(데모 전용)", () =
     const dialog = await screen.findByRole("dialog");
     const remove = within(dialog).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement;
     expect(remove.disabled).toBe(false);
-    expect(within(dialog).queryByText(SCHEDULE_TEXT.noDelete)).toBeNull();
     fireEvent.click(remove);
     expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "1월 주간회의" }))).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

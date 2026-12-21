@@ -160,7 +160,7 @@ describe("사이드바 캘린더 월 보기", () => {
 });
 
 describe("날짜 창", () => {
-  it("그날 항목을 보이고, 업무는 프로젝트로 이동만, 할 일·개인 일정은 수정·삭제를 둔다(api 모드 개인 일정 삭제는 꺼 둔다)", async () => {
+  it("그날 항목을 보이고, 업무는 프로젝트로 이동만, 할 일·개인 일정은 수정·삭제를 둔다", async () => {
     stubFetch(handlers({ "GET /api/me/calendar": () => jsonOk({ items: [calendarTask({ endAt: kstDayStart("2026-12-02") }), calendarTask({ id: 8, title: "배포 준비", startAt: kstDayStart("2026-12-03"), endAt: kstDayStart("2026-12-04") })], hasNext: false }) }));
     renderCalendar();
     let dialog = await openDay(TODAY);
@@ -170,8 +170,7 @@ describe("날짜 창", () => {
     expect(within(dialog).getByText("포털 고도화")).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: new RegExp(`API 설계`) })).toBeNull();
     const deleteEvent = within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.delete}: 주간 회의` }) as HTMLButtonElement;
-    expect(deleteEvent.disabled).toBe(true);
-    expect(within(dialog).getByText(SCHEDULE_TEXT.noDelete)).toBeTruthy();
+    expect(deleteEvent.disabled).toBe(false);
     fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
 
     dialog = await openDay("2026-12-03");
@@ -248,6 +247,78 @@ describe("날짜 창", () => {
     fireEvent.click(within(form).getByRole("button", { name: SCHEDULE_TEXT.save }));
     expect(await screen.findByText(SCHEDULE_TEXT.notFound)).toBeTruthy();
     await waitFor(() => expect(eventCalls).toBe(2));
+  });
+
+  it("개인 일정 삭제: 확인하면 DELETE를 보내고 안내 후 목록을 다시 받는다(날짜 창·수정 창 모두)", async () => {
+    let eventCalls = 0;
+    const { calls } = stubFetch(handlers({
+      "GET /api/me/events": () => {
+        eventCalls += 1;
+        return jsonOk(eventsPage([event(), event({ id: 2, title: "치과", startAt: "2026-12-01T05:00:00Z", endAt: "2026-12-01T06:00:00Z", memo: null })]));
+      },
+      "DELETE /api/me/events/1": () => new Response(null, { status: 204 }),
+      "DELETE /api/me/events/2": () => new Response(null, { status: 204 }),
+    }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderCalendar();
+    let dialog = await openDay(TODAY);
+    fireEvent.click(within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.delete}: 주간 회의` }));
+    expect(confirm).toHaveBeenCalledWith(formatLabel(SCHEDULE_TEXT.confirmDelete, { name: "주간 회의" }));
+    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "주간 회의" }))).toBeTruthy();
+    await waitFor(() => expect(eventCalls).toBe(2));
+
+    dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.edit}: 치과` }));
+    const form = screen.getByRole("dialog", { name: SCHEDULE_TEXT.editTitle });
+    fireEvent.click(within(form).getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }));
+    expect(await screen.findByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "치과" }))).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: SCHEDULE_TEXT.editTitle })).toBeNull());
+    expect(calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual(["/api/me/events/1", "/api/me/events/2"]);
+  });
+
+  it("개인 일정 삭제를 취소하면 요청을 보내지 않는다", async () => {
+    const { calls } = stubFetch(handlers());
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderCalendar();
+    const dialog = await openDay(TODAY);
+    fireEvent.click(within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.delete}: 주간 회의` }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    expect(screen.queryByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "주간 회의" }))).toBeNull();
+  });
+
+  it("개인 일정 삭제가 404(이미 지워졌거나 남의 일정)면 안내하고 다시 받는다", async () => {
+    let eventCalls = 0;
+    stubFetch(handlers({
+      "GET /api/me/events": () => {
+        eventCalls += 1;
+        return jsonOk(eventsPage([event()]));
+      },
+      "DELETE /api/me/events/1": () => jsonFail(404, "일정을 찾을 수 없습니다"),
+    }));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderCalendar();
+    const dialog = await openDay(TODAY);
+    fireEvent.click(within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.delete}: 주간 회의` }));
+    expect(await screen.findByText(SCHEDULE_TEXT.notFound)).toBeTruthy();
+    await waitFor(() => expect(eventCalls).toBe(2));
+  });
+
+  it("개인 일정 삭제가 서버 오류면 안내만 하고 다시 받지 않는다", async () => {
+    let eventCalls = 0;
+    stubFetch(handlers({
+      "GET /api/me/events": () => {
+        eventCalls += 1;
+        return jsonOk(eventsPage([event()]));
+      },
+      "DELETE /api/me/events/1": () => jsonFail(500, "서버 오류"),
+    }));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderCalendar();
+    const dialog = await openDay(TODAY);
+    fireEvent.click(within(dialog).getByRole("button", { name: `${SCHEDULE_TEXT.delete}: 주간 회의` }));
+    expect(await screen.findByText(SCHEDULE_TEXT.serverError)).toBeTruthy();
+    expect(screen.queryByText(formatLabel(SCHEDULE_TEXT.deleted, { name: "주간 회의" }))).toBeNull();
+    expect(eventCalls).toBe(1);
   });
 
   it("할 일 수정·삭제는 내 업무와 같은 API로 보내고 목록을 다시 받게 한다", async () => {
