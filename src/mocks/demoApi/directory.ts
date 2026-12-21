@@ -1,6 +1,8 @@
 import { issueTemporaryPassword } from "@/mocks/demoApi/auth";
 import { users as mockUsers } from "@/mocks/users";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
+import { toDemoNumber } from "@/shared/demo/demoIds";
+import { demoStoreBridge } from "@/stores/demoStoreBridge";
 import {
   ascendingPage,
   DEMO_IP,
@@ -18,7 +20,7 @@ import {
 } from "@/mocks/demoApi/http";
 
 /**
- * 데모 사용자(02-1)·부서(02-2)·계정 신청(02 FR-ADM-10)·PM 재지정(02 PUT /admin/projects/pm) API.
+ * 데모 사용자(02-1)·부서(02-2)·계정 신청(02 FR-ADM-10)·PM 재지정(02 PUT /admin/projects/pm)·외부 계정(SCRUM-183) API.
  * 테이블은 ERD 02 관리(users·departments·account_requests·audit_logs)와 03 프로젝트(project_members·project_phases)를 따른다.
  * 서로 데이터를 나눠 쓰므로(사용자 부서명·부서 인원·승인으로 만든 사용자·새 PM 조건) 저장소 하나에 둔다.
  * 오류 본문은 공통 규약 6절대로 message·status만 준다(code 없음).
@@ -30,6 +32,8 @@ type Status = "ACTIVE" | "INACTIVE";
 type RequestStatus = "PENDING" | "APPROVED" | "REJECTED";
 /** 서버 AdditionalRole(ck_user_additional_roles_role) */
 type AdditionalRole = "KNOWLEDGE_HUB_ADMIN";
+/** 서버 UserAccountType. 외부 협력사는 만료일과 허용 프로젝트를 가진다 */
+type AccountType = "INTERNAL" | "EXTERNAL";
 
 /** users 행(02-1 AdminUserResponse에서 departmentName을 뺀 값) */
 interface StoredUser {
@@ -43,6 +47,11 @@ interface StoredUser {
   lastLoginAt: string | null;
   /** user_additional_roles 행(FR-ADM-13, BE V36). 역할 이름 오름차순 */
   additionalRoles: AdditionalRole[];
+  accountType: AccountType;
+  /** 외부 협력사 만료일(YYYY-MM-DD, 서울 날짜). 사내면 null */
+  externalExpiresOn: string | null;
+  /** external_account_projects 행의 프로젝트 id. 오름차순, 사내면 빈 목록 */
+  externalProjectIds: number[];
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +122,27 @@ const SEED_HUB_ADMIN_LOGIN_IDS = ["junho.baek"];
 const seedAdditionalRoles = (loginId: string): AdditionalRole[] => (SEED_HUB_ADMIN_LOGIN_IDS.includes(loginId) ? ["KNOWLEDGE_HUB_ADMIN"] : []);
 const isAdditionalRoleList = (value: unknown): value is AdditionalRole[] =>
   Array.isArray(value) && value.every((role) => ADDITIONAL_ROLES.includes(role as AdditionalRole));
+const ACCOUNT_TYPES: AccountType[] = ["INTERNAL", "EXTERNAL"];
+/** 데모 시드의 외부 협력사(외부 계정 화면을 바로 볼 수 있게, 2026-12-21 결정). 허용 프로젝트는 p1·p2 */
+const SEED_EXTERNAL_LOGIN_ID = "seokyung.moon";
+const SEED_EXTERNAL_EXPIRES_ON = "2027-06-30";
+const SEED_EXTERNAL_PROJECT_IDS = [1, 2];
+type AccountAccess = Pick<StoredUser, "accountType" | "externalExpiresOn" | "externalProjectIds">;
+const internalAccount = (): AccountAccess => ({ accountType: "INTERNAL", externalExpiresOn: null, externalProjectIds: [] });
+const seedAccount = (loginId: string): AccountAccess =>
+  loginId === SEED_EXTERNAL_LOGIN_ID
+    ? { accountType: "EXTERNAL", externalExpiresOn: SEED_EXTERNAL_EXPIRES_ON, externalProjectIds: [...SEED_EXTERNAL_PROJECT_IDS] }
+    : internalAccount();
+/** 저장된 계정 유형 칸이 온전한지(없거나 깨졌으면 시드 기본값으로 채운다) */
+const hasAccountFields = (user: Partial<StoredUser>) =>
+  ACCOUNT_TYPES.includes(user.accountType as AccountType) &&
+  (user.externalExpiresOn === null || typeof user.externalExpiresOn === "string") &&
+  Array.isArray(user.externalProjectIds) &&
+  user.externalProjectIds.every((id) => Number.isInteger(id));
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const isCalendarDate = (value: string) => DATE_PATTERN.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+/** BE와 같이 만료일은 서울 날짜 기준으로 오늘 이후여야 한다 */
+const seoulToday = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 /** 02-1 loginId: 50자 이하, 영문·숫자·.·_·- */
 const LOGIN_ID_PATTERN = /^[A-Za-z0-9._-]{1,50}$/;
 const NAME_MAX = 50;
@@ -152,6 +182,7 @@ export const demoDirectorySeed = (): DemoDirectoryData => {
     jobTitle: user.job || null,
     lastLoginAt: user.active ? new Date(Date.parse("2027-01-07T00:00:00Z") - index * 3_600_000).toISOString() : null,
     additionalRoles: seedAdditionalRoles(user.email.split("@")[0]),
+    ...seedAccount(user.email.split("@")[0]),
     createdAt: SEED_AT,
     updatedAt: SEED_AT,
   }));
@@ -220,8 +251,13 @@ const parse = (raw: unknown): DemoDirectoryData | null => {
       ROLES.includes(item.systemRole as Role) &&
       (item.additionalRoles === undefined || isAdditionalRoleList(item.additionalRoles)),
   );
-  // SCRUM-196 전에 저장된 사용자에는 추가 역할 칸이 없다. 다른 데모 데이터는 그대로 두고 시드 기본값만 채운다
-  const users = storedUsers?.map((user) => (user.additionalRoles === undefined ? { ...user, additionalRoles: seedAdditionalRoles(user.loginId) } : user)) ?? null;
+  // SCRUM-196 전에 저장된 사용자에는 추가 역할 칸이, SCRUM-183 전에는 계정 유형 칸이 없다. 다른 데모 데이터는 그대로 두고 시드 기본값만 채운다
+  const users =
+    storedUsers?.map((user) => ({
+      ...user,
+      additionalRoles: user.additionalRoles ?? seedAdditionalRoles(user.loginId),
+      ...(hasAccountFields(user) ? {} : seedAccount(user.loginId)),
+    })) ?? null;
   const departments = everyOrNull<StoredDepartment>(raw.departments, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.name === "string" && Number.isInteger(item.version));
   const userHistories = everyOrNull<DemoDirectoryData["userHistories"][number]>(raw.userHistories, (item) => isRecord(item) && Number.isInteger(item.userId) && isRecord(item.entry));
   const accountRequests = everyOrNull<StoredAccountRequest>(raw.accountRequests, (item) => isRecord(item) && Number.isInteger(item.id) && typeof item.status === "string");
@@ -257,6 +293,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
   const userDto = (data: DemoDirectoryData, user: StoredUser) => ({
     ...user,
     additionalRoles: [...user.additionalRoles],
+    externalProjectIds: [...user.externalProjectIds],
     departmentName: data.departments.find((dept) => dept.id === user.departmentId)?.name ?? null,
   });
   /** 02-2 AdminDepartmentResponse(version은 응답에 없다). 인원은 직접 소속 활성 사용자만 */
@@ -293,6 +330,72 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     data.users.filter((user) => user.id !== userId && user.systemRole === "SYSTEM_ADMIN" && user.status === "ACTIVE").length;
   const isSelf = (userId: number) => context.actor().userId === userId;
 
+  /* ----- 외부 계정 (SCRUM-183) ----- */
+  /** 허용 프로젝트 후보는 데모 저장소의 프로젝트(새로 만든 프로젝트 포함). 연결이 없으면 null */
+  const projectOptions = () => {
+    const bridge = demoStoreBridge();
+    if (!bridge) return null;
+    return bridge.read().projects.map((project) => ({ id: toDemoNumber("project", project.id), code: project.code, name: project.name }));
+  };
+
+  /**
+   * 계정 유형·만료일·허용 프로젝트 확인(BE AdminUserService.validateAccountAccess와 같은 순서).
+   * 사내: 만료일·프로젝트가 없어야 한다. 외부: 오늘(서울) 이후 만료일과 프로젝트 1개 이상, 시스템 역할은 일반 사용자만.
+   * 형식이 틀리면 400 INVALID_REQUEST, 규칙 위반은 400 INVALID_EXTERNAL_ACCOUNT, 없는 프로젝트는 404.
+   */
+  const readAccountAccess = (
+    body: Record<string, unknown>,
+    systemRole: Role,
+    { required }: { required: boolean },
+  ): { access?: AccountAccess; error?: DemoResult } => {
+    const rawType = body.accountType ?? (required ? undefined : "INTERNAL");
+    const rawExpiry = body.externalExpiresOn ?? null;
+    const rawProjects = body.externalProjectIds ?? null;
+    if (
+      !ACCOUNT_TYPES.includes(rawType as AccountType) ||
+      (rawExpiry !== null && (typeof rawExpiry !== "string" || !isCalendarDate(rawExpiry))) ||
+      (rawProjects !== null && (!Array.isArray(rawProjects) || !rawProjects.every((id) => Number.isInteger(id) && (id as number) > 0)))
+    ) {
+      return { error: fail(400, DEMO_TEXT.invalidRequest) };
+    }
+    const accountType = rawType as AccountType;
+    const projectIds = [...new Set((rawProjects ?? []) as number[])].sort((a, b) => a - b);
+    if (accountType === "INTERNAL") {
+      return rawExpiry !== null || projectIds.length > 0
+        ? { error: fail(400, DEMO_TEXT.invalidExternalAccount) }
+        : { access: internalAccount() };
+    }
+    if (rawExpiry === null || (rawExpiry as string) < seoulToday(context.now()) || projectIds.length === 0) return { error: fail(400, DEMO_TEXT.invalidExternalAccount) };
+    const options = projectOptions();
+    if (!options) return { error: fail(503, DEMO_TEXT.demoStoreUnavailable) };
+    if (projectIds.some((id) => !options.some((option) => option.id === id))) return { error: fail(404, DEMO_TEXT.projectNotFound) };
+    if (systemRole !== "USER") return { error: fail(400, DEMO_TEXT.invalidExternalAccount) };
+    return { access: { accountType, externalExpiresOn: rawExpiry as string, externalProjectIds: projectIds } };
+  };
+
+  /** PATCH /admin/users/{id}/external-account: 전체 교체. 같으면 이력 없이 현재 값, 바뀌면 USER_PROFILE_CHANGED에 바뀐 칸만 */
+  const changeExternalAccount = (data: DemoDirectoryData, user: StoredUser, body: Record<string, unknown>): DemoResult => {
+    const { access, error } = readAccountAccess(body, user.systemRole, { required: true });
+    if (!access) return error as DemoResult;
+    const before = { accountType: user.accountType, externalExpiresOn: user.externalExpiresOn, externalProjectIds: user.externalProjectIds };
+    const changes = (["accountType", "externalExpiresOn", "externalProjectIds"] as const).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(access[field]));
+    if (changes.length === 0) return ok(userDto(data, user));
+    const at = now();
+    addUserHistory(data, user.id, "USER_PROFILE_CHANGED", Object.fromEntries(changes.map((field) => [field, { before: before[field], after: access[field] }])), at);
+    Object.assign(user, access, { updatedAt: at });
+    return save(data, ok(userDto(data, user)));
+  };
+
+  const projectOptionRoute = (method: string, path: string, query: URLSearchParams): DemoResult | null => {
+    if (path !== "/admin/projects/options") return null;
+    if (method !== "GET") return fail(404, DEMO_TEXT.notFound);
+    const options = projectOptions();
+    if (!options) return fail(503, DEMO_TEXT.demoStoreUnavailable);
+    // BE: id 오름차순 커서 목록, 최대 100건
+    const result = ascendingPage(options, query);
+    return result ? ok(result) : fail(400, DEMO_TEXT.invalidRequest);
+  };
+
   /* ----- 사용자 (02-1) ----- */
   const listUsers = (query: URLSearchParams): DemoResult => {
     const data = store.read();
@@ -320,14 +423,21 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
   };
 
   /** users 행을 만든다(사용자 추가·계정 신청 승인 공용). 실패하면 오류 결과 */
-  const insertUser = (data: DemoDirectoryData, input: { loginId: string; name: string; systemRole: Role; departmentId: number | null; jobTitle: string | null }) => {
+  const insertUser = (
+    data: DemoDirectoryData,
+    input: { loginId: string; name: string; systemRole: Role; departmentId: number | null; jobTitle: string | null },
+    readAccess: () => { access?: AccountAccess; error?: DemoResult } = () => ({ access: internalAccount() }),
+  ) => {
     if (data.users.some((user) => user.loginId.toLowerCase() === input.loginId.toLowerCase())) return { error: fail(409, DEMO_TEXT.duplicateLoginId) };
     const departmentError = checkDepartment(data, input.departmentId, input.systemRole);
     if (departmentError) return { error: departmentError };
+    // BE와 같이 아이디 중복·부서 확인 다음에 계정 유형을 확인한다
+    const { access, error } = readAccess();
+    if (!access) return { error };
     const at = now();
-    const user: StoredUser = { id: nextId(data.users.map((item) => item.id)), ...input, status: "ACTIVE", lastLoginAt: null, additionalRoles: [], createdAt: at, updatedAt: at };
+    const user: StoredUser = { id: nextId(data.users.map((item) => item.id)), ...input, status: "ACTIVE", lastLoginAt: null, additionalRoles: [], ...access, createdAt: at, updatedAt: at };
     data.users.push(user);
-    addUserHistory(data, user.id, "USER_CREATED", { ...input }, at);
+    addUserHistory(data, user.id, "USER_CREATED", { ...input, ...access }, at);
     return { user };
   };
 
@@ -340,7 +450,9 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
       return fail(400, DEMO_TEXT.invalidRequest);
     }
     const data = store.read();
-    const { user, error } = insertUser(data, { loginId, name, systemRole: role, departmentId: (body.departmentId as number | null | undefined) ?? null, jobTitle });
+    const { user, error } = insertUser(data, { loginId, name, systemRole: role, departmentId: (body.departmentId as number | null | undefined) ?? null, jobTitle }, () =>
+      readAccountAccess(body, role, { required: false }),
+    );
     // 02-1: 계정만 만든다(비밀번호 없음). 임시 비밀번호는 password-reset으로 따로 발급한다
     return user ? save(data, ok(userDto(data, user))) : (error as DemoResult);
   };
@@ -412,7 +524,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
       if (method === "POST") return body ? createUser(body) : fail(400, DEMO_TEXT.invalidRequest);
       return fail(404, DEMO_TEXT.notFound);
     }
-    const match = /^\/admin\/users\/([^/]+)(?:\/(system-role|additional-roles|status|histories|password-reset))?$/.exec(path);
+    const match = /^\/admin\/users\/([^/]+)(?:\/(system-role|additional-roles|external-account|status|histories|password-reset))?$/.exec(path);
     if (!match) return null;
     const userId = parsePositiveInt(match[1]);
     if (userId === null) return fail(400, DEMO_TEXT.invalidRequest);
@@ -425,6 +537,7 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
     if (action === "system-role" && method === "PATCH") return body ? changeRole(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "additional-roles" && method === "PATCH") return body ? changeAdditionalRoles(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "status" && method === "PATCH") return body ? changeStatus(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
+    if (action === "external-account" && method === "PATCH") return body ? changeExternalAccount(data, user, body) : fail(400, DEMO_TEXT.invalidRequest);
     if (action === "histories" && method === "GET") {
       const result = descendingPage(
         data.userHistories.filter((item) => item.userId === userId).map((item) => item.entry),
@@ -676,6 +789,6 @@ export const createDirectoryHandler = function (context: DemoContext): DemoHandl
   return ({ method, url, body }) => {
     const path = url.pathname;
     const query = url.searchParams;
-    return userRoute(method, path, query, body) ?? departmentRoute(method, path, query, body) ?? accountRoute(method, path, query, body) ?? projectRoute(method, path, body);
+    return userRoute(method, path, query, body) ?? departmentRoute(method, path, query, body) ?? accountRoute(method, path, query, body) ?? projectOptionRoute(method, path, query) ?? projectRoute(method, path, body);
   };
 };

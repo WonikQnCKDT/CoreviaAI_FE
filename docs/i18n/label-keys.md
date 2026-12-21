@@ -192,6 +192,7 @@
 | `admin.errorLog.toDate` | 종료일 | admin.errorLog |
 | `admin.errorLog.user` | 사용자 | admin.errorLog |
 | `admin.errorLog.userIdFallback` | 사용자 #{id} | admin.errorLog |
+| `admin.expiryInline` | 만료 {date} | admin |
 | `admin.externalAccountButton` | 외부 계정 설정 | admin |
 | `admin.externalAccountDescription` | 계정 유형과 외부 사용자의 만료일 및 접근 가능한 프로젝트를 설정합니다. | admin |
 | `admin.externalAccountSaved` | 계정 유형과 외부 접근 범위를 저장했습니다. | admin |
@@ -238,7 +239,10 @@
 | `admin.historyArrowAria` | 에서 | admin |
 | `admin.historyDescription` | 최신 변경이 위에 옵니다. 비밀번호 초기화는 기록만 남고 내용은 저장하지 않습니다. | admin |
 | `admin.hubAdminAria` | {name} 지식 허브 관리자 | admin |
+| `admin.hubAdminBadge` | 허브 관리자 | admin |
+| `admin.hubAdminGrantMenu` | 지식 허브 관리자 지정 | admin |
 | `admin.hubAdminNote` | 지식 허브 관리자는 시스템 역할과 별도로 줄 수 있는 추가 역할이며, 켜고 끄면 바로 저장되고 이력에 남습니다. | admin |
+| `admin.hubAdminRevokeMenu` | 지식 허브 관리자 해제 | admin |
 | `admin.inactiveSuffix` |  (비활성) | admin |
 | `admin.jobTitleTooLong` | 직무는 50자 이하로 입력해 주세요. | admin |
 | `admin.label.add` | 라벨 등록 | admin.label |
@@ -299,6 +303,7 @@
 | `admin.labelGroup.project` | 프로젝트 | admin.labelGroup |
 | `admin.labelGroup.risk` | 리스크 | admin.labelGroup |
 | `admin.labelGroup.work` | WBS·업무 | admin.labelGroup |
+| `admin.lastLoginInline` | 마지막 로그인 {time} | admin |
 | `admin.loadDepartmentsFailed` | 부서 목록을 불러오지 못했습니다 | admin |
 | `admin.loadHistoryFailed` | 변경 이력을 불러오지 못했습니다 | admin |
 | `admin.loading` | 불러오는 중입니다 | admin |
@@ -449,6 +454,7 @@
 | `admin.topLevelDepartment` | 최상위 부서 | admin |
 | `admin.userCreateDescription` | 계정만 만들어집니다. 만든 뒤 임시 비밀번호를 발급해야 로그인할 수 있습니다. | admin |
 | `admin.userEditDescription` | 시스템 역할과 상태는 목록에서 따로 바꿉니다. | admin |
+| `admin.userMenu` | 사용자 관리 | admin |
 | `admin.userRoleAria` | {name} 시스템 역할 | admin |
 | `admin.usersDescription` | 계정·부서·직무·시스템 역할을 관리합니다. 사용자는 삭제하지 않고 비활성화합니다. | admin |
 | `admin.usersListAria` | 사용자 목록 | admin |

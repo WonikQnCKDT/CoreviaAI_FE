@@ -79,6 +79,10 @@ export const ADMIN_TEXT = defineLabels("admin", {
   colUser: "사용자",
   colAccountType: "계정 유형",
   colExternalExpiry: "만료일",
+  /** 만료일 열을 숨긴 좁은 폭에서 계정 유형 아래에 붙는 한 줄 */
+  expiryInline: "만료 {date}",
+  /** 마지막 로그인 열을 숨긴 좁은 폭에서 이름 아래에 붙는 한 줄 */
+  lastLoginInline: "마지막 로그인 {time}",
   accountTypeInternal: "사내",
   accountTypeExternal: "외부 협력사",
   fieldAccountType: "계정 유형",
@@ -104,6 +108,12 @@ export const ADMIN_TEXT = defineLabels("admin", {
   userRoleAria: "{name} 시스템 역할",
   colHubAdmin: "지식 허브 관리자",
   hubAdminAria: "{name} 지식 허브 관리자",
+  /** 지식 허브 열을 숨긴 좁은 폭에서 이름 옆에 붙는 배지 */
+  hubAdminBadge: "허브 관리자",
+  hubAdminGrantMenu: "지식 허브 관리자 지정",
+  hubAdminRevokeMenu: "지식 허브 관리자 해제",
+  /** 좁은 폭에서 관리 버튼을 모은 ⋯ 메뉴의 이름 */
+  userMenu: "사용자 관리",
   hubAdminNote: "지식 허브 관리자는 시스템 역할과 별도로 줄 수 있는 추가 역할이며, 켜고 끄면 바로 저장되고 이력에 남습니다.",
   inactiveSuffix: " (비활성)",
   deptFilterExcludesChildren: "부서 필터는 하위 부서를 포함하지 않습니다.",

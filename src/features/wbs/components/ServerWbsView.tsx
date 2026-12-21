@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import ProgressBar from "@/components/ui/ProgressBar";
+import RowMenu, { type RowMenuItem } from "@/components/ui/RowMenu";
 import { parseRouteId } from "@/utils/routeId";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
 import { useAuth } from "@/features/auth/authContext";
@@ -22,7 +23,6 @@ import {
 } from "@/features/wbs/api/wbsApi";
 import ServerTaskDetailDialog from "@/features/board/components/ServerTaskDetailDialog";
 import ServerMilestonePanel from "@/features/wbs/components/ServerMilestonePanel";
-import WbsRowMenu, { type WbsRowMenuItem } from "@/features/wbs/components/WbsRowMenu";
 import TaskDependencyDialog from "@/features/wbs/components/TaskDependencyDialog";
 import { canEditDependencies } from "@/features/wbs/utils/dependencyRules";
 import WbsProgressDialog from "@/features/wbs/components/WbsProgressDialog";
@@ -430,7 +430,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
 
   const actions = (item: WbsItem) => {
     // 자주 쓰는 순서로 둔다. 선행 작업은 볼 수 있는 사람 모두 열람하고, 편집 가능 여부는 대화상자 안에서 나눈다
-    const items: WbsRowMenuItem[] = [];
+    const items: RowMenuItem[] = [];
     if (canEditItem(viewer, item)) {
       items.push({ key: "edit", label: WBS_TEXT.edit, icon: "ri-pencil-line", onClick: () => setFormTarget({ kind: "edit", item }) });
     }
@@ -452,7 +452,7 @@ export default function ServerWbsView({ project }: { project: Project & { server
     }
     return (
       <div className="flex justify-end">
-        <WbsRowMenu name={item.name} items={items} disabled={busy} />
+        <RowMenu label={WBS_TEXT.moreActions} name={item.name} items={items} disabled={busy} />
       </div>
     );
   };

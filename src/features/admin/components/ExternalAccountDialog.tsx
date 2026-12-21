@@ -33,29 +33,39 @@ const ExternalAccountDialog = function ({ user, onClose, onSaved, onStale }: Ext
   const [submitting, setSubmitting] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
 
+  // 창을 열 때(대상 사용자가 바뀔 때)만 저장된 값으로 채운다.
+  // 계정 유형을 바꿀 때마다 다시 채우면 고른 값이 저장된 값으로 되돌아가 선택이 안 된다(SCRUM-183)
   useEffect(() => {
     controllerRef.current?.abort();
     setAccountType(user?.accountType ?? "INTERNAL");
     setExpiresOn(user?.externalExpiresOn ?? "");
     setProjectIds(user?.externalProjectIds ?? []);
     setError(null);
+    setSubmitting(false);
+  }, [user]);
+
+  // 외부 협력사가 선택돼 있을 때만 허용 프로젝트 목록을 불러온다. 고른 값은 건드리지 않는다
+  useEffect(() => {
     if (!user || accountType !== "EXTERNAL") {
       setProjectsState("idle");
       return;
     }
-    setProjectsState("loading");
-
     const controller = new AbortController();
-    controllerRef.current = controller;
-    fetchAllAdminProjectOptions({ signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (result.ok === true) {
-        setProjects(result.data);
-        setProjectsState("ready");
-      } else {
-        setProjectsState("error");
-      }
-    });
+    setProjectsState("loading");
+    fetchAllAdminProjectOptions({ signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.ok === true) {
+          setProjects(result.data);
+          setProjectsState("ready");
+        } else {
+          setProjectsState("error");
+        }
+      })
+      // 예상 못 한 예외도 '불러오지 못함 + 다시 시도'로 보여 로딩에 멈추지 않게 한다
+      .catch(() => {
+        if (!controller.signal.aborted) setProjectsState("error");
+      });
     return () => controller.abort();
   }, [user, accountType, reloadProjects]);
 
