@@ -97,14 +97,15 @@ export default function ToolbarMenu({ label, trigger, children, panelClassName =
 }
 
 /** selected: 지금 적용된 항목(목록 종류 등). 오른쪽에 체크 표시를 하고 눌림 상태로 읽힌다 */
-export function MenuItem({ icon, label, hint, danger, selected, onClick }: { icon?: string; label: string; hint?: string; danger?: boolean; selected?: boolean; onClick: () => void }) {
+export function MenuItem({ icon, label, hint, danger, selected, disabled = false, onClick }: { disabled?: boolean; icon?: string; label: string; hint?: string; danger?: boolean; selected?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
+      disabled={disabled}
       onClick={onClick}
       aria-pressed={selected === undefined ? undefined : selected}
-      className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] ${
+      className={`flex min-h-8 w-full disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] ${
         danger ? "text-danger hover:bg-danger-soft" : "text-fg hover:bg-surface-hover"
       }`}
     >
