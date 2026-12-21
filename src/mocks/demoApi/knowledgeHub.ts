@@ -414,3 +414,9 @@ export const readPublishedDemoEntry = function (context: DemoContext, registrati
   const version = data.versions.find((item) => item.id === registration.approvedVersionId);
   return version ? { noteNumber: toDemoNumber("note", registration.noteId), title: version.title } : null;
 };
+
+/** 회사 문서(전사 공용)를 id로 찾는다(서버 KnowledgeHubCompanyNoteService.get처럼 AI WBS 초안 첨부에 쓴다). 없으면 null(서버는 KNOWLEDGE_COMPANY_NOTE_NOT_FOUND 404) */
+export const readDemoCompanyNote = function (context: DemoContext, companyNoteId: number) {
+  const note = demoHubStore(context).store.read().companyNotes.find((item) => item.id === companyNoteId);
+  return note ? { title: note.title } : null;
+};
