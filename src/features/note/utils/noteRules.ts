@@ -10,11 +10,17 @@ export const NOTE_TITLE_MAX = 200;
 /** 서버 검증과 같다(NoteFolderRequest name ≤ 100) */
 export const FOLDER_NAME_MAX = 100;
 /** 노트 태그는 이 세 가지로 고정한다(서버 노트 API와 같은 코드). 화면에는 NOTE_TAG_LABEL로 보인다 */
-export const NOTE_TAGS = ["WORKLOG", "MEETING", "WEEKLY_REPORT"] as const;
+export const NOTE_TAGS = ["WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"] as const;
 export type NoteTagCode = (typeof NOTE_TAGS)[number];
 export const isNoteTag = (value: unknown): value is NoteTagCode => typeof value === "string" && (NOTE_TAGS as readonly string[]).includes(value);
 /** 태그 표시 이름. 고정 태그가 아닌 옛 값은 그대로 보인다 */
 export const noteTagLabel = (tag: string) => (isNoteTag(tag) ? NOTE_TAG_LABEL[tag] : tag);
+/** 노트 화면 주소의 검색어 파라미터(?q=). 다른 화면에서 태그 검색으로 노트 화면을 연다 */
+export const NOTES_QUERY_PARAM = "q";
+/** 주소로 받는 검색어 최대 길이(긴 주소로 검색칸을 채우지 않는다) */
+export const NOTES_QUERY_MAX = 100;
+/** 이 태그가 붙은 내 노트를 찾아 보이는 노트 화면 주소(예: /notes?q=%23업무일지) */
+export const notesTagSearchPath = (tag: NoteTagCode) => `/notes?${new URLSearchParams({ [NOTES_QUERY_PARAM]: `#${noteTagLabel(tag)}` }).toString()}`;
 /** 불러올 수 있는 .md 파일 크기(1MB) */
 export const IMPORT_MAX_BYTES = 1_000_000;
 const IMPORT_EXTENSIONS = [".md", ".markdown", ".txt"];

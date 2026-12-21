@@ -297,6 +297,9 @@ export const NOTE_SECTION_TEXT = defineLabels("note.section", {
   projectNote: "프로젝트 노트",
   newProjectNote: "{name}에 새 노트",
   newProjectNoteTitle: "새 프로젝트 노트",
+  projectTemplateMissing: "이 폴더의 기본 양식을 찾을 수 없습니다. 시스템 관리자에게 확인해 주세요.",
+  localOrder: "위·아래 이동은 현재 브라우저에만 저장됩니다.",
+  deleteProjectNoteBody: "‘{name}’ 노트 원본을 삭제할까요? 공유된 모든 위치에서 사라지며 복구할 수 없습니다. 폴더는 유지됩니다.",
   personal: "개인",
   toggle: "{name} 펼치기·접기",
   retry: "다시 시도",
@@ -333,4 +336,4 @@ export const NOTE_HUB_TEXT = defineLabels("note.hub", {
 });
 
 /** 노트 고정 태그 표시 이름(코드는 noteRules의 NOTE_TAGS) */
-export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서" });
+export const NOTE_TAG_LABEL = defineLabels("note.tag", { WORKLOG: "업무일지", MEETING: "회의록", WEEKLY_REPORT: "주간보고서", PROGRESS_REPORT: "진행보고서" });

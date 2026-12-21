@@ -34,11 +34,11 @@ import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
-import { NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_SECTION_TEXT as PROJECT_NOTE_TEXT, NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { useAssistantNote } from "@/features/assistant/assistantContext";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
-import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
+import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, NOTES_QUERY_MAX, NOTES_QUERY_PARAM, titleFromFileName } from "@/features/note/utils/noteRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -128,6 +128,8 @@ const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  /** 주소의 검색어(?q=)는 들어올 때 한 번만 검색칸에 넣는다 */
+  const [initialQuery] = useState(() => searchParams.get(NOTES_QUERY_PARAM)?.slice(0, NOTES_QUERY_MAX) ?? "");
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -146,6 +148,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [editor, setEditor] = useState<Editor | null>(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [projectRefresh, setProjectRefresh] = useState(0);
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; path: string } | null>(null);
+  const editableTitles = useMemo(() => new Map(state.notes.filter((n) => !n.readOnly).map((n) => [n.id, n.title] as const)), [state.notes]);
   const [linkBusy, setLinkBusy] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
   /** 노트 자리의 템플릿 탭: 고르기("새 노트") → 양식·작성, 또는 템플릿 수정·새로 만들기. 노트 탭을 보는 동안에도 내용을 남겨 둔다 */
@@ -346,7 +351,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     opened.current = true;
     const raw = searchParams.get("note");
     const requested = raw ? resolveNoteParam(raw) : null;
-    const first = (requested && state.notes.find((note) => note.id === requested)) || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    // 내 노트 목록에 없는 노트(프로젝트 폴더 노트 등)는 최근 노트를 먼저 열고, 아래 효과가 그 노트를 직접 받아 바꿔 연다
+    const found = requested ? state.notes.find((note) => note.id === requested) : undefined;
+    const first = found || [...state.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
     if (first) openNote(first.id, first.id === requested);
   }, [tree.status, searchParams, resolveNoteParam, state.notes, openNote]);
 
@@ -356,6 +363,31 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
     setPendingOpenId(null);
     openNote(pendingOpenId);
   }, [pendingOpenId, state.notes, openNote]);
+
+  /**
+   * 내 노트 목록에 없는 노트를 ID로 받아 연다. 서버 내 노트 목록(/me/notes)은 프로젝트 폴더 노트를 주지 않는다.
+   * 내 노트면 목록에 넣어 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다.
+   * quietNotFound: 주소(?note=)로 온 없는·볼 수 없는 노트(404)는 알리지 않고 지금 노트를 둔다.
+   */
+  const openNoteById = useCallback(
+    (noteId: string, quietNotFound = false) => {
+      const request = ++sharedRequest.current;
+      void noteApi.fetchNote({ noteId }).then((result) => {
+        if (request !== sharedRequest.current) return;
+        if (result.ok === false) {
+          if (quietNotFound && result.failure.kind === "http" && result.failure.status === 404) return;
+          return notifyFailure(result.failure);
+        }
+        if (!result.data.readOnly) {
+          setState((prev) => (prev.notes.some((note) => note.id === noteId) ? prev : { ...prev, notes: [...prev.notes, result.data] }));
+          setPendingOpenId(noteId);
+          return;
+        }
+        setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
+      });
+    },
+    [notifyFailure],
+  );
 
   /**
    * 이 화면을 연 채로 주소가 ?note=, ?entry=(지식 허브 문서), ?company=(전사 문서)로 바뀌면(AI 도우미 카드 등) 그 노트·문서를 연다.
@@ -376,9 +408,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const requested = resolveNoteParam(noteParam);
       if (requested && state.notes.some((note) => note.id === requested)) openNote(requested);
       else if (requested) {
-        setPendingOpenId(requested);
+        // 방금 AI 답을 저장한 노트처럼 새 폴더에 있을 수 있어 목록을 다시 받은 뒤 그 노트를 직접 받아 연다
         void loadTree().then((result) => {
-          if (result !== null && result !== true) notifyFailure(result);
+          if (result === null) return;
+          if (result !== true) return notifyFailure(result);
+          openNoteById(requested, true);
         });
       }
     }
@@ -392,22 +426,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       },
       { replace: true },
     );
-  }, [tree.status, noteParam, entryParam, companyParam, hub, resolveNoteParam, state.notes, openNote, loadTree, notifyFailure, setSearchParams]);
+  }, [tree.status, noteParam, entryParam, companyParam, hub, resolveNoteParam, state.notes, openNote, openNoteById, loadTree, notifyFailure, setSearchParams]);
 
   /** 프로젝트 노트: 내 노트면 편집기로, 다른 멤버가 공유한 노트면 읽기 전용으로 연다 */
   const openProjectNote = (noteId: string) => {
     if (state.notes.some((note) => note.id === noteId)) return openNote(noteId);
-    const request = ++sharedRequest.current;
-    void noteApi.fetchNote({ noteId }).then((result) => {
-      if (request !== sharedRequest.current) return;
-      if (result.ok === false) return notifyFailure(result.failure);
-      if (!result.data.readOnly) {
-        setState((prev) => prev.notes.some((note) => note.id === noteId) ? prev : { ...prev, notes: [...prev.notes, result.data] });
-        setPendingOpenId(noteId);
-        return;
-      }
-      setDoc({ kind: "shared", noteId, title: result.data.title, content: result.data.markdown, updatedAt: result.data.updatedAt });
-    });
+    openNoteById(noteId);
   };
 
   const onProjectNoteCreated = (noteId: string) => {
@@ -589,6 +613,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await noteApi.updateNote({ noteId, patch: { folderId } });
       if (result.ok === false) return notifyFailure(result.failure);
       patchNote(noteId, { folderId: result.data.folderId, updatedAt: result.data.updatedAt });
+      setProjectRefresh((value) => value + 1);
       notify(NOTE_TEXT.toastMoved);
     });
 
@@ -598,7 +623,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await noteApi.deleteNote({ noteId });
       if (result.ok === false) return notifyFailure(result.failure);
       setState((prev) => ({ ...prev, notes: prev.notes.filter((note) => note.id !== noteId) }));
+      sharedRequest.current += 1;
+      setPendingOpenId((current) => current === noteId ? null : current);
       closeTabs([noteId]);
+      setProjectRefresh((value) => value + 1);
+      setRemoveTarget(null);
       notify(NOTE_TEXT.toastNoteDeleted);
     });
 
@@ -849,6 +878,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             expandedIds={expandedIds}
             manualSort={demoExtras}
             tagSearch={demoExtras}
+            initialQuery={initialQuery}
             defaultFolderId={defaultFolderId}
             onToggleFolder={(id) => setExpandedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))}
             onSelectFolder={(id) => {
@@ -904,6 +934,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 projectNotesSupported={demoExtras || mode === "api"}
                 onOpenProjectNote={openProjectNote}
                 onProjectNoteCreated={onProjectNoteCreated}
+                editableTitles={editableTitles}
+                orderAccount={mode === "demo" ? "demo-" + currentUser.id : "api-" + account?.userId}
+                onRenameProjectNote={onRenameNote}
+                onMoveProjectNote={onMoveNote}
+                projectRefresh={projectRefresh}
+                onRemoveProjectNote={(id, path) => setRemoveTarget({ id, path })}
                 notifyFailure={notifyFailure}
               />
             }
@@ -1052,7 +1088,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 })}
                 <NoteTagBar
                   tags={activeNote.tags}
-                  onAdd={(tag) => saveTags(activeNote.id, (tags) => (tags.includes(tag) ? tags : [...tags, tag]))}
+                  onAdd={(tag) => saveTags(activeNote.id, () => [tag])}
                   onRemove={(tag) => saveTags(activeNote.id, (tags) => tags.filter((item) => item !== tag))}
                 />
                 <p className="mt-4 flex items-center gap-1.5 text-[10.5px] text-fg-placeholder">
@@ -1147,6 +1183,23 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         <p className="text-[12.5px] text-fg">{templateTab?.mode === "company" ? HUB_TEXT.discardCompany : NOTE_TEMPLATE_TEXT.discardBody}</p>
       </Modal>
 
+      <Modal
+        open={removeTarget !== null}
+        title={NOTE_TEXT.dialogDeleteNote}
+        onClose={() => { if (!busy) setRemoveTarget(null); }}
+        width="max-w-sm"
+        footer={(
+          <>
+            <button type="button" className="btn-outline" disabled={busy} onClick={() => setRemoveTarget(null)}>{NOTE_TEXT.cancel}</button>
+            <button type="button" className="btn-primary" disabled={busy || !removeTarget || !editableTitles.has(removeTarget.id)}
+              onClick={() => { if (removeTarget && editableTitles.has(removeTarget.id)) onDeleteNote(removeTarget.id); }}>
+              {NOTE_TEXT.confirmDelete}
+            </button>
+          </>
+        )}
+      >
+        {removeTarget && <p className="break-words text-[12.5px] text-fg">{formatLabel(PROJECT_NOTE_TEXT.deleteProjectNoteBody, { name: removeTarget.path })}</p>}
+      </Modal>
       <Modal
         open={deletingTemplate !== null}
         title={NOTE_TEMPLATE_TEXT.deleteTitle}

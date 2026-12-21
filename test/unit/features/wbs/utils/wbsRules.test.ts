@@ -16,7 +16,6 @@ import {
   interpretDraftFailure,
   interpretWbsFailure,
   moveTarget,
-  parseEffort,
   parseProgress,
   reparentCandidates,
   resolveDropMove,
@@ -44,6 +43,7 @@ const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   endDate: "2026-12-05",
   scheduleDerived: false,
   estimatedEffort: null,
+  estimatedHours: null,
   progress: 0,
   status: "todo",
   source: "manual",
@@ -212,7 +212,7 @@ describe("입력 검증", () => {
     assigneeUserIds: [],
     startDate: "2026-12-01",
     endDate: "2026-12-01",
-    effort: "",
+    hours: "",
     ...overrides,
   });
 
@@ -250,17 +250,27 @@ describe("입력 검증", () => {
   });
 
   it.each([
-    ["", { ok: true, value: null }],
-    ["0.1", { ok: true, value: 0.1 }],
-    ["99999.9", { ok: true, value: 99999.9 }],
-    ["0", { ok: false }],
-    ["0.05", { ok: false }],
-    ["100000", { ok: false }],
-    ["1.25", { ok: false }],
-    ["-1", { ok: false }],
-    ["abc", { ok: false }],
-  ])("예상 공수 %s", (raw, expected) => {
-    expect(parseEffort(raw)).toEqual(expected);
+    ["0", false],
+    ["-1", false],
+    ["799999.3", false],
+    ["abc", false],
+    ["0.8", true],
+    ["799999.2", true],
+  ])("예상 소요 시간 %s → 통과 %s", (hours, passes) => {
+    const result = validateWbsForm(values({ hours }));
+    expect(result.ok).toBe(passes);
+    if (!passes) expect(result).toEqual({ ok: false, message: WBS_FORM_TEXT.hoursInvalid });
+  });
+
+  it("예상 소요 시간: 처음 값과 같으면 바꾸지 않음, 비우면 삭제, 새 값은 숫자로", () => {
+    const same = validateWbsForm(values({ hours: " 16 " }), "16");
+    expect(same).toMatchObject({ ok: true, fields: { estimatedHours: 16, hoursChanged: false } });
+    const cleared = validateWbsForm(values({ hours: "" }), "16");
+    expect(cleared).toMatchObject({ ok: true, fields: { estimatedHours: null, hoursChanged: true } });
+    const changed = validateWbsForm(values({ hours: "12.5" }), "16");
+    expect(changed).toMatchObject({ ok: true, fields: { estimatedHours: 12.5, hoursChanged: true } });
+    // 예전 MD만 있는 업무(처음 값 빈칸)를 그대로 두면 시간을 보내지 않는다
+    expect(validateWbsForm(values({ hours: "" }), "")).toMatchObject({ ok: true, fields: { estimatedHours: null, hoursChanged: false } });
   });
 
   it.each([
@@ -320,6 +330,9 @@ describe("실패 해석 (status 기준, code 없음)", () => {
       WBS_DRAFT_TEXT.sourceBlocked,
     );
     expect(interpretDraftFailure("generate", http(403)).message).toBe(WBS_DRAFT_TEXT.pmOnly);
+    // 첨부 노트를 볼 수 없으면 노트 안내, 같은 404라도 다른 코드는 기존 안내
+    expect(interpretDraftFailure("generate", { kind: "http", status: 404, code: "NOTE_NOT_FOUND", message: null })).toEqual({ message: WBS_DRAFT_TEXT.noteNotFound, discardDraft: false });
+    expect(interpretDraftFailure("generate", { kind: "http", status: 404, code: "PROJECT_NOT_FOUND", message: null }).message).toBe(WBS_TEXT.unavailable);
     expect(interpretDraftFailure("apply", http(404))).toEqual({ message: WBS_DRAFT_TEXT.expired, discardDraft: true });
     expect(interpretDraftFailure("apply", http(409))).toEqual({ message: WBS_DRAFT_TEXT.alreadyApplied, discardDraft: true });
     expect(interpretDraftFailure("apply", http(400, "선후행 관계에 순환이 있습니다"))).toEqual({ message: "선후행 관계에 순환이 있습니다", discardDraft: false });
@@ -333,6 +346,7 @@ describe("AI 초안 검토·반영 본문", () => {
     name: "분석",
     description: "",
     estimatedPersonDays: 3,
+    estimatedHours: 24,
     suggestedAssigneeId: 11,
     suggestedRole: "DEVELOPER",
     startDate: "2026-12-01",
@@ -365,7 +379,7 @@ describe("AI 초안 검토·반영 본문", () => {
   it("선택한 작업만 보내고, 고르지 않은 작업을 가리키는 선행·마일스톤 연결은 뺀다", () => {
     const { tasks, milestones } = toReview({
       tasks: [
-        draftTask({ tempId: "T-001", subtasks: [{ tempId: "ST-1", name: " 정리 ", description: "", estimatedPersonDays: null }, { tempId: "ST-2", name: " ", description: "", estimatedPersonDays: null }] }),
+        draftTask({ tempId: "T-001", subtasks: [{ tempId: "ST-1", name: " 정리 ", description: "", estimatedPersonDays: 0.5, estimatedHours: 4 }, { tempId: "ST-2", name: " ", description: "", estimatedPersonDays: null, estimatedHours: null }] }),
         draftTask({ tempId: "T-002", dependencies: ["T-001", "T-003", "T-002"] }),
         draftTask({ tempId: "T-003" }),
       ],
@@ -383,11 +397,12 @@ describe("AI 초안 검토·반영 본문", () => {
     expect(built.body.tasks.map((t) => t.tempId)).toEqual(["T-001", "T-002"]);
     expect(built.body.tasks[1].dependencies).toEqual(["T-001"]);
     expect(built.body.tasks[0].subtasks).toEqual([
-      { tempId: "ST-1", name: "정리", description: null, startDate: null, endDate: null, estimatedPersonDays: null, assigneeUserId: null },
+      { tempId: "ST-1", name: "정리", description: null, startDate: null, endDate: null, estimatedHours: 4, assigneeUserId: null },
     ]);
     expect(built.body.milestones).toEqual([{ tempId: "M-1", name: "설계 완료", targetDate: "2026-12-20", relatedTaskIds: ["T-002"] }]);
     expect(built.body.rejectedCount).toBe(2);
-    expect(built.body.tasks[0]).toMatchObject({ phaseId: 10, assigneeUserId: 11 });
+    expect(built.body.tasks[0]).toMatchObject({ phaseId: 10, assigneeUserId: 11, estimatedHours: 24 });
+    expect(built.body.tasks[0]).not.toHaveProperty("estimatedPersonDays");
   });
 
   it("선택한 작업의 기간이 비었거나 거꾸로면 막는다", () => {

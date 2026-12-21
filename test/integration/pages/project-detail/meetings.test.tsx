@@ -2,21 +2,23 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useLocation } from "react-router-dom";
 import MeetingsPage from "@/pages/project-detail/meetings";
 import { useDemoStore } from "@/stores/DemoStore";
-import { MEETING_FORM_TEXT, MEETING_TASK_TEXT, MEETING_TEXT } from "@/features/meeting/i18n/ko";
+import { MEETING_TEXT } from "@/features/meeting/i18n/ko";
+import { apiRequest } from "@/shared/api/client";
+import { toDemoNumber } from "@/shared/demo/demoIds";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
-vi.mock("@/features/note/components/NoteEditor", async () => ({ default: (await import("@test/support/MockNoteEditor")).default }));
-
-/** 로그인 사용자(fakeAuth api)는 서버 사용자 5 */
-const ME = 5;
-
+/**
+ * 회의록 탭(SCRUM-191: 회의록은 노트로 작성). 프로젝트에 공유된 노트 중 '회의록' 태그 노트만 보이고,
+ * 고른 노트 본문을 읽기 전용으로 보인다. 회의록 API(/meetings)는 부르지 않는다.
+ */
 const detail: ServerProjectDetail = {
   id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "planned", template: 2, methodology: "waterfall",
   visibility: "company", departments: [], pms: [{ id: 1, name: "김피엠" }], startDate: null, endDate: null,
-  createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["meeting"], progress: 0, version: 0,
+  createdAt: "2026-11-26T00:00:00Z", departmentType: "sw", createdBy: 1, actors: ["pm", "dev"], features: ["meeting", "note"], progress: 0, version: 0,
 };
 
 const SeedServerProject = ({ children }: { children: ReactNode }) => {
@@ -31,34 +33,48 @@ const SeedServerProject = ({ children }: { children: ReactNode }) => {
   return ready ? <>{children}</> : null;
 };
 
-const summary = (overrides: Record<string, unknown> = {}) => ({ id: 1, title: "주간 회의", heldAt: "2026-12-01T01:00:00Z", authorUserId: ME, authorName: "홍길동", version: 2, ...overrides });
-const meetingDto = (overrides: Record<string, unknown> = {}) => ({
-  ...summary(), projectId: 77, content: "<b>굵게</b> 본문", createdAt: "", updatedAt: "",
-  attendees: [{ id: 1, userId: 11, name: "이개발", external: false }],
-  decisions: [{ id: 1, content: "범위 확정", sortOrder: 1, source: "MANUAL" }],
-  actionItems: [{ id: 1, content: "견적 요청", assigneeUserId: 11, assigneeName: "이개발", dueDate: "2026-12-05", status: "OPEN", source: "MANUAL", taskId: null }],
-  ...overrides,
-});
-const members = (myActor: string | null) => ({
-  items: [
-    ...(myActor ? [{ userId: ME, name: "홍길동", actor: myActor, assignedTaskCount: 0 }] : []),
-    { userId: 11, name: "이개발", actor: "DEVELOPER", assignedTaskCount: 0 },
-  ],
-  nextCursor: null,
-  hasNext: false,
-});
-const handlers = (myActor: string | null, items: unknown[] = [summary()], meeting: unknown = meetingDto()) => ({
-  "GET /api/projects/77/meetings": () => jsonOk({ items, nextCursor: null, hasNext: false }),
-  "GET /api/projects/77/meetings/1": () => jsonOk(meeting),
-  "GET /api/projects/77/members": () => jsonOk(members(myActor)),
+const summary = (id: number, title: string, updatedAt: string, tags: string[] = ["MEETING"]) => ({ id, folderId: 3, title, updatedAt, tags });
+const noteDto = (id: number, title: string, content: string, overrides: Record<string, unknown> = {}) => ({
+  id, folderId: 3, title, content, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-18T05:00:00Z", tags: ["MEETING"], readOnly: false, ...overrides,
 });
 
-const ROUTES = [{ path: "/projects/:projectId/meetings", element: <MeetingsPage /> }];
-const renderServerWith = (h: Parameters<typeof stubFetch>[0]) => {
-  const stub = stubFetch(h);
+const LIST = [
+  summary(1, "1차 킥오프", "2026-12-10T01:00:00Z"),
+  summary(2, "업무일지 12/18", "2026-12-19T01:00:00Z", ["WORKLOG"]),
+  // KST 12/18 23:30 → 목록 날짜는 12/18(금)
+  summary(3, "2차 스프린트 회의", "2026-12-18T14:30:00Z"),
+  summary(4, "태그 없는 메모", "2026-12-20T01:00:00Z", []),
+];
+
+const Where = () => {
+  const location = useLocation();
+  return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+};
+const ROUTES = [
+  { path: "/projects/:projectId/meetings", element: <MeetingsPage /> },
+  { path: "/notes", element: <Where /> },
+];
+/** 서버 ProjectNoteFolderInitializer가 만드는 기본 폴더(루트 아래 업무일지·회의록·주간보고서) */
+const FOLDERS = [
+  { id: 10, parentId: null, name: "서버 프로젝트", sortOrder: 0, defaultFolder: true },
+  { id: 11, parentId: 10, name: "업무일지", sortOrder: 1, defaultFolder: true },
+  { id: 12, parentId: 10, name: "회의록", sortOrder: 2, defaultFolder: true },
+  { id: 13, parentId: 10, name: "주간보고서", sortOrder: 3, defaultFolder: true },
+];
+const openCreate = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: MEETING_TEXT.newMeeting }));
+  return screen.getByRole("dialog", { name: MEETING_TEXT.newMeeting });
+};
+const submitTitle = (dialog: HTMLElement, value: string) => {
+  fireEvent.change(within(dialog).getByLabelText(MEETING_TEXT.titleLabel), { target: { value } });
+  fireEvent.click(within(dialog).getByRole("button", { name: MEETING_TEXT.create }));
+};
+const renderServerWith = (handlers: Parameters<typeof stubFetch>[0]) => {
+  const stub = stubFetch(handlers);
   const view = renderApp({ mode: "api", route: "/projects/77/meetings", routes: ROUTES, wrap: (tree) => <SeedServerProject>{tree}</SeedServerProject> });
   return { ...stub, ...view };
 };
+const listOf = () => screen.getByRole("complementary");
 
 beforeEach(() => {
   localStorage.clear();
@@ -70,229 +86,182 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("api 모드 회의록", () => {
-  it("목록과 첫 회의록 상세를 보여 주고, 본문은 텍스트로만 그린다", async () => {
-    const { container } = renderServerWith(handlers("DEVELOPER"));
-    const article = await screen.findByRole("article", { name: "주간 회의" });
-    expect(within(article).getByText("<b>굵게</b> 본문")).toBeTruthy();
-    expect(container.querySelector("article b")).toBeNull();
-    expect(within(article).getByText("범위 확정")).toBeTruthy();
-    expect(within(article).getByText("견적 요청")).toBeTruthy();
-  });
-
-  it("검색어로 다시 묻는다", async () => {
-    const { calls } = renderServerWith(handlers("DEVELOPER"));
-    await screen.findByRole("article", { name: "주간 회의" });
-    fireEvent.change(screen.getByRole("textbox", { name: MEETING_TEXT.search }), { target: { value: "견적" } });
-    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.search }));
-    await waitFor(() => expect(calls.some((c) => new URL(c.path, "http://x").searchParams.get("keyword") === "견적")).toBe(true));
-  });
-
-  it("작성: 멤버만 참석자로, requestId와 한국 시각→UTC로 보내고 성공 뒤 상세를 보여 준다", async () => {
+describe("api 모드 회의록 탭", () => {
+  it("회의록 태그 노트만 최근 수정순으로 보이고, 가장 최근 회의록 본문을 Markdown으로 연다", async () => {
     const { calls } = renderServerWith({
-      ...handlers("DEVELOPER", []),
-      "POST /api/projects/77/meetings": () => jsonOk(meetingDto({ id: 2, title: "킥오프" })),
+      "GET /api/projects/77/project-notes": () => jsonOk(LIST),
+      "GET /api/me/notes/3": () => jsonOk(noteDto(3, "2차 스프린트 회의", "## 결정사항\n\n1. 배포일 확정\n\n<b>굵게</b>")),
     });
-    fireEvent.click(await screen.findByRole("button", { name: new RegExp(MEETING_TEXT.add) }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("textbox", { name: MEETING_FORM_TEXT.title }), { target: { value: "킥오프" } });
-    fireEvent.change(dialog.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: "2026-12-02" } });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "이개발" }));
-    fireEvent.change(within(dialog).getByRole("textbox", { name: `${MEETING_FORM_TEXT.decisions} 1` }), { target: { value: "일정 확정" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: MEETING_FORM_TEXT.save }));
-    expect(await screen.findByText("'킥오프' 회의록을 저장했습니다.")).toBeTruthy();
-    const body = calls.find((c) => c.method === "POST")?.body as Record<string, unknown>;
-    expect(body).toMatchObject({ title: "킥오프", heldAt: "2026-12-02T01:00:00.000Z", attendees: [{ userId: 11 }], decisions: ["일정 확정"], actionItems: [], content: null });
-    expect(typeof body.requestId).toBe("string");
+    const article = await screen.findByRole("article", { name: "2차 스프린트 회의" });
+    const items = within(listOf()).getAllByRole("button");
+    expect(items.map((item) => item.textContent)).toEqual(["2차 스프린트 회의2026.12.18 (금) 수정", "1차 킥오프2026.12.10 (목) 수정"]);
+    expect(items[0].getAttribute("aria-pressed")).toBe("true");
+    expect(within(listOf()).getByText("회의록 2개")).toBeTruthy();
+    expect(screen.queryByText("업무일지 12/18")).toBeNull();
+    expect(screen.queryByText("태그 없는 메모")).toBeNull();
+    expect(within(article).getByRole("heading", { name: "결정사항" })).toBeTruthy();
+    // HTML은 태그로 그리지 않고 글자로 보인다
+    expect(article.querySelector("b")).toBeNull();
+    expect(within(article).getByRole("link", { name: MEETING_TEXT.openInNotes }).getAttribute("href")).toBe("/notes?note=3");
+    expect(calls.some((call) => call.path.includes("/meetings"))).toBe(false);
+    // 화면에서 뺀 기능
+    expect(screen.queryByRole("button", { name: /KB에 저장/ })).toBeNull();
   });
 
-  it("작성자가 수정하면 version과 함께 전체를 보내고, 409면 안내 후 다시 받는다", async () => {
-    let detailCalls = 0;
-    const { calls } = renderServerWith({
-      ...handlers("DEVELOPER"),
-      "GET /api/projects/77/meetings/1": () => {
-        detailCalls += 1;
-        return jsonOk(meetingDto());
-      },
-      "PATCH /api/projects/77/meetings/1": () => jsonFail(409, "다른 사용자가 먼저 수정했습니다"),
+  it("다른 회의록을 누르면 그 본문을 불러오고, 다른 멤버가 쓴 회의록은 노트에서 열기 대신 읽기 전용 안내를 보인다", async () => {
+    renderServerWith({
+      "GET /api/projects/77/project-notes": () => jsonOk(LIST),
+      "GET /api/me/notes/3": () => jsonOk(noteDto(3, "2차 스프린트 회의", "본문")),
+      "GET /api/me/notes/1": () => jsonOk(noteDto(1, "1차 킥오프", "킥오프 본문", { readOnly: true })),
     });
-    await screen.findByRole("article", { name: "주간 회의" });
-    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.edit }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: MEETING_FORM_TEXT.save }));
-    expect(await screen.findByText(MEETING_TEXT.concurrent)).toBeTruthy();
-    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({
-      version: 2, title: "주간 회의", attendees: [{ userId: 11 }], decisions: ["범위 확정"], actionItems: [{ content: "견적 요청", assigneeUserId: 11, dueDate: "2026-12-05" }],
-    });
-    await waitFor(() => expect(detailCalls).toBe(2));
+    await screen.findByRole("article", { name: "2차 스프린트 회의" });
+    fireEvent.click(within(listOf()).getByRole("button", { name: /1차 킥오프/ }));
+    const article = await screen.findByRole("article", { name: "1차 킥오프" });
+    expect(within(article).getByText("킥오프 본문")).toBeTruthy();
+    expect(within(article).getByText(MEETING_TEXT.readOnlyNote)).toBeTruthy();
+    expect(within(article).queryByRole("link", { name: MEETING_TEXT.openInNotes })).toBeNull();
   });
 
-  it("수정할 때 지금은 멤버가 아닌 기존 참석자·담당자도 빠지지 않고 그대로 보낸다", async () => {
-    const { calls } = renderServerWith({
-      ...handlers("DEVELOPER", [summary()], meetingDto({
-        attendees: [{ id: 1, userId: 11, name: "이개발", external: false }, { id: 2, userId: 30, name: "퇴사자", external: false }],
-        actionItems: [{ id: 1, content: "정리", assigneeUserId: 30, assigneeName: "퇴사자", dueDate: null, status: "OPEN", source: "MANUAL", taskId: null }],
-      })),
-      "PATCH /api/projects/77/meetings/1": () => jsonOk(meetingDto({ version: 3 })),
+  it("제목 검색으로 목록을 거르고, 맞는 것이 없으면 안내하며 오른쪽을 비운다", async () => {
+    renderServerWith({
+      "GET /api/projects/77/project-notes": () => jsonOk(LIST),
+      "GET /api/me/notes/3": () => jsonOk(noteDto(3, "2차 스프린트 회의", "본문")),
     });
-    await screen.findByRole("article", { name: "주간 회의" });
-    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.edit }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("checkbox", { name: "퇴사자" })).toHaveProperty("checked", true);
-    fireEvent.click(within(dialog).getByRole("button", { name: MEETING_FORM_TEXT.save }));
-    expect(await screen.findByText("'주간 회의' 회의록을 수정했습니다.")).toBeTruthy();
-    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({
-      attendees: [{ userId: 11 }, { userId: 30 }],
-      actionItems: [{ content: "정리", assigneeUserId: 30, dueDate: null }],
+    await screen.findByRole("article", { name: "2차 스프린트 회의" });
+    const search = screen.getByRole("searchbox", { name: MEETING_TEXT.searchLabel });
+    fireEvent.change(search, { target: { value: "  킥오프 " } });
+    expect(within(listOf()).getAllByRole("button").map((item) => item.textContent)).toEqual(["1차 킥오프2026.12.10 (목) 수정"]);
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByText(MEETING_TEXT.select)).toBeTruthy();
+    fireEvent.change(search, { target: { value: "없는 제목" } });
+    expect(screen.getByText(MEETING_TEXT.emptySearch)).toBeTruthy();
+    expect(within(listOf()).getByText("회의록 0개")).toBeTruthy();
+  });
+
+  it("회의록 태그 노트가 없으면 만드는 방법을 안내하고 본문을 부르지 않는다", async () => {
+    const { calls } = renderServerWith({ "GET /api/projects/77/project-notes": () => jsonOk([summary(2, "업무일지", "2026-12-19T01:00:00Z", ["WORKLOG"])]) });
+    expect(await screen.findByText(MEETING_TEXT.empty)).toBeTruthy();
+    expect(screen.getByText(MEETING_TEXT.emptyHint)).toBeTruthy();
+    expect(screen.getByRole("button", { name: MEETING_TEXT.newMeeting })).toBeTruthy();
+    expect(calls.some((call) => call.path.startsWith("/api/me/notes/"))).toBe(false);
+  });
+
+  it("목록을 못 받으면 오류와 다시 시도를 보이고, 다시 시도하면 목록을 보인다", async () => {
+    let fail = true;
+    renderServerWith({
+      "GET /api/projects/77/project-notes": () => (fail ? jsonFail(500, "오류") : jsonOk(LIST)),
+      "GET /api/me/notes/3": () => jsonOk(noteDto(3, "2차 스프린트 회의", "본문")),
     });
+    expect(await screen.findByText(MEETING_TEXT.loadFailed)).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.retry }));
+    expect(await screen.findByRole("article", { name: "2차 스프린트 회의" })).toBeTruthy();
   });
 
-  it("작성자·PM이 아니면 수정·삭제가 없고, 멤버가 아니면 작성도 없다", async () => {
-    renderServerWith(handlers(null, [summary({ authorUserId: 11 })], meetingDto({ authorUserId: 11 })));
-    await screen.findByRole("article", { name: "주간 회의" });
-    expect(screen.queryByRole("button", { name: MEETING_TEXT.edit })).toBeNull();
-    expect(screen.queryByRole("button", { name: new RegExp(MEETING_TEXT.add) })).toBeNull();
-    expect(screen.getByText(MEETING_TEXT.memberOnly)).toBeTruthy();
-  });
-
-  it("PM은 남이 쓴 회의록도 수정·삭제할 수 있다", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    const { calls } = renderServerWith({
-      ...handlers("PM", [summary({ authorUserId: 11 })], meetingDto({ authorUserId: 11 })),
-      "DELETE /api/projects/77/meetings/1": () => new Response(null, { status: 204 }),
-    });
-    await screen.findByRole("article", { name: "주간 회의" });
-    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.delete }));
-    expect(await screen.findByText("'주간 회의' 회의록을 삭제했습니다.")).toBeTruthy();
-    expect(calls.some((c) => c.method === "DELETE")).toBe(true);
-  });
-
-  it("업무로 전환된 액션아이템이 있으면 수정·삭제를 막고 이유를 보인다", async () => {
-    renderServerWith(handlers("DEVELOPER", [summary()], meetingDto({ actionItems: [{ id: 1, content: "견적 요청", assigneeUserId: 11, assigneeName: "이개발", dueDate: null, status: "CONVERTED", source: "MANUAL", taskId: 9 }] })));
-    await screen.findByRole("article", { name: "주간 회의" });
-    expect(screen.getByText(MEETING_TEXT.protected)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: MEETING_TEXT.edit })).toBeNull();
-  });
-
-  it("회의록 기능이 꺼졌으면(404) 사용할 수 없다고 안내한다", async () => {
-    renderServerWith({ ...handlers("PM"), "GET /api/projects/77/meetings": () => jsonFail(404, "이 프로젝트에서 사용하지 않는 기능입니다") });
+  it("노트 기능이 꺼진 프로젝트(404)는 다시 시도 없이 사용할 수 없다고 안내한다", async () => {
+    renderServerWith({ "GET /api/projects/77/project-notes": () => jsonFail(404, "없음") });
     expect(await screen.findByText(MEETING_TEXT.unavailable)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: MEETING_TEXT.newMeeting })).toBeNull();
+    expect(screen.queryByRole("button", { name: MEETING_TEXT.retry })).toBeNull();
   });
-});
 
-describe("AI 회의록 정리 (FR-DOC-02, 08 ai-draft)", () => {
-  const draftDto = {
-    aiDraftId: 9,
-    summary: "검색 성능 점검",
-    decisions: ["캐시 먼저 적용"],
-    actionItems: [{ content: "캐시 설정", assigneeUserId: 11, dueDate: "2026-12-08" }],
-    warnings: [],
-  };
-
-  const openCreateAndFill = async () => {
-    fireEvent.click(await screen.findByRole("button", { name: /회의록 작성/ }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(MEETING_FORM_TEXT.title), { target: { value: "성능 회의" } });
-    fireEvent.change(within(dialog).getByLabelText(MEETING_FORM_TEXT.date), { target: { value: "2026-12-01" } });
-    fireEvent.change(within(dialog).getByLabelText(MEETING_FORM_TEXT.time), { target: { value: "10:00" } });
-    fireEvent.change(within(dialog).getByLabelText(MEETING_FORM_TEXT.content), { target: { value: "캐시를 먼저 적용하기로 했다" } });
-    return dialog;
-  };
-
-  it("제목·내용으로 AI 정리를 요청하고, 초안을 확인해 반영한 뒤 저장하면 결정사항·액션아이템이 함께 간다", async () => {
-    const { calls } = renderServerWith({
-      ...handlers("DEVELOPER"),
-      "POST /api/projects/77/meetings/ai-draft": () => jsonOk(draftDto),
-      "POST /api/projects/77/meetings": () => jsonOk(meetingDto({ id: 2, title: "성능 회의" })),
+  it("본문만 못 받으면 오른쪽에 오류를 보이고, 다시 시도하면 본문을 보인다. 본문이 비면 안내한다", async () => {
+    let fail = true;
+    renderServerWith({
+      "GET /api/projects/77/project-notes": () => jsonOk(LIST),
+      "GET /api/me/notes/3": () => (fail ? jsonFail(500, "오류") : jsonOk(noteDto(3, "  ", ""))),
     });
-    const dialog = await openCreateAndFill();
-    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(MEETING_FORM_TEXT.aiOrganize) }));
-    const draft = await within(dialog).findByRole("region", { name: MEETING_FORM_TEXT.aiDraftTitle });
-    expect(within(draft).getByText(MEETING_FORM_TEXT.aiDraftBadge)).toBeTruthy();
-    expect(calls.find((c) => c.path === "/api/projects/77/meetings/ai-draft")?.body).toEqual({ title: "성능 회의", heldAt: "2026-12-01T01:00:00.000Z", meetingText: "캐시를 먼저 적용하기로 했다" });
-    // 반영 전에는 폼이 그대로다
-    expect(within(dialog).queryByDisplayValue("캐시 설정")).toBeNull();
-    fireEvent.click(within(draft).getByRole("button", { name: MEETING_FORM_TEXT.aiApply }));
-    expect(within(dialog).getByText(MEETING_FORM_TEXT.aiApplied)).toBeTruthy();
-    expect(within(dialog).getByDisplayValue("캐시 설정")).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: MEETING_FORM_TEXT.save }));
-    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/projects/77/meetings")).toBe(true));
-    const body = calls.find((c) => c.method === "POST" && c.path === "/api/projects/77/meetings")?.body as { decisions: string[]; actionItems: unknown[] };
-    expect(body.decisions).toEqual(["캐시 먼저 적용"]);
-    expect(body.actionItems).toEqual([{ content: "캐시 설정", assigneeUserId: 11, dueDate: "2026-12-08" }]);
-  });
-
-  it("제목이나 내용이 없으면 요청하지 않고 안내한다", async () => {
-    const { calls } = renderServerWith(handlers("DEVELOPER"));
-    fireEvent.click(await screen.findByRole("button", { name: /회의록 작성/ }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(MEETING_FORM_TEXT.aiOrganize) }));
-    expect(within(dialog).getByText(MEETING_FORM_TEXT.aiNeedsText)).toBeTruthy();
-    expect(calls.some((c) => c.path.endsWith("/ai-draft"))).toBe(false);
-  });
-
-  it("AI가 실패하면(502) 이유를 보이고 폼은 그대로 둔다", async () => {
-    renderServerWith({ ...handlers("DEVELOPER"), "POST /api/projects/77/meetings/ai-draft": () => jsonFail(502, "AI 생성 실패") });
-    const dialog = await openCreateAndFill();
-    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(MEETING_FORM_TEXT.aiOrganize) }));
-    expect(await within(dialog).findByText(MEETING_FORM_TEXT.aiFailed)).toBeTruthy();
-    expect(within(dialog).getByDisplayValue("캐시를 먼저 적용하기로 했다")).toBeTruthy();
+    expect(await screen.findByText(MEETING_TEXT.detailFailed)).toBeTruthy();
+    expect(within(listOf()).getAllByRole("button").length).toBe(2);
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: MEETING_TEXT.retry }));
+    const article = await screen.findByRole("article", { name: MEETING_TEXT.untitled });
+    expect(within(article).getByText(MEETING_TEXT.emptyBody)).toBeTruthy();
   });
 });
 
-describe("api 모드 액션아이템 → 업무·KB 저장 (서버 지원 전)", () => {
-  it("PM에게 업무로 만들기·KB 저장을 보이되 비활성으로 두고 이유를 보인다", async () => {
-    const { calls } = renderServerWith(handlers("PM"));
-    const article = await screen.findByRole("article", { name: "주간 회의" });
-    const convert = within(article).getByRole("button", { name: `${MEETING_TEXT.convertTask}: 견적 요청` }) as HTMLButtonElement;
-    const kb = within(article).getByRole("button", { name: new RegExp(MEETING_TEXT.saveKb) }) as HTMLButtonElement;
-    expect(convert.disabled).toBe(true);
-    expect(kb.disabled).toBe(true);
-    expect(within(article).getByText(MEETING_TEXT.serverPending)).toBeTruthy();
-    expect(calls.some((c) => c.path.includes("/action-items/") || c.path.endsWith("/knowledge-document"))).toBe(false);
+describe("api 모드 새 회의록", () => {
+  const base = {
+    "GET /api/projects/77/project-notes": () => jsonOk([]),
+    "GET /api/projects/77/note-folders": () => jsonOk(FOLDERS),
+  };
+
+  it("제목을 넣으면 프로젝트 '회의록' 폴더에 회의록 태그 노트를 만들고 노트 편집기 주소로 간다", async () => {
+    const { calls } = renderServerWith({ ...base, "POST /api/projects/77/project-notes": () => jsonOk(55) });
+    submitTitle(await openCreate(), "  2차 스프린트 회의  ");
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/notes?note=55"));
+    const posts = calls.filter((call) => call.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].body).toMatchObject({ folderId: 12, title: "2차 스프린트 회의", content: "", tag: "MEETING" });
+    expect(typeof (posts[0].body as { requestId: unknown }).requestId).toBe("string");
   });
 
-  it("PM이 아니면 업무로 만들기가 없고, 멤버가 아니면 KB 저장도 없다", async () => {
-    renderServerWith(handlers("DEVELOPER"));
-    const article = await screen.findByRole("article", { name: "주간 회의" });
-    expect(within(article).queryByRole("button", { name: new RegExp(MEETING_TEXT.convertTask) })).toBeNull();
-    expect(within(article).getByRole("button", { name: new RegExp(MEETING_TEXT.saveKb) })).toBeTruthy();
-    cleanup();
-    renderServerWith(handlers(null));
-    const viewerArticle = await screen.findByRole("article", { name: "주간 회의" });
-    expect(within(viewerArticle).queryByRole("button", { name: new RegExp(MEETING_TEXT.saveKb) })).toBeNull();
+  it("빈 제목(공백만)은 막고 서버를 부르지 않는다", async () => {
+    const { calls } = renderServerWith(base);
+    const dialog = await openCreate();
+    submitTitle(dialog, "   ");
+    expect(within(dialog).getByRole("alert").textContent).toBe(MEETING_TEXT.titleRequired);
+    expect(calls.some((call) => call.method === "POST" || call.path.includes("note-folders"))).toBe(false);
+  });
+
+  it("'회의록' 폴더가 없으면(이름 바꿈·삭제) 만들지 않고 안내한다", async () => {
+    const { calls } = renderServerWith({ ...base, "GET /api/projects/77/note-folders": () => jsonOk(FOLDERS.filter((folder) => folder.name !== "회의록")) });
+    const dialog = await openCreate();
+    submitTitle(dialog, "회의");
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(MEETING_TEXT.folderMissing);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it.each([
+    [403, "FORBIDDEN", MEETING_TEXT.createForbidden],
+    [404, "PROJECT_NOT_FOUND", MEETING_TEXT.createForbidden],
+    [404, "NOTE_FOLDER_NOT_FOUND", MEETING_TEXT.folderMissing],
+  ])("만들기가 %i %s로 실패하면 맞는 안내를 보이고 창은 열린 채로 둔다", async (status, code, message) => {
+    renderServerWith({ ...base, "POST /api/projects/77/project-notes": () => new Response(JSON.stringify({ success: false, response: null, error: { code, message: "서버 문구", status } }), { status }) });
+    const dialog = await openCreate();
+    submitTitle(dialog, "회의");
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(message);
+    expect(screen.queryByTestId("where")).toBeNull();
+  });
+
+  it("응답 전에 두 번 눌러도 한 번만 만들고, 실패 후 같은 제목으로 다시 보내면 같은 요청 ID를 쓴다", async () => {
+    let fail = true;
+    const { calls } = renderServerWith({ ...base, "POST /api/projects/77/project-notes": () => (fail ? jsonFail(500, "오류") : jsonOk(56)) });
+    const dialog = await openCreate();
+    fireEvent.change(within(dialog).getByLabelText(MEETING_TEXT.titleLabel), { target: { value: "회의" } });
+    const form = dialog.querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await within(dialog).findByRole("alert");
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+    fail = false;
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/notes?note=56"));
+    const ids = calls.filter((call) => call.method === "POST").map((call) => (call.body as { requestId: string }).requestId);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
   });
 });
 
-describe("데모 모드 회의록 (api 화면 + 데모 API, 2026-11-30 결정)", () => {
-  const SEED = "12월 3주차 통합검색 개발 점검 회의";
-
-  it("데모 프로젝트도 api 회의록 화면으로 데모 회의록을 보이고 서버를 부르지 않는다", async () => {
+describe("데모 모드 회의록 탭 (api 화면 + 데모 API)", () => {
+  it("데모 프로젝트 p1의 회의록 태그 노트만 보이고 서버를 부르지 않는다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/meetings", routes: ROUTES });
-    const article = await screen.findByRole("article", { name: SEED });
-    expect(within(article).getByText("관리자 콘솔 와이어프레임 재검토")).toBeTruthy();
-    expect(within(article).getAllByText(MEETING_TEXT.converted).length).toBe(1);
+    const article = await screen.findByRole("article", { name: "권한 체계 회의 메모" });
+    expect(within(article).getByRole("heading", { name: "권한 체계 설계 회의 (12/29)" })).toBeTruthy();
+    await waitFor(() => expect(within(listOf()).getAllByRole("button").length).toBe(1));
+    expect(screen.queryByText("업무포털 요구사항 정리")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("데모 PM은 액션아이템을 업무로 만들고(업무 전환 표시), 회의록을 KB에 저장해 문서로 이동할 수 있다", async () => {
+  it("새 회의록을 만들면 데모 프로젝트 회의록 폴더에 회의록 태그 노트가 생기고 노트 편집기 주소로 간다", async () => {
     const { fetchMock } = stubFetch({});
     renderApp({ mode: "demo", route: "/projects/p1/meetings", routes: ROUTES });
-    const article = await screen.findByRole("article", { name: SEED });
-    expect(within(article).queryByText(MEETING_TEXT.serverPending)).toBeNull();
-    fireEvent.click(within(article).getByRole("button", { name: `${MEETING_TEXT.convertTask}: 관리자 콘솔 와이어프레임 재검토` }));
-    const dialog = await screen.findByRole("dialog", { name: MEETING_TASK_TEXT.title });
-    fireEvent.change(within(dialog).getByLabelText(MEETING_TASK_TEXT.effort), { target: { value: "2" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: MEETING_TASK_TEXT.submit }));
-    expect(await screen.findByText(/'관리자 콘솔 와이어프레임 재검토'을\(를\) WBS 업무로 등록했습니다/)).toBeTruthy();
-    const updated = screen.getByRole("article", { name: SEED });
-    expect(within(updated).getAllByText(MEETING_TEXT.converted).length).toBe(2);
-    expect(within(updated).queryByRole("button", { name: `${MEETING_TEXT.convertTask}: 관리자 콘솔 와이어프레임 재검토` })).toBeNull();
-
-    fireEvent.click(within(updated).getByRole("button", { name: new RegExp(MEETING_TEXT.saveKb) }));
-    const link = await screen.findByRole("link", { name: new RegExp(MEETING_TEXT.openKb) });
-    expect(link.getAttribute("href")).toMatch(/^\/knowledge\?doc=kd/);
+    submitTitle(await openCreate(), "데모 회의");
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toMatch(/^\/notes\?note=\d+$/));
+    const noteId = Number(new URLSearchParams(screen.getByTestId("where").textContent?.split("?")[1]).get("note"));
+    const listed = await apiRequest<{ id: number; folderId: number; title: string; tags: string[] }[]>({ path: `/projects/${toDemoNumber("project", "p1")}/project-notes` });
+    expect(listed.ok && listed.data.find((note) => note.id === noteId)).toMatchObject({ title: "데모 회의", tags: ["MEETING"], folderId: toDemoNumber("noteFolder", "nf-project-p1-meeting") });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

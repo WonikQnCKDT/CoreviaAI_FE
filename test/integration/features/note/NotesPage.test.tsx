@@ -8,6 +8,7 @@ import NotesPage from "@/pages/notes/page";
 import TaskDetailPanel from "@/features/task/components/TaskDetailPanel";
 import { NOTE_SECTION_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT, TASK_NOTE_TEXT } from "@/features/note/i18n/ko";
 import { NOTES_STORAGE_KEY, readNotesState } from "@/features/note/utils/noteStorage";
+import { notesTagSearchPath } from "@/features/note/utils/noteRules";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { apiRequest } from "@/shared/api/client";
 import { toDemoNumber } from "@/shared/demo/demoIds";
@@ -245,19 +246,43 @@ describe("노트 화면 (데모)", () => {
     expect(screen.getByText(NOTE_TEXT.searchEmpty)).toBeTruthy();
   });
 
-  it("태그는 업무일지·회의록·주간보고서 세 버튼으로만 켜고 끄며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
+  it("주소 ?q=로 들어오면 그 검색어로 찾아 둔다(내 업무 업무일지의 '노트에서 업무일지 보기')", async () => {
+    await renderNotes(notesTagSearchPath("WORKLOG"));
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toBe("#업무일지");
+    const results = within(screen.getByRole("navigation", { name: NOTE_TEXT.panelTitle })).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(results).toEqual([expect.stringContaining("이번 주 개인 할 일")]);
+    // 검색칸을 비우면 평소 트리로 돌아간다
+    fireEvent.click(screen.getByRole("button", { name: NOTE_TEXT.clearSearch }));
+    expect(screen.queryByText(NOTE_TEXT.searchEmpty)).toBeNull();
+  });
+
+  it("주소 검색어가 비었으면 검색하지 않고, 너무 길면 100자까지만 넣는다", async () => {
+    await renderNotes("/notes?q=");
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toBe("");
+    cleanup();
+    await renderNotes(`/notes?q=${"가".repeat(150)}`);
+    expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).value).toHaveLength(100);
+  });
+
+  it("태그는 업무일지·회의록·주간보고서·진행보고서 네 버튼 중 하나만 고르며, 직접 입력칸은 없다(api 모드와 같다)", async () => {
     await renderNotes();
     const group = screen.getByRole("group", { name: NOTE_TEXT.tagsLabel });
-    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서"]);
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["업무일지", "회의록", "주간보고서", "진행보고서"]);
     expect(within(group).queryByRole("textbox")).toBeNull();
     const meeting = within(group).getByRole("button", { name: "회의록" });
     expect(meeting.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(meeting);
+    // 시드 nt-project-1의 진행보고서 태그는 회의록으로 바뀐다(한 노트에 태그 하나)
     await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["MEETING"]));
     expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(group).getByRole("button", { name: "진행보고서" }).getAttribute("aria-pressed")).toBe("false");
 
-    fireEvent.click(within(group).getByRole("button", { name: "회의록" }));
+    fireEvent.click(within(group).getByRole("button", { name: "업무일지" }));
+    await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual(["WORKLOG"]));
+    expect(within(group).getByRole("button", { name: "회의록" }).getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(within(group).getByRole("button", { name: "업무일지" }));
     await waitFor(async () => expect((await savedNote("nt-project-1")).tags).toEqual([]));
   });
 
@@ -771,7 +796,7 @@ describe("노트 화면 (api 모드)", () => {
     expect((screen.getByRole("button", { name: "업무일지" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "업무일지" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH" && call.path === "/api/me/notes/101")?.body).toMatchObject({ tags: ["WORKLOG"] }));
-    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByRole("group", { name: NOTE_TEXT.tagsLabel })).getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("button", { name: NOTE_TEXT.sortUpdated })).toBeTruthy();
     expect(screen.getByTestId("tree-note-101").getAttribute("draggable")).toBeNull();
     expect((screen.getByLabelText(NOTE_TEXT.search) as HTMLInputElement).placeholder).toBe(NOTE_TEXT.searchPlaceholderPlain);

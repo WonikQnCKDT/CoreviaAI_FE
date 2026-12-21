@@ -706,7 +706,6 @@
 | `button.expandMenu` | 메뉴 펼치기 | button |
 | `button.filterAll` | 전체 | button |
 | `button.generateDraft` | 초안 생성 | button |
-| `button.generateWeeklyReportDraft` | AI 주간 리포트 초안 생성 | button |
 | `button.goBack` | 뒤로 가기 | button |
 | `button.help` | 도움말 | button |
 | `button.hide` | 숨기기 | button |
@@ -879,119 +878,36 @@
 | `layout.topbar.unsavedBody` | 저장하지 않은 입력이 있을 때만 이 확인을 표시합니다. 입력을 마무리하려면 계속 작성하기를 선택해 주세요. | layout.topbar |
 | `layout.topbar.unsavedDescription` | 이 화면에서 나가면 작성 중인 내용은 저장되지 않습니다. | layout.topbar |
 | `layout.topbar.unsavedTitle` | 저장하지 않은 내용이 있습니다 | layout.topbar |
-| `meeting.form.actionAssignee` | 담당자 | meeting.form |
-| `meeting.form.actionContent` | 할 일 | meeting.form |
-| `meeting.form.actionDue` | 기한 | meeting.form |
-| `meeting.form.actionItems` | 액션아이템 | meeting.form |
-| `meeting.form.actionRequired` | 액션아이템의 할 일을 입력하거나 그 줄을 삭제해 주세요. | meeting.form |
-| `meeting.form.actionTooLong` | 액션아이템은 하나에 1,000자 이하로 입력해 주세요. | meeting.form |
-| `meeting.form.addAction` | 액션아이템 추가 | meeting.form |
-| `meeting.form.aiApplied` | AI 초안을 결정사항·액션아이템에 넣었습니다. 확인·수정한 뒤 저장하세요. | meeting.form |
-| `meeting.form.aiApply` | 초안 반영 | meeting.form |
-| `meeting.form.aiDiscard` | 닫기 | meeting.form |
-| `meeting.form.aiDraftBadge` | AI 초안 | meeting.form |
-| `meeting.form.aiDraftTitle` | AI 정리 초안 | meeting.form |
-| `meeting.form.aiEmpty` | 추출된 결정사항이나 액션아이템이 없습니다. | meeting.form |
-| `meeting.form.aiFailed` | AI 정리에 실패했습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
-| `meeting.form.aiNeedsText` | AI 정리를 하려면 제목과 내용을 먼저 입력해 주세요. | meeting.form |
-| `meeting.form.aiOrganize` | AI 정리 | meeting.form |
-| `meeting.form.aiOrganizing` | AI가 정리하는 중입니다 | meeting.form |
-| `meeting.form.aiSummary` | 요약 | meeting.form |
-| `meeting.form.aiTimeout` | AI 응답이 늦어 멈췄습니다. 다시 시도해 주세요. | meeting.form |
-| `meeting.form.aiUnavailable` | 지금은 AI 정리를 쓸 수 없습니다. 잠시 후 다시 시도해 주세요. | meeting.form |
-| `meeting.form.cancel` | 취소 | meeting.form |
-| `meeting.form.content` | 내용 (선택) | meeting.form |
-| `meeting.form.contentTooLong` | 내용은 50,000자 이하로 입력해 주세요. | meeting.form |
-| `meeting.form.createTitle` | 회의록 작성 | meeting.form |
-| `meeting.form.date` | 회의 날짜 | meeting.form |
-| `meeting.form.dateRequired` | 회의 날짜와 시각을 입력해 주세요. | meeting.form |
-| `meeting.form.decisions` | 결정사항 (한 줄에 하나) | meeting.form |
-| `meeting.form.decisionTooLong` | 결정사항은 하나에 1,000자 이하로 입력해 주세요. | meeting.form |
-| `meeting.form.duplicateAttendee` | 같은 참석자를 두 번 넣을 수 없습니다. | meeting.form |
-| `meeting.form.editTitle` | 회의록 수정 | meeting.form |
-| `meeting.form.externals` | 외부 참석자 (선택, 한 줄에 한 명) | meeting.form |
-| `meeting.form.externalTooLong` | 외부 참석자 이름은 50자 이하로 입력해 주세요. | meeting.form |
-| `meeting.form.members` | 참석자 (프로젝트 멤버) | meeting.form |
-| `meeting.form.removeAction` | 삭제 | meeting.form |
-| `meeting.form.save` | 저장 | meeting.form |
-| `meeting.form.saving` | 저장 중 | meeting.form |
-| `meeting.form.time` | 시각 | meeting.form |
-| `meeting.form.title` | 제목 | meeting.form |
-| `meeting.form.titleRequired` | 제목을 입력해 주세요. | meeting.form |
-| `meeting.form.titleTooLong` | 제목은 200자 이하로 입력해 주세요. | meeting.form |
-| `meeting.form.tooMany` | 참석자·결정사항·액션아이템은 각각 100개까지 넣을 수 있습니다. | meeting.form |
-| `meeting.server.actionItems` | 액션아이템 | meeting.server |
-| `meeting.server.add` | 회의록 작성 | meeting.server |
-| `meeting.server.aiSource` | AI | meeting.server |
-| `meeting.server.attendees` | 참석자 | meeting.server |
-| `meeting.server.author` | 작성자 | meeting.server |
-| `meeting.server.clearSearch` | 검색 지우기 | meeting.server |
-| `meeting.server.concurrent` | 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔으니 확인한 뒤 다시 수정해 주세요. | meeting.server |
-| `meeting.server.confirmDelete` | '{name}' 회의록을 삭제할까요? 참석자·결정사항·액션아이템도 함께 삭제됩니다. | meeting.server |
-| `meeting.server.content` | 내용 | meeting.server |
-| `meeting.server.converted` | 업무 전환 | meeting.server |
-| `meeting.server.convertedNotice` | '{name}'을(를) WBS 업무로 등록했습니다. | meeting.server |
-| `meeting.server.convertPmOnly` | 액션아이템을 업무로 만드는 승인은 PM만 할 수 있습니다. | meeting.server |
-| `meeting.server.convertTask` | 업무로 만들기 | meeting.server |
-| `meeting.server.createConflict` | 같은 등록 요청이 이미 처리되었거나 충돌했습니다. 목록을 새로 불러왔으니 확인한 뒤 다시 작성해 주세요. | meeting.server |
-| `meeting.server.created` | '{name}' 회의록을 저장했습니다. | meeting.server |
-| `meeting.server.decisions` | 결정사항 | meeting.server |
-| `meeting.server.delete` | 삭제 | meeting.server |
-| `meeting.server.deleted` | '{name}' 회의록을 삭제했습니다. | meeting.server |
-| `meeting.server.description` | 회의 일시·참석자·내용·결정사항·액션아이템을 기록합니다. | meeting.server |
-| `meeting.server.detailFailed` | 회의록 내용을 불러오지 못했습니다. | meeting.server |
-| `meeting.server.dismissed` | 제외 | meeting.server |
-| `meeting.server.due` | 기한 {date} | meeting.server |
-| `meeting.server.edit` | 수정 | meeting.server |
-| `meeting.server.editorOnly` | 수정·삭제는 작성자 또는 PM만 할 수 있습니다. | meeting.server |
-| `meeting.server.empty` | 회의록이 없습니다. | meeting.server |
-| `meeting.server.emptySearch` | 검색 결과가 없습니다. | meeting.server |
-| `meeting.server.external` | 외부 | meeting.server |
-| `meeting.server.forbidden` | 이 회의록을 작성·수정할 권한이 없습니다. 새로 불러왔습니다. | meeting.server |
-| `meeting.server.heldAt` | 회의 일시 | meeting.server |
-| `meeting.server.invalid` | 입력값을 확인해 주세요. | meeting.server |
-| `meeting.server.kbForbidden` | 지식 허브 저장은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
-| `meeting.server.kbSaved` | '{name}' 회의록을 지식 허브에 저장했습니다. | meeting.server |
-| `meeting.server.loadFailed` | 회의록을 불러오지 못했습니다. | meeting.server |
-| `meeting.server.loading` | 회의록을 불러오는 중입니다 | meeting.server |
-| `meeting.server.memberOnly` | 회의록 작성은 프로젝트 멤버만 할 수 있습니다. | meeting.server |
-| `meeting.server.more` | 더 보기 | meeting.server |
-| `meeting.server.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | meeting.server |
-| `meeting.server.none` | 없음 | meeting.server |
-| `meeting.server.notFound` | 회의록을 찾을 수 없습니다. 삭제되었을 수 있어 목록을 새로 불러왔습니다. | meeting.server |
-| `meeting.server.openKb` | KB 문서 보기 | meeting.server |
-| `meeting.server.protected` | AI 정리 항목이나 업무로 전환된 액션아이템이 있어 이 화면에서 수정·삭제할 수 없습니다. | meeting.server |
-| `meeting.server.retry` | 다시 시도 | meeting.server |
-| `meeting.server.saveKb` | KB로 저장 | meeting.server |
-| `meeting.server.savingKb` | 저장 중 | meeting.server |
-| `meeting.server.scopeNote` | 산출물·게시판·파일은 아직 서버 API가 없어 연결하지 않았습니다. | meeting.server |
-| `meeting.server.search` | 검색 | meeting.server |
-| `meeting.server.searchPlaceholder` | 제목·내용·결정사항·액션아이템 검색 | meeting.server |
-| `meeting.server.select` | 회의록을 선택하세요. | meeting.server |
-| `meeting.server.serverError` | 서버 오류로 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
-| `meeting.server.serverPending` | 업무로 만들기와 KB 저장은 서버 지원 전이라 지금은 데모 모드에서만 됩니다. | meeting.server |
-| `meeting.server.timeout` | 응답이 늦어 요청을 멈췄습니다. 같은 내용으로 다시 저장하면 중복 없이 처리됩니다. | meeting.server |
-| `meeting.server.title` | 회의록 | meeting.server |
-| `meeting.server.unassigned` | 미배정 | meeting.server |
-| `meeting.server.unavailable` | 이 프로젝트에서는 회의록을 사용할 수 없습니다. 기능 구성에서 회의록을 끈 프로젝트이거나 볼 수 없는 프로젝트입니다. | meeting.server |
-| `meeting.server.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | meeting.server |
-| `meeting.server.updated` | '{name}' 회의록을 수정했습니다. | meeting.server |
-| `meeting.server.viewerNote` | 현재 역할로는 회의록을 조회만 할 수 있습니다. | meeting.server |
-| `meeting.task.alreadyConverted` | 이미 업무로 만든 액션아이템이거나 다른 사용자가 먼저 수정했습니다. 최신 내용을 다시 불러왔습니다. | meeting.task |
-| `meeting.task.assignee` | 담당자 | meeting.task |
-| `meeting.task.cancel` | 취소 | meeting.task |
-| `meeting.task.content` | 할 일 | meeting.task |
-| `meeting.task.description` | PM이 승인한 액션아이템만 WBS 업무로 등록됩니다. 담당자 가용 공수(MD)를 넘으면 경고합니다. | meeting.task |
-| `meeting.task.dueDate` | 기한 | meeting.task |
-| `meeting.task.dueRequired` | 기한을 입력해 주세요. | meeting.task |
-| `meeting.task.effort` | 예상 공수 (MD, 선택) | meeting.task |
-| `meeting.task.effortInvalid` | 예상 공수는 0.1 이상의 숫자로 입력해 주세요. | meeting.task |
-| `meeting.task.noPhase` | 단계 없음 | meeting.task |
-| `meeting.task.phase` | WBS 단계 | meeting.task |
-| `meeting.task.submit` | 업무로 등록 | meeting.task |
-| `meeting.task.submitting` | 등록 중 | meeting.task |
-| `meeting.task.title` | 액션아이템을 업무로 만들기 | meeting.task |
-| `meeting.task.unassigned` | 미배정 | meeting.task |
+| `meeting.notes.cancel` | 취소 | meeting.notes |
+| `meeting.notes.count` | 회의록 {count}개 | meeting.notes |
+| `meeting.notes.create` | 만들기 | meeting.notes |
+| `meeting.notes.createDescription` | 프로젝트 '회의록' 폴더에 회의록 태그를 단 노트를 만들고 노트 편집기에서 엽니다. | meeting.notes |
+| `meeting.notes.createForbidden` | 이 프로젝트에서 회의록을 만들 권한이 없습니다. | meeting.notes |
+| `meeting.notes.creating` | 만드는 중… | meeting.notes |
+| `meeting.notes.description` | 이 프로젝트에 공유된 '회의록' 태그 노트입니다. | meeting.notes |
+| `meeting.notes.detailFailed` | 본문을 불러오지 못했습니다. | meeting.notes |
+| `meeting.notes.detailLoading` | 본문을 불러오는 중입니다 | meeting.notes |
+| `meeting.notes.empty` | 회의록이 없습니다. | meeting.notes |
+| `meeting.notes.emptyBody` | 본문이 없습니다. | meeting.notes |
+| `meeting.notes.emptyHint` | [새 회의록]으로 만들거나, 노트에서 '회의록' 태그를 달고 이 프로젝트에 공유하면 여기에 보입니다. | meeting.notes |
+| `meeting.notes.emptySearch` | 검색에 맞는 회의록이 없습니다. | meeting.notes |
+| `meeting.notes.folderMissing` | 프로젝트 노트에 '회의록' 폴더가 없어 만들 수 없습니다. 노트 화면에서 프로젝트 폴더를 확인해 주세요. | meeting.notes |
+| `meeting.notes.loadFailed` | 회의록을 불러오지 못했습니다. | meeting.notes |
+| `meeting.notes.loading` | 회의록을 불러오는 중입니다 | meeting.notes |
+| `meeting.notes.newMeeting` | 새 회의록 | meeting.notes |
+| `meeting.notes.openInNotes` | 노트에서 열기 | meeting.notes |
+| `meeting.notes.readOnlyNote` | 다른 멤버가 쓴 회의록이라 읽기만 할 수 있습니다. | meeting.notes |
+| `meeting.notes.retry` | 다시 시도 | meeting.notes |
+| `meeting.notes.searchLabel` | 회의록 제목 검색 | meeting.notes |
+| `meeting.notes.searchPlaceholder` | 제목으로 검색 | meeting.notes |
+| `meeting.notes.select` | 회의록을 고르면 여기에 보입니다. | meeting.notes |
+| `meeting.notes.title` | 회의록 | meeting.notes |
+| `meeting.notes.titleLabel` | 제목 | meeting.notes |
+| `meeting.notes.titlePlaceholder` | 예: 2차 스프린트 회의 | meeting.notes |
+| `meeting.notes.titleRequired` | 제목을 입력해 주세요. | meeting.notes |
+| `meeting.notes.unavailable` | 이 프로젝트는 노트 기능을 쓰지 않아 회의록을 볼 수 없습니다. | meeting.notes |
+| `meeting.notes.untitled` | 제목 없음 | meeting.notes |
+| `meeting.notes.updated` | {date} ({weekday}) 수정 | meeting.notes |
 | `menu.admin.accountRequests` | 계정 신청 | menu.admin |
 | `menu.admin.adminOnly` | 시스템 관리자 | menu.admin |
 | `menu.admin.audit` | 보안 · 접속 로그 | menu.admin |
@@ -1041,7 +957,7 @@
 | `menu.project.nav` | 프로젝트 메뉴 | menu.project |
 | `menu.project.overview` | 개요 | menu.project |
 | `menu.project.projectNotes` | 노트 | menu.project |
-| `menu.project.report` | 주간 리포트 | menu.project |
+| `menu.project.report` | 보고서 | menu.project |
 | `menu.project.risk` | AI 리스크 | menu.project |
 | `menu.project.settings` | 멤버·설정 | menu.project |
 | `menu.project.wbs` | WBS | menu.project |
@@ -1053,39 +969,6 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
-| `mywork.journalSummary.aiFailed` | AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiTimeout` | AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiUnavailable` | AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
-| `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
-| `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
-| `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
-| `mywork.journalSummary.emptyContent` | (내용 없음) | mywork.journalSummary |
-| `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
-| `mywork.journalSummary.insufficientDates` | 내용이 비어 있는 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
-| `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
-| `mywork.journalSummary.listEmpty` | 선택한 기간에 작성한 업무일지가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.listLoadFailed` | 업무일지 목록을 불러오지 못했습니다. | mywork.journalSummary |
-| `mywork.journalSummary.missingDates` | 작성하지 않은 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
-| `mywork.journalSummary.noContent` | 선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.openLog` | {date} 업무일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
-| `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 앞선 날짜로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
-| `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.sourceBlocked` | 소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.sources` | 근거 일지 | mywork.journalSummary |
-| `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
-| `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
-| `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
 | `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
@@ -1302,7 +1185,15 @@
 | `mywork.worklog.notAssignee` | 이 업무를 기록할 권한이 없습니다. 담당이나 권한이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
 | `mywork.worklog.noteHint` | Markdown으로 기록할 수 있습니다. 본인만 볼 수 있습니다. | mywork.worklog |
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
+| `mywork.worklog.notesAll` | 노트에서 모두 보기 | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
+| `mywork.worklog.notesCount` | 최근 {shown}개 / 전체 {total}개 | mywork.worklog |
+| `mywork.worklog.notesEmpty` | 업무일지 노트가 없습니다. | mywork.worklog |
+| `mywork.worklog.notesEmptyHint` | 노트에 업무일지 태그를 붙이면 여기에 보입니다. | mywork.worklog |
+| `mywork.worklog.notesLoadFailed` | 업무일지 노트를 불러오지 못했습니다. | mywork.worklog |
+| `mywork.worklog.notesLoading` | 업무일지 노트를 불러오는 중입니다 | mywork.worklog |
+| `mywork.worklog.notesTitle` | 내 업무일지 노트 | mywork.worklog |
+| `mywork.worklog.notesUpdated` | {date} ({weekday}) 수정 | mywork.worklog |
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
 | `mywork.worklog.openCalendar` | 캘린더에서 이 날 보기 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
@@ -1325,6 +1216,7 @@
 | `mywork.worklog.today` | 오늘 | mywork.worklog |
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
+| `mywork.worklog.untitled` | 제목 없음 | mywork.worklog |
 | `note.addColumnEnd` | 맨 오른쪽에 열 추가 | note |
 | `note.addColumnLeft` | 왼쪽에 열 추가 | note |
 | `note.addColumnRight` | 오른쪽에 열 추가 | note |
@@ -1489,12 +1381,14 @@
 | `note.section.author` | 작성자 {name} | note.section |
 | `note.section.close` | 닫기 | note.section |
 | `note.section.companyDoc` | 회사 문서 | note.section |
+| `note.section.deleteProjectNoteBody` | ‘{name}’ 노트 원본을 삭제할까요? 공유된 모든 위치에서 사라지며 복구할 수 없습니다. 폴더는 유지됩니다. | note.section |
 | `note.section.hub` | 지식 허브 | note.section |
 | `note.section.hubCompany` | 전사 공용 | note.section |
 | `note.section.hubEmpty` | 공개된 문서가 없습니다. | note.section |
 | `note.section.hubFailed` | 지식 허브를 불러오지 못했습니다. | note.section |
 | `note.section.hubManage` | 지식허브 관리 | note.section |
 | `note.section.loading` | 불러오는 중… | note.section |
+| `note.section.localOrder` | 위·아래 이동은 현재 브라우저에만 저장됩니다. | note.section |
 | `note.section.newProjectNote` | {name}에 새 노트 | note.section |
 | `note.section.newProjectNoteTitle` | 새 프로젝트 노트 | note.section |
 | `note.section.openOriginal` | 원본 노트 열기 | note.section |
@@ -1505,6 +1399,7 @@
 | `note.section.projects` | 프로젝트 | note.section |
 | `note.section.projectsEmpty` | 노트를 쓸 수 있는 프로젝트가 없습니다. | note.section |
 | `note.section.projectsFailed` | 프로젝트를 불러오지 못했습니다. | note.section |
+| `note.section.projectTemplateMissing` | 이 폴더의 기본 양식을 찾을 수 없습니다. 시스템 관리자에게 확인해 주세요. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |
@@ -1540,6 +1435,7 @@
 | `note.tableMenu` | 표 편집 | note |
 | `note.tabsLabel` | 열린 노트 | note |
 | `note.tag.MEETING` | 회의록 | note.tag |
+| `note.tag.PROGRESS_REPORT` | 진행보고서 | note.tag |
 | `note.tag.WEEKLY_REPORT` | 주간보고서 | note.tag |
 | `note.tag.WORKLOG` | 업무일지 | note.tag |
 | `note.tagsLabel` | 태그 | note |
@@ -2335,6 +2231,184 @@
 | `project.userSearch.placeholder` | 이름으로 찾기 (2자 이상) | project.userSearch |
 | `project.userSearch.resultCount` | {count}명을 찾았습니다. | project.userSearch |
 | `project.userSearch.tooShort` | 이름을 2자 이상 입력하면 찾습니다. | project.userSearch |
+| `report.editor.aiDraftBadge` | AI 초안 | report.editor |
+| `report.editor.bodyLabel` | 보고서 본문(Markdown) | report.editor |
+| `report.editor.bodyRequired` | 본문을 입력해 주세요. 최대 {max}자입니다. | report.editor |
+| `report.editor.cancel` | 취소 | report.editor |
+| `report.editor.charCount` | {count} / {max}자 | report.editor |
+| `report.editor.clickToEdit` | 제목이나 내용을 클릭하여 바로 수정 | report.editor |
+| `report.editor.confirmCancelBody` | 저장하지 않은 내용은 사라집니다. | report.editor |
+| `report.editor.confirmCancelTitle` | 수정한 내용을 취소할까요? | report.editor |
+| `report.editor.confirmDiscardDraft` | 생성한 초안을 저장하지 않고 닫을까요? | report.editor |
+| `report.editor.conflict` | 다른 곳에서 먼저 수정했습니다. 최신 내용을 확인한 뒤 다시 저장해 주세요. | report.editor |
+| `report.editor.discard` | 취소하기 | report.editor |
+| `report.editor.doneEditing` | 미리보기 | report.editor |
+| `report.editor.doneSubtitle` | AI 생성 완료 | report.editor |
+| `report.editor.editBody` | 본문 수정 | report.editor |
+| `report.editor.editSubtitle` | 보고서 수정 | report.editor |
+| `report.editor.expired` | 보고서를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다. | report.editor |
+| `report.editor.footerHint` | 변경한 내용은 저장 시 반영됩니다. | report.editor |
+| `report.editor.generatedBadge` | 생성된 보고서 | report.editor |
+| `report.editor.generatingHint` | 선택한 자료 양에 따라 30초 정도 걸릴 수 있습니다. | report.editor |
+| `report.editor.generatingTitle` | AI가 보고서를 작성하고 있어요 | report.editor |
+| `report.editor.keepEditing` | 계속 수정 | report.editor |
+| `report.editor.loadFailed` | 보고서를 불러오지 못했습니다. | report.editor |
+| `report.editor.loading` | 보고서를 불러오는 중입니다 | report.editor |
+| `report.editor.personalWarning` | 개인 노트에서 반영된 내용을 확인하세요. 저장하면 프로젝트 구성원이 보고서를 열람할 수 있습니다. | report.editor |
+| `report.editor.rankedNote` | AI가 근거를 검증하지 못한 항목은 원문으로 보완했습니다. | report.editor |
+| `report.editor.save` | 보고서 저장 | report.editor |
+| `report.editor.saved` | 보고서를 저장했습니다. | report.editor |
+| `report.editor.saveFailed` | 보고서를 저장하지 못했습니다. | report.editor |
+| `report.editor.saving` | 저장 중… | report.editor |
+| `report.editor.stepActive` | 진행 중 | report.editor |
+| `report.editor.stepAnalyze` | 내용 분석 · 분류 | report.editor |
+| `report.editor.stepCollect` | 참조 자료 수집 | report.editor |
+| `report.editor.stepDone` | 완료 | report.editor |
+| `report.editor.stepDraft` | 보고서 초안 작성 | report.editor |
+| `report.editor.stepWaiting` | 대기 | report.editor |
+| `report.editor.titleLabel` | 보고서 제목 | report.editor |
+| `report.editor.titleRequired` | 제목을 입력해 주세요. 최대 {max}자입니다. | report.editor |
+| `report.generator.aiFailed` | AI가 초안을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요. | report.generator |
+| `report.generator.aiTimeout` | 초안 생성 시간이 초과되었습니다. 자료 수를 줄여 다시 시도해 주세요. | report.generator |
+| `report.generator.clearAll` | 표시된 자료 해제 | report.generator |
+| `report.generator.conflict` | 생성하는 동안 선택한 자료가 바뀌었습니다. 목록을 다시 불러왔습니다. | report.generator |
+| `report.generator.emptyGroup` | 이 기간에 #{tag} 태그가 붙은 노트가 없습니다. | report.generator |
+| `report.generator.forbidden` | 이 프로젝트에서 보고서를 만들 권한이 없습니다. | report.generator |
+| `report.generator.generate` | AI로 생성 | report.generator |
+| `report.generator.generating` | 생성 중… | report.generator |
+| `report.generator.groupCount` | {count}건 | report.generator |
+| `report.generator.hint` | 프로젝트 노트가 기본 선택됩니다. 내 개인 노트는 필요한 경우 별도로 선택하세요. | report.generator |
+| `report.generator.invalid` | 선택한 기간이나 자료를 확인해 주세요. 내용이 너무 길면 자료 수를 줄여 주세요. | report.generator |
+| `report.generator.nextWeek` | 다음 주 | report.generator |
+| `report.generator.noteNotFound` | 선택한 노트 중 읽을 수 없거나 바뀐 노트가 있습니다. 목록을 다시 불러왔습니다. | report.generator |
+| `report.generator.period` | 보고 기간 | report.generator |
+| `report.generator.periodPending` | 자료를 선택하면 기간이 정해집니다 | report.generator |
+| `report.generator.periodValue` | {start} ~ {end} | report.generator |
+| `report.generator.personalBadge` | 나만 보기 | report.generator |
+| `report.generator.personalGroup` | 내 개인 노트 | report.generator |
+| `report.generator.prevWeek` | 이전 주 | report.generator |
+| `report.generator.projectBadge` | 프로젝트 공유 | report.generator |
+| `report.generator.projectGroup` | 프로젝트 노트 | report.generator |
+| `report.generator.retry` | 다시 시도 | report.generator |
+| `report.generator.riskIncluded` | AI 리스크 분석 · {start} ~ {end} | report.generator |
+| `report.generator.selectAll` | 표시된 자료 전체 선택 | report.generator |
+| `report.generator.selectedCount` | {selected} / {total}건 선택 | report.generator |
+| `report.generator.selectSome` | 참조 자료를 1건 이상 선택해 주세요. | report.generator |
+| `report.generator.sourceMeta` | {date} · {author} | report.generator |
+| `report.generator.sources` | 참조 자료 | report.generator |
+| `report.generator.sourcesFailed` | 참조 자료를 불러오지 못했습니다. | report.generator |
+| `report.generator.sourcesLoading` | 참조 자료를 불러오는 중입니다 | report.generator |
+| `report.generator.sourceTag` | 참조 태그: #{tag} | report.generator |
+| `report.generator.tagHint` | 노트에 #{tag} 태그를 붙이면 여기에 나타납니다. | report.generator |
+| `report.generator.thisWeek` | 금주로 | report.generator |
+| `report.generator.tooMany` | 참조 자료는 최대 {max}건까지 선택할 수 있습니다. | report.generator |
+| `report.kind.MEETING` | 회의록 | report.kind |
+| `report.kind.MEETING_hint` | 회의 내용 · 결정 사항 · 후속 조치 | report.kind |
+| `report.kind.MEETING_period` | 선택한 회의 기록의 최초 작성일부터 마지막 작성일까지 | report.kind |
+| `report.kind.PROGRESS` | 진행 보고서 | report.kind |
+| `report.kind.PROGRESS_hint` | 프로젝트 누적 진행 현황 및 주요 이슈 | report.kind |
+| `report.kind.PROGRESS_period` | 선택 자료의 최초 작성일부터 오늘까지 | report.kind |
+| `report.kind.RISK` | AI 리스크 분석 보고서 | report.kind |
+| `report.kind.RISK_hint` | 일정 지연 · 업무 과부하 · 일정 영향도 | report.kind |
+| `report.kind.WEEKLY` | 주간 보고서 | report.kind |
+| `report.kind.WEEKLY_hint` | 주간 실적 및 다음 주 계획 | report.kind |
+| `report.kind.WEEKLY_period` | 선택한 주의 월요일부터 일요일까지 | report.kind |
+| `report.list.allKinds` | 전체 유형 | report.list |
+| `report.list.archived` | 보관된 프로젝트는 읽기 전용입니다. | report.list |
+| `report.list.close` | 닫기 | report.list |
+| `report.list.colAuthor` | 작성자 | report.list |
+| `report.list.colManage` | 관리 | report.list |
+| `report.list.colNote` | 노트 반영 | report.list |
+| `report.list.colPeriod` | 보고 기간 | report.list |
+| `report.list.colReport` | 보고서 | report.list |
+| `report.list.colSaved` | 저장일시 | report.list |
+| `report.list.conflict` | 다른 곳에서 먼저 수정했습니다. 목록을 다시 불러왔습니다. | report.list |
+| `report.list.copied` | 프로젝트 노트에 반영했습니다. | report.list |
+| `report.list.copyToNote` | 노트에 반영 | report.list |
+| `report.list.count` | {count}건 | report.list |
+| `report.list.delete` | 삭제 | report.list |
+| `report.list.deleteBody` | 이미 반영된 프로젝트 노트는 삭제하지 않고 보존합니다. | report.list |
+| `report.list.deleteConfirm` | 삭제 | report.list |
+| `report.list.deleted` | 보고서를 삭제했습니다. | report.list |
+| `report.list.deleteFailed` | 보고서를 삭제하지 못했습니다. | report.list |
+| `report.list.deleteTitle` | 보고서를 삭제할까요? | report.list |
+| `report.list.downloadFailed` | 파일을 내려받지 못했습니다. | report.list |
+| `report.list.downloadMarkdown` | Markdown 다운로드 | report.list |
+| `report.list.downloadPdf` | PDF 다운로드 | report.list |
+| `report.list.edit` | 수정 | report.list |
+| `report.list.empty` | 저장된 보고서가 없습니다. | report.list |
+| `report.list.emptySearch` | 조건에 맞는 보고서가 없습니다. | report.list |
+| `report.list.footer` | 전체 {total}건 · {from}–{to}건 표시 | report.list |
+| `report.list.footerUnknown` | {from}–{to}건 표시 | report.list |
+| `report.list.kindLabel` | 보고서 유형 | report.list |
+| `report.list.latest` | 최신 저장순 | report.list |
+| `report.list.loadFailed` | 저장된 보고서를 불러오지 못했습니다. | report.list |
+| `report.list.loading` | 저장된 보고서를 불러오는 중입니다 | report.list |
+| `report.list.more` | {title} 더보기 | report.list |
+| `report.list.network` | 서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. | report.list |
+| `report.list.nextPage` | 다음 쪽 | report.list |
+| `report.list.noFolder` | 반영할 프로젝트 노트 폴더가 없습니다. 노트 화면에서 폴더를 확인해 주세요. | report.list |
+| `report.list.noteDone` | 반영 완료 | report.list |
+| `report.list.noteFailed` | 프로젝트 노트에 반영하지 못했습니다. | report.list |
+| `report.list.noteForbidden` | 프로젝트 노트를 편집할 권한이 없습니다. | report.list |
+| `report.list.noteNone` | 미반영 | report.list |
+| `report.list.noteOutdated` | 변경 미반영 | report.list |
+| `report.list.oldest` | 오래된 저장순 | report.list |
+| `report.list.open` | 열기 | report.list |
+| `report.list.openNote` | 연결 노트 보기 | report.list |
+| `report.list.pageLabel` | {page}쪽 | report.list |
+| `report.list.pageSize` | {size}개씩 보기 | report.list |
+| `report.list.pagination` | 쪽 이동 | report.list |
+| `report.list.pdfForbidden` | 리스크 분석 보고서는 리스크 상세를 볼 수 있는 내부 사용자만 열 수 있습니다. | report.list |
+| `report.list.previewFrame` | 리스크 분석 보고서 PDF | report.list |
+| `report.list.prevPage` | 이전 쪽 | report.list |
+| `report.list.print` | PDF 저장 / 인쇄 | report.list |
+| `report.list.printFailed` | 인쇄 창을 열지 못했습니다. 브라우저의 팝업 차단을 확인해 주세요. | report.list |
+| `report.list.reset` | 초기화 | report.list |
+| `report.list.resyncBody` | 보고서의 현재 제목과 본문으로 연결된 프로젝트 노트를 덮어씁니다. | report.list |
+| `report.list.resynced` | 연결 노트를 다시 반영했습니다. | report.list |
+| `report.list.resyncNote` | 노트 다시 반영 | report.list |
+| `report.list.resyncTitle` | 연결 노트를 다시 반영할까요? | report.list |
+| `report.list.retry` | 다시 시도 | report.list |
+| `report.list.search` | 검색 | report.list |
+| `report.list.searchLabel` | 보고서 제목 | report.list |
+| `report.list.searchPlaceholder` | 보고서 제목 검색 | report.list |
+| `report.list.serverError` | 서버 오류가 발생했습니다. 잠시 뒤 다시 시도해 주세요. | report.list |
+| `report.list.sortLabel` | 정렬 | report.list |
+| `report.list.timeout` | 응답 시간이 초과되었습니다. 잠시 뒤 다시 시도해 주세요. | report.list |
+| `report.list.title` | 저장된 보고서 | report.list |
+| `report.list.unknown` | 요청을 처리하지 못했습니다. | report.list |
+| `report.list.unknownAuthor` | 알 수 없음 | report.list |
+| `report.list.viewNote` | 노트 보기 | report.list |
+| `report.page.archived` | 보관된 프로젝트는 읽기 전용이라 보고서를 만들거나 고칠 수 없습니다. | report.page |
+| `report.page.description` | 내 개인 노트, 프로젝트 노트 및 분석 결과를 바탕으로 보고서를 작성합니다. | report.page |
+| `report.page.kindGroup` | 보고서 종류 | report.page |
+| `report.page.noteOff` | 이 프로젝트는 노트 기능을 쓰지 않아 노트로 보고서를 만들 수 없습니다. | report.page |
+| `report.page.riskNoDetail` | AI 리스크 분석 보고서는 리스크 상세를 볼 수 있는 내부 사용자만 이용할 수 있습니다. | report.page |
+| `report.page.riskOnlyPm` | AI 리스크 분석 보고서는 프로젝트 PM만 만들 수 있습니다. | report.page |
+| `report.page.riskWbsOff` | 이 프로젝트는 업무 계획(WBS) 기능을 쓰지 않아 리스크 분석 보고서를 만들 수 없습니다. | report.page |
+| `report.page.title` | 보고서 | report.page |
+| `report.risk.asOf` | 분석 기준일 | report.risk |
+| `report.risk.created` | 리스크 분석 보고서를 저장했습니다. | report.risk |
+| `report.risk.defaultTitle` | AI 리스크 분석 · {start} ~ {end} | report.risk |
+| `report.risk.end` | 분석 종료일 | report.risk |
+| `report.risk.failed` | 리스크 분석 보고서를 만들지 못했습니다. 저장된 보고서 목록을 확인한 뒤 다시 시도해 주세요. | report.risk |
+| `report.risk.generate` | 보고서 생성 | report.risk |
+| `report.risk.generating` | 생성 중… | report.risk |
+| `report.risk.help` | 기준일: 현재일 자동 적용 · 시작일: 다음 영업일 고정 · 계획 종료일 {projectEnd} · 최대 {max}일 | report.risk |
+| `report.risk.helpNoEnd` | 기준일: 현재일 자동 적용 · 시작일: 다음 영업일 고정 · 최대 {max}일 | report.risk |
+| `report.risk.invalidPeriod` | 분석 종료일을 확인해 주세요. 시작일 이후, 최대 {max}일, 프로젝트 종료일 이내여야 합니다. | report.risk |
+| `report.risk.periodFailed` | 분석 기간을 불러오지 못했습니다. | report.risk |
+| `report.risk.periodLoading` | 분석 기간을 확인하는 중입니다 | report.risk |
+| `report.risk.pmOnly` | 프로젝트 PM만 리스크 분석 보고서를 만들 수 있습니다. | report.risk |
+| `report.risk.progressTitle` | AI 리스크 분석 보고서 | report.risk |
+| `report.risk.showSaved` | 기존 분석 보고서 보기 | report.risk |
+| `report.risk.snapshotMissing` | 분석 결과를 찾을 수 없습니다. 다시 생성해 주세요. | report.risk |
+| `report.risk.start` | 분석 시작일 | report.risk |
+| `report.risk.stepAnalyze` | 리스크 분석 실행 | report.risk |
+| `report.risk.stepPdf` | PDF 보고서 저장 | report.risk |
+| `report.risk.stepPeriod` | 분석 기간 확인 | report.risk |
+| `report.risk.workdays` | 영업일 {count}일 | report.risk |
 | `risk.brief.cardApiMissing` | AI 리스크 API를 아직 사용할 수 없습니다. | risk.brief |
 | `risk.brief.colScore` | 위험 점수 | risk.brief |
 | `risk.brief.colSummary` | 위험 요약 | risk.brief |
@@ -3254,47 +3328,6 @@
 | `screen.project.projectDetailOverview.viewAllLate` | WBS에서 전체 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.viewAllMissing` | 누락 의심 전체 보기 | screen.project.projectDetailOverview |
 | `screen.project.projectDetailOverview.wbsOff` | WBS 기능을 쓰지 않는 프로젝트라 업무·마일스톤 정보가 없습니다. | screen.project.projectDetailOverview |
-| `screen.project.projectDetailReport.aiChoan` | AI 초안 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.aiDraftMissing` | AI 초안을 만들지 못했습니다. 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.bottleneckCount` | 병목 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.chajuGyehoek` | 차주 계획 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.chajuYejeongEopmugaEopsseupnida` | 차주 예정 업무가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.dangyeMailseuton` | 단계 · 마일스톤 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.delayCount` | 일정 지연 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.demoGyeolgwaAiChoan` | 데모 결과 · 규칙 집계 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.generating` | 초안을 만드는 중 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.geumjuSiljeok` | 금주 실적 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhaeGeumjuSiljeokChajuGye` | 기간을 선택해 금주 실적·차주 계획·이슈·리스크를 초안으로 정리합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhaeJuseyo` | 기간을 선택해 주세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.giganeulSeontaekhagoChoaneulSaengseongha` | 기간을 선택하고 초안을 생성해 보세요. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.gyuchikGibanDemoJipyoipnidaSiljeBunseokG` | 데모 데이터로 계산한 건수입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.haedangGiganeWanryoJinhaengEopmugaEopsse` | 해당 기간에 완료·진행 업무가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.haedangGiganMailseutoniEopsseupnida` | 해당 기간 마일스톤이 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.iRipoteuneunSaempeulDeiteowaGyuchikGiban` | 이 리포트는 데모 데이터를 규칙으로 집계한 초안입니다. 자동 발송·PDF 내보내기는 제공하지 않으며, 실제 공유 전에는 담당자 검토가 필요합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.isyu` | 이슈 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jadongBalsonggwaPdfNaebonaegineunIbeonBe` | 자동 발송과 PDF 내보내기는 이번 범위에 포함되지 않습니다. 초안은 화면에서만 확인합니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jakseongja` | · 작성자 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jeoncheJincheokryul` | 전체 진척률 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jongryoil` | 종료일 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.jongryoiliSijakilbodaPpareulSuEopsseupni` | 종료일이 시작일보다 빠를 수 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.juganRipoteu` | 주간 리포트 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.mihaegyeolIsyugaEopsseupnida` | 미해결 이슈가 없습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.overloadCount` | 인력 편중 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.pmiJuganRipoteuChoaneulSaengseonghalSuIs` | PM이 주간 리포트 초안을 생성할 수 있습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.pmmanSaengseongGaneung` | PM만 생성 가능 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.riskEvidence` | 리스크 근거 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.saengseong` | · 생성 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.saengseongdoenJuganRipoteugaEopsseupnida` | 생성된 주간 리포트가 없습니다 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.serverFactsNote` | 아래 수치는 서버 집계입니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.serverRequestFailed` | 주간 리포트를 만들지 못했습니다. | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityCritical` | 치명 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityMajor` | 높음 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityMinor` | 보통 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.severityTrivial` | 사소 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.sijakil` | 시작일 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.worklogCount` | 업무일지 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.yocheongsahang` | 요청사항 | screen.project.projectDetailReport |
-| `screen.project.projectDetailReport.yoyak` | 요약 | screen.project.projectDetailReport |
 | `screen.project.projectDetailWbs.aiWbsChoan` | AI WBS 초안 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.chongYesangJakeopryang` | 총 예상 작업량 | screen.project.projectDetailWbs |
 | `screen.project.projectDetailWbs.daegi` | 대기 | screen.project.projectDetailWbs |
@@ -3593,6 +3626,7 @@
 | `task.server.fieldCompletionCriteria` | 완료 조건 | task.server |
 | `task.server.fieldDueDate` | 마감일 | task.server |
 | `task.server.fieldEndDate` | 종료일 | task.server |
+| `task.server.fieldEstimatedHours` | 예상 소요 시간 | task.server |
 | `task.server.fieldLogDate` | 기록 날짜 | task.server |
 | `task.server.fieldName` | 작업명 | task.server |
 | `task.server.fieldSortOrder` | 정렬 순서 | task.server |
@@ -3678,6 +3712,7 @@
 | `wbs.draft.feasibility` | 실현 가능성 | wbs.draft |
 | `wbs.draft.feasible` | 실현 가능 | wbs.draft |
 | `wbs.draft.generate` | 초안 만들기 | wbs.draft |
+| `wbs.draft.generatedOnce` | 이 화면에서는 초안을 한 번만 만들 수 있습니다. 다시 만들려면 화면을 새로 열어 주세요. | wbs.draft |
 | `wbs.draft.generating` | AI가 초안을 만드는 중입니다 | wbs.draft |
 | `wbs.draft.governanceExternal` | 이 기능은 외부 모델로 보낼 수 있습니다. 소스 본문은 빼고 언어와 줄 수만 전송합니다. | wbs.draft |
 | `wbs.draft.governanceInternal` | 사내 모델로 전송합니다. 비밀값·이메일·전화번호는 보내기 전에 가리고, 소스 본문은 외부 모델로 보내지 않습니다. | wbs.draft |
@@ -3689,6 +3724,7 @@
 | `wbs.draft.insufficientInfo` | 정보 부족 | wbs.draft |
 | `wbs.draft.milestoneDateRequired` | 선택한 마일스톤 '{name}'의 목표일을 입력해 주세요. | wbs.draft |
 | `wbs.draft.milestonesSection` | 마일스톤 ({count}) | wbs.draft |
+| `wbs.draft.noteNotFound` | 첨부한 노트 중 볼 수 없거나 삭제된 노트가 있습니다. 화면을 새로 열어 노트를 다시 골라 주세요. | wbs.draft |
 | `wbs.draft.notes` | 첨부 노트 (선택, 최대 5개) | wbs.draft |
 | `wbs.draft.notesEmpty` | 첨부할 수 있는 내 노트가 없습니다. | wbs.draft |
 | `wbs.draft.notesHint` | 고른 노트 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 노트만 나옵니다. | wbs.draft |
@@ -3732,9 +3768,14 @@
 | `wbs.form.description` | 설명 (선택) | wbs.form |
 | `wbs.form.descriptionTooLong` | 설명은 2000자 이하로 입력해 주세요. | wbs.form |
 | `wbs.form.editTitle` | 작업 수정 | wbs.form |
-| `wbs.form.effort` | 예상 공수 (MD, 선택) | wbs.form |
-| `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9 MD, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
+| `wbs.form.hours` | 예상 소요 시간 (h, 선택) | wbs.form |
+| `wbs.form.hoursHint` | 1MD = 8시간. MD는 서버가 시간 / 8을 소수 첫째 자리까지 올려 계산합니다. | wbs.form |
+| `wbs.form.hoursInvalid` | 예상 소요 시간은 0보다 크고 799,999.2 이하인 숫자로, 소수 30자리까지 입력해 주세요. | wbs.form |
+| `wbs.form.hoursLegacy` | 기존 예상 공수 {md} MD (시간 정보 없음). 비워 두면 그대로 유지됩니다. | wbs.form |
+| `wbs.form.hoursPreview` | ≈ {md} MD | wbs.form |
+| `wbs.form.hoursPreviewFailed` | MD 미리보기 실패(저장은 가능) | wbs.form |
+| `wbs.form.hoursPreviewLoading` | MD 계산 중… | wbs.form |
 | `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
@@ -3844,6 +3885,8 @@
 | `wbs.server.expandAll` | 모두 펼치기 | wbs.server |
 | `wbs.server.expandPhase` | {name} 펼치기 | wbs.server |
 | `wbs.server.forbidden` | 이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.server |
+| `wbs.server.hoursOnly` | {hours}h | wbs.server |
+| `wbs.server.hoursWithMd` | {hours}h ({md} MD) | wbs.server |
 | `wbs.server.inUse` | 하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요. | wbs.server |
 | `wbs.server.invalid` | 입력값을 확인해 주세요. | wbs.server |
 | `wbs.server.limitExceeded` | 프로젝트 WBS 항목은 최대 2,000개까지 등록할 수 있습니다. | wbs.server |

@@ -1,3 +1,4 @@
+import type { NoteTag } from "@/features/note/api/noteTemplateApi";
 import { apiRequest, type ApiResult } from "@/shared/api/client";
 
 export interface ProjectNoteFolder {
@@ -15,6 +16,7 @@ interface ProjectNoteDto {
   updatedAt: string;
   authorUserId?: number | null;
   authorName?: string | null;
+  tags?: unknown;
 }
 
 export interface ProjectNoteSummary {
@@ -23,6 +25,8 @@ export interface ProjectNoteSummary {
   title: string;
   updatedAt: string;
   authorName: string;
+  /** 노트 태그(WORKLOG·MEETING 등). 서버 NoteSummaryResponse.tags */
+  tags: string[];
 }
 
 export const fetchProjectNoteFolders = async function (projectId: number, signal?: AbortSignal): Promise<ApiResult<ProjectNoteFolder[]>> {
@@ -50,7 +54,7 @@ export const fetchProjectNotes = async function (projectId: number, signal?: Abo
     ok: true,
     data: items
       .filter((item) => Number.isInteger(item?.id) && item.id > 0)
-      .map((item) => ({ id: String(item.id), folderId: item.folderId ?? null, title: typeof item.title === "string" ? item.title : "", updatedAt: item.updatedAt ?? "", authorName: item.authorName ?? "" })),
+      .map((item) => ({ id: String(item.id), folderId: item.folderId ?? null, title: typeof item.title === "string" ? item.title : "", updatedAt: item.updatedAt ?? "", authorName: item.authorName ?? "", tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === "string") : [] })),
   };
 };
 
@@ -58,16 +62,20 @@ export async function createProjectNote({
   projectId,
   folderId,
   title,
+  content = "",
+  tag,
   requestId,
   signal,
 }: {
   projectId: number;
   folderId: number | null;
   title: string;
+  content?: string;
+  tag?: NoteTag;
   requestId: string;
   signal?: AbortSignal;
 }): Promise<ApiResult<string>> {
-  const body = folderId === null ? { requestId, title, content: "" } : { requestId, folderId, title, content: "" };
+  const body = { requestId, title, content, ...(folderId === null ? {} : { folderId }), ...(tag ? { tag } : {}) };
   const result = await apiRequest<number>({ method: "POST", path: `/projects/${projectId}/project-notes`, body, signal });
   if (result.ok === false) return result;
   return Number.isInteger(result.data) && result.data > 0 ? { ok: true, data: String(result.data) } : { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };

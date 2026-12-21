@@ -160,7 +160,6 @@ export const DEMO_TEXT = {
   /** 400 INVALID_BOARD_COLUMN_ORDER */
   invalidColumnOrder: "컬럼 순서에는 보드의 모든 컬럼을 한 번씩 넣어야 합니다. 새로고침한 뒤 다시 시도해 주세요",
   /** AI 요약 경고: 데모는 규칙 기반 결과 */
-  ruleBasedSummary: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 완료·진행·이슈를 나눴습니다.",
 
   /* ----- 01 인증 ----- */
   /** 400 INVALID_CREDENTIALS(없는 아이디·틀린 비밀번호를 구분하지 않는다) */
@@ -206,6 +205,8 @@ export const DEMO_TEXT = {
   draftStageReason: "{stage} 단계 기본 작업 틀",
   draftMilestoneReason: "{stage} 단계 종료 확인",
   draftPeriodAssumption: "{start} ~ {end} 기간을 {count}개 단계로 나눴습니다.",
+  draftNoteAssumption: "첨부 노트 '{title}'를 참고 자료로 받았습니다. 데모 초안은 노트 내용까지 분석하지 않습니다.",
+  draftUntitledNote: "제목 없는 노트",
 
   /* ----- 08 프로젝트 파일 (BE ErrorCode 문구) ----- */
   fileNotFound: "프로젝트 파일을 찾을 수 없습니다",
@@ -221,37 +222,8 @@ export const DEMO_TEXT = {
   /** 404 PERSONAL_FILE_NOT_FOUND */
   personalFileNotFound: "파일을 찾을 수 없습니다",
 
-  /* ----- 08 회의록 ----- */
-  /** 404 MEETING_NOT_FOUND */
-  meetingNotFound: "회의록을 찾을 수 없습니다",
-  /** 403 MEETING_WRITE_FORBIDDEN */
-  meetingWriteForbidden: "회의록 작성·수정 권한이 없습니다",
-  /** 409 MEETING_REQUEST_CONFLICT */
-  meetingRequestConflict: "같은 요청 ID로 다른 내용의 회의록이 이미 등록되었습니다",
-  /** 409 MEETING_REQUEST_DELETED */
-  meetingRequestDeleted: "삭제된 회의록의 요청 ID입니다",
-  /** 409 MEETING_ITEMS_PROTECTED */
-  meetingItemsProtected: "AI 정리 항목이나 업무로 전환된 액션아이템이 있는 회의록은 수정·삭제할 수 없습니다",
-  /** 400 INVALID_MEETING_CONTENT */
-  invalidMeetingContent: "회의록 내용을 확인해 주세요",
-  /** 400 INVALID_MEETING_ATTENDEE */
-  invalidMeetingAttendee: "참석자를 확인해 주세요. 사내 참석자는 활성 사용자여야 하고 같은 참석자를 두 번 넣을 수 없습니다",
   /** 400 INVALID_CURSOR */
   invalidCursor: "목록 위치 정보가 올바르지 않습니다. 처음부터 다시 조회해 주세요",
-  /** AI 회의록 정리 경고(데모 규칙 기반 결과) */
-  ruleBasedMeeting: "데모 모드 결과입니다. 실제 AI 모델이 아니라 문장 규칙으로 요약·결정사항·액션아이템을 골랐습니다.",
-
-  /* ----- 회의록 → 업무·지식 허브 (서버 API 없음, docs/backend-requests.md 14-3 제안 형식) ----- */
-  /** 404 액션아이템 없음 */
-  actionItemNotFound: "액션아이템을 찾을 수 없습니다",
-  /** 409 이미 업무로 만든 액션아이템 */
-  actionItemConverted: "이미 업무로 만든 액션아이템입니다",
-  /** 400 기한 없음 */
-  actionItemNeedsDue: "업무로 만들려면 기한을 지정해 주세요",
-  /** 담당자 가용 인일 초과 경고(FR-DOC-03) */
-  overloadWarning: "{name}의 {start} ~ {end} 할당 공수가 {allocated} MD로 가용 {capacity} MD를 넘습니다",
-  /** 403 지식 문서 작성 권한 없음(KB-01: 멤버만 작성) */
-  kbWriteForbidden: "지식 문서는 프로젝트 멤버만 저장할 수 있습니다",
   /* ----- 03 프로젝트 멤버·설정 ----- */
   /** 400 프로젝트에 지정하지 않은 액터 */
   actorNotInProject: "프로젝트에 지정한 역할(액터)만 고를 수 있습니다",
@@ -323,22 +295,6 @@ export const DEMO_TEXT = {
   riskResponseDecided: "이미 승인하거나 거절한 대응 제안입니다",
   /** 대응 제안 반영 이력 */
   riskResponseHistory: "리스크 제안 반영 · {label}",
-  /** 액션아이템으로 만든 업무의 설명·이력 */
-  meetingTaskDescription: "{title} ({date}) 회의 액션아이템",
-  meetingTaskHistory: "{name} (회의록 액션아이템)",
-  /** 회의록에서 만든 지식 문서 제목·본문 머리말 */
-  kbMeetingTitle: "[회의록] {title}",
-  kbMeetingLabels: {
-    heldAt: "회의 일시",
-    attendees: "참석자",
-    content: "회의 내용",
-    decisions: "결정사항",
-    actionItems: "액션아이템",
-    unassigned: "미지정",
-    none: "없음",
-    tag: "회의록",
-    versionNote: "회의록에서 지식 허브로 저장",
-  },
 
   /* ----- 개인 노트(FR-PSN-05) ----- */
   /** 404 NOTE_NOT_FOUND */

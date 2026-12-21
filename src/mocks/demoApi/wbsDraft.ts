@@ -5,6 +5,8 @@ import type { BuiltInStageKey, Project, RoleKey, StageKey } from "@/types";
 import { addDays, diffDays } from "@/utils/date";
 import { MAX_DRAFT_NOTES } from "@/features/wbs/utils/wbsRules";
 import { isBuiltInStage } from "@/utils/stages";
+import { HOURS_PER_MD } from "@/features/wbs/utils/effortHours";
+import { readDemoHours } from "@/mocks/demoApi/effortHours";
 
 /**
  * 데모 AI WBS 초안(04 명세 POST .../wbs/ai-draft, .../ai-draft/apply)의 계산 부분.
@@ -75,8 +77,11 @@ export interface DraftContext {
   members: { userNo: number; roles: RoleKey[] }[];
 }
 
-/** 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 프로젝트 단계 수로 나눈다 */
-export const buildDraftProposal = function (context: DraftContext, input: DraftInputBody) {
+/**
+ * 단계별 작업 틀로 제안을 만든다. 기간은 프로젝트 기간(없으면 오늘부터 90일)을 프로젝트 단계 수로 나눈다.
+ * 첨부 노트(noteTitles)는 본문을 분석하지 않고, 참고했다는 사실만 가정(assumptions)에 남긴다
+ */
+export const buildDraftProposal = function (context: DraftContext, input: DraftInputBody, noteTitles: string[] = []) {
   const { project, today } = context;
   const template = buildWbsDraft(project, input.projectPurpose || input.requirementsText);
   const start = isDate(project.startDate) && project.startDate > today ? project.startDate : addDays(today, 1);
@@ -106,6 +111,8 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
         name: item.name,
         description: item.description,
         estimatedPersonDays: item.estimate,
+        // BE PR 206: 제안에는 MD와 함께 시간(MD × 8)을 준다. 0.3 × 8 = 2.4000000000000004 같은 오차는 반올림해 없앤다
+        estimatedHours: item.estimate > 0 ? Math.round(item.estimate * HOURS_PER_MD * 1e6) / 1e6 : null,
         suggestedAssigneeId: suggest(stage),
         suggestedRole: ACTOR[roleOfStage(stage)],
         startDate: from,
@@ -138,7 +145,10 @@ export const buildDraftProposal = function (context: DraftContext, input: DraftI
     },
     warnings: [DEMO_TEXT.ruleBasedDraft],
     suggestions: input.constraints.length > 0 ? [DEMO_TEXT.draftConstraintsNote] : [],
-    assumptions: [demoText(DEMO_TEXT.draftPeriodAssumption, { start, end, count: projectStageKeys.length })],
+    assumptions: [
+      demoText(DEMO_TEXT.draftPeriodAssumption, { start, end, count: projectStageKeys.length }),
+      ...noteTitles.map((title) => demoText(DEMO_TEXT.draftNoteAssumption, { title })),
+    ],
     clarificationQuestions: input.requirementsText ? [] : [DEMO_TEXT.draftNeedsRequirements],
   };
 };
@@ -154,6 +164,8 @@ export interface ApplySubtask {
   startDate: string;
   endDate: string;
   estimate: number | null;
+  /** 예상 소요 시간(h). 없으면 null */
+  hours: number | null;
   assigneeNo: number | null;
 }
 
@@ -175,9 +187,12 @@ export type ApplyError = { status: number; message: string };
 
 const tempIdOk = (value: unknown): value is string => typeof value === "string" && value.trim() !== "" && value.length <= TEMP_ID_MAX;
 const nameOk = (value: unknown): value is string => typeof value === "string" && value.trim() !== "" && value.trim().length <= NAME_MAX && !CONTROL.test(value.trim());
-const readEffort = (value: unknown): number | null | undefined => {
-  if (value === null || value === undefined) return null;
-  return typeof value === "number" && Number.isFinite(value) && value >= 0.1 ? Math.round(value * 10) / 10 : undefined;
+/** 반영 요청의 예상 소요 시간. 예전 MD 필드(estimatedPersonDays)를 숫자로 보내면 400(BE와 같게) */
+const readEffort = (item: Record<string, unknown>): { estimate: number | null; hours: number | null } | undefined => {
+  if ((item.estimatedPersonDays ?? null) !== null) return undefined;
+  const hours = readDemoHours(item.estimatedHours);
+  if (hours === undefined) return undefined;
+  return hours === null ? { estimate: null, hours: null } : { estimate: hours.md, hours: hours.hours };
 };
 const readAssignee = (value: unknown): number | null | undefined => {
   if (value === null || value === undefined) return null;
@@ -201,10 +216,10 @@ export const validateApplyBody = function (body: Record<string, unknown> | null,
   for (const raw of body.tasks as unknown[]) {
     if (!raw || typeof raw !== "object") return invalid;
     const t = raw as Record<string, unknown>;
-    const estimate = readEffort(t.estimatedPersonDays);
+    const effort = readEffort(t);
     const assigneeNo = readAssignee(t.assigneeUserId);
     if (!tempIdOk(t.tempId) || !nameOk(t.name) || !textWithin(t.description, TEXT_MAX) || !isDate(t.startDate) || !isDate(t.endDate)) return invalid;
-    if (estimate === undefined || assigneeNo === undefined) return invalid;
+    if (effort === undefined || assigneeNo === undefined) return invalid;
     if (t.dependencies !== undefined && t.dependencies !== null && (!Array.isArray(t.dependencies) || !t.dependencies.every((d) => typeof d === "string"))) return invalid;
     if (t.startDate > t.endDate || !insideProject(project, t.startDate, t.endDate)) return schedule;
     const rawSubtasks = t.subtasks ?? [];
@@ -213,9 +228,9 @@ export const validateApplyBody = function (body: Record<string, unknown> | null,
     for (const rawSub of rawSubtasks as unknown[]) {
       if (!rawSub || typeof rawSub !== "object") return invalid;
       const s = rawSub as Record<string, unknown>;
-      const subEstimate = readEffort(s.estimatedPersonDays);
+      const subEffort = readEffort(s);
       const subAssignee = readAssignee(s.assigneeUserId);
-      if (!tempIdOk(s.tempId) || !nameOk(s.name) || !textWithin(s.description, TEXT_MAX) || subEstimate === undefined || subAssignee === undefined) return invalid;
+      if (!tempIdOk(s.tempId) || !nameOk(s.name) || !textWithin(s.description, TEXT_MAX) || subEffort === undefined || subAssignee === undefined) return invalid;
       const datesGiven = s.startDate !== null && s.startDate !== undefined;
       const endGiven = s.endDate !== null && s.endDate !== undefined;
       if (datesGiven !== endGiven || (datesGiven && (!isDate(s.startDate) || !isDate(s.endDate)))) return invalid;
@@ -223,7 +238,7 @@ export const validateApplyBody = function (body: Record<string, unknown> | null,
       const from = datesGiven ? (s.startDate as string) : t.startDate;
       const to = datesGiven ? (s.endDate as string) : t.endDate;
       if (from > to || from < t.startDate || to > t.endDate) return schedule;
-      subtasks.push({ tempId: s.tempId, name: s.name.trim(), description: typeof s.description === "string" ? s.description.trim() : "", startDate: from, endDate: to, estimate: subEstimate, assigneeNo: subAssignee });
+      subtasks.push({ tempId: s.tempId, name: s.name.trim(), description: typeof s.description === "string" ? s.description.trim() : "", startDate: from, endDate: to, ...subEffort, assigneeNo: subAssignee });
     }
     tasks.push({
       tempId: t.tempId,
@@ -232,7 +247,7 @@ export const validateApplyBody = function (body: Record<string, unknown> | null,
       description: typeof t.description === "string" ? t.description.trim() : "",
       startDate: t.startDate,
       endDate: t.endDate,
-      estimate,
+      ...effort,
       assigneeNo,
       dependencies: Array.isArray(t.dependencies) ? [...new Set(t.dependencies as string[])] : [],
       subtasks,

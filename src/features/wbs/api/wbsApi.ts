@@ -27,6 +27,8 @@ interface WbsTaskDto {
   endDate: string;
   scheduleDerived: boolean;
   estimatedEffort: number | string | null;
+  /** 예상 소요 시간(h, SCRUM-89). 예전 MD만 있는 업무는 null */
+  estimatedHours?: number | string | null;
   taskType: string;
   priority: string;
   progress: number;
@@ -58,6 +60,8 @@ interface ProposedSubtaskDto {
   name: string;
   description: string | null;
   estimatedPersonDays: number | string | null;
+  /** 제안 시간(MD × 8). 반영할 때 이 시간을 보낸다 */
+  estimatedHours?: number | string | null;
 }
 
 interface ProposedTaskDto {
@@ -65,6 +69,7 @@ interface ProposedTaskDto {
   name: string;
   description: string | null;
   estimatedPersonDays: number | string | null;
+  estimatedHours?: number | string | null;
   suggestedAssigneeId: number | null;
   suggestedRole: string | null;
   startDate: string | null;
@@ -130,8 +135,10 @@ export interface WbsItem {
   endDate: string;
   /** true면 기간이 하위작업 기간으로 산출된 값이라 직접 바꿀 수 없다 */
   scheduleDerived: boolean;
-  /** 인일. 없으면 null */
+  /** 인일(서버가 시간에서 계산한 값). 없으면 null */
   estimatedEffort: number | null;
+  /** 예상 소요 시간(h). 예전 MD만 있는 업무는 null */
+  estimatedHours: number | null;
   progress: number;
   status: WbsStatus;
   /** 직접 등록(MANUAL)·AI 초안(AI_DRAFT) */
@@ -158,6 +165,8 @@ export interface DraftSubtask {
   name: string;
   description: string;
   estimatedPersonDays: number | null;
+  /** 제안 시간(h). 반영 요청에 보낸다 */
+  estimatedHours: number | null;
 }
 
 export interface DraftTask {
@@ -167,6 +176,7 @@ export interface DraftTask {
   name: string;
   description: string;
   estimatedPersonDays: number | null;
+  estimatedHours: number | null;
   suggestedAssigneeId: number | null;
   suggestedRole: string;
   startDate: string;
@@ -265,6 +275,7 @@ const toItem = function (dto: WbsTaskDto, depth: number): WbsItem {
     endDate: isoDate(dto.endDate),
     scheduleDerived: dto.scheduleDerived === true,
     estimatedEffort: toEffort(dto.estimatedEffort),
+    estimatedHours: toEffort(dto.estimatedHours),
     progress: toProgress(dto.progress),
     status: toStatus(dto.status),
     source: dto.source === "AI_DRAFT" ? "aiDraft" : "manual",
@@ -289,6 +300,7 @@ const toDraftTask = (dto: ProposedTaskDto, phaseId: number | null): DraftTask =>
   name: text(dto.name),
   description: text(dto.description),
   estimatedPersonDays: toEffort(dto.estimatedPersonDays),
+  estimatedHours: toEffort(dto.estimatedHours),
   suggestedAssigneeId: positiveId(dto.suggestedAssigneeId),
   suggestedRole: text(dto.suggestedRole),
   startDate: isoDate(dto.startDate),
@@ -297,7 +309,7 @@ const toDraftTask = (dto: ProposedTaskDto, phaseId: number | null): DraftTask =>
   subtasks: (Array.isArray(dto.subtasks) ? dto.subtasks : [])
     .filter((s) => s && text(s.tempId))
     .slice(0, MAX_DRAFT_SUBTASKS)
-    .map((s) => ({ tempId: s.tempId, name: text(s.name), description: text(s.description), estimatedPersonDays: toEffort(s.estimatedPersonDays) })),
+    .map((s) => ({ tempId: s.tempId, name: text(s.name), description: text(s.description), estimatedPersonDays: toEffort(s.estimatedPersonDays), estimatedHours: toEffort(s.estimatedHours) })),
   reason: text(dto.reason),
 });
 
@@ -346,7 +358,10 @@ export interface WbsTaskFields {
   assigneeUserIds: number[];
   startDate: string;
   endDate: string;
-  estimatedEffort: number | null;
+  /** 예상 소요 시간(h). 없으면 null. MD는 서버가 계산한다(SCRUM-89) */
+  estimatedHours: number | null;
+  /** 수정 때 시간 입력을 바꿨는지. false면 시간을 보내지 않아 기존 MD·시간을 그대로 둔다 */
+  hoursChanged: boolean;
 }
 
 /** 업무 등록 시 함께 보내는 업무 속성(FR-TSK-01). 수정은 업무 상세 API(PATCH /tasks/{taskId})로 한다 */
@@ -363,8 +378,14 @@ const fieldsBody = (fields: WbsTaskFields) => ({
   ...(fields.assigneeUserIds.length > 1 ? { assigneeUserIds: fields.assigneeUserIds } : {}),
   startDate: fields.startDate,
   endDate: fields.endDate,
-  estimatedEffort: fields.estimatedEffort,
 });
+
+/**
+ * 수정(PATCH)의 시간 필드. 바꾸지 않았으면 보내지 않고(기존 값 유지, 예전 MD만 있는 업무에 시간을 지어내지 않음),
+ * 비웠으면 clearEstimatedHours, 넣었으면 estimatedHours. estimatedEffort는 응답 전용이라 보내지 않는다.
+ */
+const updateHoursBody = (fields: WbsTaskFields) =>
+  !fields.hoursChanged ? {} : fields.estimatedHours === null ? { clearEstimatedHours: true } : { estimatedHours: fields.estimatedHours };
 
 /** GET /api/projects/{projectId}/wbs/tasks — 트리 전체(작업 > 하위작업). 페이지 없음 */
 export const fetchWbsTree = async function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
@@ -393,6 +414,7 @@ export const createWbsTask = async function ({
   const body = {
     requestId,
     ...fieldsBody(fields),
+    estimatedHours: fields.estimatedHours,
     parentTaskId,
     phaseId: parentTaskId === null ? phaseId : null,
     ...(attributes
@@ -424,6 +446,7 @@ export const createCalendarTask = async function ({
   const body = {
     requestId,
     ...fieldsBody(fields),
+    estimatedHours: fields.estimatedHours,
     parentTaskId: null,
     phaseId: null,
     ...(attributes
@@ -459,7 +482,7 @@ export const updateWbsTask = async function ({
   version: number;
   signal?: AbortSignal;
 }) {
-  const body = { ...fieldsBody(fields), phaseId, version };
+  const body = { ...fieldsBody(fields), ...updateHoursBody(fields), phaseId, version };
   const result = await apiRequest<WbsTaskChangeDto>({ method: "PATCH", path: taskPath(projectId, taskId), body, signal });
   return mapResult(result, toChange);
 };
@@ -561,7 +584,8 @@ export interface ApplyDraftBody {
     description: string | null;
     startDate: string;
     endDate: string;
-    estimatedPersonDays: number | null;
+    /** 예상 소요 시간(h). MD(estimatedPersonDays)는 보내지 않는다(SCRUM-89) */
+    estimatedHours: number | null;
     assigneeUserId: number | null;
     dependencies: string[];
     subtasks: {
@@ -570,13 +594,24 @@ export interface ApplyDraftBody {
       description: string | null;
       startDate: null;
       endDate: null;
-      estimatedPersonDays: number | null;
+      estimatedHours: number | null;
       assigneeUserId: null;
     }[];
   }[];
   milestones: { tempId: string; name: string; targetDate: string; relatedTaskIds: string[] }[];
   rejectedCount: number;
 }
+
+/** POST /api/me/effort-preview — 저장 없이 시간을 MD로 환산한다(서버 계산식, SCRUM-89) */
+export const previewEffort = async function ({ hours, signal }: { hours: number; signal?: AbortSignal }) {
+  const result = await apiRequest<{ estimatedHours: number | string | null; estimatedEffort: number | string | null }>({
+    method: "POST",
+    path: "/me/effort-preview",
+    body: { estimatedHours: hours },
+    signal,
+  });
+  return mapResult(result, (dto) => ({ estimatedHours: toEffort(dto?.estimatedHours), estimatedEffort: toEffort(dto?.estimatedEffort) }));
+};
 
 /** POST .../wbs/ai-draft/apply — 토큰은 한 번만 쓴다. 응답은 tempId → 정식 ID */
 export const applyWbsDraft = async function ({ projectId, body, signal }: { projectId: number; body: ApplyDraftBody; signal?: AbortSignal }) {

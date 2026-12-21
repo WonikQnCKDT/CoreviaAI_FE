@@ -10,10 +10,10 @@ import type { Note } from "@/features/note/types";
  */
 
 export type TemplateScope = "PERSONAL" | "PROJECT" | "SYSTEM";
-export type TemplateKind = "CUSTOM" | "BLANK" | "WORKLOG" | "MEETING" | "WEEKLY_REPORT";
-export type NoteTag = "WORKLOG" | "MEETING" | "WEEKLY_REPORT";
+export type TemplateKind = "CUSTOM" | "BLANK" | "WORKLOG" | "MEETING" | "WEEKLY_REPORT" | "PROGRESS_REPORT";
+export type NoteTag = "WORKLOG" | "MEETING" | "WEEKLY_REPORT" | "PROGRESS_REPORT";
 
-export const TEMPLATE_KINDS: readonly TemplateKind[] = ["CUSTOM", "BLANK", "WORKLOG", "MEETING", "WEEKLY_REPORT"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = ["CUSTOM", "BLANK", "WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"];
 const SCOPES: readonly TemplateScope[] = ["PERSONAL", "PROJECT", "SYSTEM"];
 
 /** 서버 검증과 같은 제한 */
@@ -77,7 +77,7 @@ export const toTemplate = (dto: NoteTemplateDto): NoteTemplate | null =>
         name: typeof dto.name === "string" ? dto.name : "",
         content: typeof dto.content === "string" ? dto.content : "",
         updatedAt: typeof dto.updatedAt === "string" ? dto.updatedAt : "",
-        tags: Array.isArray(dto.tags) ? dto.tags.filter((tag): tag is NoteTag => tag === "WORKLOG" || tag === "MEETING" || tag === "WEEKLY_REPORT") : [],
+        tags: Array.isArray(dto.tags) ? dto.tags.filter((tag): tag is NoteTag => tag === "WORKLOG" || tag === "MEETING" || tag === "WEEKLY_REPORT" || tag === "PROGRESS_REPORT") : [],
       }
     : null;
 

@@ -18,6 +18,7 @@ import {
   type ReviewTask,
 } from "@/features/wbs/utils/wbsRules";
 import { formatLabel } from "@/shared/i18n/store";
+import { effortLabel } from "@/features/wbs/utils/effortHours";
 import type { Project } from "@/types";
 
 type Notice = { tone: "success" | "error"; text: string } | null;
@@ -27,6 +28,9 @@ interface Review {
   tasks: ReviewTask[];
   milestones: ReviewMilestone[];
 }
+
+/** 제안 업무의 예상 공수 표기(시간이 있으면 시간과 MD 함께, SCRUM-89) */
+const draftEffort = (task: WbsDraft["tasks"][number]) => effortLabel(task.estimatedPersonDays, task.estimatedHours);
 
 const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[] };
 
@@ -43,6 +47,8 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   const [busy, setBusy] = useState<"generate" | "apply" | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [applied, setApplied] = useState(false);
+  // 이 화면에서는 초안을 한 번만 만든다. 생성에 성공하면 반영 여부와 상관없이 화면을 다시 열 때까지 잠그고, 실패한 요청은 잠그지 않는다
+  const [generated, setGenerated] = useState(false);
   const [modelScope, setModelScope] = useState<AiModelScope>("INTERNAL");
   const [attachable, setAttachable] = useState<{ id: number; title: string }[]>([]);
   const [notesState, setNotesState] = useState<"loading" | "ready" | "error">("loading");
@@ -94,7 +100,9 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     );
   }
 
-  const { phases, members } = state;
+  const { phases, members, tree } = state;
+  // 초안은 빈 WBS를 처음 짤 때만 쓴다. 업무가 하나라도 있으면 안내 없이 생성 버튼만 잠근다(2026-12-18 결정)
+  const locked = generated || tree.length > 0;
   const backLink = (
     <Link to={`/projects/${project.id}/wbs`} className="btn-outline py-1.5 text-[12px]">
       {WBS_DRAFT_TEXT.goWbs}
@@ -114,7 +122,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
 
   const generate = async (event: FormEvent) => {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (busyRef.current || locked) return;
     const payload = draftInput();
     const invalid = validateDraftInput(payload);
     if (invalid) {
@@ -138,6 +146,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
       memberIds: members.map((m) => m.userId),
     });
     setApplied(false);
+    setGenerated(true);
     setReview({ draft: result.data, ...reviewed });
   };
 
@@ -259,9 +268,10 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
             })}
           </ul>
         </fieldset>
-        <div className="flex justify-end">
-          <button type="submit" className="btn-primary" disabled={busy !== null}>
-            <i className="ri-sparkling-2-line" /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {generated && <p id="wbs-draft-generated" className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.generatedOnce}</p>}
+          <button type="submit" className="btn-primary" disabled={busy !== null || locked} aria-describedby={generated ? "wbs-draft-generated" : undefined}>
+            <i className={locked ? "ri-lock-line" : "ri-sparkling-2-line"} /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
           </button>
         </div>
       </form>
@@ -348,7 +358,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
                 </div>
                 <p className="mt-1 pl-6 text-[11.5px] text-foreground-500">
                   {formatLabel(WBS_DRAFT_TEXT.subtaskCount, { count: task.subtasks.length })}
-                  {task.estimatedPersonDays !== null && ` · ${formatLabel(WBS_TEXT.personDays, { value: task.estimatedPersonDays })}`}
+                  {draftEffort(task) !== null && ` · ${draftEffort(task)}`}
                   {task.reason && ` · ${WBS_DRAFT_TEXT.reason}: ${task.reason}`}
                 </p>
               </li>

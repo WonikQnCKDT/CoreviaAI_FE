@@ -71,7 +71,6 @@ export const BUTTON_TEXT = defineLabels("button", {
   expandMenu: "메뉴 펼치기",
   filterAll: "전체",
   generateDraft: "초안 생성",
-  generateWeeklyReportDraft: "AI 주간 리포트 초안 생성",
   goBack: "뒤로 가기",
   help: "도움말",
   hide: "숨기기",

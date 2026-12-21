@@ -16,7 +16,7 @@ import type { Milestone } from "@/features/wbs/api/milestoneApi";
 
 const item = (id: number, endDate: string, status: WbsItem["status"] = "progress", subtasks: WbsItem[] = []): WbsItem => ({
   id, phaseId: null, parentTaskId: null, sortOrder: id, name: `업무${id}`, description: "", assignee: null, assignees: [],
-  startDate: "2026-12-01", endDate, scheduleDerived: false, estimatedEffort: null, progress: 0, status, source: "manual", version: 0, subtasks,
+  startDate: "2026-12-01", endDate, scheduleDerived: false, estimatedEffort: null, estimatedHours: null, progress: 0, status, source: "manual", version: 0, subtasks,
 });
 const ms = (id: number, targetDate: string, incompleteTaskCount: number, delayed = false): Milestone => ({
   id, name: `M${id}`, targetDate, source: "manual", dDay: null, delayed, linkedTaskCount: 1, incompleteTaskCount, tasks: [], version: 0,

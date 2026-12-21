@@ -3,6 +3,7 @@ import { canSeeDemoProject } from "@/mocks/demoApi/projectAccess";
 import { demoActionGate, type DemoGate } from "@/mocks/demoApi/actionGate";
 import type { DemoAction } from "@/mocks/demoApi/actionPermissions";
 import { demoMemberRoles } from "@/mocks/demoApi/projectMembers";
+import { readableDemoNote } from "@/mocks/demoApi/projectNotes";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { createTaskCommentRoutes } from "@/mocks/demoApi/taskComments";
 import { buildDraftProposal, isApplyError, readDraftInput, validateApplyBody } from "@/mocks/demoApi/wbsDraft";
@@ -13,6 +14,7 @@ import { fromDemoNumber, toDemoNumber } from "@/shared/demo/demoIds";
 import { demoStoreBridge, type DemoStoreBridge } from "@/stores/demoStoreBridge";
 import type { DemoState, HistoryEntry, Milestone, Priority, Project, RoleKey, StageKey, Task, TaskStatus } from "@/types";
 import { TODAY } from "@/utils/date";
+import { readDemoHours } from "@/mocks/demoApi/effortHours";
 import { weightedProgress } from "@/features/task/utils/taskTree";
 
 /**
@@ -105,6 +107,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       endDate: isDate(values.endDate) ? values.endDate : null,
       scheduleDerived: values.derived,
       estimatedEffort: task.estimate > 0 ? task.estimate : null,
+      estimatedHours: task.estimatedHours ?? null,
       taskType: task.type === "defect" ? "DEFECT" : "TASK",
       priority: PRIORITY_TO_DTO[task.priority] ?? "MEDIUM",
       progress: values.progress,
@@ -154,6 +157,12 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
   const isScope = (value: Scope | DemoResult): value is Scope => "project" in value;
 
   const featureOn = (project: Project, feature: "wbs" | "kanban") => effectiveFeatures(project).includes(feature);
+
+  /**
+   * 요청의 예상 소요 시간(BE EffortHours와 같게). 없거나 null이면 null, 형식·범위가 틀리거나
+   * 예전 MD 필드(estimatedEffort)를 숫자로 보내면 undefined(400). MD는 서버가 시간 / 8을 올려 계산한다.
+   */
+  const readHours = (body: Record<string, unknown>) => ((body.estimatedEffort ?? null) !== null ? undefined : readDemoHours(body.estimatedHours));
 
   /** 업무를 바꾸고(데모 저장소) 업무 이력을 남긴다 */
   const changeTask = (scope: Scope, taskId: string, patch: Partial<Task>, histories: Omit<HistoryEntry, "id" | "taskId" | "userId" | "createdAt">[]) => {
@@ -232,8 +241,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       allowed = checked;
     }
     if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate)) return fail(400, DEMO_TEXT.invalidRequest);
-    const effort = body.estimatedEffort ?? null;
-    if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
+    const hours = readHours(body);
+    if (hours === undefined) return fail(400, DEMO_TEXT.invalidRequest);
     const parentNo = body.parentTaskId ?? null;
     const parentId = parentNo === null ? null : Number.isInteger(parentNo) ? fromDemoNumber("task", parentNo as number) : undefined;
     const parent = parentId ? scope.state.tasks.find((t) => t.id === parentId && t.projectId === scope.project.id) : null;
@@ -266,7 +275,8 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       assigneeIds: assignees,
       startDate: body.startDate as string,
       endDate: body.endDate as string,
-      estimate: typeof effort === "number" ? Math.round(effort * 10) / 10 : 0,
+      estimate: hours === null ? 0 : hours.md,
+      estimatedHours: hours === null ? null : hours.hours,
       progress: 0,
       status: "todo",
       priority: PRIORITY_FROM_DTO[String(body.priority)] ?? "normal",
@@ -291,8 +301,11 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (!body || !nameOk(body.name) || !optionalText(body.description) || !isDate(body.startDate) || !isDate(body.endDate) || !Number.isInteger(body.version)) {
       return fail(400, DEMO_TEXT.invalidRequest);
     }
-    const effort = body.estimatedEffort ?? null;
-    if (effort !== null && (typeof effort !== "number" || effort < 0.1)) return fail(400, DEMO_TEXT.invalidRequest);
+    // PATCH: 시간 없음·null은 기존 값 유지, clearEstimatedHours만 삭제. 둘을 함께 보내면 400(BE와 같게)
+    const hours = readHours(body);
+    const clear = body.clearEstimatedHours ?? false;
+    if (hours === undefined || typeof clear !== "boolean" || (clear && hours !== null)) return fail(400, DEMO_TEXT.invalidRequest);
+    const nextEffort = clear ? { estimate: 0, estimatedHours: null } : hours ? { estimate: hours.md, estimatedHours: hours.hours } : { estimate: task.estimate, estimatedHours: task.estimatedHours ?? null };
     const assignees = readAssignees(scope, body);
     if (assignees === null) return fail(400, DEMO_TEXT.invalidAssignee);
     const sameAssignees = JSON.stringify([...assignees].sort()) === JSON.stringify([...assigneesOf(task)].sort());
@@ -309,14 +322,14 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       description: textOrEmpty(body.description),
       startDate: children.length ? task.startDate : (body.startDate as string),
       endDate: children.length ? task.endDate : (body.endDate as string),
-      estimate: typeof effort === "number" ? Math.round(effort * 10) / 10 : 0,
+      ...nextEffort,
       assigneeId: assignees[0] ?? null,
       assigneeIds: assignees,
       stage: stage ?? task.stage,
     };
     const unchanged =
       next.name === task.name && next.description === task.description && next.startDate === task.startDate && next.endDate === task.endDate &&
-      next.estimate === task.estimate && sameAssignees && next.stage === task.stage;
+      next.estimate === task.estimate && next.estimatedHours === (task.estimatedHours ?? null) && sameAssignees && next.stage === task.stage;
     if (unchanged) return change(scope, task.id);
     if (body.version !== taskVersionOf(meta, task.id)) return fail(409, DEMO_TEXT.concurrentModification);
     const names = (ids: string[]) => ids.map((id) => scope.state.users.find((u) => u.id === id)?.name ?? id).join(", ") || "-";
@@ -326,6 +339,9 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       ...(next.startDate !== task.startDate ? [{ field: "시작일", before: task.startDate, after: next.startDate }] : []),
       ...(next.endDate !== task.endDate ? [{ field: "종료일", before: task.endDate, after: next.endDate }] : []),
       ...(next.estimate !== task.estimate ? [{ field: "예상 작업량", before: String(task.estimate), after: String(next.estimate) }] : []),
+      ...(next.estimatedHours !== (task.estimatedHours ?? null)
+        ? [{ field: "예상 소요 시간", before: task.estimatedHours == null ? "-" : String(task.estimatedHours), after: next.estimatedHours == null ? "-" : String(next.estimatedHours) }]
+        : []),
     ];
     // 하위작업은 상위 작업의 단계를 따른다
     if (next.stage !== task.stage && !task.parentId) {
@@ -589,11 +605,15 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
     if (stagesOf(scope.project).length === 0) return fail(404, DEMO_TEXT.phasesNotAvailable);
     const input = readDraftInput(body);
     if (!input) return fail(400, DEMO_TEXT.draftInputRequired);
+    // 첨부 노트는 요청자 권한으로 읽는다. 하나라도 볼 수 없으면 서버처럼 존재를 숨기고 404
+    const notes = input.noteIds.map((noteId) => readableDemoNote(context, scope.state, noteId, scope.me));
+    if (notes.some((note) => note === null)) return fail(404, DEMO_TEXT.noteNotFound, "NOTE_NOT_FOUND");
+    const noteTitles = notes.map((note) => note?.title.trim() || DEMO_TEXT.draftUntitledNote);
     const members = [
       { userNo: toDemoNumber("user", scope.project.pmId), roles: demoMemberRoles(scope.project, scope.project.pmId) },
       ...scope.project.members.filter((m) => m.userId !== scope.project.pmId).map((m) => ({ userNo: toDemoNumber("user", m.userId), roles: demoMemberRoles(scope.project, m.userId) })),
     ];
-    const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input);
+    const proposal = buildDraftProposal({ project: scope.project, today: TODAY, phaseIdOf: (stage) => phaseIdOf(scope.project, stage), members }, input, noteTitles);
     const meta = metaStore.read();
     const aiDraftId = (meta.aiDraftSeq ?? 0) + 1;
     const draftToken = newToken();
@@ -672,6 +692,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
         startDate,
         endDate,
         estimate: t.estimate ?? 0,
+        estimatedHours: t.hours,
         progress: 0,
         status: "todo",
         priority: "normal",
@@ -694,6 +715,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
           startDate: st.startDate,
           endDate: st.endDate,
           estimate: st.estimate ?? 0,
+          estimatedHours: st.hours,
           description: st.description,
           predecessors: [],
           order: index + 1,
@@ -754,6 +776,7 @@ export const createProjectWorkHandler = function (context: DemoContext): DemoHan
       endDate: isDate(values.endDate) ? values.endDate : null,
       scheduleDerived: values.derived,
       estimatedEffort: task.estimate > 0 ? task.estimate : null,
+      estimatedHours: task.estimatedHours ?? null,
       progress: values.progress,
       status: STATUS_TO_DTO[task.status],
       source: meta.aiTasks?.includes(task.id) ? "AI_DRAFT" : "MANUAL",
