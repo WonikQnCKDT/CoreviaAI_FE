@@ -269,22 +269,22 @@ describe("변경 요청 본문", () => {
 });
 
 describe("AI 초안", () => {
-  it("생성 요청은 첨부 노트 ID와 지식 허브 등록 번호를 따로 보낸다", async () => {
+  it("생성 요청은 노트 ID·지식 허브 등록 번호·회사 문서 ID를 따로 보낸다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") });
     await generateWbsDraft({
       projectId: 7,
-      input: { projectPurpose: "목적", requirementsText: "", constraints: [], userInstruction: "", noteIds: [3, 5], knowledgeIds: [46] },
+      input: { projectPurpose: "목적", requirementsText: "", constraints: [], userInstruction: "", noteIds: [3, 5], knowledgeIds: [46], companyNoteIds: [45] },
     });
-    expect(calls[0].body).toMatchObject({ noteIds: [3, 5], knowledgeIds: [46] });
+    expect(calls[0].body).toMatchObject({ noteIds: [3, 5], knowledgeIds: [46], companyNoteIds: [45] });
   });
 
   it("생성 요청은 빈 값을 null로, 빈 제약조건 줄은 뺀다", async () => {
     const { calls } = stubFetch({ "POST /api/projects/7/wbs/ai-draft": () => jsonFail(503, "AI 기능을 준비 중입니다") });
     const result = await generateWbsDraft({
       projectId: 7,
-      input: { projectPurpose: " 발주 전산화 ", requirementsText: "", constraints: ["12월 오픈", " ", ""], userInstruction: " ", noteIds: [], knowledgeIds: [] },
+      input: { projectPurpose: " 발주 전산화 ", requirementsText: "", constraints: ["12월 오픈", " ", ""], userInstruction: " ", noteIds: [], knowledgeIds: [], companyNoteIds: [] },
     });
-    expect(calls[0].body).toEqual({ projectPurpose: "발주 전산화", requirementsText: null, constraints: ["12월 오픈"], userInstruction: null, noteIds: [], knowledgeIds: [] });
+    expect(calls[0].body).toEqual({ projectPurpose: "발주 전산화", requirementsText: null, constraints: ["12월 오픈"], userInstruction: null, noteIds: [], knowledgeIds: [], companyNoteIds: [] });
     expect(result).toMatchObject({ ok: false, failure: { status: 503 } });
   });
 
@@ -305,7 +305,7 @@ describe("AI 초안", () => {
       let settled = false;
       const pending = generateWbsDraft({
         projectId: 7,
-        input: { projectPurpose: "목적", requirementsText: "요구", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [] },
+        input: { projectPurpose: "목적", requirementsText: "요구", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [], companyNoteIds: [] },
       }).then((result) => {
         settled = true;
         return result;

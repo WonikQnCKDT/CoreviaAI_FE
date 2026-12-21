@@ -49,12 +49,14 @@ export interface DraftInputBody {
   noteIds: number[];
   /** 지식 허브 공개 문서 등록 번호. 노트와 합쳐 MAX_DRAFT_NOTES개까지(같은 번호는 한 번만 센다) */
   knowledgeIds: number[];
+  /** 회사 문서(전사 공용) ID. 세 종류를 합쳐 MAX_DRAFT_NOTES개까지 */
+  companyNoteIds: number[];
 }
 
 /** 생성 요청 검증(04 표): 목적·요구사항 중 하나 이상, 길이·개수 제한. 통과하면 정리한 값 */
 export const readDraftInput = function (body: Record<string, unknown> | null): DraftInputBody | null {
   if (!body) return null;
-  const { projectPurpose, requirementsText, constraints, userInstruction, noteIds, knowledgeIds } = body;
+  const { projectPurpose, requirementsText, constraints, userInstruction, noteIds, knowledgeIds, companyNoteIds } = body;
   if (!textWithin(projectPurpose, 2000) || !textWithin(requirementsText, 20000) || !textWithin(userInstruction, 1000)) return null;
   if (blank(projectPurpose) && blank(requirementsText)) return null;
   const list = constraints ?? [];
@@ -62,7 +64,8 @@ export const readDraftInput = function (body: Record<string, unknown> | null): D
   const ids = (value: unknown) => (Array.isArray(value) && value.length <= MAX_DRAFT_NOTES && value.every((id) => Number.isInteger(id) && id > 0) ? (value as number[]) : null);
   const notes = ids(noteIds ?? []);
   const knowledge = ids(knowledgeIds ?? []);
-  if (!notes || !knowledge || new Set(notes).size + new Set(knowledge).size > MAX_DRAFT_NOTES) return null;
+  const company = ids(companyNoteIds ?? []);
+  if (!notes || !knowledge || !company || new Set(notes).size + new Set(knowledge).size + new Set(company).size > MAX_DRAFT_NOTES) return null;
   return {
     projectPurpose: typeof projectPurpose === "string" ? projectPurpose.trim() : "",
     requirementsText: typeof requirementsText === "string" ? requirementsText.trim() : "",
@@ -70,6 +73,7 @@ export const readDraftInput = function (body: Record<string, unknown> | null): D
     userInstruction: typeof userInstruction === "string" ? userInstruction.trim() : "",
     noteIds: [...new Set(notes)],
     knowledgeIds: [...new Set(knowledge)],
+    companyNoteIds: [...new Set(company)],
   };
 };
 
