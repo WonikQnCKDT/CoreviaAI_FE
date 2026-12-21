@@ -60,6 +60,8 @@ const SOURCE_BADGE_CLASS: Record<DraftSourceKind, string> = {
  */
 export default function ServerWbsDraft({ project }: { project: Project & { serverId: number } }) {
   const projectId = project.serverId;
+  // 기능 목록을 모르면(undefined) 요청해 보고 404를 빈 목록으로 처리한다
+  const noteFeatureOn = project.features?.includes("note") ?? true;
   const { state, reload, viewer } = useServerWbs(projectId);
   const [input, setInput] = useState(EMPTY_INPUT);
   const [review, setReview] = useState<Review | null>(null);
@@ -95,15 +97,19 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     void fetchAllNotes({ signal: controller.signal }).then((result) =>
       settle("personal", result.ok === false ? null : result.data.notes.map((note) => ({ id: Number(note.id), title: note.title }))),
     );
-    void fetchProjectNotes(projectId, controller.signal).then((result) =>
-      settle("project", result.ok === false ? null : result.data.map((note) => ({ id: Number(note.id), title: note.title }))),
-    );
+    // 노트 기능이 꺼진 프로젝트는 서버가 404 PROJECT_NOT_FOUND를 준다. 오류가 아니라 프로젝트 노트가 없는 것으로 본다
+    if (!noteFeatureOn) settle("project", []);
+    else
+      void fetchProjectNotes(projectId, controller.signal).then((result) => {
+        if (result.ok === false) settle("project", result.failure.kind === "http" && result.failure.status === 404 ? [] : null);
+        else settle("project", result.data.map((note) => ({ id: Number(note.id), title: note.title })));
+      });
     // 지식 허브는 BE가 등록 번호(registrationId)로 받는다
     void searchHub("", controller.signal).then((result) =>
       settle("hub", result.ok === false ? null : result.data.map((entry) => ({ id: entry.registrationId, title: entry.title }))),
     );
     return () => controller.abort();
-  }, [projectId]);
+  }, [projectId, noteFeatureOn]);
 
   if (state.phase === "loading") {
     return <p className="py-10 text-center text-[13px] text-foreground-500" role="status">{WBS_TEXT.loading}</p>;

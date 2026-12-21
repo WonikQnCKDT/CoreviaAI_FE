@@ -482,8 +482,13 @@ describe("api 모드 AI WBS 초안", () => {
       }),
   };
   const sourceBox = (title: string) => screen.getByRole("checkbox", { name: new RegExp(title) }) as HTMLInputElement;
+  /** 프로젝트 노트는 노트 기능이 켜진 프로젝트에서만 받는다 */
+  const withNoteFeature = () => {
+    seedDetail = { ...detail, features: ["wbs", "note"] };
+  };
 
   it("근거 자료는 한 목록에 출처를 붙여 보이고, 제목으로 찾으며, 합쳐 5개까지 골라 노트·지식 허브 번호를 나눠 보낸다", async () => {
+    withNoteFeature();
     const { calls } = renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "POST /api/projects/77/wbs/ai-draft": () => jsonOk(draftResponse) }, "/projects/77/wbs/draft");
     await screen.findByRole("checkbox", { name: /API 설계 가이드/ });
     // 개인 노트를 공유한 프로젝트 노트(4)는 한 번만 나온다
@@ -529,6 +534,7 @@ describe("api 모드 AI WBS 초안", () => {
   });
 
   it("한 목록만 못 받으면 그 출처만 실패를 알리고 나머지 자료는 고를 수 있다", async () => {
+    withNoteFeature();
     renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "GET /api/knowledge-hub/entries": () => jsonFail(500, "서버 오류") }, "/projects/77/wbs/draft");
     expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceHub }))).toBeTruthy();
     expect(await screen.findByRole("checkbox", { name: /킥오프 회의록/ })).toBeTruthy();
@@ -544,6 +550,28 @@ describe("api 모드 AI WBS 초안", () => {
     expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceHub }))).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(WBS_DRAFT_TEXT.sourceLoading)).toBeNull());
     expect(screen.queryByText(WBS_DRAFT_TEXT.notesEmpty)).toBeNull();
+  });
+
+  it("노트 기능이 꺼진 프로젝트는 프로젝트 노트를 요청하지 않고, 실패 안내 없이 나머지 자료만 보인다", async () => {
+    const { calls } = renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers }, "/projects/77/wbs/draft");
+    await screen.findByRole("checkbox", { name: /API 설계 가이드/ });
+    expect(calls.some((c) => c.path.startsWith("/api/projects/77/project-notes"))).toBe(false);
+    expect(screen.queryByRole("checkbox", { name: /킥오프 회의록/ })).toBeNull();
+    expect(screen.queryByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceProject }))).toBeNull();
+    expect(screen.queryByText(WBS_DRAFT_TEXT.sourceLoading)).toBeNull();
+  });
+
+  it("노트 기능이 켜졌는데 서버가 프로젝트 노트에 404를 주면(기능 해제 직후 등) 빈 목록으로 보고, 500은 실패로 알린다", async () => {
+    withNoteFeature();
+    const notFound = () =>
+      new Response(JSON.stringify({ success: false, response: null, error: { code: "PROJECT_NOT_FOUND", message: "프로젝트를 찾을 수 없습니다", status: 404 } }), { status: 404 });
+    renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "GET /api/projects/77/project-notes": notFound }, "/projects/77/wbs/draft");
+    await screen.findByRole("checkbox", { name: /API 설계 가이드/ });
+    await waitFor(() => expect(screen.queryByText(WBS_DRAFT_TEXT.sourceLoading)).toBeNull());
+    expect(screen.queryByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceProject }))).toBeNull();
+    cleanup();
+    renderServerWith({ ...baseHandlers("PM", []), ...sourceHandlers, "GET /api/projects/77/project-notes": () => jsonFail(500, "서버 오류") }, "/projects/77/wbs/draft");
+    expect(await screen.findByText(formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: WBS_DRAFT_TEXT.sourceProject }))).toBeTruthy();
   });
 
   it("첨부한 지식 허브 문서가 공개 해제됐으면(404 KNOWLEDGE_REGISTRATION_NOT_FOUND) 다시 고르라고 안내한다", async () => {
