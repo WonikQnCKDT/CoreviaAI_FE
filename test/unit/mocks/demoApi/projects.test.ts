@@ -21,6 +21,7 @@ import { createBoardColumn, deleteBoardColumn, fetchBoard, fetchTaskDetail, fetc
 import { fetchProjectPhases } from "@/features/project/api/projectApi";
 import { createNote } from "@/features/note/api/noteApi";
 import { createProjectNote } from "@/features/note/api/projectNoteApi";
+import { searchHub } from "@/features/knowledge/api/knowledgeHubApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { apiRequest, installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
@@ -397,7 +398,7 @@ describe("05 칸반 보드", () => {
 });
 
 describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
-  const generate = () => generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } });
+  const generate = () => generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [] } });
 
   /** 초안에서 분석 단계 작업 두 개와 첫 마일스톤만 고른 반영 본문 */
   const bodyFrom = (draft: WbsDraft, overrides: Partial<ApplyDraftBody> = {}): ApplyDraftBody => {
@@ -430,7 +431,7 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
 
   it("첨부 노트는 요청자 권한으로 읽는다: 내 노트·공유받은 노트는 제목을 가정에 남기고, 없거나 남의 개인 노트면 404 NOTE_NOT_FOUND", async () => {
     const withNotes = (noteIds: number[]) =>
-      generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds } });
+      generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds, knowledgeIds: [] } });
     const mine = toDemoNumber("note", "nt-ai-1");
     as("u2");
     const privateNote = Number(must(await createNote({ folderId: null, title: "u2 개인 메모", requestId: TEST_REQUEST_ID })).id);
@@ -446,11 +447,33 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     }
   });
 
+  it("지식 허브 공개 문서도 첨부한다: 제목을 가정에 남기고, 공개 중이 아니거나 없는 번호면 404 KNOWLEDGE_REGISTRATION_NOT_FOUND", async () => {
+    const withSources = (noteIds: number[], knowledgeIds: number[]) =>
+      generateWbsDraft({ projectId: P1, input: { projectPurpose: "사내 포털 검색을 고도화한다", requirementsText: "", constraints: [], userInstruction: "", noteIds, knowledgeIds } });
+    const entries = must(await searchHub(""));
+    const entry = entries.find((item) => item.noteId === toDemoNumber("note", "nt-ai-1"));
+    expect(entry).toBeTruthy();
+    const registrationId = entry?.registrationId ?? 0;
+    const draft = must(await withSources([], [registrationId]));
+    expect(draft.assumptions).toEqual(expect.arrayContaining([expect.stringContaining(`'${entry?.title}'`)]));
+    // 원본 노트를 노트로도 고르면 같은 문서는 한 번만 담는다
+    const both = must(await withSources([toDemoNumber("note", "nt-ai-1")], [registrationId]));
+    expect(both.assumptions.filter((a) => a.includes(`'${entry?.title}'`))).toHaveLength(1);
+    const published = new Set(entries.map((item) => item.registrationId));
+    const unpublished = Array.from({ length: 200 }, (_, i) => i + 1).find((id) => !published.has(id)) ?? 999_999;
+    for (const knowledgeIds of [[unpublished], [registrationId, 999_999]]) {
+      const result = await withSources([], knowledgeIds);
+      expect(result.ok === false ? result.failure : null).toMatchObject({ kind: "http", status: 404, code: "KNOWLEDGE_REGISTRATION_NOT_FOUND" });
+    }
+    // 노트와 합쳐 6개면 400
+    expect(statusOf(await withSources([1, 2, 3], [4, 5, 6]))).toBe(400);
+  });
+
   it("PM이 아니면 403, 목적·요구사항이 모두 비면 400, 폭포수가 아니면 404", async () => {
     as("u2");
     expect(statusOf(await generate())).toBe(403);
     as("u1");
-    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: " ", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }))).toBe(400);
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: " ", requirementsText: "", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [] } }))).toBe(400);
     state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, method: "none" } : p)) };
     expect(statusOf(await generate())).toBe(404);
   });
@@ -545,7 +568,7 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: phases[0].id, fields: fields() }));
     expect(state.tasks.find((t) => toDemoNumber("task", t.id) === created.taskId)?.stage).toBe("custom:기획");
 
-    const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }));
+    const draft = must(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [] } }));
     expect(new Set(draft.tasks.map((t) => t.phaseId))).toEqual(new Set(phases.map(({ id }) => id)));
     expect(draft.tasks[0].name).toBe("기획 수행");
   });
@@ -566,6 +589,6 @@ describe("직접 정한 단계(SCRUM-188)", () => {
     expect(must(await fetchProjectPhases({ projectId: P1 }))).toEqual([]);
     const created = must(await createWbsTask({ requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: null, fields: fields() }));
     expect(find(created.tasks, created.taskId)?.phaseId).toBeNull();
-    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [] } }))).toBe(404);
+    expect(statusOf(await generateWbsDraft({ projectId: P1, input: { projectPurpose: "교육", requirementsText: "", constraints: [], userInstruction: "", noteIds: [], knowledgeIds: [] } }))).toBe(404);
   });
 });

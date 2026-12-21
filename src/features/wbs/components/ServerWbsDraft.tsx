@@ -4,16 +4,23 @@ import { Badge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { fetchAiGovernance, type AiModelScope } from "@/features/wbs/api/aiGovernanceApi";
 import { fetchAllNotes } from "@/features/note/api/noteApi";
+import { fetchProjectNotes } from "@/features/note/api/projectNoteApi";
+import { searchHub } from "@/features/knowledge/api/knowledgeHubApi";
 import { applyWbsDraft, generateWbsDraft, type DraftInput, type WbsDraft } from "@/features/wbs/api/wbsApi";
 import { useServerWbs } from "@/features/wbs/hooks/useServerWbs";
 import { WBS_DRAFT_TEXT, WBS_FORM_TEXT, WBS_TEXT } from "@/features/wbs/i18n/ko";
 import {
   buildApplyBody,
   canManageWbs,
+  draftAttachmentCount,
+  filterDraftSources,
   interpretDraftFailure,
   MAX_DRAFT_NOTES,
+  mergeDraftSources,
   toReview,
   validateDraftInput,
+  type DraftSource,
+  type DraftSourceKind,
   type ReviewMilestone,
   type ReviewTask,
 } from "@/features/wbs/utils/wbsRules";
@@ -32,7 +39,19 @@ interface Review {
 /** 제안 업무의 예상 공수 표기(시간이 있으면 시간과 MD 함께, SCRUM-89) */
 const draftEffort = (task: WbsDraft["tasks"][number]) => effortLabel(task.estimatedPersonDays, task.estimatedHours);
 
-const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[] };
+const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[], knowledgeIds: [] as number[] };
+
+type LoadState = "loading" | "ready" | "error";
+type SourceList = { id: number; title: string }[];
+
+const SOURCE_KINDS: DraftSourceKind[] = ["personal", "project", "hub"];
+const sourceLabel = (kind: DraftSourceKind) =>
+  kind === "personal" ? WBS_DRAFT_TEXT.sourcePersonal : kind === "project" ? WBS_DRAFT_TEXT.sourceProject : WBS_DRAFT_TEXT.sourceHub;
+const SOURCE_BADGE_CLASS: Record<DraftSourceKind, string> = {
+  personal: "border-slate-200 bg-slate-50 text-slate-700",
+  project: "border-sky-200 bg-sky-50 text-sky-700",
+  hub: "border-amber-200 bg-amber-50 text-amber-800",
+};
 
 /**
  * api 모드 AI WBS 초안(FR-PRJ-07). 초안은 WBS에 바로 들어가지 않고 PM이 고른 항목만 반영한다.
@@ -50,8 +69,9 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
   // 이 화면에서는 초안을 한 번만 만든다. 생성에 성공하면 반영 여부와 상관없이 화면을 다시 열 때까지 잠그고, 실패한 요청은 잠그지 않는다
   const [generated, setGenerated] = useState(false);
   const [modelScope, setModelScope] = useState<AiModelScope>("INTERNAL");
-  const [attachable, setAttachable] = useState<{ id: number; title: string }[]>([]);
-  const [notesState, setNotesState] = useState<"loading" | "ready" | "error">("loading");
+  const [lists, setLists] = useState<Record<DraftSourceKind, SourceList>>({ personal: [], project: [], hub: [] });
+  const [loadStates, setLoadStates] = useState<Record<DraftSourceKind, LoadState>>({ personal: "loading", project: "loading", hub: "loading" });
+  const [sourceQuery, setSourceQuery] = useState("");
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -64,21 +84,26 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     return () => controller.abort();
   }, []);
 
+  // 근거 자료 세 목록(개인 노트·프로젝트 노트·지식 허브)은 따로 받는다. 하나가 실패해도 나머지는 고를 수 있다
   useEffect(() => {
     const controller = new AbortController();
-    fetchAllNotes({ signal: controller.signal }).then((result) => {
+    const settle = (kind: DraftSourceKind, items: SourceList | null) => {
       if (controller.signal.aborted) return;
-      if (result.ok === false) {
-        setNotesState("error");
-        return;
-      }
-      setAttachable(result.data.notes
-        .map((note) => ({ id: Number(note.id), title: note.title }))
-        .filter((note) => Number.isInteger(note.id) && note.id > 0));
-      setNotesState("ready");
-    });
+      if (items) setLists((prev) => ({ ...prev, [kind]: items }));
+      setLoadStates((prev) => ({ ...prev, [kind]: items ? "ready" : "error" }));
+    };
+    void fetchAllNotes({ signal: controller.signal }).then((result) =>
+      settle("personal", result.ok === false ? null : result.data.notes.map((note) => ({ id: Number(note.id), title: note.title }))),
+    );
+    void fetchProjectNotes(projectId, controller.signal).then((result) =>
+      settle("project", result.ok === false ? null : result.data.map((note) => ({ id: Number(note.id), title: note.title }))),
+    );
+    // 지식 허브는 BE가 등록 번호(registrationId)로 받는다
+    void searchHub("", controller.signal).then((result) =>
+      settle("hub", result.ok === false ? null : result.data.map((entry) => ({ id: entry.registrationId, title: entry.title }))),
+    );
     return () => controller.abort();
-  }, []);
+  }, [projectId]);
 
   if (state.phase === "loading") {
     return <p className="py-10 text-center text-[13px] text-foreground-500" role="status">{WBS_TEXT.loading}</p>;
@@ -118,6 +143,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
     constraints: input.constraints.split("\n"),
     userInstruction: input.userInstruction,
     noteIds: input.noteIds,
+    knowledgeIds: input.knowledgeIds,
   });
 
   const generate = async (event: FormEvent) => {
@@ -187,6 +213,16 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
       prev ? { ...prev, tasks: prev.tasks.map((t) => ({ ...t, selected })), milestones: prev.milestones.map((m) => ({ ...m, selected })) } : prev,
     );
 
+  const sources = mergeDraftSources(lists);
+  const isPicked = (source: DraftSource) => (source.kind === "hub" ? input.knowledgeIds : input.noteIds).includes(source.id);
+  const visibleSources = filterDraftSources(sources, sourceQuery, isPicked);
+  const pickedCount = draftAttachmentCount(input);
+  const sourcesLoading = SOURCE_KINDS.some((kind) => loadStates[kind] === "loading");
+  const togglePick = (source: DraftSource, picked: boolean) => {
+    const key = source.kind === "hub" ? "knowledgeIds" : "noteIds";
+    setInput((prev) => ({ ...prev, [key]: picked ? [...prev[key], source.id] : prev[key].filter((id) => id !== source.id) }));
+  };
+
   const fieldClass = "field mt-1 w-full text-[13px]";
   const expiresAt = review ? new Date(review.draft.expiresAt) : null;
   // 서버 값이 비었거나 형식이 틀리면 만료 시각을 표시하지 않는다
@@ -242,31 +278,44 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
         <fieldset className="space-y-2">
           <legend className="text-[12px] font-medium text-foreground-700">{WBS_DRAFT_TEXT.notes}</legend>
           <p className="text-[11px] text-foreground-500">{WBS_DRAFT_TEXT.notesHint}</p>
-          {notesState === "error" && <p role="alert" className="text-[12px] text-rose-700">{WBS_DRAFT_TEXT.notesLoadFailed}</p>}
-          {notesState === "ready" && attachable.length === 0 && <p className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.notesEmpty}</p>}
-          <ul className="space-y-1">
-            {attachable.map((note) => {
-              const checked = input.noteIds.includes(note.id);
-              return (
-                <li key={note.id}>
-                  <label className="flex items-center gap-2 text-[12px] text-foreground-700">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={!checked && input.noteIds.length >= MAX_DRAFT_NOTES}
-                      onChange={(e) =>
-                        setInput({
-                          ...input,
-                          noteIds: e.target.checked ? [...input.noteIds, note.id] : input.noteIds.filter((id) => id !== note.id),
-                        })
-                      }
-                    />
-                    {note.title || `#${note.id}`}
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              className="field min-w-0 flex-1 text-[12px]"
+              aria-label={WBS_DRAFT_TEXT.sourceSearch}
+              placeholder={WBS_DRAFT_TEXT.sourceSearchPlaceholder}
+              value={sourceQuery}
+              onChange={(e) => setSourceQuery(e.target.value)}
+            />
+            <span className="text-[11.5px] text-foreground-500" aria-live="polite">
+              {formatLabel(WBS_DRAFT_TEXT.sourcePicked, { count: pickedCount, max: MAX_DRAFT_NOTES })}
+            </span>
+          </div>
+          {SOURCE_KINDS.filter((kind) => loadStates[kind] === "error").map((kind) => (
+            <p key={kind} role="alert" className="text-[12px] text-rose-700">
+              {formatLabel(WBS_DRAFT_TEXT.sourceLoadFailed, { source: sourceLabel(kind) })}
+            </p>
+          ))}
+          {sourcesLoading && <p className="text-[12px] text-foreground-500" role="status">{WBS_DRAFT_TEXT.sourceLoading}</p>}
+          {/* 실패한 목록이 있으면 "자료 없음"이 아니라 실패 안내만 보인다 */}
+          {SOURCE_KINDS.every((kind) => loadStates[kind] === "ready") && sources.length === 0 && <p className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.notesEmpty}</p>}
+          {sources.length > 0 && visibleSources.length === 0 && <p className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.sourceSearchEmpty}</p>}
+          {visibleSources.length > 0 && (
+            <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+              {visibleSources.map((source) => {
+                const checked = isPicked(source);
+                return (
+                  <li key={`${source.kind}-${source.id}`}>
+                    <label className="flex min-h-6 items-center gap-2 text-[12px] text-foreground-700">
+                      <input type="checkbox" checked={checked} disabled={!checked && pickedCount >= MAX_DRAFT_NOTES} onChange={(e) => togglePick(source, e.target.checked)} />
+                      <span className="min-w-0 flex-1 truncate">{source.title || `#${source.id}`}</span>
+                      <Badge className={SOURCE_BADGE_CLASS[source.kind]}>{sourceLabel(source.kind)}</Badge>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </fieldset>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {generated && <p id="wbs-draft-generated" className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.generatedOnce}</p>}
