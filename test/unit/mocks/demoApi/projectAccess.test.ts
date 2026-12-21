@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fetchProjectDetail } from "@/features/project/api/projectApi";
 import { fetchWbsTree } from "@/features/wbs/api/wbsApi";
-import { fetchMeetings } from "@/features/meeting/api/meetingApi";
+import { fetchProjectNotes } from "@/features/note/api/projectNoteApi";
 import { fetchDelayDetections } from "@/features/risk/api/riskApi";
 import { createDemoApi } from "@/mocks/demoApi";
 import { installDemoTransport } from "@/shared/api/client";
@@ -11,7 +11,7 @@ import { createInitialState } from "@/stores/DemoStore";
 import type { DemoState, Visibility } from "@/types";
 
 /**
- * 데모 프로젝트 API 공개 범위(03 공통 사항). 상세·WBS·회의록·리스크가 같은 규칙으로 404(존재 비노출)를 준다.
+ * 데모 프로젝트 API 공개 범위(03 공통 사항). 상세·WBS·프로젝트 노트(회의록 탭)·리스크가 같은 규칙으로 404(존재 비노출)를 준다.
  * 경영진 u11(DX본부 → 하위 DX기획팀·DX개발팀·DX품질팀), 시스템 관리자 u13.
  * p1 = DX기획팀(멤버: u1·u4·u2·u5·u8·u3), p2 = 품질경영팀 부서 공개(멤버: u9·u7·u8·u5·u6), p3 = 설비기술팀 멤버 전용.
  */
@@ -31,7 +31,7 @@ const setVisibility = (projectId: string, visibility: Visibility) => {
 const statusOf = (result: { ok: boolean; failure?: unknown }) => (result.ok ? null : (result.failure as { status?: number; kind: string }).status ?? (result.failure as { kind: string }).kind);
 /** 네 API가 모두 같은 결과(null = 성공, 404)인지 */
 const allStatus = async (projectId: number) => {
-  const results = await Promise.all([fetchProjectDetail({ projectId }), fetchWbsTree({ projectId }), fetchMeetings({ projectId }), fetchDelayDetections({ projectId })]);
+  const results = await Promise.all([fetchProjectDetail({ projectId }), fetchWbsTree({ projectId }), fetchProjectNotes(projectId), fetchDelayDetections({ projectId })]);
   return [...new Set(results.map(statusOf))];
 };
 

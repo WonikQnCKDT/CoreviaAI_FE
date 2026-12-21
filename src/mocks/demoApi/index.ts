@@ -9,7 +9,7 @@ import { createFileHandler } from "@/mocks/demoApi/files";
 import { createPersonalFileHandler } from "@/mocks/demoApi/personalFiles";
 import { fail, isRecord, type DemoAsyncHandler, type DemoContext, type DemoHandler, type DemoRequest, type DemoResult } from "@/mocks/demoApi/http";
 import { createLabelHandler } from "@/mocks/demoApi/labels";
-import { createAiGovernanceHandler, createMeetingHandler } from "@/mocks/demoApi/meetings";
+import { createAiGovernanceHandler } from "@/mocks/demoApi/aiGovernance";
 import { createEffortPreviewHandler } from "@/mocks/demoApi/effortHours";
 import { createMenuHandler } from "@/mocks/demoApi/menus";
 import { createMyworkHandler } from "@/mocks/demoApi/mywork";
@@ -76,7 +76,6 @@ export const createDemoApi = function (base: DemoContext, fileContents: DemoFile
     createProjectCalendarHandler(context),
     createProjectListHandler(context),
     createProjectWorkHandler(context),
-    createMeetingHandler(context),
     createFileHandler(context, fileContents, fileCopySources),
     createRiskHandler(context),
     createRiskScoreHandler(context),
