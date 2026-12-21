@@ -3709,6 +3709,7 @@
 | `task.server.fieldCompletionCriteria` | 완료 조건 | task.server |
 | `task.server.fieldDueDate` | 마감일 | task.server |
 | `task.server.fieldEndDate` | 종료일 | task.server |
+| `task.server.fieldEstimatedHours` | 예상 소요 시간 | task.server |
 | `task.server.fieldLogDate` | 기록 날짜 | task.server |
 | `task.server.fieldName` | 작업명 | task.server |
 | `task.server.fieldSortOrder` | 정렬 순서 | task.server |
@@ -3850,9 +3851,14 @@
 | `wbs.form.description` | 설명 (선택) | wbs.form |
 | `wbs.form.descriptionTooLong` | 설명은 2000자 이하로 입력해 주세요. | wbs.form |
 | `wbs.form.editTitle` | 작업 수정 | wbs.form |
-| `wbs.form.effort` | 예상 공수 (MD, 선택) | wbs.form |
-| `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9 MD, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
+| `wbs.form.hours` | 예상 소요 시간 (h, 선택) | wbs.form |
+| `wbs.form.hoursHint` | 1MD = 8시간. MD는 서버가 시간 / 8을 소수 첫째 자리까지 올려 계산합니다. | wbs.form |
+| `wbs.form.hoursInvalid` | 예상 소요 시간은 0보다 크고 799,999.2 이하인 숫자로, 소수 30자리까지 입력해 주세요. | wbs.form |
+| `wbs.form.hoursLegacy` | 기존 예상 공수 {md} MD (시간 정보 없음). 비워 두면 그대로 유지됩니다. | wbs.form |
+| `wbs.form.hoursPreview` | ≈ {md} MD | wbs.form |
+| `wbs.form.hoursPreviewFailed` | MD 미리보기 실패(저장은 가능) | wbs.form |
+| `wbs.form.hoursPreviewLoading` | MD 계산 중… | wbs.form |
 | `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
@@ -3962,6 +3968,8 @@
 | `wbs.server.expandAll` | 모두 펼치기 | wbs.server |
 | `wbs.server.expandPhase` | {name} 펼치기 | wbs.server |
 | `wbs.server.forbidden` | 이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.server |
+| `wbs.server.hoursOnly` | {hours}h | wbs.server |
+| `wbs.server.hoursWithMd` | {hours}h ({md} MD) | wbs.server |
 | `wbs.server.inUse` | 하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요. | wbs.server |
 | `wbs.server.invalid` | 입력값을 확인해 주세요. | wbs.server |
 | `wbs.server.limitExceeded` | 프로젝트 WBS 항목은 최대 2,000개까지 등록할 수 있습니다. | wbs.server |

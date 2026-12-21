@@ -1,3 +1,4 @@
+import { parseHoursInput } from "@/features/wbs/utils/effortHours";
 import type { ApiFailure } from "@/shared/api/client";
 import type { ActionPermission, ProjectAction } from "@/features/project/api/actionPermissionApi";
 import type { ProjectActor, ProjectFeature, ServerProjectMember } from "@/features/project/api/projectApi";
@@ -369,25 +370,20 @@ export interface WbsFormValues {
   assigneeUserIds: number[];
   startDate: string;
   endDate: string;
-  /** 입력칸 그대로(빈 문자열 = 미입력) */
-  effort: string;
+  /** 예상 소요 시간(h) 입력칸 그대로(빈 문자열 = 미입력, 편집 중 입력을 보존) */
+  hours: string;
   taskType?: TaskType;
   priority?: TaskPriority;
   completionCriteria?: string;
 }
 
-export const EFFORT_PATTERN = /^\d{1,5}(\.\d)?$/;
-
-export const parseEffort = function (raw: string): { ok: true; value: number | null } | { ok: false } {
-  const value = raw.trim();
-  if (!value) return { ok: true, value: null };
-  if (!EFFORT_PATTERN.test(value)) return { ok: false };
-  const num = Number(value);
-  return num >= 0.1 ? { ok: true, value: num } : { ok: false };
-};
-
+/**
+ * initialHours: 수정 화면을 열 때의 시간 입력값. 바뀌지 않았으면 hoursChanged=false로 시간을 보내지 않는다
+ * (예전 MD만 있는 업무에서 다른 필드만 고칠 때 시간을 지어내지 않는다).
+ */
 export const validateWbsForm = function (
   values: WbsFormValues,
+  initialHours = "",
 ): { ok: true; fields: WbsTaskFields; attributes: WbsTaskCreateAttributes } | { ok: false; message: string } {
   const name = values.name.trim();
   if (!name) return { ok: false, message: WBS_FORM_TEXT.nameRequired };
@@ -397,8 +393,8 @@ export const validateWbsForm = function (
   if (completionCriteria.trim().length > 2000) return { ok: false, message: WBS_FORM_TEXT.completionCriteriaTooLong };
   if (!values.startDate || !values.endDate) return { ok: false, message: WBS_FORM_TEXT.dateRequired };
   if (values.startDate > values.endDate) return { ok: false, message: WBS_FORM_TEXT.dateOrder };
-  const effort = parseEffort(values.effort);
-  if (!effort.ok) return { ok: false, message: WBS_FORM_TEXT.effortInvalid };
+  const hours = parseHoursInput(values.hours);
+  if (!hours.ok) return { ok: false, message: WBS_FORM_TEXT.hoursInvalid };
   return {
     ok: true,
     fields: {
@@ -408,7 +404,8 @@ export const validateWbsForm = function (
       assigneeUserIds: [...new Set(values.assigneeUserIds)],
       startDate: values.startDate,
       endDate: values.endDate,
-      estimatedEffort: effort.value,
+      estimatedHours: hours.value === null ? null : Number(hours.value),
+      hoursChanged: values.hours.trim() !== initialHours.trim(),
     },
     attributes: {
       taskType: values.taskType ?? "task",
@@ -591,7 +588,7 @@ export const buildApplyBody = function ({
         description: task.description.trim() || null,
         startDate: task.startDate,
         endDate: task.endDate,
-        estimatedPersonDays: task.estimatedPersonDays,
+        estimatedHours: task.estimatedHours,
         assigneeUserId: task.assigneeUserId,
         dependencies: task.dependencies.filter((id) => id !== task.tempId && chosenIds.has(id)),
         subtasks: task.subtasks
@@ -602,7 +599,7 @@ export const buildApplyBody = function ({
             description: s.description.trim() || null,
             startDate: null,
             endDate: null,
-            estimatedPersonDays: s.estimatedPersonDays,
+            estimatedHours: s.estimatedHours,
             assigneeUserId: null,
           })),
       })),

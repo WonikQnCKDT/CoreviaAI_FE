@@ -85,6 +85,8 @@ interface TaskDetailDto {
   endDate: string | null;
   scheduleDerived: boolean;
   estimatedEffort: number | string | null;
+  /** 예상 소요 시간(h). 예전 MD만 있는 업무는 null(SCRUM-89) */
+  estimatedHours?: number | string | null;
   progress: number;
   status: string;
   source: string;
@@ -172,6 +174,7 @@ export interface TaskDetail {
   endDate: string;
   scheduleDerived: boolean;
   estimatedEffort: number | null;
+  estimatedHours: number | null;
   progress: number;
   status: WbsStatus;
   source: "manual" | "aiDraft";
@@ -353,6 +356,7 @@ export const toTaskDetail = (dto: TaskDetailDto): TaskDetail => ({
   endDate: isoDate(dto.endDate),
   scheduleDerived: dto.scheduleDerived === true,
   estimatedEffort: toEffort(dto.estimatedEffort),
+  estimatedHours: toEffort(dto.estimatedHours),
   progress: toProgress(dto.progress),
   status: pick(STATUS_FROM_DTO, dto.status, "todo"),
   source: dto.source === "AI_DRAFT" ? "aiDraft" : "manual",

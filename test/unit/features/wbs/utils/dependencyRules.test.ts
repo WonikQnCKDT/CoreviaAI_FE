@@ -28,6 +28,7 @@ const item = (overrides: Partial<WbsItem> = {}): WbsItem => ({
   endDate: "2026-12-05",
   scheduleDerived: false,
   estimatedEffort: null,
+  estimatedHours: null,
   progress: 0,
   status: "todo",
   source: "manual",

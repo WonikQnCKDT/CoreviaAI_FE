@@ -73,6 +73,7 @@ const HISTORY_FIELD_LABEL: Record<string, () => string> = {
   endDate: () => TASK_DETAIL_TEXT.fieldEndDate,
   dueDate: () => TASK_DETAIL_TEXT.fieldDueDate,
   estimatedEffort: () => TASK_DETAIL_TEXT.effort,
+  estimatedHours: () => TASK_DETAIL_TEXT.fieldEstimatedHours,
   taskType: () => TASK_DETAIL_TEXT.taskType,
   priority: () => TASK_DETAIL_TEXT.priority,
   completionCriteria: () => TASK_DETAIL_TEXT.fieldCompletionCriteria,

@@ -54,6 +54,7 @@ import {
 } from "@/features/wbs/utils/wbsRules";
 import type { ApiResult } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
+import { effortLabel } from "@/features/wbs/utils/effortHours";
 import { TASK_STATUS_TO_CODE } from "@/shared/codes/codeStore";
 import { useCommonCodes } from "@/shared/codes/useCommonCodes";
 import type { Project } from "@/types";
@@ -66,8 +67,7 @@ const period = (item: WbsItem) => (item.startDate && item.endDate ? `${item.star
 const STATUS_OPTIONS: WbsStatus[] = ["todo", "progress", "review", "done"];
 /** 담당자 표시: 두 명까지 이름, 더 있으면 "외 n명" */
 const VISIBLE_ASSIGNEES = 2;
-const effortText = (item: WbsItem) =>
-  item.estimatedEffort === null ? WBS_TEXT.noEffort : formatLabel(WBS_TEXT.personDays, { value: item.estimatedEffort });
+const effortText = (item: WbsItem) => effortLabel(item.estimatedEffort, item.estimatedHours) ?? WBS_TEXT.noEffort;
 
 const parseDraggedId = (dataTransfer: DataTransfer | null | undefined): number | null => {
   const raw = dataTransfer?.getData?.("text/plain");

@@ -8,6 +8,7 @@ import {
   moveWbsTask,
   updateTaskProgress,
   updateWbsTask,
+  previewEffort,
   type ApplyDraftBody,
   type DraftTask,
   type WbsDraft,
@@ -21,7 +22,7 @@ import { fetchProjectPhases } from "@/features/project/api/projectApi";
 import { createNote } from "@/features/note/api/noteApi";
 import { createProjectNote } from "@/features/note/api/projectNoteApi";
 import { createDemoApi } from "@/mocks/demoApi";
-import { installDemoTransport } from "@/shared/api/client";
+import { apiRequest, installDemoTransport } from "@/shared/api/client";
 import { resetDemoIds, toDemoNumber } from "@/shared/demo/demoIds";
 import { connectDemoStore } from "@/stores/demoStoreBridge";
 import { createInitialState } from "@/stores/DemoStore";
@@ -68,7 +69,8 @@ const fields = (overrides: Partial<WbsTaskFields> = {}): WbsTaskFields => ({
   assigneeUserIds: [],
   startDate: "2026-11-09",
   endDate: "2026-11-13",
-  estimatedEffort: null,
+  estimatedHours: null,
+  hoursChanged: false,
   ...overrides,
 });
 
@@ -197,6 +199,74 @@ describe("04 WBS 등록·수정·삭제 권한과 검증", () => {
     expect(analysis[0]).toBe(task("t102"));
     const again = find(moved.tasks, task("t102"))!;
     expect(statusOf(await moveWbsTask({ projectId: P1, taskId: again.id, parentTaskId: null, index: 99, version: again.version }))).toBe(400);
+  });
+});
+
+describe("예상 소요 시간(SCRUM-89, BE PR 206)", () => {
+  const base = { requestId: TEST_REQUEST_ID, projectId: P1, parentTaskId: null, phaseId: PHASE_DEV };
+  const post = (body: Record<string, unknown>) =>
+    apiRequest({ method: "POST", path: `/projects/${P1}/wbs/tasks`, body: { name: "x", description: null, assigneeUserId: null, startDate: "2026-11-09", endDate: "2026-11-13", parentTaskId: null, phaseId: PHASE_DEV, ...body } });
+
+  it("등록: 시간으로 받고 MD는 시간 / 8 올림으로 계산한다. 업무 상세도 같은 값", async () => {
+    const change = must(await createWbsTask({ ...base, fields: fields({ estimatedHours: 5.111554 }) }));
+    expect(find(change.tasks, change.taskId)).toMatchObject({ estimatedHours: 5.111554, estimatedEffort: 0.7 });
+    expect(must(await fetchTaskDetail({ projectId: P1, taskId: change.taskId }))).toMatchObject({ estimatedHours: 5.111554, estimatedEffort: 0.7 });
+    const none = must(await createWbsTask({ ...base, fields: fields() }));
+    expect(find(none.tasks, none.taskId)).toMatchObject({ estimatedHours: null, estimatedEffort: null });
+  });
+
+  it("등록: 0·음수·최댓값 초과·숫자가 아닌 값, 예전 MD 필드(estimatedEffort)는 400. 최댓값은 통과", async () => {
+    for (const estimatedHours of [0, -1, 799999.3, "16"]) expect(statusOf(await post({ estimatedHours }))).toBe(400);
+    expect(statusOf(await post({ estimatedEffort: 2 }))).toBe(400);
+    const max = must(await createWbsTask({ ...base, fields: fields({ estimatedHours: 799999.2 }) }));
+    expect(find(max.tasks, max.taskId)).toMatchObject({ estimatedHours: 799999.2, estimatedEffort: 99999.9 });
+  });
+
+  it("캘린더 등록도 같은 규칙(시간 저장, 예전 MD 필드 400)", async () => {
+    const path = `/projects/${P1}/calendar/tasks`;
+    const body = { name: "캘린더 업무", startDate: "2026-11-09", endDate: "2026-11-13" };
+    const okResult = await apiRequest<{ taskId: number; tasks: { id: number; estimatedHours: number; estimatedEffort: number }[] }>({ method: "POST", path, body: { ...body, estimatedHours: 12 } });
+    expect(okResult.ok).toBe(true);
+    expect(statusOf(await apiRequest({ method: "POST", path, body: { ...body, estimatedEffort: 1.5 } }))).toBe(400);
+  });
+
+  it("수정: 시간을 안 보내면 유지, clearEstimatedHours면 삭제, 둘 다 보내면 400, 이력에 남는다", async () => {
+    const created = must(await createWbsTask({ ...base, fields: fields({ estimatedHours: 16 }) }));
+    let item = find(created.tasks, created.taskId)!;
+    const update = (over: Partial<WbsTaskFields>) => updateWbsTask({ projectId: P1, taskId: item.id, phaseId: PHASE_DEV, version: item.version, fields: fields(over) });
+
+    const kept = must(await update({ name: "이름만 변경" }));
+    item = find(kept.tasks, item.id)!;
+    expect(item).toMatchObject({ estimatedHours: 16, estimatedEffort: 2 });
+
+    const both = await apiRequest({ method: "PATCH", path: `/projects/${P1}/wbs/tasks/${item.id}`, body: { name: "x", startDate: "2026-11-09", endDate: "2026-11-13", phaseId: PHASE_DEV, version: item.version, estimatedHours: 8, clearEstimatedHours: true } });
+    expect(statusOf(both)).toBe(400);
+
+    const changed = must(await update({ name: "이름만 변경", estimatedHours: 12, hoursChanged: true }));
+    item = find(changed.tasks, item.id)!;
+    expect(item).toMatchObject({ estimatedHours: 12, estimatedEffort: 1.5 });
+
+    const cleared = must(await update({ name: "이름만 변경", estimatedHours: null, hoursChanged: true }));
+    item = find(cleared.tasks, item.id)!;
+    expect(item).toMatchObject({ estimatedHours: null, estimatedEffort: null });
+
+    const histories = must(await fetchTaskHistories({ projectId: P1, taskId: item.id }));
+    expect(JSON.stringify(histories.items)).toContain("예상 소요 시간");
+  });
+
+  it("예전 MD만 있는 업무는 시간이 비어 있고, 시간을 안 보내고 고치면 MD를 그대로 둔다", async () => {
+    const legacy = find(must(await fetchWbsTree({ projectId: P1 })), task("t121"))!;
+    expect(legacy.estimatedHours).toBeNull();
+    const before = legacy.estimatedEffort;
+    const after = must(await updateWbsTask({ projectId: P1, taskId: legacy.id, phaseId: legacy.phaseId, version: legacy.version, fields: fields({ name: "이름 변경", startDate: legacy.startDate, endDate: legacy.endDate, assigneeUserId: legacy.assignee?.id ?? null, assigneeUserIds: legacy.assignees.map((a) => a.id) }) }));
+    expect(find(after.tasks, legacy.id)).toMatchObject({ estimatedEffort: before, estimatedHours: null });
+  });
+
+  it("미리보기: 시간 → MD, 잘못된 값은 400", async () => {
+    expect(must(await previewEffort({ hours: 40.892432 }))).toEqual({ estimatedHours: 40.892432, estimatedEffort: 5.2 });
+    expect(must(await previewEffort({ hours: 0.8001 }))).toEqual({ estimatedHours: 0.8001, estimatedEffort: 0.2 });
+    expect(statusOf(await previewEffort({ hours: 0 }))).toBe(400);
+    expect(statusOf(await previewEffort({ hours: 799999.3 }))).toBe(400);
   });
 });
 
@@ -334,7 +404,7 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     const [first, second] = draft.tasks;
     const task = (t: DraftTask) => ({
       tempId: t.tempId, phaseId: t.phaseId, name: t.name, description: null, startDate: t.startDate, endDate: t.endDate,
-      estimatedPersonDays: t.estimatedPersonDays, assigneeUserId: null, dependencies: [] as string[], subtasks: [],
+      estimatedHours: t.estimatedHours, assigneeUserId: null, dependencies: [] as string[], subtasks: [],
     });
     return {
       draftToken: draft.draftToken,
@@ -429,13 +499,28 @@ describe("04 AI WBS 초안 (생성·반영, PM만)", () => {
     expect(must(await applyWbsDraft({ projectId: P1, body: base })).taskCount).toBe(2);
   });
 
+  it("제안은 MD와 함께 시간(MD × 8)을 주고, 반영은 시간으로 받아 저장한다. 예전 MD 필드는 400", async () => {
+    const draft = must(await generate());
+    for (const t of draft.tasks) {
+      if (t.estimatedPersonDays !== null) expect(t.estimatedHours).toBeCloseTo(t.estimatedPersonDays * 8, 6);
+    }
+    const base = bodyFrom(draft);
+    const [a, b] = base.tasks;
+    const legacy = { ...base, tasks: [{ ...a, estimatedPersonDays: 1 } as typeof a, b] };
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body: legacy }))).toBe(400);
+    expect(statusOf(await applyWbsDraft({ projectId: P1, body: { ...base, tasks: [{ ...a, estimatedHours: 0 }, b] } }))).toBe(400);
+    must(await applyWbsDraft({ projectId: P1, body: { ...base, tasks: [{ ...a, estimatedHours: 5.111554 }, b] } }));
+    const applied = flatten(must(await fetchWbsTree({ projectId: P1 }))).find((t) => t.name === a.name && t.source === "aiDraft");
+    expect(applied).toMatchObject({ estimatedHours: 5.111554, estimatedEffort: 0.7 });
+  });
+
   it("하위작업은 기간을 비우면 상위 작업 기간을 쓰고, 상위 작업 기간은 하위작업으로 맞춘다", async () => {
     const draft = must(await generate());
     const base = bodyFrom(draft);
     const [a] = base.tasks;
     const body = {
       ...base,
-      tasks: [{ ...a, subtasks: [{ tempId: "ST-001", name: "인터뷰 정리", description: null, startDate: null, endDate: null, estimatedPersonDays: 1, assigneeUserId: null }] }],
+      tasks: [{ ...a, subtasks: [{ tempId: "ST-001", name: "인터뷰 정리", description: null, startDate: null, endDate: null, estimatedHours: 8, assigneeUserId: null }] }],
       milestones: [],
     };
     const result = must(await applyWbsDraft({ projectId: P1, body }));
