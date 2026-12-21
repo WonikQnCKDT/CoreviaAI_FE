@@ -40,7 +40,6 @@ interface Props {
   /** 그 날짜에 업무일지를 썼는지(/me/worklogs 날짜 목록) */
   hasWorklog: boolean;
   busy: boolean;
-  canDeleteEvent: boolean;
   projectName: (projectId: number) => string;
   onClose: () => void;
   onAddEvent: () => void;
@@ -58,7 +57,7 @@ interface Props {
  * 아래 업무일지: 쓴 날은 미리보기와 열기, 안 쓴 날은 작성하기. 일반 노트 연결은 서버 API가 생길 때까지 비활성으로 안내만 한다
  * (작성·수정일을 일정 날짜로 쓰지 않는다).
  */
-export default function CalendarDayDialog({ date, items, hasWorklog, busy, canDeleteEvent, projectName, onClose, onAddEvent, onAddTodo, onEditEvent, onDeleteEvent, onEditTodo, onDeleteTodo, onOpenWorklog }: Props) {
+export default function CalendarDayDialog({ date, items, hasWorklog, busy, projectName, onClose, onAddEvent, onAddTodo, onEditEvent, onDeleteEvent, onEditTodo, onDeleteTodo, onOpenWorklog }: Props) {
   const { labelOf: taskStatusLabelOf } = useCommonCodes("TASK_STATUS");
   const [worklog, setWorklog] = useState<WorklogState>({ phase: "none" });
 
@@ -119,8 +118,7 @@ export default function CalendarDayDialog({ date, items, hasWorklog, busy, canDe
                     <button
                       type="button"
                       className={`${rowButton} text-rose-600`}
-                      disabled={busy || !canDeleteEvent}
-                      title={canDeleteEvent ? undefined : SCHEDULE_TEXT.noDelete}
+                      disabled={busy}
                       aria-label={`${SCHEDULE_TEXT.delete}: ${item.event.title}`}
                       onClick={() => onDeleteEvent(item.event)}
                     >
@@ -145,7 +143,6 @@ export default function CalendarDayDialog({ date, items, hasWorklog, busy, canDe
             ))}
           </ul>
         )}
-        {!canDeleteEvent && items.some((item) => item.kind === "event") && <p className="text-[11px] text-foreground-500">{SCHEDULE_TEXT.noDelete}</p>}
 
         <section aria-label={SCHEDULE_TEXT.worklog} className="flex flex-wrap items-center gap-2 border-t border-background-200 pt-3 text-[12.5px]">
           <i className="ri-sticky-note-line text-amber-600" aria-hidden="true" />
