@@ -3722,6 +3722,7 @@
 | `wbs.draft.governanceExternal` | 이 기능은 외부 모델로 보낼 수 있습니다. 소스 본문은 빼고 언어와 줄 수만 전송합니다. | wbs.draft |
 | `wbs.draft.governanceInternal` | 사내 모델로 전송합니다. 비밀값·이메일·전화번호는 보내기 전에 가리고, 소스 본문은 외부 모델로 보내지 않습니다. | wbs.draft |
 | `wbs.draft.goWbs` | WBS로 이동 | wbs.draft |
+| `wbs.draft.hubNotFound` | 첨부한 지식 허브 문서 중 공개가 해제됐거나 볼 수 없는 문서가 있습니다. 화면을 새로 열어 다시 골라 주세요. | wbs.draft |
 | `wbs.draft.infeasible` | 실현 어려움 | wbs.draft |
 | `wbs.draft.inputRequired` | 프로젝트 목적이나 요구사항 중 하나 이상 입력해 주세요. | wbs.draft |
 | `wbs.draft.instruction` | 추가 지시 (선택) | wbs.draft |
@@ -3730,11 +3731,10 @@
 | `wbs.draft.milestoneDateRequired` | 선택한 마일스톤 '{name}'의 목표일을 입력해 주세요. | wbs.draft |
 | `wbs.draft.milestonesSection` | 마일스톤 ({count}) | wbs.draft |
 | `wbs.draft.noteNotFound` | 첨부한 노트 중 볼 수 없거나 삭제된 노트가 있습니다. 화면을 새로 열어 노트를 다시 골라 주세요. | wbs.draft |
-| `wbs.draft.notes` | 첨부 노트 (선택, 최대 5개) | wbs.draft |
-| `wbs.draft.notesEmpty` | 첨부할 수 있는 내 노트가 없습니다. | wbs.draft |
-| `wbs.draft.notesHint` | 고른 노트 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 노트만 나옵니다. | wbs.draft |
-| `wbs.draft.notesLimit` | 노트는 최대 5개까지 첨부할 수 있습니다. | wbs.draft |
-| `wbs.draft.notesLoadFailed` | 노트 목록을 불러오지 못했습니다. | wbs.draft |
+| `wbs.draft.notes` | 근거 자료 (선택, 합쳐서 최대 5개) | wbs.draft |
+| `wbs.draft.notesEmpty` | 첨부할 수 있는 노트나 지식 허브 문서가 없습니다. | wbs.draft |
+| `wbs.draft.notesHint` | 고른 노트와 지식 허브 문서의 본문을 초안의 근거 자료로 씁니다. 내가 볼 수 있는 자료만 나옵니다. | wbs.draft |
+| `wbs.draft.notesLimit` | 노트와 지식 허브 문서는 합쳐서 최대 5개까지 첨부할 수 있습니다. | wbs.draft |
 | `wbs.draft.nothingSelected` | 반영할 항목을 하나 이상 선택해 주세요. | wbs.draft |
 | `wbs.draft.pmOnly` | AI 초안 생성과 반영은 프로젝트 PM만 할 수 있습니다. | wbs.draft |
 | `wbs.draft.purpose` | 프로젝트 목적 | wbs.draft |
@@ -3747,6 +3747,15 @@
 | `wbs.draft.selectAll` | 전체 선택 | wbs.draft |
 | `wbs.draft.selectNone` | 전체 해제 | wbs.draft |
 | `wbs.draft.sourceBlocked` | 소스코드 본문은 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | wbs.draft |
+| `wbs.draft.sourceHub` | 지식 허브 | wbs.draft |
+| `wbs.draft.sourceLoadFailed` | {source} 목록을 불러오지 못했습니다. | wbs.draft |
+| `wbs.draft.sourceLoading` | 근거 자료 목록을 불러오는 중입니다. | wbs.draft |
+| `wbs.draft.sourcePersonal` | 개인 노트 | wbs.draft |
+| `wbs.draft.sourcePicked` | {count}/{max}개 선택 | wbs.draft |
+| `wbs.draft.sourceProject` | 프로젝트 노트 | wbs.draft |
+| `wbs.draft.sourceSearch` | 근거 자료 제목 검색 | wbs.draft |
+| `wbs.draft.sourceSearchEmpty` | 검색어와 맞는 자료가 없습니다. | wbs.draft |
+| `wbs.draft.sourceSearchPlaceholder` | 제목으로 찾기 | wbs.draft |
 | `wbs.draft.subtaskCount` | 하위작업 {count}개 | wbs.draft |
 | `wbs.draft.suggestions` | 제안 | wbs.draft |
 | `wbs.draft.targetDate` | 목표일 | wbs.draft |
