@@ -313,13 +313,26 @@ export interface AdminProjectOption {
   name: string;
 }
 
-type AdminProjectOptionDto = AdminProjectOption;
+interface AdminProjectOptionDto {
+  id: number | null;
+  code: string | null;
+  name: string | null;
+}
+
+/** 선택 목록 한 줄. id가 없으면 고를 수 없으므로 뺀다(빈 본문·누락 필드로 화면이 멈추지 않게, SCRUM-183) */
+const toProjectOption = (dto: AdminProjectOptionDto | null): AdminProjectOption | null =>
+  dto && Number.isInteger(dto.id) && (dto.id as number) > 0
+    ? { id: dto.id as number, code: typeof dto.code === "string" ? dto.code : "", name: typeof dto.name === "string" ? dto.name : "" }
+    : null;
 
 /** GET /api/admin/projects/options — 시스템 관리자의 외부 계정 허용 프로젝트 선택 목록 */
 export const fetchAdminProjectOptions = async function ({ cursor, size = 100, signal }: { cursor?: string | null; size?: number; signal?: AbortSignal } = {}) {
   const query = toQuery({ cursor, size });
-  const result = await apiRequest<CursorPageDto<AdminProjectOptionDto>>({ path: `/admin/projects/options${query}`, signal });
-  return mapResult(result, (page) => toPage(page, (item) => item));
+  const result = await apiRequest<CursorPageDto<AdminProjectOptionDto | null> | null>({ path: `/admin/projects/options${query}`, signal });
+  return mapResult(result, (page) => {
+    const options = toPage(page ?? { items: [], nextCursor: null, hasNext: false }, toProjectOption);
+    return { ...options, items: options.items.filter((item): item is AdminProjectOption => item !== null) };
+  });
 };
 
 export const fetchAllAdminProjectOptions = async function ({ signal }: { signal?: AbortSignal } = {}) {
@@ -329,7 +342,8 @@ export const fetchAllAdminProjectOptions = async function ({ signal }: { signal?
     const result = await fetchAdminProjectOptions({ cursor, size: 100, signal });
     if (result.ok === false) return result;
     items.push(...result.data.items);
-    if (!result.data.hasNext || !result.data.nextCursor) break;
+    // 같은 커서를 다시 주면 같은 페이지를 거듭 받지 않도록 멈춘다
+    if (!result.data.hasNext || !result.data.nextCursor || result.data.nextCursor === cursor) break;
     cursor = result.data.nextCursor;
   }
   return { ok: true as const, data: items };

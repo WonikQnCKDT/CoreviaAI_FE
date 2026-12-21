@@ -102,15 +102,20 @@ const UserFormDialog = function ({ mode, departments, onClose, onSaved, onStale 
     }
     const controller = new AbortController();
     setProjectsState("loading");
-    fetchAllAdminProjectOptions({ signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (result.ok === true) {
-        setProjects(result.data);
-        setProjectsState("ready");
-      } else {
-        setProjectsState("error");
-      }
-    });
+    fetchAllAdminProjectOptions({ signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.ok === true) {
+          setProjects(result.data);
+          setProjectsState("ready");
+        } else {
+          setProjectsState("error");
+        }
+      })
+      // 예상 못 한 예외도 '불러오지 못함 + 다시 시도'로 보여 로딩에 멈추지 않게 한다(SCRUM-183)
+      .catch(() => {
+        if (!controller.signal.aborted) setProjectsState("error");
+      });
     return () => controller.abort();
   }, [creating, values.accountType, reloadProjects]);
 
