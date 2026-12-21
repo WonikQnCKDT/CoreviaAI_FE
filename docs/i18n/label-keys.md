@@ -969,39 +969,6 @@
 | `menu.view.day` | 일 | menu.view |
 | `menu.view.month` | 월 | menu.view |
 | `menu.view.week` | 주 | menu.view |
-| `mywork.journalSummary.aiFailed` | AI 요약을 만들지 못했습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiNotice` | AI가 생성한 요약 초안입니다. 내용을 검토한 후 활용해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiTimeout` | AI 응답 시간이 초과되었습니다. 기간을 줄이거나 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.aiUnavailable` | AI 기능을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.analyzing` | AI가 업무일지를 분석하고 있습니다… | mywork.journalSummary |
-| `mywork.journalSummary.backToList` | 일지 목록으로 | mywork.journalSummary |
-| `mywork.journalSummary.close` | 요약 닫기 | mywork.journalSummary |
-| `mywork.journalSummary.done` | 완료 업무 | mywork.journalSummary |
-| `mywork.journalSummary.emptyContent` | (내용 없음) | mywork.journalSummary |
-| `mywork.journalSummary.emptyHint` | 조회 기간을 넓히거나, 왼쪽 작성 폼에서 수행 내용을 입력해 일지를 남겨 보세요. | mywork.journalSummary |
-| `mywork.journalSummary.insufficientDates` | 내용이 비어 있는 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.issue` | 이슈 | mywork.journalSummary |
-| `mywork.journalSummary.journalCount` | 업무일지 {count}건 | mywork.journalSummary |
-| `mywork.journalSummary.listEmpty` | 선택한 기간에 작성한 업무일지가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.listLoadFailed` | 업무일지 목록을 불러오지 못했습니다. | mywork.journalSummary |
-| `mywork.journalSummary.missingDates` | 작성하지 않은 날 {count}일: {dates} | mywork.journalSummary |
-| `mywork.journalSummary.more` | 외 {count}건 더 있습니다. | mywork.journalSummary |
-| `mywork.journalSummary.noContent` | 선택한 기간에 요약할 업무일지 내용이 없습니다. 일지를 작성한 뒤 다시 요약해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.openLog` | {date} 업무일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.openSource` | {date} 근거 일지 열기 | mywork.journalSummary |
-| `mywork.journalSummary.progress` | 진행 업무 | mywork.journalSummary |
-| `mywork.journalSummary.rangeEnd` | 종료일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeOrder` | 시작일은 종료일보다 앞선 날짜로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.rangeStart` | 시작일 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTitle` | 조회 기간 | mywork.journalSummary |
-| `mywork.journalSummary.rangeTooLong` | 조회 기간은 {max}일 이내로 골라 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.resultTitle` | AI 요약 결과 | mywork.journalSummary |
-| `mywork.journalSummary.sectionEmpty` | 이 기간에 해당하는 업무가 없습니다. | mywork.journalSummary |
-| `mywork.journalSummary.sourceBlocked` | 소스코드 본문이 포함된 일지는 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | mywork.journalSummary |
-| `mywork.journalSummary.sources` | 근거 일지 | mywork.journalSummary |
-| `mywork.journalSummary.summarize` | AI 요약 | mywork.journalSummary |
-| `mywork.journalSummary.summarizing` | 요약 중 | mywork.journalSummary |
-| `mywork.journalSummary.warningsTitle` | 확인할 점 | mywork.journalSummary |
 | `mywork.risk.judgmentLink` | {judgment} — AI 리스크에서 이 업무 보기: {name} | mywork.risk |
 | `mywork.risk.judgmentTitle` | {date} 기준 공식 분석 판정입니다. 누르면 AI 리스크의 지연 탭에서 이 업무를 엽니다. | mywork.risk |
 | `mywork.risk.loadAvailable` | 가용 공수 | mywork.risk |
@@ -1218,7 +1185,15 @@
 | `mywork.worklog.notAssignee` | 이 업무를 기록할 권한이 없습니다. 담당이나 권한이 바뀌었을 수 있어 새로 불러왔습니다. | mywork.worklog |
 | `mywork.worklog.noteHint` | Markdown으로 기록할 수 있습니다. 본인만 볼 수 있습니다. | mywork.worklog |
 | `mywork.worklog.notePlaceholder` | 오늘 한 일, 진행 상황, 문제 해결 과정을 기록하세요. | mywork.worklog |
+| `mywork.worklog.notesAll` | 노트에서 모두 보기 | mywork.worklog |
 | `mywork.worklog.noteSaved` | {date} 업무 노트를 저장했습니다. | mywork.worklog |
+| `mywork.worklog.notesCount` | 최근 {shown}개 / 전체 {total}개 | mywork.worklog |
+| `mywork.worklog.notesEmpty` | 업무일지 노트가 없습니다. | mywork.worklog |
+| `mywork.worklog.notesEmptyHint` | 노트에 업무일지 태그를 붙이면 여기에 보입니다. | mywork.worklog |
+| `mywork.worklog.notesLoadFailed` | 업무일지 노트를 불러오지 못했습니다. | mywork.worklog |
+| `mywork.worklog.notesLoading` | 업무일지 노트를 불러오는 중입니다 | mywork.worklog |
+| `mywork.worklog.notesTitle` | 내 업무일지 노트 | mywork.worklog |
+| `mywork.worklog.notesUpdated` | {date} ({weekday}) 수정 | mywork.worklog |
 | `mywork.worklog.noteTitle` | {date} 업무 노트 | mywork.worklog |
 | `mywork.worklog.openCalendar` | 캘린더에서 이 날 보기 | mywork.worklog |
 | `mywork.worklog.openProject` | 프로젝트에서 보기 | mywork.worklog |
@@ -1241,6 +1216,7 @@
 | `mywork.worklog.today` | 오늘 | mywork.worklog |
 | `mywork.worklog.totalMinutes` | 누적 {minutes}분 | mywork.worklog |
 | `mywork.worklog.unsaved` | 저장하지 않은 변경이 있습니다. | mywork.worklog |
+| `mywork.worklog.untitled` | 제목 없음 | mywork.worklog |
 | `note.addColumnEnd` | 맨 오른쪽에 열 추가 | note |
 | `note.addColumnLeft` | 왼쪽에 열 추가 | note |
 | `note.addColumnRight` | 오른쪽에 열 추가 | note |
@@ -1405,12 +1381,14 @@
 | `note.section.author` | 작성자 {name} | note.section |
 | `note.section.close` | 닫기 | note.section |
 | `note.section.companyDoc` | 회사 문서 | note.section |
+| `note.section.deleteProjectNoteBody` | ‘{name}’ 노트 원본을 삭제할까요? 공유된 모든 위치에서 사라지며 복구할 수 없습니다. 폴더는 유지됩니다. | note.section |
 | `note.section.hub` | 지식 허브 | note.section |
 | `note.section.hubCompany` | 전사 공용 | note.section |
 | `note.section.hubEmpty` | 공개된 문서가 없습니다. | note.section |
 | `note.section.hubFailed` | 지식 허브를 불러오지 못했습니다. | note.section |
 | `note.section.hubManage` | 지식허브 관리 | note.section |
 | `note.section.loading` | 불러오는 중… | note.section |
+| `note.section.localOrder` | 위·아래 이동은 현재 브라우저에만 저장됩니다. | note.section |
 | `note.section.newProjectNote` | {name}에 새 노트 | note.section |
 | `note.section.newProjectNoteTitle` | 새 프로젝트 노트 | note.section |
 | `note.section.openOriginal` | 원본 노트 열기 | note.section |
@@ -1421,6 +1399,7 @@
 | `note.section.projects` | 프로젝트 | note.section |
 | `note.section.projectsEmpty` | 노트를 쓸 수 있는 프로젝트가 없습니다. | note.section |
 | `note.section.projectsFailed` | 프로젝트를 불러오지 못했습니다. | note.section |
+| `note.section.projectTemplateMissing` | 이 폴더의 기본 양식을 찾을 수 없습니다. 시스템 관리자에게 확인해 주세요. | note.section |
 | `note.section.retry` | 다시 시도 | note.section |
 | `note.section.templates` | 템플릿 목록 | note.section |
 | `note.section.toggle` | {name} 펼치기·접기 | note.section |
@@ -3647,6 +3626,7 @@
 | `task.server.fieldCompletionCriteria` | 완료 조건 | task.server |
 | `task.server.fieldDueDate` | 마감일 | task.server |
 | `task.server.fieldEndDate` | 종료일 | task.server |
+| `task.server.fieldEstimatedHours` | 예상 소요 시간 | task.server |
 | `task.server.fieldLogDate` | 기록 날짜 | task.server |
 | `task.server.fieldName` | 작업명 | task.server |
 | `task.server.fieldSortOrder` | 정렬 순서 | task.server |
@@ -3788,9 +3768,14 @@
 | `wbs.form.description` | 설명 (선택) | wbs.form |
 | `wbs.form.descriptionTooLong` | 설명은 2000자 이하로 입력해 주세요. | wbs.form |
 | `wbs.form.editTitle` | 작업 수정 | wbs.form |
-| `wbs.form.effort` | 예상 공수 (MD, 선택) | wbs.form |
-| `wbs.form.effortInvalid` | 예상 공수는 0.1~99999.9 MD, 소수 첫째 자리까지 입력해 주세요. | wbs.form |
 | `wbs.form.endDate` | 종료일 | wbs.form |
+| `wbs.form.hours` | 예상 소요 시간 (h, 선택) | wbs.form |
+| `wbs.form.hoursHint` | 1MD = 8시간. MD는 서버가 시간 / 8을 소수 첫째 자리까지 올려 계산합니다. | wbs.form |
+| `wbs.form.hoursInvalid` | 예상 소요 시간은 0보다 크고 799,999.2 이하인 숫자로, 소수 30자리까지 입력해 주세요. | wbs.form |
+| `wbs.form.hoursLegacy` | 기존 예상 공수 {md} MD (시간 정보 없음). 비워 두면 그대로 유지됩니다. | wbs.form |
+| `wbs.form.hoursPreview` | ≈ {md} MD | wbs.form |
+| `wbs.form.hoursPreviewFailed` | MD 미리보기 실패(저장은 가능) | wbs.form |
+| `wbs.form.hoursPreviewLoading` | MD 계산 중… | wbs.form |
 | `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
@@ -3900,6 +3885,8 @@
 | `wbs.server.expandAll` | 모두 펼치기 | wbs.server |
 | `wbs.server.expandPhase` | {name} 펼치기 | wbs.server |
 | `wbs.server.forbidden` | 이 작업을 할 권한이 없습니다. 권한이 바뀌었을 수 있어 WBS를 새로 불러왔습니다. | wbs.server |
+| `wbs.server.hoursOnly` | {hours}h | wbs.server |
+| `wbs.server.hoursWithMd` | {hours}h ({md} MD) | wbs.server |
 | `wbs.server.inUse` | 하위작업·선후행 관계·마일스톤 연결이 있는 작업은 삭제할 수 없습니다. 연결을 먼저 정리해 주세요. | wbs.server |
 | `wbs.server.invalid` | 입력값을 확인해 주세요. | wbs.server |
 | `wbs.server.limitExceeded` | 프로젝트 WBS 항목은 최대 2,000개까지 등록할 수 있습니다. | wbs.server |

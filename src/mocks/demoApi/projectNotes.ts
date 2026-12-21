@@ -1,5 +1,5 @@
 import type { NotesState } from "@/features/note/types";
-import { addNote, isNoteTag, NOTE_TITLE_MAX, parseNotesState } from "@/features/note/utils/noteRules";
+import { addNote, isNoteTag, updateNote, NOTE_TITLE_MAX, parseNotesState } from "@/features/note/utils/noteRules";
 import { NOTES_STORAGE_KEY } from "@/features/note/utils/noteStorage";
 import { newRequestId } from "@/features/mywork/utils/todoRules";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
@@ -78,6 +78,7 @@ const defaultProjectFolders = (project: Project): ProjectFolder[] => {
     { id: `${rootId}-worklog`, parentId: rootId, name: "업무일지", sortOrder: 0, defaultFolder: true },
     { id: `${rootId}-meeting`, parentId: rootId, name: "회의록", sortOrder: 1, defaultFolder: true },
     { id: `${rootId}-weekly`, parentId: rootId, name: "주간보고서", sortOrder: 2, defaultFolder: true },
+    { id: `${rootId}-progress`, parentId: rootId, name: "진행보고서", sortOrder: 3, defaultFolder: true },
   ];
 };
 
@@ -103,6 +104,23 @@ export const canReadSharedNote = function (context: DemoContext, demo: DemoState
       const project = demo.projects.find((item) => item.id === share.projectId);
       return Boolean(project && noteFeatureOn(project) && canSeeDemoProject(context, demo, project, me));
     });
+};
+
+// 개인 폴더 ID를 바꾸지 않고 기존 공유의 프로젝트 내부 위치만 변경한다.
+export const moveSharedNote = (context: DemoContext, demo: DemoState, me: string, noteId: string, folderNumber: number) => {
+  const store = projectNoteShares(context);
+  const rows = store.read();
+  const folderId = fromDemoNumber("noteFolder", folderNumber);
+  if (!folderId) return false;
+  const changes = storedData<FolderChanges>(context.storage, DEMO_PROJECT_NOTE_FOLDER_STORAGE_KEY, parseFolderChanges, () => ({ renamed: {}, deleted: [] })).read();
+  if (changes.deleted.includes(folderId)) return false;
+  const row = rows.find((share) => {
+    if (share.noteId !== noteId) return false;
+    const project = demo.projects.find((p) => p.id === share.projectId);
+    return project && noteFeatureOn(project) && canSeeDemoProject(context, demo, project, me) && demoMemberRoles(project, me).length > 0
+      && defaultProjectFolders(project).some((folder) => folder.id === folderId && folder.parentId !== null);
+  });
+  return !!row && store.write(rows.map((x) => x === row ? { ...x, folderId } : x));
 };
 
 export const createProjectNoteHandler = function (context: DemoContext): DemoHandler {
@@ -209,8 +227,8 @@ export const createProjectNoteHandler = function (context: DemoContext): DemoHan
       : { ...state, folders: [...state.folders, { id: inbox, ownerId: me, name: DEMO_TEXT.noteInbox, parentId: null, order: 0 }] };
     const id = `nt-${newRequestId()}`;
     const now = context.now().toISOString();
-    const created = addNote(withInbox, { id, ownerId: me, folderId: targetProjectFolder?.id ?? inbox, now, title, markdown: content });
-    const next = isNoteTag(rawTag) ? { ...created, notes: created.notes.map((note) => (note.id === id ? { ...note, tags: [rawTag] } : note)) } : created;
+    const added = addNote(withInbox, { id, ownerId: me, folderId: targetProjectFolder?.id ?? inbox, now, title, markdown: content });
+    const next = isNoteTag(rawTag) ? updateNote(added, me, id, { tags: [rawTag] }, now) : added;
     if (!notesStore.write(next)) return fail(500, DEMO_TEXT.storageFailed);
     if (!shares.write([...shares.read(), { noteId: id, projectId: project.id, ...(targetProjectFolder ? { folderId: targetProjectFolder.id } : {}) }])) return fail(500, DEMO_TEXT.storageFailed);
     return ok(toDemoNumber("note", id));

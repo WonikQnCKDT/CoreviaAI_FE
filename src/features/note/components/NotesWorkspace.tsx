@@ -34,11 +34,11 @@ import NoteTemplateWriter from "@/features/note/components/NoteTemplateWriter";
 import NoteToolbar from "@/features/note/components/NoteToolbar";
 import { useLinkTargets } from "@/features/note/hooks/useLinkTargets";
 import { useNoteSaver } from "@/features/note/hooks/useNoteSaver";
-import { NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { NOTE_SECTION_TEXT as PROJECT_NOTE_TEXT, NOTE_HUB_TEXT, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
 import { useAssistantNote } from "@/features/assistant/assistantContext";
 import type { LinkCandidate, Note, NoteFolder, NoteLink, NoteRelationLink, NotesState } from "@/features/note/types";
 import { noteFailureMessage } from "@/features/note/utils/noteFailure";
-import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, titleFromFileName } from "@/features/note/utils/noteRules";
+import { checkImportFile, folderPath, markdownFileName, noteDisplayTitle, noteMarkdownForExport, NOTES_QUERY_MAX, NOTES_QUERY_PARAM, titleFromFileName } from "@/features/note/utils/noteRules";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -128,6 +128,8 @@ const templateTabTemplateId = (tab: TemplateTab | null) => (tab?.mode === "write
 export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: NotesWorkspaceProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  /** 주소의 검색어(?q=)는 들어올 때 한 번만 검색칸에 넣는다 */
+  const [initialQuery] = useState(() => searchParams.get(NOTES_QUERY_PARAM)?.slice(0, NOTES_QUERY_MAX) ?? "");
   const { mode, account } = useAuth();
   const { currentUser } = useDemoStore();
   // 버튼만 숨긴다. 관리 API 권한은 서버가 다시 판정한다(아니면 403)
@@ -146,6 +148,9 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
   const [editor, setEditor] = useState<Editor | null>(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [projectRefresh, setProjectRefresh] = useState(0);
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; path: string } | null>(null);
+  const editableTitles = useMemo(() => new Map(state.notes.filter((n) => !n.readOnly).map((n) => [n.id, n.title] as const)), [state.notes]);
   const [linkBusy, setLinkBusy] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState<{ name: string; error: string } | null>(null);
   /** 노트 자리의 템플릿 탭: 고르기("새 노트") → 양식·작성, 또는 템플릿 수정·새로 만들기. 노트 탭을 보는 동안에도 내용을 남겨 둔다 */
@@ -608,6 +613,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await noteApi.updateNote({ noteId, patch: { folderId } });
       if (result.ok === false) return notifyFailure(result.failure);
       patchNote(noteId, { folderId: result.data.folderId, updatedAt: result.data.updatedAt });
+      setProjectRefresh((value) => value + 1);
       notify(NOTE_TEXT.toastMoved);
     });
 
@@ -617,7 +623,11 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
       const result = await noteApi.deleteNote({ noteId });
       if (result.ok === false) return notifyFailure(result.failure);
       setState((prev) => ({ ...prev, notes: prev.notes.filter((note) => note.id !== noteId) }));
+      sharedRequest.current += 1;
+      setPendingOpenId((current) => current === noteId ? null : current);
       closeTabs([noteId]);
+      setProjectRefresh((value) => value + 1);
+      setRemoveTarget(null);
       notify(NOTE_TEXT.toastNoteDeleted);
     });
 
@@ -868,6 +878,7 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
             expandedIds={expandedIds}
             manualSort={demoExtras}
             tagSearch={demoExtras}
+            initialQuery={initialQuery}
             defaultFolderId={defaultFolderId}
             onToggleFolder={(id) => setExpandedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))}
             onSelectFolder={(id) => {
@@ -923,6 +934,12 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
                 projectNotesSupported={demoExtras || mode === "api"}
                 onOpenProjectNote={openProjectNote}
                 onProjectNoteCreated={onProjectNoteCreated}
+                editableTitles={editableTitles}
+                orderAccount={mode === "demo" ? "demo-" + currentUser.id : "api-" + account?.userId}
+                onRenameProjectNote={onRenameNote}
+                onMoveProjectNote={onMoveNote}
+                projectRefresh={projectRefresh}
+                onRemoveProjectNote={(id, path) => setRemoveTarget({ id, path })}
                 notifyFailure={notifyFailure}
               />
             }
@@ -1166,6 +1183,23 @@ export default function NotesWorkspace({ demoExtras, today, resolveNoteParam }: 
         <p className="text-[12.5px] text-fg">{templateTab?.mode === "company" ? HUB_TEXT.discardCompany : NOTE_TEMPLATE_TEXT.discardBody}</p>
       </Modal>
 
+      <Modal
+        open={removeTarget !== null}
+        title={NOTE_TEXT.dialogDeleteNote}
+        onClose={() => { if (!busy) setRemoveTarget(null); }}
+        width="max-w-sm"
+        footer={(
+          <>
+            <button type="button" className="btn-outline" disabled={busy} onClick={() => setRemoveTarget(null)}>{NOTE_TEXT.cancel}</button>
+            <button type="button" className="btn-primary" disabled={busy || !removeTarget || !editableTitles.has(removeTarget.id)}
+              onClick={() => { if (removeTarget && editableTitles.has(removeTarget.id)) onDeleteNote(removeTarget.id); }}>
+              {NOTE_TEXT.confirmDelete}
+            </button>
+          </>
+        )}
+      >
+        {removeTarget && <p className="break-words text-[12.5px] text-fg">{formatLabel(PROJECT_NOTE_TEXT.deleteProjectNoteBody, { name: removeTarget.path })}</p>}
+      </Modal>
       <Modal
         open={deletingTemplate !== null}
         title={NOTE_TEMPLATE_TEXT.deleteTitle}

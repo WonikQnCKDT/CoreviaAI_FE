@@ -79,6 +79,7 @@ export const TASK_DETAIL_TEXT = defineLabels("task.server", {
   period: "기간",
   derived: "하위작업 기간으로 산출",
   effort: "예상 공수",
+  fieldEstimatedHours: "예상 소요 시간",
   progress: "진척률",
   status: "상태",
   source: "출처",

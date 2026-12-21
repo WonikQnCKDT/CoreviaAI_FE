@@ -115,8 +115,8 @@ describe("api 모드 업무일지", () => {
     renderTab(<ServerJournalTab today={TODAY} />);
     await screen.findByRole("button", { name: WORKLOG_TEXT.today });
     expect(screen.queryByRole("textbox", { name: /업무 노트/ })).toBeNull();
-    // 처음 조회 기간은 오늘을 포함한 최근 7일(양끝 포함)
-    expect(calls.some((c) => c.path === "/api/me/worklogs?from=2026-11-25&to=2026-12-01")).toBe(true);
+    // 날짜별 일지 본문·기간 목록은 더 받지 않는다(업무일지는 노트에서 쓴다)
+    expect(calls.some((c) => c.path === "/api/me/worklogs/2026-12-01" || c.path.startsWith("/api/me/worklogs?"))).toBe(false);
   });
 
   it("업무일지의 캘린더 버튼은 선택 날짜를 확인 없이 넘긴다", async () => {

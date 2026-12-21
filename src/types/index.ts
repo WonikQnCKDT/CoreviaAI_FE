@@ -125,6 +125,8 @@ export interface Task {
   startDate: string;
   endDate: string;
   estimate: number;
+  /** 예상 소요 시간(h). 시간 없이 MD만 있는 예전 업무는 비어 있다(SCRUM-89) */
+  estimatedHours?: number | null;
   progress: number;
   status: TaskStatus;
   priority: Priority;

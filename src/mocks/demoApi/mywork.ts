@@ -1,6 +1,5 @@
 import { approvalRequestsForUser } from "@/features/gate/utils/gate";
 import { effectiveFeatures } from "@/features/project/utils/projectFeatures";
-import { classifyJournal, condense } from "@/features/mywork/utils/journalSummary";
 import { demoActionGate } from "@/mocks/demoApi/actionGate";
 import { DEMO_TEXT } from "@/mocks/demoApi/text";
 import { everyOrNull, fail, isRecord, ok, parsePageSize, parsePositiveInt, storedData, type DemoContext, type DemoHandler, type DemoResult } from "@/mocks/demoApi/http";
@@ -700,46 +699,6 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     return save(data, ok(entryDto(next)));
   };
 
-  /** AI 업무일지 요약(06-2). 데모는 AI 대신 문장 규칙으로 나누고, 그 사실을 warnings로 알린다 */
-  const summarize = (me: string, body: Record<string, unknown> | null): DemoResult => {
-    const range = dateRange(body?.from, body?.to);
-    if (!range) return fail(400, DEMO_TEXT.invalidQueryRange);
-    const data = store.read();
-    const notes = data.notes.filter((n) => n.userId === me && n.logDate >= range.from && n.logDate <= range.to).sort((a, b) => a.logDate.localeCompare(b.logDate));
-    const days = daysBetween(range.from, range.to);
-    const written = new Set(notes.map((n) => n.logDate));
-    const missingDates = Array.from({ length: days + 1 }, (_, i) => addDays(range.from, i)).filter((d) => !written.has(d));
-    const insufficientDates = notes.filter((n) => n.content.trim() === "").map((n) => n.logDate);
-    const valid = notes.filter((n) => n.content.trim() !== "");
-    const empty = { completed: [], inProgress: [], issues: [], warnings: [], sources: [] };
-    if (valid.length === 0) return ok({ aiDraftId: null, ...empty, missingDates, insufficientDates });
-    const buckets: Record<"done" | "progress" | "issue", { text: string; sourceWorklogIds: number[] }[]> = { done: [], progress: [], issue: [] };
-    [...valid].reverse().forEach((note) => {
-      note.content
-        .split(/\n+/)
-        .map((line) => condense(line))
-        .filter(Boolean)
-        .forEach((text) => {
-          const journal: Journal = { id: String(note.id), date: note.logDate, userId: me, content: text, taskId: null, progress: 0, hours: 0, createdAt: note.createdAt };
-          buckets[classifyJournal(journal, undefined, TODAY)].push({ text, sourceWorklogIds: [note.id] });
-        });
-    });
-    data.aiDraftSeq += 1;
-    return save(
-      data,
-      ok({
-        aiDraftId: data.aiDraftSeq,
-        completed: buckets.done,
-        inProgress: buckets.progress,
-        issues: buckets.issue,
-        warnings: [DEMO_TEXT.ruleBasedSummary],
-        sources: valid.map((n) => ({ worklogId: n.id, date: n.logDate, url: `/api/me/worklogs/${n.logDate}` })),
-        missingDates,
-        insufficientDates,
-      }),
-    );
-  };
-
   /* ----- 12 알림 ----- */
   const notificationDto = (state: DemoState, n: DemoState["notifications"][number]) => {
     const kind = NOTIFICATION_TYPE[n.type] ?? NOTIFICATION_TYPE.assign;
@@ -808,7 +767,6 @@ export const createMyworkHandler = function (context: DemoContext): DemoHandler 
     if (event) return withBridge((bridge, me) => eventRoute(bridge, me, method, event[1], body));
     if (path === "/me/calendar") return withBridge((bridge, me) => (method === "GET" ? calendar(bridge, me, query) : fail(404, DEMO_TEXT.notFound)));
     if (path === "/me/worklogs") return withBridge((_, me) => worklogs(me, method, query));
-    if (path === "/me/worklogs/summary") return withBridge((_, me) => (method === "POST" ? summarize(me, body) : fail(404, DEMO_TEXT.notFound)));
     const taskEntries = /^\/me\/worklogs\/([^/]+)\/tasks$/.exec(path);
     if (taskEntries) return withBridge((_, me) => (method === "GET" ? worklogTasks(me, taskEntries[1], query) : fail(404, DEMO_TEXT.notFound)));
     const taskEntry = /^\/me\/worklogs\/([^/]+)\/tasks\/([^/]+)$/.exec(path);

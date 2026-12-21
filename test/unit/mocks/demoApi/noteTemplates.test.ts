@@ -64,10 +64,10 @@ describe("자리표시자", () => {
 });
 
 describe("목록", () => {
-  it("기본 템플릿 4개를 최신순(id 내림차순)으로 준다", async () => {
+  it("기본 템플릿 5개를 최신순(id 내림차순)으로 준다", async () => {
     const items = must(await templateApi.fetchTemplates({ scope: "SYSTEM" }));
-    expect(items.map((item) => item.name)).toEqual(["주간 보고서", "회의록", "업무일지", "빈 노트"]);
-    expect(items.map((item) => item.kind)).toEqual(["WEEKLY_REPORT", "MEETING", "WORKLOG", "BLANK"]);
+    expect(items.map((item) => item.name)).toEqual(["진행 보고서", "주간 보고서", "회의록", "업무일지", "빈 노트"]);
+    expect(items.map((item) => item.kind)).toEqual(["PROGRESS_REPORT", "WEEKLY_REPORT", "MEETING", "WORKLOG", "BLANK"]);
   });
 
   it("범위와 projectId 조합이 맞지 않거나 범위가 없으면 400", async () => {
@@ -181,6 +181,7 @@ describe("기본 양식", () => {
     installDemoTransport(createDemoApi({ storage, now: () => new Date("2026-11-30T15:30:00Z"), actor: () => ({ userId: 1, name: "김서연" }) }));
     expect((await systemTemplate("업무일지")).content).toContain("| 연결 업무 | 진척률 | 소요 시간 | 완료 상태 |");
     expect((await systemTemplate("회의록")).content).toBe("# 우리 회의 양식");
+    expect((await systemTemplate("진행 보고서")).kind).toBe("PROGRESS_REPORT");
   });
 
   it("종류를 보내지 않고 만든 내 템플릿은 사용자 지정(CUSTOM)이다", async () => {
@@ -246,6 +247,24 @@ describe("시스템 기본 템플릿 관리(관리자 API)", () => {
     expect(must(await templateApi.updateSystemTemplate({ templateId: created.id, name: "분기 회의록", content: "본문" }))).toMatchObject({ name: "분기 회의록", content: "본문" });
     must(await templateApi.deleteSystemTemplate({ templateId: created.id }));
     expect(must(await templateApi.fetchTemplates({ scope: "SYSTEM" })).map((item) => item.name)).not.toContain("분기 회의록");
+  });
+
+  it("진행 보고서는 사용자가 작성하되 기본 양식은 시스템 관리자만 변경한다", async () => {
+    const tpl = await systemTemplate("진행 보고서");
+    expect(tpl.tags).toEqual(["PROGRESS_REPORT"]);
+    expect(tpl.content.split("\n")[0]).toBe("# 진행 보고");
+    const levels = (body: string) => body.match(/^#+(?= )/gm);
+    expect(levels(tpl.content)).toEqual(levels((await systemTemplate("주간 보고서")).content));
+    expect(tpl.content).toContain("## 누적 진행 현황");
+    const note = must(await templateApi.createNoteFromTemplate({ requestId: "test-request-id", templateId: tpl.id, folderId: null, title: "진행 상황" }));
+    expect(note.tags).toEqual(["PROGRESS_REPORT"]);
+    const change = { templateId: tpl.id, name: tpl.name, content: "관리자 양식" };
+    expect(failureOf(await templateApi.updateSystemTemplate(change))?.status).toBe(403);
+    asUser("u13");
+    must(await templateApi.updateSystemTemplate(change));
+    expect((await systemTemplate(tpl.name)).content).toBe(change.content);
+    must(await templateApi.deleteSystemTemplate({ templateId: tpl.id }));
+    expect(must(await templateApi.fetchTemplates({ scope: "SYSTEM" })).some((t) => t.id === tpl.id)).toBe(false);
   });
 
   it("관리자가 아니면 403, 시스템 템플릿이 아닌 ID는 404, 종류가 없거나 이름이 비면 400", async () => {

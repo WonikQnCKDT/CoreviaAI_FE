@@ -18,6 +18,7 @@ import {
   type ReviewTask,
 } from "@/features/wbs/utils/wbsRules";
 import { formatLabel } from "@/shared/i18n/store";
+import { effortLabel } from "@/features/wbs/utils/effortHours";
 import type { Project } from "@/types";
 
 type Notice = { tone: "success" | "error"; text: string } | null;
@@ -27,6 +28,9 @@ interface Review {
   tasks: ReviewTask[];
   milestones: ReviewMilestone[];
 }
+
+/** 제안 업무의 예상 공수 표기(시간이 있으면 시간과 MD 함께, SCRUM-89) */
+const draftEffort = (task: WbsDraft["tasks"][number]) => effortLabel(task.estimatedPersonDays, task.estimatedHours);
 
 const EMPTY_INPUT = { projectPurpose: "", requirementsText: "", constraints: "", userInstruction: "", noteIds: [] as number[] };
 
@@ -354,7 +358,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
                 </div>
                 <p className="mt-1 pl-6 text-[11.5px] text-foreground-500">
                   {formatLabel(WBS_DRAFT_TEXT.subtaskCount, { count: task.subtasks.length })}
-                  {task.estimatedPersonDays !== null && ` · ${formatLabel(WBS_TEXT.personDays, { value: task.estimatedPersonDays })}`}
+                  {draftEffort(task) !== null && ` · ${draftEffort(task)}`}
                   {task.reason && ` · ${WBS_DRAFT_TEXT.reason}: ${task.reason}`}
                 </p>
               </li>

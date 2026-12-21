@@ -165,7 +165,7 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
       assigneeUserId: null,
       startDate: "2026-12-11",
       endDate: "2026-12-15",
-      estimatedEffort: null,
+      estimatedHours: null,
       parentTaskId: null,
       phaseId: 2,
       taskType: "TASK",
@@ -249,6 +249,78 @@ describe("api 모드 WBS (서버 프로젝트)", () => {
     expect(await screen.findByText("남이 고친 이름")).toBeTruthy();
     expect(screen.queryByText("내가 고친 이름")).toBeNull();
     expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ version: 2, phaseId: 1, name: "내가 고친 이름" });
+  });
+
+  it("예상 소요 시간(SCRUM-89): 시간이 있으면 '시간 (MD)', 예전 MD만 있으면 MD만 보인다", async () => {
+    renderServerWith(baseHandlers("PM", [task({ id: 101, name: "시간 있음", estimatedHours: 16, estimatedEffort: 2 }), task({ id: 102, name: "예전 업무", estimatedEffort: 1.5 })]));
+    expect(await screen.findByText("16h (2 MD)")).toBeTruthy();
+    expect(screen.getByText("1.5 MD")).toBeTruthy();
+  });
+
+  it("예상 소요 시간을 입력해 등록하면 시간만 보내고 MD는 보내지 않는다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM"),
+      "POST /api/me/effort-preview": () => jsonOk({ estimatedHours: 12, estimatedEffort: 1.5 }),
+      "POST /api/projects/77/wbs/tasks": () => jsonOk({ taskId: 103, tasks: [task(), task({ id: 103, phaseId: 2, name: "DB 설계", estimatedHours: 12, estimatedEffort: 1.5 })] }),
+    });
+    const design = await screen.findByRole("region", { name: "설계" });
+    fireEvent.click(within(design).getByRole("button", { name: WBS_TEXT.addTask }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(WBS_FORM_TEXT.name), { target: { value: "DB 설계" } });
+    const dates = dialog.querySelectorAll('input[type="date"]');
+    fireEvent.change(dates[0], { target: { value: "2026-12-11" } });
+    fireEvent.change(dates[1], { target: { value: "2026-12-15" } });
+    fireEvent.change(within(dialog).getByLabelText(WBS_FORM_TEXT.hours), { target: { value: "12" } });
+    expect(await within(dialog).findByText("≈ 1.5 MD")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+
+    expect(await screen.findByText("12h (1.5 MD)")).toBeTruthy();
+    const body = calls.find((c) => c.method === "POST" && c.path.endsWith("/wbs/tasks"))?.body;
+    expect(body).toMatchObject({ estimatedHours: 12 });
+    expect(body).not.toHaveProperty("estimatedEffort");
+  });
+
+  it("잘못된 예상 소요 시간은 저장하지 않고 안내한다", async () => {
+    const { calls } = renderServerWith(baseHandlers("PM"));
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(WBS_FORM_TEXT.hours), { target: { value: "0" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+    expect((await within(dialog).findAllByText(WBS_FORM_TEXT.hoursInvalid)).length).toBeGreaterThan(0);
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("예전 MD만 있는 업무를 시간 칸을 비운 채 고치면 시간 필드를 보내지 않아 MD가 유지된다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM"),
+      "PATCH /api/projects/77/wbs/tasks/101": () => jsonOk({ taskId: 101, tasks: [task({ name: "고친 이름" })] }),
+    });
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("기존 예상 공수 3 MD (시간 정보 없음). 비워 두면 그대로 유지됩니다.")).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText(WBS_FORM_TEXT.name), { target: { value: "고친 이름" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+    expect(await screen.findByText("고친 이름")).toBeTruthy();
+    const body = calls.find((c) => c.method === "PATCH")?.body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("estimatedHours");
+    expect(body).not.toHaveProperty("clearEstimatedHours");
+    expect(body).not.toHaveProperty("estimatedEffort");
+  });
+
+  it("시간이 있던 업무의 시간 칸을 비우면 clearEstimatedHours로 삭제를 요청한다", async () => {
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM", [task({ estimatedHours: 16, estimatedEffort: 2 })]),
+      "POST /api/me/effort-preview": () => jsonOk({ estimatedHours: 16, estimatedEffort: 2 }),
+      "PATCH /api/projects/77/wbs/tasks/101": () => jsonOk({ taskId: 101, tasks: [task({ estimatedEffort: null })] }),
+    });
+    await rowAction(`요구사항 분석`, WBS_TEXT.edit);
+    const dialog = screen.getByRole("dialog");
+    const hours = within(dialog).getByLabelText(WBS_FORM_TEXT.hours) as HTMLInputElement;
+    expect(hours.value).toBe("16");
+    fireEvent.change(hours, { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: WBS_FORM_TEXT.submit }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ clearEstimatedHours: true });
   });
 
   it("삭제가 409(연결 있음)면 이유를 보여 주고 항목은 남는다", async () => {

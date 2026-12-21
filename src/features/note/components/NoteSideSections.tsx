@@ -3,10 +3,13 @@ import type { HubCompanyNote, HubEntry } from "@/features/knowledge/api/knowledg
 import { HUB_TEXT } from "@/features/knowledge/i18n/serverHub";
 import { fetchTemplates, type NoteTemplate, type TemplateScope } from "@/features/note/api/noteTemplateApi";
 import { createProjectNote, deleteProjectNoteFolder, fetchProjectNoteFolders, fetchProjectNotes, renameProjectNoteFolder, type ProjectNoteFolder, type ProjectNoteSummary } from "@/features/note/api/projectNoteApi";
+import ProjectNoteRows from "@/features/note/components/ProjectNoteRows";
 import Modal from "@/components/ui/Modal";
 import NotePanelSection from "@/features/note/components/NotePanelSection";
 import { useTemplateProjects } from "@/features/note/hooks/useTemplateProjects";
 import { NOTE_SECTION_TEXT as S, NOTE_TEMPLATE_TEXT, NOTE_TEXT } from "@/features/note/i18n/ko";
+import { folderKind, projectDraft } from "@/features/note/utils/projectFolderTemplate";
+import { kstToday } from "@/features/mywork/utils/scheduleRules";
 import { groupByDepartment } from "@/features/note/utils/companyFolders";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
@@ -37,7 +40,16 @@ const useBulkToggle = function (bulk: BulkToggle | null, setOpen: (open: boolean
 
 export type HubListState = { status: "loading" } | { status: "failed" } | { status: "ready"; entries: HubEntry[]; companies: HubCompanyNote[] };
 
-interface NoteSideSectionsProps {
+interface ProjectNoteActions {
+  editableTitles: ReadonlyMap<string, string>;
+  orderAccount: string;
+  onRenameProjectNote: (id: string, title: string) => void;
+  onMoveProjectNote: (id: string, folderId: string) => void;
+  onRemoveProjectNote: (id: string, path: string) => void;
+  projectRefresh: number;
+}
+
+interface NoteSideSectionsProps extends ProjectNoteActions {
   sectionsOpen: SectionsOpen;
   onToggleSection: (key: keyof SectionsOpen) => void;
   bulk: BulkToggle | null;
@@ -206,7 +218,7 @@ type ProjectNotesState = { status: "loading" } | { status: "failed" } | { status
 type ProjectFolderDialog = { mode: "rename"; folder: ProjectNoteFolder; name: string } | { mode: "delete"; folder: ProjectNoteFolder } | null;
 
 /** 프로젝트 폴더와 그 안의 기본 분류·노트를 표시한다. */
-function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure }: { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
+function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreated, notifyFailure, editableTitles, orderAccount, onRenameProjectNote, onMoveProjectNote, onRemoveProjectNote, projectRefresh }: ProjectNoteActions & { projectId: number; name: string; activeNoteId: string | null; focused: boolean; onOpen: (id: string) => void; onCreated: (id: string) => void; notifyFailure: (failure: ApiFailure) => void }) {
   const createKey = useRequestKey();
   const [open, setOpen] = useState(focused);
   const rowRef = useRef<HTMLLIElement | null>(null);
@@ -229,7 +241,7 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
     const controller = new AbortController();
     load(controller.signal);
     return () => controller.abort();
-  }, [open, load]);
+  }, [open, load, projectRefresh]);
   useEffect(() => { if (focused) rowRef.current?.scrollIntoView?.({ block: "nearest" }); }, [focused]);
   useEffect(() => {
     if (autoOpened.current || state.status !== "ready") return;
@@ -238,20 +250,35 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
     if (latest) onOpen(latest.id);
   }, [state, onOpen]);
 
+  const creating = useRef(false);
+  const [creationError, setCreationError] = useState("");
   const create = async (folder: ProjectNoteFolder) => {
-    if (creatingFolderId !== null) return;
+    if (creating.current || folderBusy) return;
+    creating.current = true;
     setCreatingFolderId(folder.id);
-    const result = await createProjectNote({
-      projectId,
-      folderId: folder.id,
-      title: S.newProjectNoteTitle,
-      requestId: createKey.keyFor(JSON.stringify({ projectId, folderId: folder.id, title: S.newProjectNoteTitle })),
-    });
-    setCreatingFolderId(null);
-    if (result.ok === false) return notifyFailure(result.failure);
-    createKey.done();
-    load();
-    onCreated(result.data);
+    setCreationError("");
+    try {
+      const tag = folderKind(folder);
+      let draft: { title: string; content: string; tag?: NonNullable<typeof tag> } = { title: S.newProjectNoteTitle, content: "" };
+      if (tag) {
+        const templates = await fetchTemplates({ scope: "SYSTEM" });
+        if (templates.ok === false) return notifyFailure(templates.failure);
+        const filled = projectDraft(templates.data, tag, kstToday());
+        if (!filled) return setCreationError(S.projectTemplateMissing);
+        draft = filled;
+      }
+      const input = { projectId, folderId: folder.id, ...draft };
+      const result = await createProjectNote({ ...input, requestId: createKey.keyFor(JSON.stringify(input)) });
+      if (result.ok === false) return notifyFailure(result.failure);
+      createKey.done();
+      load();
+      onCreated(result.data);
+    } catch {
+      setCreationError(NOTE_TEXT.errorUnknown);
+    } finally {
+      creating.current = false;
+      setCreatingFolderId(null);
+    }
   };
 
   const openFolderDialog = (dialog: ProjectFolderDialog) => {
@@ -291,21 +318,31 @@ function ProjectNotes({ projectId, name, activeNoteId, focused, onOpen, onCreate
       </button>
       {open && state.status === "loading" && <p role="status" className="pl-7 py-1 text-[11px] text-fg-subtle">{S.loading}</p>}
       {open && state.status === "failed" && <p role="alert" className="flex items-center gap-2 pl-7 py-1 text-[11px] text-danger">{S.projectNotesFailed}<button type="button" className="cursor-pointer underline" onClick={() => load()}>{S.retry}</button></p>}
+      {open && creationError && <p role="alert" className="pl-7 py-1 text-[11px] text-danger">{creationError}</p>}
       {open && state.status === "ready" && (
         <ul className="pl-4">
           {children.map((folder) => (
             <li key={folder.id}>
               <div className="flex items-center gap-0.5">
                 <span className={`${ROW} cursor-default`}><i className="ri-folder-3-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{folder.name}</span></span>
-                <button type="button" disabled={creatingFolderId !== null} onClick={() => void create(folder)} aria-label={formatLabel(S.newProjectNote, { name: folder.name })} title={formatLabel(S.newProjectNote, { name: folder.name })} className={ICON_BTN}><i className="ri-add-line text-[13px]" aria-hidden="true" /></button>
-                <button type="button" disabled={folderBusy} onClick={() => openFolderDialog({ mode: "rename", folder, name: folder.name })} aria-label={NOTE_TEXT.rename} title={NOTE_TEXT.rename} className={ICON_BTN}><i className="ri-edit-2-line text-[13px]" aria-hidden="true" /></button>
-                <button type="button" disabled={folderBusy} onClick={() => openFolderDialog({ mode: "delete", folder })} aria-label={NOTE_TEXT.delete} title={NOTE_TEXT.delete} className={ICON_BTN}><i className="ri-delete-bin-line text-[13px]" aria-hidden="true" /></button>
+                <button type="button" disabled={creatingFolderId !== null || folderBusy} onClick={() => void create(folder)} aria-label={formatLabel(S.newProjectNote, { name: folder.name })} title={formatLabel(S.newProjectNote, { name: folder.name })} className={ICON_BTN}><i className="ri-add-line text-[13px]" aria-hidden="true" /></button>
+                <button type="button" disabled={folderBusy || creatingFolderId !== null} onClick={() => openFolderDialog({ mode: "rename", folder, name: folder.name })} aria-label={NOTE_TEXT.rename} title={NOTE_TEXT.rename} className={ICON_BTN}><i className="ri-edit-2-line text-[13px]" aria-hidden="true" /></button>
+                <button type="button" disabled={folderBusy || creatingFolderId !== null} onClick={() => openFolderDialog({ mode: "delete", folder })} aria-label={NOTE_TEXT.delete} title={NOTE_TEXT.delete} className={ICON_BTN}><i className="ri-delete-bin-line text-[13px]" aria-hidden="true" /></button>
               </div>
-              <ul className="pl-4">
-                {state.items.filter((note) => note.folderId === folder.id).map((note) => (
-                  <li key={note.id}><button type="button" onClick={() => onOpen(note.id)} aria-current={note.id === activeNoteId ? "page" : undefined} className={`${LEAF_ROW} ${rowTone(note.id === activeNoteId)}`}><i className="ri-file-text-line text-[13px] text-fg-subtle" aria-hidden="true" /><span className="truncate">{note.title || S.newProjectNoteTitle}</span></button></li>
-                ))}
-              </ul>
+              <ProjectNoteRows
+                key={[orderAccount, projectId, folder.id].join(":")}
+                storageKey={["project-note-order-v1", orderAccount, projectId, folder.id].join(":")}
+                projectName={name}
+                folder={folder}
+                folders={children}
+                items={state.items.filter((note) => note.folderId === folder.id)}
+                titles={editableTitles}
+                activeId={activeNoteId}
+                onOpen={onOpen}
+                onRename={onRenameProjectNote}
+                onMove={onMoveProjectNote}
+                onRemove={onRemoveProjectNote}
+              />
             </li>
           ))}
         </ul>
@@ -509,6 +546,12 @@ export default function NoteSideSections(props: NoteSideSectionsProps) {
                   focused={false}
                   onOpen={props.onOpenProjectNote}
                   onCreated={props.onProjectNoteCreated}
+                  projectRefresh={props.projectRefresh}
+                  editableTitles={props.editableTitles}
+                  orderAccount={props.orderAccount}
+                  onRenameProjectNote={props.onRenameProjectNote}
+                  onMoveProjectNote={props.onMoveProjectNote}
+                  onRemoveProjectNote={props.onRemoveProjectNote}
                   notifyFailure={props.notifyFailure}
                 />
               ))}

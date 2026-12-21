@@ -18,9 +18,9 @@ import { hasProjectRole } from "@/utils/permission";
 export const DEMO_NOTE_TEMPLATE_STORAGE_KEY = "coreviaai-demo-api-note-templates-v1";
 
 type Scope = "PERSONAL" | "PROJECT" | "SYSTEM";
-type Kind = "CUSTOM" | "BLANK" | "WORKLOG" | "MEETING" | "WEEKLY_REPORT";
+type Kind = "CUSTOM" | "BLANK" | "WORKLOG" | "MEETING" | "WEEKLY_REPORT" | "PROGRESS_REPORT";
 const SCOPES: readonly Scope[] = ["PERSONAL", "PROJECT", "SYSTEM"];
-const KINDS: readonly Kind[] = ["CUSTOM", "BLANK", "WORKLOG", "MEETING", "WEEKLY_REPORT"];
+const KINDS: readonly Kind[] = ["CUSTOM", "BLANK", "WORKLOG", "MEETING", "WEEKLY_REPORT", "PROGRESS_REPORT"];
 const NAME_MAX = 100;
 const CONTENT_MAX = 50_000;
 const TITLE_MAX = 200;
@@ -41,6 +41,7 @@ interface StoredTemplate {
 }
 
 interface TemplateData {
+  progressSeeded: boolean;
   nextId: number;
   templates: StoredTemplate[];
 }
@@ -148,9 +149,57 @@ const LEGACY_CONTENT: Record<string, string> = {
   [["# 주간 보고 ({{date}})", "", "## 금주 실적", "", "## 차주 계획", "", "## 이슈·리스크", "", ""].join(NEWLINE)]: WEEKLY_CONTENT,
 };
 
-/** 시스템 기본 템플릿(서버 마이그레이션 V52의 4종) */
+const PROGRESS_CONTENT = [
+  "# 진행 보고",
+  "",
+  "| 프로젝트명 | 보고 기간 | 작성자 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 누적 진행 현황",
+  "",
+  "-",
+  "",
+  "## 누적 실적",
+  "",
+  "| 업무 | 진척률 | 상태 | 비고 |",
+  "| --- | --- | --- | --- |",
+  "|  |  |  |  |",
+  "",
+  "## 향후 계획",
+  "",
+  "| 업무 | 목표 | 기한 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 이슈·리스크",
+  "",
+  "| 내용 | 영향 | 대응 |",
+  "| --- | --- | --- |",
+  "|  |  |  |",
+  "",
+  "## 도움 필요",
+  "",
+  "-",
+].join(NEWLINE);
+
+const LEGACY_PROGRESS_CONTENT = PROGRESS_CONTENT.replace(/^#/gm, "##");
+
+const progressTemplate = (id: number): StoredTemplate => ({
+  id,
+  scope: "SYSTEM",
+  ownerId: null,
+  projectId: null,
+  kind: "PROGRESS_REPORT",
+  name: "진행 보고서",
+  content: PROGRESS_CONTENT,
+  updatedAt: SEED_AT,
+});
+
+/** 시스템 기본 템플릿(V104 포함) */
 const seed = (): TemplateData => ({
-  nextId: 5,
+  progressSeeded: true,
+  nextId: 6,
   templates: [
     {
       id: 1,
@@ -192,6 +241,7 @@ const seed = (): TemplateData => ({
       content: WEEKLY_CONTENT,
       updatedAt: SEED_AT,
     },
+    progressTemplate(5),
   ],
 });
 
@@ -206,13 +256,24 @@ const isStored = (value: unknown): value is StoredTemplate =>
   (value.ownerId === null || typeof value.ownerId === "string") &&
   (value.projectId === null || typeof value.projectId === "string");
 
-const upgradeLegacy = (template: StoredTemplate): StoredTemplate =>
-  template.scope === "SYSTEM" && Object.hasOwn(LEGACY_CONTENT, template.content) ? { ...template, content: LEGACY_CONTENT[template.content] } : template;
+const upgradeLegacy = (template: StoredTemplate): StoredTemplate => {
+  if (template.scope !== "SYSTEM") return template;
+  if (template.kind === "PROGRESS_REPORT" && template.updatedAt === SEED_AT && template.content === LEGACY_PROGRESS_CONTENT) {
+    return { ...template, content: PROGRESS_CONTENT };
+  }
+  return Object.hasOwn(LEGACY_CONTENT, template.content) ? { ...template, content: LEGACY_CONTENT[template.content] } : template;
+};
 
-const parseData = (raw: unknown): TemplateData | null =>
-  isRecord(raw) && typeof raw.nextId === "number" && Array.isArray(raw.templates) && raw.templates.every(isStored)
-    ? { nextId: raw.nextId, templates: raw.templates.map(upgradeLegacy) }
-    : null;
+const parseData = (raw: unknown): TemplateData | null => {
+  if (!isRecord(raw) || typeof raw.nextId !== "number" || !Array.isArray(raw.templates) || !raw.templates.every(isStored)) return null;
+  const templates = raw.templates.map(upgradeLegacy);
+  let nextId = templates.reduce((next, t) => Math.max(next, t.id + 1), raw.nextId);
+  // 관리자 변경 및 삭제 내역과 기존 사용자 ID를 보존한다.
+  if (raw.progressSeeded !== true && !templates.some((t) => t.scope === "SYSTEM" && t.kind === "PROGRESS_REPORT")) {
+    templates.push(progressTemplate(nextId++));
+  }
+  return { nextId, templates, progressSeeded: true };
+};
 
 /** {{이름}}을 값으로 바꾼다. 값이 없는 자리표시자는 그대로 둔다 */
 export const renderTemplate = (content: string, values: Record<string, string>) => content.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (Object.hasOwn(values, key) ? values[key] : whole));
@@ -229,6 +290,7 @@ export const createNoteTemplateHandler = function (context: DemoContext, notes: 
     scope: template.scope,
     projectId: template.projectId === null ? null : toDemoNumber("project", template.projectId),
     kind: template.kind,
+    tags: template.kind === "PROGRESS_REPORT" ? ["PROGRESS_REPORT"] : [],
     name: template.name,
     content: template.content,
     updatedAt: template.updatedAt,
@@ -353,7 +415,7 @@ export const createNoteTemplateHandler = function (context: DemoContext, notes: 
       content,
       updatedAt: context.now().toISOString(),
     };
-    return save({ nextId: data.nextId + 1, templates: [...data.templates, created] }, ok(dto(created)));
+    return save({ ...data, nextId: data.nextId + 1, templates: [...data.templates, created] }, ok(dto(created)));
   };
 
   /* ----- 템플릿 하나 ----- */
@@ -422,7 +484,7 @@ export const createNoteTemplateHandler = function (context: DemoContext, notes: 
         notes({
           method: "POST",
           url: new URL("/me/notes", "http://demo.invalid"),
-          body: { folderId: body?.folderId ?? null, title, content: rendered },
+          body: { folderId: body?.folderId ?? null, title, content: rendered, tags: dto(template).tags },
           form: null,
         }) ?? fail(500, DEMO_TEXT.storageFailed)
       );
@@ -474,7 +536,7 @@ export const createNoteTemplateHandler = function (context: DemoContext, notes: 
       const name = nameOf(body?.name);
       if (!name) return fail(400, DEMO_TEXT.noteTemplateNameRequired);
       const created: StoredTemplate = { id: data.nextId, scope: "SYSTEM", ownerId: null, projectId: null, kind, name, content: (contentRaw as string | null) ?? "", updatedAt: context.now().toISOString() };
-      return save({ nextId: data.nextId + 1, templates: [...data.templates, created] }, ok(dto(created)));
+      return save({ ...data, nextId: data.nextId + 1, templates: [...data.templates, created] }, ok(dto(created)));
     }
     const id = parsePositiveInt(rawId);
     const template = data.templates.find((item) => item.id === id && item.scope === "SYSTEM");
