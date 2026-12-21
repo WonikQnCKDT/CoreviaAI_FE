@@ -362,4 +362,14 @@ describe("프로젝트 완료·다시 진행 (SCRUM-133)", () => {
     state = { ...state, tasks: state.tasks.map((t) => (t.id === parentId ? { ...t, status: "progress" } : t)) };
     expect(must(await completeProject({ projectId: P1, version: 0 }))).toMatchObject({ status: "completed" });
   });
+
+  it("보관된 프로젝트는 완료·다시 진행 모두 409 PROJECT_ARCHIVED_READ_ONLY이고 상태를 바꾸지 않는다", async () => {
+    finishAll();
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, archivedAt: "2026-12-01T00:00:00Z" } : p)) };
+    for (const result of [await completeProject({ projectId: P1, version: 0 }), await reopenProject({ projectId: P1, version: 0 })]) {
+      expect(statusOf(result)).toBe(409);
+      expect(code(result)).toBe("PROJECT_ARCHIVED_READ_ONLY");
+    }
+    expect(p1().status).not.toBe("done");
+  });
 });

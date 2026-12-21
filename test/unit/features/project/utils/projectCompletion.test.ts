@@ -9,6 +9,10 @@ describe("프로젝트 완료 실패 안내 (SCRUM-133)", () => {
     expect(completionFailureView(http(409, "PROJECT_HAS_ACTIVE_TASKS"))).toEqual({ message: T.activeTasks, activeTasks: true, reload: false });
   });
 
+  it("409 PROJECT_ARCHIVED_READ_ONLY는 보관 안내만 하고 다시 받지 않는다(다시 받아도 같은 결과)", () => {
+    expect(completionFailureView(http(409, "PROJECT_ARCHIVED_READ_ONLY"))).toEqual({ message: T.archived, activeTasks: false, reload: false });
+  });
+
   it("그 밖의 409(버전 충돌)는 충돌 안내와 함께 화면 프로젝트를 다시 받는다", () => {
     expect(completionFailureView(http(409, "CONCURRENT_MODIFICATION"))).toEqual({ message: T.conflict, activeTasks: false, reload: true });
     expect(completionFailureView(http(409))).toEqual({ message: T.conflict, activeTasks: false, reload: true });

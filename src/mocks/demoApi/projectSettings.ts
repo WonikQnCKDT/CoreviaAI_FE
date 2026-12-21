@@ -441,6 +441,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     if (!body || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
     const meta = store.read();
     const { project } = scope;
+    if (project.archivedAt) return fail(409, DEMO_TEXT.projectArchivedReadOnly, "PROJECT_ARCHIVED_READ_ONLY");
     if ((project.status === "done") === completed) return ok(detailDto(scope.state, meta, project));
     if (body.version !== (meta.versions[project.id] ?? 0)) return fail(409, DEMO_TEXT.concurrentModification);
     if (completed) {

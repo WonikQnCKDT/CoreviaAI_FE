@@ -1706,6 +1706,7 @@
 | `project.calendar.serverOnly` | 서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다. | project.calendar |
 | `project.calendar.taskLoadFailed` | 업무 상세를 열 준비를 하지 못했습니다. 다시 시도해 주세요. | project.calendar |
 | `project.completion.activeTasks` | 완료되지 않은 업무가 있어 프로젝트를 완료할 수 없습니다. WBS에서 업무를 모두 완료한 뒤 다시 시도해 주세요. | project.completion |
+| `project.completion.archived` | 보관된 프로젝트는 복원한 뒤에 완료하거나 다시 진행할 수 있습니다. | project.completion |
 | `project.completion.bannerOpenTasks` | 진척률은 100%인데 완료 상태가 아닌 업무가 {count}건 있어요. 업무 상태를 완료로 바꾸면 프로젝트를 완료할 수 있어요. | project.completion |
 | `project.completion.bannerReady` | 모든 업무가 완료됐어요. 프로젝트를 완료할까요? | project.completion |
 | `project.completion.completeButton` | 프로젝트 완료 | project.completion |

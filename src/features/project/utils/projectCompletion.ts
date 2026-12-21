@@ -15,6 +15,8 @@ export interface CompletionFailureView {
 export const completionFailureView = function (failure: ApiFailure): CompletionFailureView {
   if (failure.kind === "http" && failure.status === 409) {
     if (failure.code === "PROJECT_HAS_ACTIVE_TASKS") return { message: T.activeTasks, activeTasks: true, reload: false };
+    // 보관 프로젝트는 다시 불러와도 같은 결과라 새로고침 안내를 하지 않는다
+    if (failure.code === "PROJECT_ARCHIVED_READ_ONLY") return { message: T.archived, activeTasks: false, reload: false };
     return { message: T.conflict, activeTasks: false, reload: true };
   }
   if (failure.kind === "http" && failure.status === 403) return { message: T.forbidden, activeTasks: false, reload: false };
