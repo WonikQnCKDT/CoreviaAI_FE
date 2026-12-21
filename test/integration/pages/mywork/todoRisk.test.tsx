@@ -151,6 +151,100 @@ describe("내 할 일 진척률 수정", () => {
     await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(2));
   });
 
+  describe("100%로 저장하면 상태도 완료로 바꾼다(칸반의 첫 완료 컬럼으로 이동)", () => {
+    const column = (id: number, status: string, sortOrder: number) => ({
+      id, name: null, labelKey: `code.TASK_STATUS.${status}`, statusCategory: status, sortOrder, wipLimit: null, cardCount: 0, wipExceeded: false, cards: [],
+    });
+    const saved100 = { "PATCH /api/projects/77/tasks/11/progress": () => jsonOk({ id: 11, progress: 100, status: "IN_PROGRESS", version: 6 }) };
+    const save100 = async () => {
+      const input = await openEditor();
+      fireEvent.change(input, { target: { value: "100" } });
+      fireEvent.click(screen.getByRole("button", { name: T.progressSave }));
+    };
+
+    it("저장 응답의 version으로 완료 컬럼 중 순서가 가장 앞선 곳에 옮기고 완료 안내를 보인다", async () => {
+      let moved: unknown = null;
+      stubFetch({
+        ...handlers([task()]),
+        ...saved100,
+        "GET /api/projects/77/board": () => jsonOk({ columns: [column(31, "TODO", 1), column(39, "DONE", 9), column(34, "DONE", 4)] }),
+        "PUT /api/projects/77/board/cards/11/column": ({ body }) => {
+          moved = body;
+          return jsonOk({ card: { id: 11, title: "API 설계", status: "DONE", version: 7 }, wipWarning: false });
+        },
+      });
+      renderServer();
+      await save100();
+      expect(await screen.findByText(formatLabel(T.progressSavedDone, { name: "API 설계" }))).toBeTruthy();
+      expect(moved).toEqual({ columnId: 34, version: 6 });
+    });
+
+    it("이미 완료 상태로 돌아오면 칸반을 부르지 않는다", async () => {
+      const { calls } = stubFetch({
+        ...handlers([task()]),
+        "PATCH /api/projects/77/tasks/11/progress": () => jsonOk({ id: 11, progress: 100, status: "DONE", version: 6 }),
+      });
+      renderServer();
+      await save100();
+      expect(await screen.findByText(formatLabel(T.progressSaved, { name: "API 설계", value: 100 }))).toBeTruthy();
+      expect(calls.some((c) => c.path.includes("/board"))).toBe(false);
+    });
+
+    it("99%면 상태를 바꾸지 않는다", async () => {
+      const { calls } = stubFetch({
+        ...handlers([task()]),
+        "PATCH /api/projects/77/tasks/11/progress": () => jsonOk({ id: 11, progress: 99, status: "IN_PROGRESS", version: 6 }),
+      });
+      renderServer();
+      const input = await openEditor();
+      fireEvent.change(input, { target: { value: "99" } });
+      fireEvent.click(screen.getByRole("button", { name: T.progressSave }));
+      expect(await screen.findByText(formatLabel(T.progressSaved, { name: "API 설계", value: 99 }))).toBeTruthy();
+      expect(calls.some((c) => c.path.includes("/board"))).toBe(false);
+    });
+
+    const failedText = (reason: string) => formatLabel(T.progressSavedStatusFailed, { name: "API 설계", reason });
+
+    it("칸반 기능이 꺼져 있으면(보드 404) 진척률만 저장됐다고 오류로 알린다", async () => {
+      const { calls } = stubFetch({ ...handlers([task()]), ...saved100, "GET /api/projects/77/board": () => jsonFail(404, "기능이 꺼져 있습니다") });
+      renderServer();
+      await save100();
+      expect((await screen.findByText(failedText(T.statusKanbanOff))).getAttribute("role")).toBe("alert");
+      expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    });
+
+    it("완료 컬럼이 없으면 옮기지 않고 알린다", async () => {
+      const { calls } = stubFetch({ ...handlers([task()]), ...saved100, "GET /api/projects/77/board": () => jsonOk({ columns: [column(31, "TODO", 1)] }) });
+      renderServer();
+      await save100();
+      expect(await screen.findByText(failedText(T.statusNoColumn))).toBeTruthy();
+      expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    });
+
+    it("카드 이동이 403이면 권한 안내, 409면 충돌 안내를 붙인다", async () => {
+      stubFetch({
+        ...handlers([task()]),
+        ...saved100,
+        "GET /api/projects/77/board": () => jsonOk({ columns: [column(34, "DONE", 4)] }),
+        "PUT /api/projects/77/board/cards/11/column": () => jsonFail(403, "권한 없음"),
+      });
+      renderServer();
+      await save100();
+      expect(await screen.findByText(failedText(T.statusForbidden))).toBeTruthy();
+      cleanup();
+
+      stubFetch({
+        ...handlers([task()]),
+        ...saved100,
+        "GET /api/projects/77/board": () => jsonOk({ columns: [column(34, "DONE", 4)] }),
+        "PUT /api/projects/77/board/cards/11/column": () => jsonFail(409, "동시 수정"),
+      });
+      renderServer();
+      await save100();
+      expect(await screen.findByText(failedText(T.statusConflict))).toBeTruthy();
+    });
+  });
+
   it("403이면 권한 안내를 보이고 편집을 유지한다", async () => {
     stubFetch({ ...handlers([task()]), "PATCH /api/projects/77/tasks/11/progress": () => jsonFail(403, "권한 없음") });
     renderServer();

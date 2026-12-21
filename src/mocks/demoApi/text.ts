@@ -120,6 +120,7 @@ export const DEMO_TEXT = {
   actionForbidden: "이 행위를 할 권한이 없습니다",
   /** 403 PROJECT_PM_ONLY */
   pmOnly: "프로젝트 PM만 할 수 있는 작업입니다",
+  projectHasActiveTasks: "완료되지 않은 업무가 있어 처리할 수 없습니다",
   /** 400 INVALID_WBS_HIERARCHY */
   invalidHierarchy: "WBS는 작업과 하위작업 2단계까지만 만들 수 있습니다. 하위작업 아래나 하위작업이 있는 작업을 다른 작업 아래로 둘 수 없습니다",
   /** 400 WBS_SCHEDULE_DERIVED */

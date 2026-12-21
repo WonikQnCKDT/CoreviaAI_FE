@@ -152,7 +152,8 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     id: toDemoNumber("project", project.id),
     code: project.code,
     name: project.name,
-    status: "IN_PROGRESS",
+    // 데모 프로젝트는 완료(done)만 따로 기억한다. 그 밖에는 진행 중으로 답한다
+    status: project.status === "done" ? "COMPLETED" : "IN_PROGRESS",
     templateId: project.method === "waterfall" ? IT_PROJECT_TEMPLATE_ID : EMPTY_TEMPLATE_ID,
     methodology: METHOD_TO_DTO[project.method],
     visibility: VISIBILITY_TO_DTO[project.visibility],
@@ -429,6 +430,32 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
     return ok(detailDto(state, meta, state.projects.find((p) => p.id === project.id) as Project));
   };
 
+  /* ===== 프로젝트 완료·다시 진행 (SCRUM-133, PM만) ===== */
+
+  /**
+   * 서버 계약과 같게: 이미 그 상태면 그대로 돌려주고(멱등), version이 다르면 409,
+   * 완료는 완료되지 않은 말단 업무가 있으면 409 PROJECT_HAS_ACTIVE_TASKS(삭제와 같은 조건)
+   */
+  const changeCompletion = (scope: Scope, body: Record<string, unknown> | null, completed: boolean): DemoResult => {
+    if (scope.role !== "pm") return fail(403, DEMO_TEXT.pmOnly);
+    if (!body || !Number.isInteger(body.version)) return fail(400, DEMO_TEXT.invalidRequest);
+    const meta = store.read();
+    const { project } = scope;
+    if ((project.status === "done") === completed) return ok(detailDto(scope.state, meta, project));
+    if (body.version !== (meta.versions[project.id] ?? 0)) return fail(409, DEMO_TEXT.concurrentModification);
+    if (completed) {
+      const tasks = projectTasks(scope.state, project);
+      const open = tasks.filter((t) => t.status !== "done" && !tasks.some((c) => c.parentId === t.id));
+      if (open.length > 0) return fail(409, DEMO_TEXT.projectHasActiveTasks, "PROJECT_HAS_ACTIVE_TASKS");
+    }
+    const status: Project["status"] = completed ? "done" : "normal";
+    const state = scope.bridge.update((s) => ({ ...s, projects: s.projects.map((p) => (p.id === project.id ? { ...p, status } : p)) }));
+    meta.versions[project.id] = (meta.versions[project.id] ?? 0) + 1;
+    meta.updatedAt[project.id] = now();
+    if (!store.write(meta)) return fail(500, DEMO_TEXT.storageFailed);
+    return ok(detailDto(state, meta, state.projects.find((p) => p.id === project.id) as Project));
+  };
+
   /* ===== 액터별 행위 권한 (FR-PRJ-15) ===== */
 
   const updateActionPermissions = (scope: Scope, body: Record<string, unknown> | null): DemoResult => {
@@ -600,7 +627,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
       if (path === "/departments") return departmentList();
       return searchUsers(base.state, base.me, url.searchParams);
     }
-    const match = /^\/projects\/([^/]+)(?:\/(settings|setting-histories|action-permissions|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)))?$/.exec(path);
+    const match = /^\/projects\/([^/]+)(?:\/(settings|complete|reopen|setting-histories|action-permissions|risk-overloads|members\/histories|members|members\/([^/]+)\/role|members\/([^/]+)))?$/.exec(path);
     if (!match) return null;
     const [, rawProjectId, sub, roleUser, removeUser] = match;
     // 멤버 목록(GET members)은 업무 API(projects.ts)가 답한다
@@ -610,6 +637,7 @@ export const createProjectSettingsHandler = function (context: DemoContext): Dem
 
     if (!sub) return method === "GET" ? ok(detailDto(scope.state, store.read(), scope.project)) : fail(404, DEMO_TEXT.notFound);
     if (sub === "settings") return method === "PATCH" ? updateSettings(scope, body) : fail(404, DEMO_TEXT.notFound);
+    if (sub === "complete" || sub === "reopen") return method === "POST" ? changeCompletion(scope, body, sub === "complete") : fail(404, DEMO_TEXT.notFound);
     if (sub === "setting-histories") return method === "GET" ? settingHistories(scope, url.searchParams) : fail(404, DEMO_TEXT.notFound);
     if (sub === "action-permissions") {
       if (method === "GET") return ok(actionPermissionRows(actionScopesOf(store.read(), scope.project)));

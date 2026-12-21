@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import OverviewPage from "@/pages/project-detail/overview";
 import { useDemoStore } from "@/stores/DemoStore";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
+import { PROJECT_COMPLETION_TEXT as C } from "@/features/project/i18n/ko";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
 import { RISK_BRIEF_TEXT as R } from "@/features/risk/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
@@ -38,6 +39,13 @@ const detail: ServerProjectDetail = {
   features: ["wbs", "issue"],
   progress: 20,
   version: 0,
+};
+
+/** 서버가 보내는 상세 본문(03 명세). 완료 요청 전에 version을 읽는 데 쓴다 */
+const detailDto = {
+  id: 77, code: "PRT-2026-001", name: "서버 프로젝트", status: "IN_PROGRESS", templateId: 2, methodology: "NONE", visibility: "COMPANY", departments: [],
+  pms: [{ id: 1, name: "김피엠" }], startDate: "2026-12-01", endDate: "2026-12-21", createdAt: "2026-11-26T00:00:00Z", departmentType: "SW", createdBy: 1,
+  actors: ["PM", "DEVELOPER"], features: ["WBS", "ISSUE"], progress: 20, version: 0,
 };
 
 const phase = (id: number, name: string, stage: ServerProjectPhase["stage"], order: number, progress: number): ServerProjectPhase => ({
@@ -169,6 +177,55 @@ describe("프로젝트 개요 (api 모드)", () => {
     expect(within(card).getByText(T.startDesc)).toBeTruthy();
     // 마일스톤도 2주 안 일정도 없으면 다가오는 일정 카드는 숨긴다
     expect(screen.queryByRole("heading", { name: new RegExp(`^${T.upcomingTitle}`) })).toBeNull();
+  });
+
+  describe("프로젝트 완료 안내 (SCRUM-133, PM에게만)", () => {
+    const asPm = (overrides: Partial<ServerProjectDetail> = {}) => {
+      seed = { detail: { ...detail, pms: [{ id: 5, name: "홍길동" }], ...overrides }, phases: [] };
+    };
+    const allDone = { "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(101, "요구사항 정리", "2026-12-10", "DONE"), task(103, "상위 작업", "2026-12-05", "IN_PROGRESS", [task(104, "하위", "2026-12-05", "DONE")])] }) };
+    const banner = () => screen.queryByRole("region", { name: C.sectionTitle });
+
+    it("말단 업무가 모두 완료면 완료 버튼을 두고, 확인하면 상세 version으로 완료를 요청한다(상위 업무 상태는 보지 않는다)", async () => {
+      asPm({ progress: 100 });
+      const { calls } = renderServer({
+        ...allDone,
+        "GET /api/projects/77": () => jsonOk({ ...detailDto, pms: [{ id: 5, name: "홍길동" }], progress: 100, version: 3 }),
+        "POST /api/projects/77/complete": () => jsonOk({ ...detailDto, status: "COMPLETED", version: 4 }),
+      });
+      expect(await screen.findByText(C.bannerReady)).toBeTruthy();
+      fireEvent.click(within(banner() as HTMLElement).getByRole("button", { name: new RegExp(C.completeButton) }));
+      fireEvent.click(await screen.findByRole("button", { name: C.completeConfirm }));
+      expect(await screen.findByText(C.completed)).toBeTruthy();
+      expect(calls.find((call) => call.method === "POST")).toMatchObject({ path: "/api/projects/77/complete", body: { version: 3 } });
+    });
+
+    it("진척률은 100%인데 완료가 아닌 업무가 남으면 남은 수와 WBS 링크만 보인다", async () => {
+      asPm({ progress: 100 });
+      renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(101, "요구사항 정리", "2026-12-10", "DONE"), task(102, "화면 설계", "2026-12-20", "REVIEW")] }) });
+      expect(await screen.findByText(formatLabel(C.bannerOpenTasks, { count: 1 }))).toBeTruthy();
+      expect(within(banner() as HTMLElement).getByRole("link", { name: C.openWbs }).getAttribute("href")).toBe("/projects/77/wbs");
+      expect(screen.queryByRole("button", { name: new RegExp(C.completeButton) })).toBeNull();
+    });
+
+    it("진척률 99%이고 업무가 남으면, PM이 아니면, 이미 완료면 안내를 두지 않는다", async () => {
+      asPm({ progress: 99 });
+      renderServer({ "GET /api/projects/77/wbs/tasks": () => jsonOk({ tasks: [task(102, "화면 설계", "2026-12-20", "REVIEW")] }) });
+      expect(await screen.findByText("화면 설계")).toBeTruthy();
+      expect(banner()).toBeNull();
+      cleanup();
+
+      seed = { detail: { ...detail, progress: 100 }, phases: [] };
+      renderServer(allDone);
+      expect(await screen.findByRole("heading", { name: T.attentionTitle })).toBeTruthy();
+      expect(banner()).toBeNull();
+      cleanup();
+
+      asPm({ progress: 100, status: "completed" });
+      renderServer(allDone);
+      expect(await screen.findByText(T.verdictDoneText)).toBeTruthy();
+      expect(banner()).toBeNull();
+    });
   });
 
   it("② 내 할 일은 내가 맡은 미완료 업무만 지연 → 오늘 → 다가오는 순으로 보인다", async () => {

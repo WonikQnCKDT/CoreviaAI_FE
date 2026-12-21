@@ -1005,6 +1005,8 @@
 | `mywork.risk.progressNotFound` | 업무를 찾을 수 없습니다. 목록을 새로 불러왔습니다. | mywork.risk |
 | `mywork.risk.progressSave` | 저장 | mywork.risk |
 | `mywork.risk.progressSaved` | '{name}'의 진척률을 {value}%로 바꿨습니다. AI 판정은 다음 공식 분석부터 반영됩니다. | mywork.risk |
+| `mywork.risk.progressSavedDone` | '{name}'의 진척률을 100%로 저장하고 상태를 완료로 바꿨습니다. | mywork.risk |
+| `mywork.risk.progressSavedStatusFailed` | '{name}'의 진척률은 100%로 저장했지만 상태는 완료로 바꾸지 못했습니다. {reason} | mywork.risk |
 | `mywork.risk.progressSaving` | 저장 중 | mywork.risk |
 | `mywork.risk.progressTimeout` | 응답이 늦어 요청을 멈췄습니다. 목록을 새로 불러왔으니 반영됐는지 확인해 주세요. | mywork.risk |
 | `mywork.risk.progressValue` | 진척 {value}% | mywork.risk |
@@ -1018,6 +1020,11 @@
 | `mywork.risk.riskLoad` | {date} AI 분석 결과 이번 주 내 공수가 {value}%로 과부하 위험이에요. | mywork.risk |
 | `mywork.risk.riskNotAnalyzed` | AI 리스크는 아직 분석 전이에요. | mywork.risk |
 | `mywork.risk.riskUnknown` | AI 리스크를 확인하지 못했어요. | mywork.risk |
+| `mywork.risk.statusConflict` | 다른 사람이 먼저 바꿨습니다. 목록을 새로 불러왔으니 다시 확인해 주세요. | mywork.risk |
+| `mywork.risk.statusFailed` | 잠시 후 WBS나 칸반에서 다시 완료로 바꿔 주세요. | mywork.risk |
+| `mywork.risk.statusForbidden` | 이 업무의 상태를 바꿀 권한이 없습니다. | mywork.risk |
+| `mywork.risk.statusKanbanOff` | 칸반 기능이 꺼진 프로젝트라 상태를 바꿀 수 없습니다. PM에게 완료 처리를 요청해 주세요. | mywork.risk |
+| `mywork.risk.statusNoColumn` | 칸반에 완료 컬럼이 없어 상태를 바꿀 수 없습니다. | mywork.risk |
 | `mywork.schedule.add` | 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTitle` | 개인 일정 추가 | mywork.schedule |
 | `mywork.schedule.addTodo` | 할 일 추가 | mywork.schedule |
@@ -1698,6 +1705,26 @@
 | `project.calendar.rangeInvalid` | 조회 기간을 확인해 주세요. | project.calendar |
 | `project.calendar.serverOnly` | 서버에 저장된 프로젝트에서만 캘린더를 쓸 수 있습니다. | project.calendar |
 | `project.calendar.taskLoadFailed` | 업무 상세를 열 준비를 하지 못했습니다. 다시 시도해 주세요. | project.calendar |
+| `project.completion.activeTasks` | 완료되지 않은 업무가 있어 프로젝트를 완료할 수 없습니다. WBS에서 업무를 모두 완료한 뒤 다시 시도해 주세요. | project.completion |
+| `project.completion.bannerOpenTasks` | 진척률은 100%인데 완료 상태가 아닌 업무가 {count}건 있어요. 업무 상태를 완료로 바꾸면 프로젝트를 완료할 수 있어요. | project.completion |
+| `project.completion.bannerReady` | 모든 업무가 완료됐어요. 프로젝트를 완료할까요? | project.completion |
+| `project.completion.completeButton` | 프로젝트 완료 | project.completion |
+| `project.completion.completeConfirm` | 완료 | project.completion |
+| `project.completion.completed` | 프로젝트를 완료했습니다. | project.completion |
+| `project.completion.completeModalDescription` | 완료 후에도 내용은 그대로 볼 수 있고 수정할 수 있습니다. 필요하면 멤버·설정에서 다시 진행으로 되돌릴 수 있습니다. | project.completion |
+| `project.completion.completeModalTitle` | 프로젝트를 완료하시겠습니까? | project.completion |
+| `project.completion.conflict` | 다른 사람이 먼저 프로젝트를 바꿨습니다. 화면을 새로 불러왔으니 다시 시도해 주세요. | project.completion |
+| `project.completion.doneGuide` | 완료된 프로젝트입니다. 다시 진행하면 진행 중으로 바뀌고 AI 리스크 분석 대상에 다시 포함됩니다. | project.completion |
+| `project.completion.failed` | 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | project.completion |
+| `project.completion.forbidden` | 프로젝트 PM만 완료하거나 다시 진행할 수 있습니다. | project.completion |
+| `project.completion.guide` | 모든 업무가 완료돼야 프로젝트를 완료할 수 있습니다. 완료하면 개요와 프로젝트 목록에 '완료'로 표시되고 AI 리스크 분석에서 빠집니다. | project.completion |
+| `project.completion.openWbs` | WBS에서 보기 | project.completion |
+| `project.completion.reopenButton` | 다시 진행 | project.completion |
+| `project.completion.reopenConfirm` | 다시 진행 | project.completion |
+| `project.completion.reopened` | 프로젝트를 다시 진행 중으로 바꿨습니다. | project.completion |
+| `project.completion.reopenModalDescription` | 프로젝트 상태가 진행 중으로 바뀌고 AI 리스크 분석 대상에 다시 포함됩니다. | project.completion |
+| `project.completion.reopenModalTitle` | 프로젝트를 다시 진행하시겠습니까? | project.completion |
+| `project.completion.sectionTitle` | 프로젝트 완료 | project.completion |
 | `project.create.actorAuto` | 자동 | project.create |
 | `project.create.actorInUse` | 멤버 역할로 쓰는 액터는 해제할 수 없습니다. 그 멤버의 역할을 바꾸거나 제외해 주세요. | project.create |
 | `project.create.actorsRequired` | PM 액터는 반드시 포함되어야 합니다. | project.create |

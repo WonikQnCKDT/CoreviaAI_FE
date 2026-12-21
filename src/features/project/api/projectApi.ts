@@ -434,6 +434,21 @@ export const deleteProject = function ({ projectId, signal }: { projectId: numbe
   return apiRequest<null>({ method: "DELETE", path: projectPath(projectId), signal });
 };
 
+/**
+ * POST /projects/{id}/complete — PM이 프로젝트를 완료(COMPLETED)로 바꾼다. 응답은 상세 전체.
+ * 완료되지 않은 말단 업무가 있으면 409(PROJECT_HAS_ACTIVE_TASKS), version이 다르면 409(CONCURRENT_MODIFICATION). 이미 완료면 현재 상태를 돌려준다.
+ */
+export const completeProject = async function ({ projectId, version, signal }: { projectId: number; version: number; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectDetailDto>({ method: "POST", path: `${projectPath(projectId)}/complete`, body: { version }, signal });
+  return mapResult(result, toDetail);
+};
+
+/** POST /projects/{id}/reopen — 완료한 프로젝트를 다시 진행 중(IN_PROGRESS)으로 되돌린다. 응답은 상세 전체 */
+export const reopenProject = async function ({ projectId, version, signal }: { projectId: number; version: number; signal?: AbortSignal }) {
+  const result = await apiRequest<ProjectDetailDto>({ method: "POST", path: `${projectPath(projectId)}/reopen`, body: { version }, signal });
+  return mapResult(result, toDetail);
+};
+
 const toPhase = function (dto: ProjectPhaseDto): ServerProjectPhase {
   const { id, name, phaseOrder, progress, status, gateStatus, gateApproverActor } = dto;
   const trimmed = (name ?? "").trim();
