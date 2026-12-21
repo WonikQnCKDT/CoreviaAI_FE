@@ -1052,7 +1052,6 @@
 | `mywork.schedule.network` | 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요. | mywork.schedule |
 | `mywork.schedule.nextMonth` | 다음 달 | mywork.schedule |
 | `mywork.schedule.nextPeriod` | 다음 기간 | mywork.schedule |
-| `mywork.schedule.noDelete` | 개인 일정 삭제는 아직 지원하지 않습니다(정책 보류). | mywork.schedule |
 | `mywork.schedule.noteLinkAdd` | 노트 연결 | mywork.schedule |
 | `mywork.schedule.noteLinkPending` | 업무일지 말고 다른 노트를 날짜에 연결하는 기능은 서버 연동 후 사용할 수 있습니다. | mywork.schedule |
 | `mywork.schedule.noteLinkTitle` | 노트 | mywork.schedule |

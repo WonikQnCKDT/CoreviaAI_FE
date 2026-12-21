@@ -158,21 +158,18 @@ describe("내 업무 첫 탭(현황·할 일 통합, 2026-12-12)", () => {
 describe("개인 일정 수정 창 — 삭제 버튼", () => {
   const initial = { title: "치과", allDay: false, startDate: "2026-12-01", startTime: "09:00", endDate: "2026-12-01", endTime: "10:00", memo: "" };
 
-  it("삭제 함수를 받으면 버튼이 켜지고 누르면 부른다(데모 API가 삭제를 맡을 때)", () => {
+  it("삭제 함수를 받으면 버튼이 켜지고 누르면 부른다", () => {
     const onDelete = vi.fn();
     render(<ServerScheduleDialog mode="edit" initial={initial} submitting={false} error="" onClose={vi.fn()} onSubmit={vi.fn()} onDelete={onDelete} />);
     const remove = screen.getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement;
     expect(remove.disabled).toBe(false);
     fireEvent.click(remove);
     expect(onDelete).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(SCHEDULE_TEXT.noDelete)).toBeNull();
   });
 
-  it("삭제 함수가 없으면(api 모드) 버튼은 보이되 꺼지고 정책 보류 안내와 연결된다, 저장 중에는 삭제도 꺼진다", () => {
+  it("삭제 함수가 없으면 삭제 버튼을 두지 않고, 저장 중에는 삭제도 꺼진다", () => {
     const { rerender } = render(<ServerScheduleDialog mode="edit" initial={initial} submitting={false} error="" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    const remove = screen.getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement;
-    expect(remove.disabled).toBe(true);
-    expect(document.getElementById(remove.getAttribute("aria-describedby") ?? "")?.textContent).toBe(SCHEDULE_TEXT.noDelete);
+    expect(screen.queryByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) })).toBeNull();
     rerender(<ServerScheduleDialog mode="edit" initial={initial} submitting error="" onClose={vi.fn()} onSubmit={vi.fn()} onDelete={vi.fn()} />);
     expect((screen.getByRole("button", { name: new RegExp(SCHEDULE_TEXT.delete) }) as HTMLButtonElement).disabled).toBe(true);
   });

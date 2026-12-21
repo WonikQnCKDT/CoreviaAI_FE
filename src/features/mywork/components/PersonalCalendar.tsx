@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import { useAuth } from "@/features/auth/authContext";
 import {
   createEvent,
   deleteEvent,
@@ -79,7 +78,6 @@ interface Props {
  */
 export default function PersonalCalendar({ today, initialDate, initialEventId, focusWeek = false, todos, todosFailed, reloadTodos, projectName, onOpenWorklog }: Props) {
   const createKey = useRequestKey();
-  const { mode } = useAuth();
   const [cursor, setCursor] = useState(() => {
     const base = initialDate ?? today;
     return { year: Number(base.slice(0, 4)), month: Number(base.slice(5, 7)) - 1 };
@@ -188,10 +186,9 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
     finishEvent(false, failure.message, failure.reload);
   };
 
-  /** 개인 일정 삭제. 서버 API가 없어(06-2 보류) 데모 모드에서만 쓰고, api 모드는 버튼을 꺼 두고 이유를 보인다 */
-  const canDeleteEvent = mode !== "api";
+  /** 개인 일정 삭제(DELETE /me/events/{id}). 없거나 남의 일정이면 404라 안내하고 목록을 다시 받는다 */
   const removeEvent = async (event: PersonalEvent) => {
-    if (!canDeleteEvent || busyRef.current) return;
+    if (busyRef.current) return;
     if (!window.confirm(formatLabel(SCHEDULE_TEXT.confirmDelete, { name: event.title }))) return;
     busyRef.current = true;
     setEventBusy(true);
@@ -329,7 +326,6 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           items={byDate.get(openDay) ?? []}
           hasWorklog={state.notes.has(openDay)}
           busy={eventBusy || todoActions.busy}
-          canDeleteEvent={canDeleteEvent}
           projectName={projectName}
           onClose={() => setOpenDay(null)}
           onAddEvent={() => { setEventError(""); setEventDialog({ mode: "create", date: openDay }); }}
@@ -350,7 +346,7 @@ export default function PersonalCalendar({ today, initialDate, initialEventId, f
           error={eventError}
           onClose={() => setEventDialog(null)}
           onSubmit={submitEvent}
-          onDelete={canDeleteEvent && eventDialog.mode === "edit" ? () => void removeEvent(eventDialog.event) : undefined}
+          onDelete={eventDialog.mode === "edit" ? () => void removeEvent(eventDialog.event) : undefined}
         />
       )}
       {todoActions.dialog && (

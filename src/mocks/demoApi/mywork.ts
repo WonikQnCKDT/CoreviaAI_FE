@@ -18,7 +18,7 @@ import { TODAY } from "@/utils/date";
  * (날짜당 노트 1건 + 업무별 기록)로 이 저장소에 따로 둔다(처음에는 데모 일지에서 옮겨 시작).
  * 10 AI 리스크 v2: 배정 업무 줄의 taskProgress·taskVersion·leafTask·risk, GET /me/risk-overloads(내 공수 전망).
  * 데모의 공식 분석은 현재 데모 업무로 다시 계산하므로 진척률을 바꾸면 판정도 곧바로 바뀐다(실서버는 다음 공식 분석부터).
- * 명세에 없는 것: 개인 일정 삭제(DELETE /me/events/{id})는 데모에서만 동작한다(06-2 보류, docs/backend-requests.md 14-1).
+ * 개인 일정 삭제(DELETE /me/events/{id})는 BE develop에 있고 06-2 명세에는 아직 없다(docs/backend-requests.md 14-1).
  * 오늘은 데모 기준일(TODAY, 한국 날짜)이다.
  */
 export const DEMO_MYWORK_STORAGE_KEY = "coreviaai-demo-api-mywork-v1";
