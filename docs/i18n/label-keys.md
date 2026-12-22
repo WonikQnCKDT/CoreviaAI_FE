@@ -801,6 +801,37 @@
 | `button.writeJournal` | 업무일지 작성 | button |
 | `button.writePost` | 글쓰기 | button |
 | `button.yes` | 네 | button |
+| `common.processing.active` | 진행 중 | common.processing |
+| `common.processing.analysisSelected` | 분석 기준 확인 | common.processing |
+| `common.processing.answerReview` | 답변 확인 | common.processing |
+| `common.processing.assistantTitle` | AI가 답변을 준비하고 있어요 | common.processing |
+| `common.processing.done` | 완료 | common.processing |
+| `common.processing.draftReview` | 보고서 초안 확인 | common.processing |
+| `common.processing.effectReview` | 예상 효과 확인 | common.processing |
+| `common.processing.explanationWriting` | AI 추천 근거 작성 | common.processing |
+| `common.processing.manualAnalysis` | 별도 수동 분석 실행 | common.processing |
+| `common.processing.noteSelected` | 참조 자료 선택 | common.processing |
+| `common.processing.pdfPreview` | PDF 리포트 생성 | common.processing |
+| `common.processing.pdfReview` | 리포트 확인 | common.processing |
+| `common.processing.previousResult` | 이전 결과 · 새 응답을 기다리고 있습니다. | common.processing |
+| `common.processing.questionPrepared` | 질문 입력 확인 | common.processing |
+| `common.processing.recCalculation` | 개선 후보 계산 | common.processing |
+| `common.processing.recommendationSelected` | 추천 결과 확인 | common.processing |
+| `common.processing.reportWriting` | 내용 분석 · 보고서 초안 작성 | common.processing |
+| `common.processing.responseHint` | 저장된 리스크 분석 근거를 바탕으로 대응 방안을 작성합니다. | common.processing |
+| `common.processing.responseTitle` | AI가 대응 방안을 작성하고 있어요 | common.processing |
+| `common.processing.responseWriting` | AI 대응안 생성 | common.processing |
+| `common.processing.resultReview` | 결과 확인 | common.processing |
+| `common.processing.riskReportHint` | 프로젝트 분석 결과를 바탕으로 보고서를 생성합니다. | common.processing |
+| `common.processing.riskReportTitle` | AI가 리스크 분석 보고서를 작성하고 있어요 | common.processing |
+| `common.processing.simulationCalc` | 가상 계산 | common.processing |
+| `common.processing.simulationConditions` | 변경 조건 확인 | common.processing |
+| `common.processing.waiting` | 대기 | common.processing |
+| `common.processing.wbsHint` | 입력한 요구사항과 선택한 참조 자료를 활용합니다. | common.processing |
+| `common.processing.wbsInput` | 입력 조건 확인 | common.processing |
+| `common.processing.wbsReview` | 초안 검토 | common.processing |
+| `common.processing.wbsTitle` | AI가 업무 계획 초안을 작성하고 있어요 | common.processing |
+| `common.processing.wbsWriting` | AI 업무 계획 초안 생성 | common.processing |
 | `common.ui.brandLogo` | CoreviaAI 로고 | common.ui |
 | `common.ui.comingSoonBadge` | 준비 중 | common.ui |
 | `common.ui.comingSoonNotice` | 이 화면은 아직 구현되지 않았습니다. 실제 동작 없이 완료 메시지를 표시하지 않으며, 다음 단계에서 데이터와 함께 제공될 예정입니다. | common.ui |
@@ -2282,7 +2313,7 @@
 | `report.editor.expired` | 보고서를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다. | report.editor |
 | `report.editor.footerHint` | 변경한 내용은 저장 시 반영됩니다. | report.editor |
 | `report.editor.generatedBadge` | 생성된 보고서 | report.editor |
-| `report.editor.generatingHint` | 자료 양에 따라 시간이 걸릴 수 있습니다. 응답이 완료되면 초안을 표시합니다. | report.editor |
+| `report.editor.generatingHint` | 선택한 자료 양에 따라 시간이 걸릴 수 있습니다. | report.editor |
 | `report.editor.generatingTitle` | AI가 보고서를 작성하고 있어요 | report.editor |
 | `report.editor.keepEditing` | 계속 수정 | report.editor |
 | `report.editor.loadFailed` | 보고서를 불러오지 못했습니다. | report.editor |

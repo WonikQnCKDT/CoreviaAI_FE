@@ -1,17 +1,17 @@
-import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
-import { useEffect, useRef, useState } from "react";
+import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { Badge } from "@/components/ui/Badge";
-import { requestExplanations, type ExplanationView, type Recommendation, type RecommendationStatus, type RecommendationView } from "@/features/risk/api/riskActionApi";
+import type { Recommendation, RecommendationStatus, RecommendationView } from "@/features/risk/api/riskActionApi";
 import { Empty, Section } from "@/features/risk/components/RiskParts";
 import type { LoadState } from "@/features/risk/hooks/useRiskDashboardData";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
-import { fmt, responseSourceLabel, TONE } from "@/features/risk/utils/riskFormat";
+import { fmt, TONE } from "@/features/risk/utils/riskFormat";
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
 /**
- * 개선 추천(10-1 GET recommendations)과 추천 근거(POST recommendations/explanations).
- * 추천 점수·종료일은 서버가 실제로 다시 계산한 값이며, 근거 문장은 LLM 또는 규칙 기반(source로 구분)이다.
+ * 대응 대안별 예상 효과(GET recommendations).
+ * 추천 점수·종료일은 서버가 실제로 다시 계산한 값이다.
  */
 
 const STATUS: Record<RecommendationStatus, { label: () => string; tone: keyof typeof TONE }> = {
@@ -21,10 +21,9 @@ const STATUS: Record<RecommendationStatus, { label: () => string; tone: keyof ty
   notScored: { label: () => T.recNotScored, tone: "neutral" },
 };
 
-type ExplainState = { phase: "idle" } | { phase: "loading" } | { phase: "error"; timedOut: boolean } | { phase: "ready"; data: ExplanationView };
-
 interface Props {
-  projectId: number;
+  currentScore: number | null;
+  simulationFailed: boolean;
   state: LoadState<RecommendationView>;
   onRetry: () => void;
   /** 추천 변경으로 시뮬레이션해 예상 효과에 보여 준다 */
@@ -32,41 +31,27 @@ interface Props {
   simulatingId: string | null;
 }
 
-export default function RiskRecommendations({ projectId, state, onRetry, onSimulate, simulatingId }: Props) {
-  const [explain, setExplain] = useState<ExplainState>({ phase: "idle" });
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
-  // 다른 분석으로 바뀌면 부모가 key로 새로 만들어 이전 근거가 남지 않는다
-  const snapshotId = state.phase === "ready" ? state.data.snapshotId : null;
-
-  const loadExplanations = async () => {
-    if (snapshotId === null || explain.phase === "loading") return;
-    controller.current?.abort();
-    const current = new AbortController();
-    controller.current = current;
-    setExplain({ phase: "loading" });
-    const result = await requestExplanations({ projectId, snapshotId, signal: current.signal });
-    if (current.signal.aborted) return;
-    setExplain(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error", timedOut: result.failure.kind === "timeout" });
-  };
-
-  const explanationOf = (candidateId: string) => (explain.phase === "ready" ? explain.data.items.find((e) => e.candidateId === candidateId) : undefined);
-  const canExplain = state.phase === "ready" && state.data.items.length > 0;
+export default function RiskRecommendations({ currentScore, simulationFailed, state, onRetry, onSimulate, simulatingId }: Props) {
+  // 서버가 반환한 표시용 감소량만 비교한다. 0점과 미산정(null)은 다르다.
+  const bestReduction = state.phase === "ready" && state.data.scoreAvailable
+    ? state.data.items.reduce<number | null>((best, item) => item.reduction !== null && Number.isFinite(item.reduction)
+      ? (best === null ? item.reduction : Math.max(best, item.reduction)) : best, null)
+    : null;
+  const bestEffectLabel = bestReduction === null ? T.recEffectUnavailable
+    : bestReduction > 0 ? formatLabel(T.recEffectDecrease, { value: fmt(bestReduction) })
+    : bestReduction === 0 ? T.recEffectZero : T.recEffectNoDecrease;
+  const bestEffectColor = bestReduction === null || bestReduction === 0 ? "text-fg-muted"
+    : bestReduction > 0 ? "text-success" : "text-danger";
+  const scoreText = (score: number | null) => score === null ? T.recNotScored : formatLabel(T.scoreValue, { value: fmt(score) });
+  const effectText = (value: number | null) => value === null ? T.recNotScored : value > 0 ? formatLabel(T.reduction, { value: fmt(value) }) : value < 0 ? formatLabel(T.increase, { value: fmt(-value) }) : T.noChange;
 
   return (
     <Section
       title={T.recTitle}
       description={T.recDescription}
-      actions={
-        canExplain && (
-          <button type="button" className="btn-outline py-1 text-label" onClick={loadExplanations} disabled={explain.phase === "loading"} aria-busy={explain.phase === "loading"}>
-            {explain.phase === "loading" && <ProcessingSpinner />} {explain.phase === "loading" ? T.recExplaining : T.recExplain}
-          </button>
-        )
-      }
     >
       {state.phase === "loading" && (
-        <ProcessingStatus title={T.recLoading} compact />
+        <ProcessingSteps title={T.recLoading} steps={[P.analysisSelected, P.recCalculation, P.resultReview]} activeIndex={1} compact ai={false} />
       )}
       {state.phase === "error" && (
         <div className="space-y-2">
@@ -84,52 +69,61 @@ export default function RiskRecommendations({ projectId, state, onRetry, onSimul
           {state.data.items.length === 0 ? (
             <Empty text={T.recEmpty} />
           ) : (
-            <ol className="divide-y divide-line">
-              {state.data.items.map((rec) => {
-                const explanation = explanationOf(rec.candidateId);
-                const status = STATUS[rec.status];
-                return (
-                  <li key={rec.candidateId} className="space-y-1.5 py-3">
-                    <div className="flex flex-wrap items-start gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-action-soft text-caption font-semibold text-fg-selected">{rec.priority}</span>
-                      <p className="min-w-0 flex-1 text-label font-semibold text-fg-strong">{rec.title}</p>
-                      <Badge className={TONE[status.tone]}>{status.label()}</Badge>
-                      {rec.reduction !== null && rec.reduction > 0 && <Badge className={TONE.success}>{formatLabel(T.expectedReduction, { value: fmt(rec.reduction) })}</Badge>}
-                    </div>
-                    <p className="pl-8 text-caption text-fg-muted">
-                      {rec.beforeScore !== null && rec.afterScore !== null && <span>{formatLabel(T.recScore, { before: fmt(rec.beforeScore), after: fmt(rec.afterScore) })} · </span>}
-                      {formatLabel(T.recEnd, { before: formatShort(rec.beforeExpectedEnd), after: formatShort(rec.afterExpectedEnd) })}
-                    </p>
-                    {explanation && (
-                      <dl className="ml-8 space-y-1 rounded-lg bg-surface-subtle px-3 py-2 text-caption">
-                        <div>
-                          <dt className="inline font-semibold text-fg">{T.recRationale}</dt> <dd className="inline text-fg">{explanation.rationale}</dd>
-                        </div>
-                        <div>
-                          <dt className="inline font-semibold text-fg-muted">{T.recAssumption}</dt> <dd className="inline text-fg-muted">{explanation.assumption}</dd>
-                        </div>
-                      </dl>
-                    )}
-                    {rec.changes.length > 0 && (
-                      <div className="pl-8">
-                        <button type="button" className="btn-ghost px-2 py-1 text-label text-fg-link" onClick={() => onSimulate(rec)} disabled={simulatingId !== null} aria-busy={simulatingId === rec.candidateId}>
-                          {simulatingId === rec.candidateId && <ProcessingSpinner />} {simulatingId === rec.candidateId ? T.simRunning : T.recSimulate}
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-line bg-surface-subtle px-4 py-3">
+                  <p className="text-label text-fg-muted">{T.currentScore}</p>
+                  <p className="mt-1 text-heading font-bold tabular-nums text-fg-strong">{scoreText(currentScore)}</p>
+                </div>
+                <div className="rounded-lg border border-info-line bg-action-soft px-4 py-3">
+                  <p className="text-label text-fg-muted">{T.recMaxImprovement}</p>
+                  <p className={`mt-1 text-heading font-bold tabular-nums ${bestEffectColor}`}>{bestEffectLabel}</p>
+                </div>
+              </div>
+              <div className="overflow-x-auto rounded-lg border border-line">
+                <table className="w-full min-w-[760px] border-collapse text-label">
+                  <caption className="sr-only">{T.recTitle}</caption>
+                  <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
+                    <tr>
+                      {[T.recRank, T.recAlternative, T.recScoreEffect, T.recEndEffect, T.recDetail].map((label) => <th key={label} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">{label}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.data.items.map((rec) => {
+                      const status = STATUS[rec.status];
+                      return (
+                        <tr key={rec.candidateId} className="border-t border-line align-top">
+                          <td className="px-3 py-3 tabular-nums"><Badge className={rec.priority === 1 ? TONE.info : TONE.neutral}>{rec.priority}</Badge></td>
+                          <td className="min-w-[160px] px-3 py-3">
+                            <p className="font-semibold text-fg-strong">{rec.title}</p>
+                            <div className="mt-1"><Badge className={TONE[status.tone]}>{status.label()}</Badge></div>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                            <p className="font-semibold text-fg-strong">{rec.beforeScore === null || rec.afterScore === null ? T.recNotScored : formatLabel(T.recScore, { before: fmt(rec.beforeScore), after: fmt(rec.afterScore) })}</p>
+                            <p className={`mt-1 text-caption ${rec.reduction === null || rec.reduction === 0 ? "text-fg-muted" : rec.reduction > 0 ? "text-success" : "text-danger"}`}>{effectText(rec.reduction)}</p>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                            <p className="font-medium">{rec.beforeExpectedEnd && rec.afterExpectedEnd ? formatLabel(T.recEnd, { before: formatShort(rec.beforeExpectedEnd), after: formatShort(rec.afterExpectedEnd) }) : T.noScore}</p>
+                            {rec.beforeDelayDays !== null && rec.afterDelayDays !== null && <p className="mt-1 text-caption text-fg-muted">{formatLabel(T.recDelayEffect, { before: rec.beforeDelayDays, after: rec.afterDelayDays })}</p>}
+                          </td>
+                          <td className="px-3 py-3">
+                            {rec.changes.length > 0 && <button type="button" className="btn-outline whitespace-nowrap py-1 text-label" onClick={() => onSimulate(rec)} disabled={simulatingId !== null} aria-busy={simulatingId === rec.candidateId}>
+                              {simulatingId === rec.candidateId && <ProcessingSpinner />} {simulatingId === rec.candidateId ? T.simRunning : T.recSimulate}
+                            </button>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {simulatingId !== null && <ProcessingSteps title={T.simRunning} steps={[P.simulationConditions, P.simulationCalc, P.effectReview]} activeIndex={1} compact ai={false} />}
+              {simulationFailed && <p role="alert" className="text-label text-danger">{T.simFailed}</p>}
+              <p className="text-caption text-fg-muted">{T.recIndependent}</p>
+              <p className="text-caption text-fg-muted">{T.assumptionNote}</p>
+            </div>
           )}
           {state.data.searchLimited && <p className="mt-2 text-caption text-fg-muted">{formatLabel(T.recLimited, { count: state.data.evaluatedCount })}</p>}
-          {explain.phase === "loading" && <div className="mt-3"><ProcessingStatus title={T.recExplaining} compact /></div>}
-          {explain.phase === "ready" && <p className="mt-2 text-caption text-fg-muted">{responseSourceLabel(explain.data.source)}</p>}
-          {explain.phase === "error" && (
-            <p role="alert" className="mt-2 text-label text-danger">
-              {explain.timedOut ? T.requestTimeout : T.recExplainFailed}
-            </p>
-          )}
         </>
       )}
     </Section>

@@ -90,6 +90,8 @@ export interface RiskScore {
 }
 
 export interface RiskHistoryItem {
+  /** 프로젝트별 전체 공식 분석 회차. 구버전 서버는 미제공. */
+  analysisVersion?: number | null;
   snapshotId: number;
   baseDate: string;
   calculatedAt: string;
@@ -270,7 +272,7 @@ export const fetchRiskHistory = async function ({ projectId, size = 20, signal }
   const result = await apiRequest<unknown>({ path: `${projectPath(projectId)}/risk-score/history?size=${size}`, signal });
   return mapResult(result, (dto): RiskHistoryItem[] =>
     list(isObj(dto) ? dto.items : null).flatMap((i) =>
-      typeof i.snapshotId === "number" ? [{ snapshotId: i.snapshotId, baseDate: str(i.baseDate), calculatedAt: str(i.calculatedAt), riskScore: nullable(i.riskScore), planVersion: str(i.planVersion) }] : [],
+      typeof i.snapshotId === "number" ? [{ snapshotId: i.snapshotId, baseDate: str(i.baseDate), calculatedAt: str(i.calculatedAt), riskScore: nullable(i.riskScore), planVersion: str(i.planVersion), analysisVersion: typeof i.analysisVersion === "number" && Number.isSafeInteger(i.analysisVersion) && i.analysisVersion > 0 ? i.analysisVersion : null }] : [],
     ),
   );
 };
@@ -288,6 +290,15 @@ export const fetchRiskBaseline = async function ({ projectId, signal }: { projec
 /** POST .../risk-baseline — 현재 WBS로 기준 계획 확정. 다른 사람이 먼저 바꿨으면 409 CONCURRENT_MODIFICATION */
 export const confirmRiskBaseline = async function ({ projectId, expectedVersion, signal }: { projectId: number; expectedVersion: number; signal?: AbortSignal }) {
   return mapResult(await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-baseline`, body: { expectedVersion }, signal }), toBaseline);
+};
+
+/** 접수만 반환한다. 공식 자동 분석 결과는 기존 최신 점수 API에서 확인한다. */
+export const requestRiskAnalysis = async function ({ projectId, signal }: { projectId: number; signal?: AbortSignal }) {
+  const result = await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-baseline/analyze`, signal });
+  return mapResult(result, (dto) => {
+    const d = isObj(dto) ? dto : {};
+    return { baselineVersion: num(d.baselineVersion), requestedAt: str(d.requestedAt) };
+  });
 };
 
 /** GET .../risk-overloads/preview — 기간별 과부하 전망(양끝 포함 최대 90일) */

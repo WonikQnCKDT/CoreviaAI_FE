@@ -6,6 +6,7 @@ import {
   fetchRiskHistory,
   fetchRiskScore,
   runManualAnalysis,
+  requestRiskAnalysis,
   runSimulation,
   type SimulationChange,
 } from "@/features/risk/api/riskScoreApi";
@@ -90,6 +91,8 @@ describe("점수 조회 (GET risk-score)", () => {
   it("이력은 최신순 4회이고, 이력의 스냅샷으로 과거 점수를 다시 볼 수 있다", async () => {
     const history = must(await fetchRiskHistory({ projectId: P1 }));
     expect(history).toHaveLength(4);
+    expect(history.map((row) => row.analysisVersion)).toEqual([4, 3, 2, 1]);
+    expect(must(await fetchRiskHistory({ projectId: P1, size: 2 })).map((row) => row.analysisVersion)).toEqual([4, 3]);
     expect(history[0].baseDate > history[3].baseDate).toBe(true);
     const past = must(await fetchRiskScore({ projectId: P1, snapshotId: history[3].snapshotId }));
     expect(past?.baseDate).toBe(history[3].baseDate);
@@ -101,6 +104,20 @@ describe("기준 계획 (risk-baseline)", () => {
     expect(must(await fetchRiskBaseline({ projectId: P1 })).version).toBe(1);
     expect(must(await confirmRiskBaseline({ projectId: P1, expectedVersion: 1 })).version).toBe(2);
     expect(statusOf(await confirmRiskBaseline({ projectId: P1, expectedVersion: 1 }))).toBe(409);
+  });
+  it("공식 분석 요청은 최신 스냅샷·이력을 추가하되 기준 계획 버전을 바꾸지 않는다", async () => {
+    const before = must(await fetchRiskScore({ projectId: P1 }));
+    const request = must(await requestRiskAnalysis({ projectId: P1 }));
+    const after = must(await fetchRiskScore({ projectId: P1 }));
+    expect(request.baselineVersion).toBe(1);
+    expect(after?.snapshotId).not.toBe(before?.snapshotId);
+    expect(after?.calculatedAt).toBe(request.requestedAt);
+    const history = must(await fetchRiskHistory({ projectId: P1 }));
+    expect(history[0].snapshotId).toBe(after?.snapshotId);
+    expect(history.map((row) => row.analysisVersion)).toEqual([5, 4, 3, 2, 1]);
+    expect(must(await fetchRiskBaseline({ projectId: P1 })).version).toBe(1);
+    as("u2");
+    expect(statusOf(await requestRiskAnalysis({ projectId: P1 }))).toBe(403);
   });
   it("PM이 아니면 403", async () => {
     as("u2");

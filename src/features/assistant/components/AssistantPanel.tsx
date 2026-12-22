@@ -1,4 +1,5 @@
-import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAssistant, type AssistantReply } from "@/features/assistant/api/assistantApi";
@@ -266,7 +267,7 @@ export default function AssistantPanel() {
                   </p>
                   {exchange.status === "pending" && (
                     <>
-                      <ProcessingStatus title={exchange.progress || T.thinking} compact />
+                      <ProcessingSteps title={P.assistantTitle} steps={[P.questionPrepared, exchange.progress || T.thinking, P.answerReview]} activeIndex={1} compact />
                       {exchange.streamedAnswer && <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[21px] text-foreground-900">{exchange.streamedAnswer}</p>}
                     </>
                   )}
