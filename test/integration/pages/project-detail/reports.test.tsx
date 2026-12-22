@@ -6,6 +6,7 @@ import ReportPage from "@/pages/project-detail/report";
 import { useDemoStore } from "@/stores/DemoStore";
 import { REPORT_EDITOR_TEXT, REPORT_GEN_TEXT, REPORT_KIND_TEXT, REPORT_LIST_TEXT, REPORT_RISK_TEXT, REPORT_TEXT } from "@/features/report/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 
@@ -279,7 +280,9 @@ describe("api 모드 보고서", () => {
     fireEvent.click(button);
     const loading = await screen.findByRole("dialog");
     expect(within(loading).getByRole("status").textContent).toContain(REPORT_EDITOR_TEXT.generatingTitle);
-    expect(within(loading).queryByText(REPORT_EDITOR_TEXT.stepDone)).toBeNull();
+    const steps = within(within(loading).getByRole("status")).getAllByRole("listitem");
+    expect(steps.map((item) => item.textContent)).toEqual([P.noteSelected + P.done, P.reportWriting + P.active, P.draftReview + P.waiting]);
+    expect(steps[1].getAttribute("aria-current")).toBe("step");
     expect(within(loading).queryByText(REPORT_EDITOR_TEXT.stepCollect)).toBeNull();
     expect(within(loading).queryByRole("button", { name: REPORT_EDITOR_TEXT.save })).toBeNull();
     expect(button.disabled).toBe(true);

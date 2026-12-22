@@ -89,7 +89,7 @@ export const REPORT_RISK_TEXT = defineLabels("report.risk", {
 
 export const REPORT_EDITOR_TEXT = defineLabels("report.editor", {
   generatingTitle: "AI가 보고서를 작성하고 있어요",
-  generatingHint: "자료 양에 따라 시간이 걸릴 수 있습니다. 응답이 완료되면 초안을 표시합니다.",
+  generatingHint: "선택한 자료 양에 따라 시간이 걸릴 수 있습니다.",
   stepCollect: "참조 자료 수집",
   stepAnalyze: "내용 분석 · 분류",
   stepDraft: "보고서 초안 작성",

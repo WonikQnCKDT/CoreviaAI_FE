@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { ProcessingStatus } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import Modal from "@/components/ui/Modal";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
 import { deleteReport, REPORT_BODY_MAX, REPORT_TITLE_MAX, saveReport, type NoteReport, type ReportKind } from "@/features/report/api/noteReportApi";
@@ -191,7 +192,7 @@ export default function ReportEditorModal({ source, onClose, ...rest }: Props) {
   if (source.phase === "generating") {
     return (
       <Modal open title={kindLabel(source.kind)} description={T.generatingTitle} onClose={onClose} width="max-w-xl">
-        <ProcessingStatus title={T.generatingTitle} description={T.generatingHint} />
+        <ProcessingSteps title={T.generatingTitle} description={T.generatingHint} steps={[P.noteSelected, P.reportWriting, P.draftReview]} activeIndex={1} />
       </Modal>
     );
   }
