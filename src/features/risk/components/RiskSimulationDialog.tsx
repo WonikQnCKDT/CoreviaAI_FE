@@ -1,4 +1,5 @@
-import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { runManualAnalysis, runSimulation, type SimulationChange, type SimulationResult } from "@/features/risk/api/riskScoreApi";
@@ -42,7 +43,8 @@ interface Props {
  */
 export default function RiskSimulationDialog({ open, projectId, period, canAnalyze, officialSnapshotId, targets, people, onClose, onDone }: Props) {
   const [choices, setChoices] = useState<Record<number, Choice>>({});
-  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<"analysis" | "simulation" | null>(null);
+  const busy = step !== null;
   const [manual, setManual] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -51,7 +53,7 @@ export default function RiskSimulationDialog({ open, projectId, period, canAnaly
   /** 닫으면 진행 중 요청을 멈춰 닫힌 뒤 결과가 반영되지 않게 한다 */
   const close = () => {
     controller.current?.abort();
-    setBusy(false);
+    setStep(null);
     setManual(false);
     onClose();
   };
@@ -76,7 +78,7 @@ export default function RiskSimulationDialog({ open, projectId, period, canAnaly
 
   const run = async () => {
     if (busy || changes.length === 0 || tooMany) return;
-    setBusy(true);
+    setStep(canAnalyze && manual ? "analysis" : "simulation");
     setError(null);
     controller.current?.abort();
     const current = new AbortController();
@@ -86,15 +88,16 @@ export default function RiskSimulationDialog({ open, projectId, period, canAnaly
       const analysis = await runManualAnalysis({ projectId, startDate: period.start, endDate: period.end, signal: current.signal });
       if (current.signal.aborted) return;
       if (analysis.ok !== true || !analysis.data) {
-        setBusy(false);
+        setStep(null);
         setError(T.simFailed);
         return;
       }
       snapshotId = analysis.data.snapshotId;
+      setStep("simulation");
     }
     const result = await runSimulation({ projectId, snapshotId, changes, signal: current.signal });
     if (current.signal.aborted) return;
-    setBusy(false);
+    setStep(null);
     if (result.ok !== true) {
       setError(result.failure.kind === "timeout" ? T.requestTimeout : result.failure.kind === "http" && result.failure.status === 400 ? T.simInvalid : T.simFailed);
       return;
@@ -126,7 +129,7 @@ export default function RiskSimulationDialog({ open, projectId, period, canAnaly
           {manual && <p className="text-caption text-fg-muted">{T.simPeriod} {period.start} ~ {period.end} · {T.simManualHint}</p>}
         </div>
       )}
-      {busy && <div className="mt-3"><ProcessingStatus title={T.simRunning} compact /></div>}
+      {busy && <div className="mt-3"><ProcessingSteps title={T.simRunning} steps={canAnalyze && manual ? [P.simulationConditions, P.manualAnalysis, P.simulationCalc, P.effectReview] : [P.simulationConditions, P.simulationCalc, P.effectReview]} activeIndex={canAnalyze && manual && step === "simulation" ? 2 : 1} compact ai={false} /></div>}
       {targets.length === 0 ? (
         <p className="mt-3 text-label text-fg-muted">{T.simNoTarget}</p>
       ) : (

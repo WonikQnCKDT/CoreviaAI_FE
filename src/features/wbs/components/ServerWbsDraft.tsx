@@ -1,4 +1,5 @@
-import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
@@ -342,7 +343,7 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
             {busy === "generate" ? <ProcessingSpinner /> : <i className={locked ? "ri-lock-line" : "ri-sparkling-2-line"} aria-hidden="true" />} {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
           </button>
         </div>
-        {busy === "generate" && <ProcessingStatus title={WBS_DRAFT_TEXT.generating} />}
+        {busy === "generate" && <ProcessingSteps title={P.wbsTitle} description={P.wbsHint} steps={[P.wbsInput, P.wbsWriting, P.wbsReview]} activeIndex={1} />}
       </form>
 
       {applied && !review && <div className="flex justify-end">{backLink}</div>}

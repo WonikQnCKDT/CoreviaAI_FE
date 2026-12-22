@@ -1,4 +1,5 @@
-import { ProcessingStatus } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { downloadRiskReport } from "@/features/risk/api/riskActionApi";
@@ -62,7 +63,7 @@ export default function RiskReportPreview({ projectId, snapshotId, baseDate, onC
       }
     >
       {state.phase === "loading" && (
-        <ProcessingStatus title={T.previewLoading} />
+        <ProcessingSteps title={T.previewLoading} steps={[P.analysisSelected, P.pdfPreview, P.pdfReview]} activeIndex={1} />
       )}
       {state.phase === "error" && (
         <div className="space-y-2 py-6">

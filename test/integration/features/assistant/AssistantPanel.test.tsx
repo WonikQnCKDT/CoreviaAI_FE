@@ -231,7 +231,7 @@ describe("AI 도우미 패널 (api)", () => {
     askText("보안 지침 알려줘");
     await waitFor(() => expect(controller).not.toBeNull());
     await act(async () => controller?.enqueue(encoder.encode('event: progress\ndata: {"message":"관련 자료 검색 중"}\n\nevent: delta\ndata: {"text":"검색 중간 답"}\n\n')));
-    expect(await within(panel()).findByText("관련 자료 검색 중")).toBeTruthy();
+    expect((await within(panel()).findByText("관련 자료 검색 중")).closest("li")?.getAttribute("aria-current")).toBe("step");
     expect(within(panel()).getByRole("button", { name: T.send }).getAttribute("aria-busy")).toBe("true");
     expect(within(panel()).getByText("검색 중간 답")).toBeTruthy();
     await act(async () => {

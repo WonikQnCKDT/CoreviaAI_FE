@@ -1,4 +1,5 @@
-import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
+import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useEffect, useId, useRef, useState } from "react";
 import { createRiskPdf, fetchRiskPeriod, type NoteReport, type RiskPeriod } from "@/features/report/api/noteReportApi";
 import { REPORT_GEN_TEXT as G, REPORT_RISK_TEXT as T } from "@/features/report/i18n/ko";
@@ -17,7 +18,7 @@ import { formatLabel } from "@/shared/i18n/store";
 const MAX_DAYS = 90;
 type Period = { status: "loading" } | { status: "error"; failure: ApiFailure } | { status: "ready"; period: RiskPeriod };
 type Step = "period" | "analyze" | "pdf";
-const STEP_TEXT: Record<Step, string> = { period: T.stepPeriod, analyze: T.stepAnalyze, pdf: T.stepPdf };
+const STEPS: readonly Step[] = ["period", "analyze", "pdf"];
 
 interface Props {
   projectId: number;
@@ -134,7 +135,7 @@ export default function RiskReportGenerator({ projectId, projectEnd, blockedReas
         </>
       )}
       {step && (
-        <div className="mt-3"><ProcessingStatus title={STEP_TEXT[step]} compact /></div>
+        <div className="mt-3"><ProcessingSteps title={P.riskReportTitle} description={P.riskReportHint} steps={[T.stepPeriod, T.stepAnalyze, T.stepPdf]} activeIndex={STEPS.indexOf(step)} /></div>
       )}
       {blockedReason && <p className={`mt-3 rounded-lg border px-3 py-2 text-[12px] ${TONE.neutral}`}>{blockedReason}</p>}
       {notice && (
