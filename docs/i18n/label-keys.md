@@ -2282,7 +2282,7 @@
 | `report.editor.expired` | 보고서를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다. | report.editor |
 | `report.editor.footerHint` | 변경한 내용은 저장 시 반영됩니다. | report.editor |
 | `report.editor.generatedBadge` | 생성된 보고서 | report.editor |
-| `report.editor.generatingHint` | 선택한 자료 양에 따라 30초 정도 걸릴 수 있습니다. | report.editor |
+| `report.editor.generatingHint` | 자료 양에 따라 시간이 걸릴 수 있습니다. 응답이 완료되면 초안을 표시합니다. | report.editor |
 | `report.editor.generatingTitle` | AI가 보고서를 작성하고 있어요 | report.editor |
 | `report.editor.keepEditing` | 계속 수정 | report.editor |
 | `report.editor.loadFailed` | 보고서를 불러오지 못했습니다. | report.editor |
@@ -2462,11 +2462,14 @@
 | `risk.dashboard.afterScore` | 대응안 적용 후 | risk.dashboard |
 | `risk.dashboard.allAssignees` | 전체 담당자 | risk.dashboard |
 | `risk.dashboard.allTasks` | 전체 업무 | risk.dashboard |
+| `risk.dashboard.analysisInputPending` | 이 분석에는 시뮬레이션 원본 입력이 없습니다. 최신 자동 분석이 완료되면 새로고침해 주세요. | risk.dashboard |
 | `risk.dashboard.assumptionNote` | 위 값은 가정에 따른 계산 결과이며 실제 완료를 보장하지 않습니다. | risk.dashboard |
 | `risk.dashboard.baselineConfirmed` | 기준 계획 {version}을 확정했습니다. 다음 분석부터 반영됩니다. | risk.dashboard |
 | `risk.dashboard.baselineConflict` | 다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요. | risk.dashboard |
 | `risk.dashboard.baselineFailed` | 기준 계획을 확정하지 못했습니다. | risk.dashboard |
 | `risk.dashboard.baselinePmOnly` | 기준 계획은 PM이 확정합니다. | risk.dashboard |
+| `risk.dashboard.baselineWaitExpired` | 자동 분석에 시간이 더 필요합니다. 잠시 후 분석 새로고침을 눌러 주세요. | risk.dashboard |
+| `risk.dashboard.baselineWaiting` | 기준 계획을 확정했습니다. 새 자동 분석 결과를 기다리고 있습니다. | risk.dashboard |
 | `risk.dashboard.causeNone` | 지연 없음 | risk.dashboard |
 | `risk.dashboard.causePredecessor` | 앞 업무로 인한 지연 | risk.dashboard |
 | `risk.dashboard.causeSelf` | 해당 업무에서 추가 지연 | risk.dashboard |
@@ -2616,6 +2619,7 @@
 | `risk.dashboard.reduction` | {value}점 감소 예상 | risk.dashboard |
 | `risk.dashboard.refresh` | 분석 새로고침 | risk.dashboard |
 | `risk.dashboard.reportFileName` | AI리스크리포트_{project}_{date}.pdf | risk.dashboard |
+| `risk.dashboard.requestTimeout` | 서버 응답 대기 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요. | risk.dashboard |
 | `risk.dashboard.responseAction` | 대응 | risk.dashboard |
 | `risk.dashboard.responseAssumption` | 가정 | risk.dashboard |
 | `risk.dashboard.responseDelay` | 지연 | risk.dashboard |
@@ -2623,6 +2627,7 @@
 | `risk.dashboard.responseEmpty` | 대응이 필요한 항목이 없습니다. | risk.dashboard |
 | `risk.dashboard.responseEvidence` | 근거 | risk.dashboard |
 | `risk.dashboard.responseFailed` | AI 대응안을 받지 못했습니다. | risk.dashboard |
+| `risk.dashboard.responseIdle` | AI 대응안 받기를 누르면 저장된 분석 근거를 설명합니다. | risk.dashboard |
 | `risk.dashboard.responseImpact` | 일정 영향 | risk.dashboard |
 | `risk.dashboard.responseMeta` | {date} 분석 기준 · 후보 지연 {delay}건 · 과부하 {overload}명 · 영향 {impact}건 | risk.dashboard |
 | `risk.dashboard.responseOverload` | 과부하 | risk.dashboard |
@@ -2667,13 +2672,16 @@
 | `risk.dashboard.simAssumeCatchUp` | {name} · 진척률 {value}% 가정 | risk.dashboard |
 | `risk.dashboard.simAssumeHelper` | {name} · {helper} 지원 가정 | risk.dashboard |
 | `risk.dashboard.simCatchUp` | 계획 진척률({value}%)까지 진행했다고 가정 | risk.dashboard |
-| `risk.dashboard.simDescription` | 적용할 대응안을 고르세요. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
+| `risk.dashboard.simDescription` | 현재 분석을 기준으로 적용할 대응안을 고르세요. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
 | `risk.dashboard.simFailed` | 시뮬레이션을 실행하지 못했습니다. | risk.dashboard |
 | `risk.dashboard.simHelper` | 지원 담당자 추가 | risk.dashboard |
 | `risk.dashboard.simInvalid` | 변경 조건을 확인해 주세요. | risk.dashboard |
+| `risk.dashboard.simManualChoice` | 선택한 공수 분석 기간으로 별도 수동 분석 실행(PM) | risk.dashboard |
+| `risk.dashboard.simManualHint` | 별도 수동 분석 결과는 현재 공식 점수와 다를 수 있습니다. | risk.dashboard |
 | `risk.dashboard.simNeedChange` | 대응안을 하나 이상 고르세요. (최대 {max}개) | risk.dashboard |
 | `risk.dashboard.simNoHelper` | 추가 안 함 | risk.dashboard |
 | `risk.dashboard.simNoTarget` | 시뮬레이션할 지연 업무가 없습니다. | risk.dashboard |
+| `risk.dashboard.simOfficialBase` | 기준 분석 #{id} (현재 조회 중인 분석) | risk.dashboard |
 | `risk.dashboard.simPeriod` | 분석 기간 | risk.dashboard |
 | `risk.dashboard.simRun` | 시뮬레이션 실행 | risk.dashboard |
 | `risk.dashboard.simRunning` | 계산 중입니다 | risk.dashboard |
@@ -2681,6 +2689,7 @@
 | `risk.dashboard.simulate` | 가상 시뮬레이션 | risk.dashboard |
 | `risk.dashboard.snapshotFallback` | 요청한 분석 결과를 찾을 수 없어 최신 분석을 보여 줍니다. | risk.dashboard |
 | `risk.dashboard.sourceLlm` | AI 설명 | risk.dashboard |
+| `risk.dashboard.sourceMixed` | AI·규칙 기반 혼합 설명 | risk.dashboard |
 | `risk.dashboard.sourceRule` | 규칙 기반 설명 | risk.dashboard |
 | `risk.dashboard.tabCount` | {count}건 | risk.dashboard |
 | `risk.dashboard.tabDelay` | 지연 신호 | risk.dashboard |
