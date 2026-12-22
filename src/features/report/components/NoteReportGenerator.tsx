@@ -1,3 +1,4 @@
+import { ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createReportDraft, fetchReportSources, REPORT_NOTE_MAX, type NoteReport, type NoteReportKind, type ReportSource } from "@/features/report/api/noteReportApi";
 import ReportEditorModal, { type EditorSource } from "@/features/report/components/ReportEditorModal";
@@ -190,7 +191,7 @@ export default function NoteReportGenerator({ projectId, projectName, projectSta
           )}
         </div>
         <button type="button" className="btn-primary" onClick={() => void generate()} disabled={Boolean(blockedReason) || busy || sources.status !== "ready"} aria-busy={busy}>
-          <i className="ri-sparkling-2-line" aria-hidden="true" /> {busy ? T.generating : T.generate}
+          {busy ? <ProcessingSpinner /> : <i className="ri-sparkling-2-line" aria-hidden="true" />} {busy ? T.generating : T.generate}
         </button>
       </div>
 

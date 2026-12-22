@@ -1,3 +1,4 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAssistant, type AssistantReply } from "@/features/assistant/api/assistantApi";
@@ -265,9 +266,7 @@ export default function AssistantPanel() {
                   </p>
                   {exchange.status === "pending" && (
                     <>
-                      <p role="status" className="flex items-center gap-2 text-[12.5px] text-foreground-600">
-                        <i className="ri-loader-4-line animate-spin motion-reduce:animate-none" aria-hidden="true" /> {exchange.progress || T.thinking}
-                      </p>
+                      <ProcessingStatus title={exchange.progress || T.thinking} compact />
                       {exchange.streamedAnswer && <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[21px] text-foreground-900">{exchange.streamedAnswer}</p>}
                     </>
                   )}
@@ -351,8 +350,8 @@ export default function AssistantPanel() {
             }}
             className="block max-h-32 min-h-6 flex-1 resize-none bg-transparent py-1 text-[13px] leading-6 text-foreground-950 outline-none placeholder:text-foreground-400"
           />
-          <button type="submit" disabled={!input.trim() || pending} aria-label={T.send} title={T.send} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:cursor-default disabled:bg-background-200 disabled:text-foreground-400">
-            <i className="ri-arrow-up-line text-[16px]" aria-hidden="true" />
+          <button type="submit" disabled={!input.trim() || pending} aria-busy={pending} aria-label={T.send} title={T.send} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:cursor-default disabled:bg-background-200 disabled:text-foreground-400">
+            {pending ? <ProcessingSpinner className="text-[16px]" /> : <i className="ri-arrow-up-line text-[16px]" aria-hidden="true" />}
           </button>
         </div>
         <p className="mt-1.5 hidden text-right text-[10.5px] text-foreground-400 sm:block">{T.hint}</p>

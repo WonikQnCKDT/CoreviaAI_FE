@@ -76,6 +76,34 @@ export function parseInline(text: string, nested = false): MarkdownInline[] {
       }
     }
 
+    // Markdown escapes are text, not a second pass of Markdown or HTML parsing.
+    if (ch === "\\" && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1);
+      if ((next >= 33 && next <= 47) || (next >= 58 && next <= 64) || (next >= 91 && next <= 96) || (next >= 123 && next <= 126)) {
+        buffer += text[i + 1];
+        i += 2;
+        continue;
+      }
+    }
+
+    // Decode one entity at a time only in text. React still renders it as text;
+    // code spans, code blocks and link URLs are intentionally not decoded.
+    if (ch === "&") {
+      const entity = /^&(lt|gt|amp|quot|apos|#(?:[0-9]{1,7}|[xX][0-9a-fA-F]{1,6}));/.exec(text.slice(i, i + 12));
+      if (entity) {
+        const key = entity[1];
+        const named: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+        const point = key[0] === "#" ? (key[1].toLowerCase() === "x" ? Number.parseInt(key.slice(2), 16) : Number.parseInt(key.slice(1), 10)) : NaN;
+        const valid = Number.isInteger(point) && point >= 32 && point <= 0x10ffff && !(point >= 0x7f && point <= 0x9f) && !(point >= 0xd800 && point <= 0xdfff);
+        const decoded = named[key] ?? (valid ? String.fromCodePoint(point) : undefined);
+        if (decoded !== undefined) {
+          buffer += decoded;
+          i += entity[0].length;
+          continue;
+        }
+      }
+    }
+
     if (!nested && ch === "[") {
       const link = readLink(text, i);
       if (link) {

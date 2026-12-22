@@ -1,3 +1,4 @@
+import { ProcessingStatus } from "@/components/ui/ProcessingStatus";
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { downloadRiskReport } from "@/features/risk/api/riskActionApi";
@@ -61,9 +62,7 @@ export default function RiskReportPreview({ projectId, snapshotId, baseDate, onC
       }
     >
       {state.phase === "loading" && (
-        <p role="status" className="py-16 text-center text-label text-fg-muted">
-          {T.previewLoading}
-        </p>
+        <ProcessingStatus title={T.previewLoading} />
       )}
       {state.phase === "error" && (
         <div className="space-y-2 py-6">

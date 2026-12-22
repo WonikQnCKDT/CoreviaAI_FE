@@ -1,3 +1,4 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useId, useRef, useState } from "react";
 import { createRiskPdf, fetchRiskPeriod, type NoteReport, type RiskPeriod } from "@/features/report/api/noteReportApi";
 import { REPORT_GEN_TEXT as G, REPORT_RISK_TEXT as T } from "@/features/report/i18n/ko";
@@ -122,7 +123,7 @@ export default function RiskReportGenerator({ projectId, projectEnd, blockedReas
             </label>
             <div className="ml-auto flex flex-wrap gap-2">
               <button type="button" className="btn-primary" onClick={() => void generate()} disabled={Boolean(blockedReason) || Boolean(step)} aria-busy={Boolean(step)}>
-                <i className="ri-file-chart-line" aria-hidden="true" /> {step ? T.generating : T.generate}
+                {step ? <ProcessingSpinner /> : <i className="ri-file-chart-line" aria-hidden="true" />} {step ? T.generating : T.generate}
               </button>
               <button type="button" className="btn-outline" onClick={onShowSaved}>
                 {T.showSaved}
@@ -133,9 +134,7 @@ export default function RiskReportGenerator({ projectId, projectEnd, blockedReas
         </>
       )}
       {step && (
-        <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-primary-700">
-          <i className="ri-loader-4-line animate-spin" aria-hidden="true" /> {STEP_TEXT[step]}
-        </p>
+        <div className="mt-3"><ProcessingStatus title={STEP_TEXT[step]} compact /></div>
       )}
       {blockedReason && <p className={`mt-3 rounded-lg border px-3 py-2 text-[12px] ${TONE.neutral}`}>{blockedReason}</p>}
       {notice && (

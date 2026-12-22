@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
+import { ProcessingStatus } from "@/components/ui/ProcessingStatus";
 import Modal from "@/components/ui/Modal";
 import MarkdownPreview from "@/features/mywork/components/MarkdownPreview";
 import { deleteReport, REPORT_BODY_MAX, REPORT_TITLE_MAX, saveReport, type NoteReport, type ReportKind } from "@/features/report/api/noteReportApi";
@@ -9,13 +10,10 @@ import { formatLabel } from "@/shared/i18n/store";
 
 /**
  * 보고서 초안 생성 진행 → 편집·저장 창(시안 v14 생성 창).
- * - 생성 중: 단계 표시(참조 자료 수집 → 분석 → 초안 작성). 단계는 기다리는 동안의 안내이고 실제 완료는 응답이 오면이다.
+ * - 생성 중: 서버 응답까지 진행 중 상태를 유지한다. 서버가 제공하지 않는 단계 완료나 진행률을 추정하지 않는다.
  * - 완료: 제목·본문을 눌러 바로 고친다. 본문은 Markdown 원문을 저장하고, 미리보기는 원시 HTML·안전하지 않은 링크를 막는다.
  * - 저장: PUT(confirmed=true)로 발행(초안) 또는 수정(발행본). 초안을 저장하지 않고 닫으면 초안을 지운다(명세: 취소 시 DELETE).
  */
-
-const STEP_MS = 1_200;
-const STEPS = [T.stepCollect, T.stepAnalyze, T.stepDraft];
 
 export type EditorSource = { phase: "generating"; kind: ReportKind } | { phase: "ready"; report: NoteReport };
 
@@ -25,34 +23,6 @@ interface Props {
   source: EditorSource;
   onSaved: (report: NoteReport) => void;
   onClose: () => void;
-}
-
-function GeneratingSteps() {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setStep((n) => Math.min(n + 1, STEPS.length - 1)), STEP_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-  return (
-    <div className="py-8 text-center" role="status" aria-live="polite">
-      <i className="ri-sparkling-2-line text-[28px] text-primary-600" aria-hidden="true" />
-      <p className="mt-2 text-[14px] font-semibold text-foreground-950">{T.generatingTitle}</p>
-      <p className="mt-1 text-[12px] text-foreground-500">{T.generatingHint}</p>
-      <ol className="mx-auto mt-5 max-w-sm space-y-2 text-left">
-        {STEPS.map((label, index) => {
-          const state = index < step ? T.stepDone : index === step ? T.stepActive : T.stepWaiting;
-          const icon = index < step ? "ri-checkbox-circle-fill text-success" : index === step ? "ri-loader-4-line animate-spin text-primary-600" : "ri-checkbox-blank-circle-line text-foreground-400";
-          return (
-            <li key={label} className="flex items-center gap-2 rounded-lg border border-background-200 px-3 py-2 text-[12.5px]">
-              <i className={icon} aria-hidden="true" />
-              <span className="flex-1 text-foreground-800">{label}</span>
-              <span className="text-[11px] text-foreground-500">{state}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
 }
 
 function ReadyEditor({ projectId, projectName, report, onSaved, onClose }: Omit<Props, "source"> & { report: NoteReport }) {
@@ -221,7 +191,7 @@ export default function ReportEditorModal({ source, onClose, ...rest }: Props) {
   if (source.phase === "generating") {
     return (
       <Modal open title={kindLabel(source.kind)} description={T.generatingTitle} onClose={onClose} width="max-w-xl">
-        <GeneratingSteps />
+        <ProcessingStatus title={T.generatingTitle} description={T.generatingHint} />
       </Modal>
     );
   }

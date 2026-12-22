@@ -1,10 +1,11 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { requestExplanations, type ExplanationView, type Recommendation, type RecommendationStatus, type RecommendationView } from "@/features/risk/api/riskActionApi";
 import { Empty, Section } from "@/features/risk/components/RiskParts";
 import type { LoadState } from "@/features/risk/hooks/useRiskDashboardData";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
-import { fmt, TONE } from "@/features/risk/utils/riskFormat";
+import { fmt, responseSourceLabel, TONE } from "@/features/risk/utils/riskFormat";
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
@@ -20,7 +21,7 @@ const STATUS: Record<RecommendationStatus, { label: () => string; tone: keyof ty
   notScored: { label: () => T.recNotScored, tone: "neutral" },
 };
 
-type ExplainState = { phase: "idle" } | { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: ExplanationView };
+type ExplainState = { phase: "idle" } | { phase: "loading" } | { phase: "error"; timedOut: boolean } | { phase: "ready"; data: ExplanationView };
 
 interface Props {
   projectId: number;
@@ -46,7 +47,7 @@ export default function RiskRecommendations({ projectId, state, onRetry, onSimul
     setExplain({ phase: "loading" });
     const result = await requestExplanations({ projectId, snapshotId, signal: current.signal });
     if (current.signal.aborted) return;
-    setExplain(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error" });
+    setExplain(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error", timedOut: result.failure.kind === "timeout" });
   };
 
   const explanationOf = (candidateId: string) => (explain.phase === "ready" ? explain.data.items.find((e) => e.candidateId === candidateId) : undefined);
@@ -58,21 +59,19 @@ export default function RiskRecommendations({ projectId, state, onRetry, onSimul
       description={T.recDescription}
       actions={
         canExplain && (
-          <button type="button" className="btn-outline py-1 text-label" onClick={loadExplanations} disabled={explain.phase === "loading"}>
-            {explain.phase === "loading" ? T.recExplaining : T.recExplain}
+          <button type="button" className="btn-outline py-1 text-label" onClick={loadExplanations} disabled={explain.phase === "loading"} aria-busy={explain.phase === "loading"}>
+            {explain.phase === "loading" && <ProcessingSpinner />} {explain.phase === "loading" ? T.recExplaining : T.recExplain}
           </button>
         )
       }
     >
       {state.phase === "loading" && (
-        <p role="status" className="text-label text-fg-muted">
-          {T.recLoading}
-        </p>
+        <ProcessingStatus title={T.recLoading} compact />
       )}
       {state.phase === "error" && (
         <div className="space-y-2">
           <p role="alert" className="text-label text-danger">
-            {T.recFailed}
+            {state.failure.kind === "timeout" ? T.requestTimeout : T.recFailed}
           </p>
           <button type="button" className="btn-outline py-1 text-label" onClick={onRetry}>
             {T.retry}
@@ -113,8 +112,8 @@ export default function RiskRecommendations({ projectId, state, onRetry, onSimul
                     )}
                     {rec.changes.length > 0 && (
                       <div className="pl-8">
-                        <button type="button" className="btn-ghost px-2 py-1 text-label text-fg-link" onClick={() => onSimulate(rec)} disabled={simulatingId !== null}>
-                          {simulatingId === rec.candidateId ? T.simRunning : T.recSimulate}
+                        <button type="button" className="btn-ghost px-2 py-1 text-label text-fg-link" onClick={() => onSimulate(rec)} disabled={simulatingId !== null} aria-busy={simulatingId === rec.candidateId}>
+                          {simulatingId === rec.candidateId && <ProcessingSpinner />} {simulatingId === rec.candidateId ? T.simRunning : T.recSimulate}
                         </button>
                       </div>
                     )}
@@ -124,10 +123,11 @@ export default function RiskRecommendations({ projectId, state, onRetry, onSimul
             </ol>
           )}
           {state.data.searchLimited && <p className="mt-2 text-caption text-fg-muted">{formatLabel(T.recLimited, { count: state.data.evaluatedCount })}</p>}
-          {explain.phase === "ready" && <p className="mt-2 text-caption text-fg-muted">{explain.data.source === "llm" ? T.sourceLlm : T.sourceRule}</p>}
+          {explain.phase === "loading" && <div className="mt-3"><ProcessingStatus title={T.recExplaining} compact /></div>}
+          {explain.phase === "ready" && <p className="mt-2 text-caption text-fg-muted">{responseSourceLabel(explain.data.source)}</p>}
           {explain.phase === "error" && (
             <p role="alert" className="mt-2 text-label text-danger">
-              {T.recExplainFailed}
+              {explain.timedOut ? T.requestTimeout : T.recExplainFailed}
             </p>
           )}
         </>

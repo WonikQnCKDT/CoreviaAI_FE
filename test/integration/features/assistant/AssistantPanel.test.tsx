@@ -232,12 +232,15 @@ describe("AI 도우미 패널 (api)", () => {
     await waitFor(() => expect(controller).not.toBeNull());
     await act(async () => controller?.enqueue(encoder.encode('event: progress\ndata: {"message":"관련 자료 검색 중"}\n\nevent: delta\ndata: {"text":"검색 중간 답"}\n\n')));
     expect(await within(panel()).findByText("관련 자료 검색 중")).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: T.send }).getAttribute("aria-busy")).toBe("true");
     expect(within(panel()).getByText("검색 중간 답")).toBeTruthy();
     await act(async () => {
       controller?.enqueue(encoder.encode(`event: result\ndata: ${JSON.stringify({ outcome: "ANSWERED", answer: "검색 중간 답", aiGenerated: true, intent: "KB_SEARCH", sources: [], pendingAction: null })}\n\nevent: done\ndata: {}\n\n`));
       controller?.close();
     });
     expect(await within(panel()).findByText("검색 중간 답")).toBeTruthy();
+    expect(within(panel()).queryByText("관련 자료 검색 중")).toBeNull();
+    expect(within(panel()).getByRole("button", { name: T.send }).getAttribute("aria-busy")).toBe("false");
   });
 
   it("실패하면 안내와 다시 묻기를 보이고, 다시 물으면 같은 질문을 보낸다. 기다리는 동안은 보내기가 꺼진다", async () => {
