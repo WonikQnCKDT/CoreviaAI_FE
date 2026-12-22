@@ -37,6 +37,13 @@ export interface AssistantStep {
   done: boolean;
 }
 
+/** 챗봇이 화면에 알려 주는 이동 안내(SCRUM-204). 서버가 어디로 가면 되는지만 알려 주고, 이동은 화면이 한다 */
+export interface AssistantNavigation {
+  target: "RISK_REPORT";
+  /** 서버 프로젝트 번호 */
+  projectId: number;
+}
+
 export interface AssistantReply {
   mode: AssistantMode;
   found: boolean;
@@ -44,6 +51,8 @@ export interface AssistantReply {
   aiGenerated: boolean;
   steps: AssistantStep[];
   cards: AssistantCard[];
+  /** 서버가 이동 안내를 줬을 때만 있다 */
+  navigation?: AssistantNavigation;
 }
 
 const MODES: readonly AssistantMode[] = ["SUMMARY", "KB_ANSWER", "NO_EVIDENCE"];
@@ -100,6 +109,13 @@ const toStep = (raw: unknown): AssistantStep | null => {
   return label ? { label, done: raw.status !== "running" } : null;
 };
 
+/** 이동 안내를 확인한다. 모르는 종류이거나 프로젝트 번호가 올바르지 않으면 null(이동하지 않는다) */
+const toNavigation = (raw: unknown): AssistantNavigation | null => {
+  if (!isRecord(raw) || raw.target !== "RISK_REPORT") return null;
+  const projectId = positiveInt(raw.projectId);
+  return projectId ? { target: "RISK_REPORT", projectId } : null;
+};
+
 /** 응답 확인과 변환. 필수 값(mode·answer)이 어긋나면 null */
 export const toAssistantReply = function (dto: unknown): AssistantReply | null {
   if (!isRecord(dto) || !MODES.includes(dto.mode as AssistantMode) || typeof dto.answer !== "string") return null;
@@ -135,7 +151,8 @@ const toStreamReply = (value: unknown): AssistantReply | null => {
     if (source.type === "KB") cards.push({ type: "kb", registrationId: id, versionNo: null, title, snippet: null });
     if (source.type === "NOTE") cards.push({ type: "note", noteId: id, title, snippet: null, updatedAt: null });
   }
-  return { mode, found: mode !== "NO_EVIDENCE", answer: value.answer, aiGenerated: value.aiGenerated === true, steps: [], cards: cards.slice(0, MAX_CARDS) };
+  const navigation = toNavigation(value.navigation);
+  return { mode, found: mode !== "NO_EVIDENCE", answer: value.answer, aiGenerated: value.aiGenerated === true, steps: [], cards: cards.slice(0, MAX_CARDS), ...(navigation ? { navigation } : {}) };
 };
 
 export type AssistantStreamUpdate = { type: "progress"; message: string } | { type: "delta"; text: string };
