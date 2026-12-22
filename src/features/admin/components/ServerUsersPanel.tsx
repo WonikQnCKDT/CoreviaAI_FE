@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
+import RowMenu, { type RowMenuItem } from "@/components/ui/RowMenu";
 import { useAuth } from "@/features/auth/authContext";
 import {
   changeAdminUserAdditionalRoles,
@@ -277,20 +278,20 @@ const ServerUsersPanel = function () {
     }
     return (
       <>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1320px] border-collapse">
+        <div className="users-table-container overflow-x-auto">
+          <table className="users-table w-full border-collapse">
             <thead>
               <tr>
                 <th className="th">{ADMIN_TEXT.colUser}</th>
                 <th className="th w-36">{ADMIN_TEXT.colAccountType}</th>
-                <th className="th w-28">{ADMIN_TEXT.colExternalExpiry}</th>
-                <th className="th w-40">{ADMIN_TEXT.colDepartment}</th>
-                <th className="th w-32">{ADMIN_TEXT.colJobTitle}</th>
+                <th className="th users-col-expiry w-28">{ADMIN_TEXT.colExternalExpiry}</th>
+                <th className="th users-col-dept w-40">{ADMIN_TEXT.colDepartment}</th>
+                <th className="th users-col-job w-32">{ADMIN_TEXT.colJobTitle}</th>
                 <th className="th w-40">{ADMIN_TEXT.colSystemRole}</th>
-                <th className="th w-32">{ADMIN_TEXT.colHubAdmin}</th>
+                <th className="th users-col-hub w-32">{ADMIN_TEXT.colHubAdmin}</th>
                 <th className="th w-20">{ADMIN_TEXT.colStatus}</th>
-                <th className="th w-36">{ADMIN_TEXT.colLastLogin}</th>
-                <th className="th w-80">{ADMIN_TEXT.colManage}</th>
+                <th className="th users-col-login w-36">{ADMIN_TEXT.colLastLogin}</th>
+                <th className="th users-th-manage">{ADMIN_TEXT.colManage}</th>
               </tr>
             </thead>
             <tbody>
@@ -302,9 +303,35 @@ const ServerUsersPanel = function () {
                 const hubAdmin = isKnowledgeHubAdmin(user);
                 const hubBusy = hubSaving.has(id);
                 const hubError = hubErrors[id];
+                const openReset = () => {
+                  setResetDescription(undefined);
+                  setResetTarget({ name, serverUserId: id });
+                };
+                const toggleStatus = () => openChange({ kind: "status", user, status: active ? "inactive" : "active" });
+                // 좁은 폭에서 [수정] 말고는 ⋯ 메뉴로 접는다. 지식 허브 열을 숨긴 폭에서도 지정·해제할 수 있게 메뉴에 둔다
+                const menuItems: RowMenuItem[] = [
+                  { key: "external", label: ADMIN_TEXT.externalAccountButton, icon: "ri-building-line", onClick: () => setExternalAccountUser(user) },
+                  { key: "history", label: BUTTON_TEXT.history, icon: "ri-history-line", onClick: () => setHistoryUser(user) },
+                  { key: "reset", label: BUTTON_TEXT.resetPassword, icon: "ri-key-2-line", onClick: openReset },
+                  {
+                    key: "hub",
+                    label: hubAdmin ? ADMIN_TEXT.hubAdminRevokeMenu : ADMIN_TEXT.hubAdminGrantMenu,
+                    icon: "ri-book-shelf-line",
+                    disabled: hubBusy,
+                    onClick: () => void toggleHubAdmin(user),
+                  },
+                  {
+                    key: "status",
+                    label: active ? BUTTON_TEXT.deactivate : BUTTON_TEXT.activate,
+                    icon: active ? "ri-user-unfollow-line" : "ri-user-follow-line",
+                    disabled: isSelf,
+                    danger: active,
+                    onClick: toggleStatus,
+                  },
+                ];
                 return (
-                  <tr key={id} className="border-b border-background-200 last:border-0">
-                    <td className="td">
+                  <tr key={id} className="users-row border-b border-background-200 last:border-0">
+                    <td className="td users-cell-user">
                       <span className="flex items-center gap-2">
                         <Avatar name={name} size="xs" />
                         <span className="min-w-0">
@@ -313,26 +340,45 @@ const ServerUsersPanel = function () {
                             {isSelf && (
                               <span className="rounded border border-background-300 px-1 text-xs text-foreground-600">{ADMIN_TEXT.self}</span>
                             )}
+                            {/* 지식 허브 열을 숨긴 폭에서는 이름 옆 배지로 보인다 */}
+                            {hubAdmin && (
+                              <span className="users-hub-badge whitespace-nowrap rounded border border-primary-200 bg-primary-50 px-1 text-xs text-primary-700">{ADMIN_TEXT.hubAdminBadge}</span>
+                            )}
                           </span>
                           <span className="block font-mono text-xs text-foreground-500">{loginId}</span>
+                          {/* 부서·직무·마지막 로그인 열을 숨긴 폭에서는 이름 아래에 보인다 */}
+                          {departmentName && <span className="users-dept-line text-xs text-foreground-600">{departmentName}</span>}
+                          {jobTitle && <span className="users-job-line text-xs text-foreground-600">{jobTitle}</span>}
+                          <span className="users-login-line whitespace-nowrap text-xs tabular-nums text-foreground-500">
+                            {lastLoginAt ? formatLabel(ADMIN_TEXT.lastLoginInline, { time: formatDateTime({ iso: lastLoginAt }) }) : ADMIN_TEXT.neverLoggedIn}
+                          </span>
+                          {hubError && (
+                            <span role="alert" className="users-hub-line text-xs text-rose-600">
+                              {hubError}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </td>
-                    <td className="td text-xs">
+                    <td className="td users-cell-type text-xs">
                       <span>{accountType === "EXTERNAL" ? ADMIN_TEXT.accountTypeExternal : ADMIN_TEXT.accountTypeInternal}</span>
+                      {/* 만료일 열을 숨긴 폭에서는 계정 유형 아래에 보인다 */}
+                      {accountType === "EXTERNAL" && externalExpiresOn && (
+                        <span className="users-expiry-line whitespace-nowrap tabular-nums text-foreground-600">{formatLabel(ADMIN_TEXT.expiryInline, { date: externalExpiresOn })}</span>
+                      )}
                     </td>
-                    <td className="td text-xs tabular-nums text-foreground-600">
+                    <td className="td users-col-expiry text-xs tabular-nums text-foreground-600">
                       {accountType === "EXTERNAL" && externalExpiresOn ? <time dateTime={externalExpiresOn}>{externalExpiresOn}</time> : <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}
                     </td>
-                    <td className="td text-xs">{departmentName || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
-                    <td className="td text-xs text-foreground-600">{jobTitle || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
-                    <td className="td">
+                    <td className="td users-col-dept text-xs">{departmentName || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
+                    <td className="td users-col-job text-xs text-foreground-600">{jobTitle || <span className="text-foreground-400">{ADMIN_TEXT.none}</span>}</td>
+                    <td className="td users-cell-role">
                       <label className="sr-only" htmlFor={`role-${id}`}>
                         {formatLabel(ADMIN_TEXT.userRoleAria, { name })}
                       </label>
                       <select
                         id={`role-${id}`}
-                        className="field text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                        className="field min-w-[8.5rem] text-xs disabled:cursor-not-allowed disabled:opacity-60"
                         value={role}
                         disabled={isSelf}
                         title={isSelf ? ADMIN_TEXT.ownAccountLocked : undefined}
@@ -345,7 +391,7 @@ const ServerUsersPanel = function () {
                         ))}
                       </select>
                     </td>
-                    <td className="td">
+                    <td className="td users-col-hub">
                       {/* BE와 같이 모든 사용자(비활성·경영진·시스템 관리자·본인 포함)에게 켜고 끌 수 있다(2026-12-02 결정) */}
                       <button
                         type="button"
@@ -373,8 +419,8 @@ const ServerUsersPanel = function () {
                         </p>
                       )}
                     </td>
-                    <td className="td">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-foreground-700">
+                    <td className="td users-cell-status">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-foreground-700">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-500" : "border border-foreground-400"}`}
                           aria-hidden="true"
@@ -382,15 +428,21 @@ const ServerUsersPanel = function () {
                         {STATUS_TEXT[userStatus]}
                       </span>
                     </td>
-                    <td className="td text-xs tabular-nums text-foreground-600">
+                    <td className="td users-col-login text-xs tabular-nums text-foreground-600">
                       {lastLoginAt ? (
                         <time dateTime={lastLoginAt}>{formatDateTime({ iso: lastLoginAt })}</time>
                       ) : (
                         <span className="text-foreground-400">{ADMIN_TEXT.neverLoggedIn}</span>
                       )}
                     </td>
-                    <td className="td">
-                      <div className="flex flex-wrap items-center gap-1">
+                    <td className="td users-cell-manage">
+                      <div className="users-actions-compact items-center gap-1">
+                        <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setFormMode({ kind: "edit", user })}>
+                          {BUTTON_TEXT.edit}
+                        </button>
+                        <RowMenu label={ADMIN_TEXT.userMenu} name={name} items={menuItems} />
+                      </div>
+                      <div className="users-actions-full flex-wrap items-center gap-1">
                         <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setExternalAccountUser(user)}>
                           {ADMIN_TEXT.externalAccountButton}
                         </button>
@@ -403,10 +455,7 @@ const ServerUsersPanel = function () {
                         <button
                           type="button"
                           className="btn-ghost px-2 py-1 text-xs"
-                          onClick={() => {
-                            setResetDescription(undefined);
-                            setResetTarget({ name, serverUserId: id });
-                          }}
+                          onClick={openReset}
                         >
                           {BUTTON_TEXT.resetPassword}
                         </button>
@@ -415,7 +464,7 @@ const ServerUsersPanel = function () {
                           disabled={isSelf}
                           title={isSelf ? ADMIN_TEXT.ownAccountLocked : undefined}
                           className="btn-outline px-2 py-1 text-xs"
-                          onClick={() => openChange({ kind: "status", user, status: active ? "inactive" : "active" })}
+                          onClick={toggleStatus}
                         >
                           {active ? BUTTON_TEXT.deactivate : BUTTON_TEXT.activate}
                         </button>
