@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { MY_RISK_TEXT as T, TODO_TEXT } from "@/features/mywork/i18n/ko";
-import { canEditProgress, parseProgress, progressFailureView, riskLinkOf } from "@/features/mywork/utils/todoRisk";
+import { canEditProgress, completionFailureReason, parseProgress, progressFailureView, riskLinkOf } from "@/features/mywork/utils/todoRisk";
 
 const task = (overrides: Partial<TodoItem> = {}): TodoItem => ({
   id: 11, source: "task", key: "task-11", title: "t", dueDate: null, done: false, projectId: 77, taskStatus: "progress", urgency: 4, overdue: false,
@@ -39,5 +39,23 @@ describe("todoRisk", () => {
     expect(progressFailureView(http(400, "완료 업무는 100%만"))).toEqual({ message: "완료 업무는 100%만", reload: false });
     expect(progressFailureView({ kind: "network" })).toEqual({ message: TODO_TEXT.network, reload: false });
     expect(progressFailureView(http(503))).toEqual({ message: TODO_TEXT.serverError, reload: false });
+  });
+});
+
+describe("100% 저장 뒤 완료 처리 실패 이유", () => {
+  const http = (status: number) => ({ kind: "failed" as const, failure: { kind: "http" as const, status, code: null, message: null } });
+
+  it("완료되면 null, 칸반 꺼짐·완료 컬럼 없음은 각자의 안내", () => {
+    expect(completionFailureReason({ kind: "done" })).toBeNull();
+    expect(completionFailureReason({ kind: "kanbanOff" })).toBe(T.statusKanbanOff);
+    expect(completionFailureReason({ kind: "noColumn" })).toBe(T.statusNoColumn);
+  });
+
+  it("카드 이동 403은 권한, 409는 충돌, 그 밖의 실패는 다시 시도 안내", () => {
+    expect(completionFailureReason(http(403))).toBe(T.statusForbidden);
+    expect(completionFailureReason(http(409))).toBe(T.statusConflict);
+    expect(completionFailureReason(http(500))).toBe(T.statusFailed);
+    expect(completionFailureReason({ kind: "failed", failure: { kind: "network" } })).toBe(T.statusFailed);
+    expect(completionFailureReason({ kind: "failed", failure: { kind: "timeout" } })).toBe(T.statusFailed);
   });
 });

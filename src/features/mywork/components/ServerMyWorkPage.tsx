@@ -16,7 +16,7 @@ import ServerJournalTab from "@/features/mywork/components/ServerJournalTab";
 import ServerTodoDialog from "@/features/mywork/components/ServerTodoDialog";
 import MyWeeklyLoad from "@/features/mywork/components/MyWeeklyLoad";
 import { useMyWeeklyLoad } from "@/features/mywork/hooks/useMyWeeklyLoad";
-import { TodoJudgmentLink, TodoProgress } from "@/features/mywork/components/TodoRiskParts";
+import { TodoJudgmentLink, TodoProgress, type ProgressNotice } from "@/features/mywork/components/TodoRiskParts";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { useTodoMutations } from "@/features/mywork/hooks/useTodoMutations";
 import { useServerTodos } from "@/features/mywork/hooks/useServerTodos";
@@ -111,10 +111,10 @@ export default function ServerMyWorkPage() {
   });
   const { dialog, dialogError, busy, notice, submitDialog, toggleDone, remove, closeDialog, openCreate, openEdit } = useTodoMutations(reload);
   /** 진척률 저장 결과 안내. 저장하면 목록과 이번 주 내 공수를 다시 받는다 */
-  const [progressNotice, setProgressNotice] = useState<string | null>(null);
+  const [progressNotice, setProgressNotice] = useState<ProgressNotice | null>(null);
   const [loadKey, setLoadKey] = useState(0);
-  const onProgressSaved = (message: string) => {
-    setProgressNotice(message);
+  const onProgressSaved = (notice: ProgressNotice) => {
+    setProgressNotice(notice);
     setLoadKey((n) => n + 1);
     reload();
   };
@@ -333,8 +333,11 @@ export default function ServerMyWorkPage() {
         />
       )}
       {tab === "todo" && progressNotice && (
-        <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-caption text-success">
-          {progressNotice}
+        <p
+          role={progressNotice.tone === "error" ? "alert" : "status"}
+          className={`rounded-md px-3 py-2 text-caption ${progressNotice.tone === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}
+        >
+          {progressNotice.text}
         </p>
       )}
       {tab === "todo" && !nothingYet && kpiCards}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   assignedTasksOf,
   changeProjectMemberRole,
+  completeProject,
   fetchAllProjectMembers,
   fetchCreationOptions,
   fetchMemberHistories,
@@ -11,6 +12,7 @@ import {
   fetchRiskOverloads,
   inviteProjectMembers,
   removeProjectMember,
+  reopenProject,
   updateProjectSettings,
 } from "@/features/project/api/projectApi";
 import { fetchActionPermissions, updateActionPermissions } from "@/features/project/api/actionPermissionApi";
@@ -306,5 +308,68 @@ describe("03 인력 편중 (FR-AIR-03, 120% 초과만)", () => {
     must(await changeProjectMemberRole({ projectId: P1, userId: user("u4"), actors: ["biz", "qa"] }));
     as("u4");
     expect(must(await fetchRiskOverloads({ projectId: P1 })).assignees.every((a) => a.userId === user("u4"))).toBe(true);
+  });
+});
+
+describe("프로젝트 완료·다시 진행 (SCRUM-133)", () => {
+  const p1Tasks = () => state.tasks.filter((t) => t.projectId === "p1");
+  const finishAll = () => {
+    state = { ...state, tasks: state.tasks.map((t) => (t.projectId === "p1" ? { ...t, status: "done", progress: 100 } : t)) };
+  };
+  const code = (result: { ok: boolean; failure?: unknown }) => (result.ok ? null : (result.failure as { code?: string | null }).code ?? null);
+
+  it("완료되지 않은 말단 업무가 하나라도 있으면 409 PROJECT_HAS_ACTIVE_TASKS이고 상태·version을 바꾸지 않는다", async () => {
+    expect(p1Tasks().some((t) => t.status !== "done")).toBe(true);
+    const result = await completeProject({ projectId: P1, version: 0 });
+    expect(statusOf(result)).toBe(409);
+    expect(code(result)).toBe("PROJECT_HAS_ACTIVE_TASKS");
+    expect(p1().status).not.toBe("done");
+    expect(must(await fetchProjectDetail({ projectId: P1 }))).toMatchObject({ status: "inProgress", version: 0 });
+  });
+
+  it("말단 업무가 모두 완료면 COMPLETED로 바꾸고 version을 올린다. 다시 진행하면 IN_PROGRESS로 돌아온다", async () => {
+    finishAll();
+    const completed = must(await completeProject({ projectId: P1, version: 0 }));
+    expect(completed).toMatchObject({ status: "completed", version: 1 });
+    expect(p1().status).toBe("done");
+    const reopened = must(await reopenProject({ projectId: P1, version: 1 }));
+    expect(reopened).toMatchObject({ status: "inProgress", version: 2 });
+    expect(p1().status).not.toBe("done");
+  });
+
+  it("이미 그 상태면 version이 달라도 현재 상태를 그대로 돌려준다(멱등)", async () => {
+    finishAll();
+    must(await completeProject({ projectId: P1, version: 0 }));
+    expect(must(await completeProject({ projectId: P1, version: 0 }))).toMatchObject({ status: "completed", version: 1 });
+    must(await reopenProject({ projectId: P1, version: 1 }));
+    expect(must(await reopenProject({ projectId: P1, version: 0 }))).toMatchObject({ status: "inProgress", version: 2 });
+  });
+
+  it("version이 다르면 409 동시 수정, PM이 아니면 403", async () => {
+    finishAll();
+    expect(statusOf(await completeProject({ projectId: P1, version: 5 }))).toBe(409);
+    as("u2");
+    expect(statusOf(await completeProject({ projectId: P1, version: 0 }))).toBe(403);
+    as("u11");
+    expect(statusOf(await completeProject({ projectId: P1, version: 0 }))).toBe(403);
+    expect(p1().status).not.toBe("done");
+  });
+
+  it("상위 업무는 하위 업무로 판단한다: 상위가 미완료여도 말단이 모두 완료면 완료할 수 있다", async () => {
+    finishAll();
+    const parentId = p1Tasks().find((t) => p1Tasks().some((c) => c.parentId === t.id))?.id;
+    expect(parentId).toBeDefined();
+    state = { ...state, tasks: state.tasks.map((t) => (t.id === parentId ? { ...t, status: "progress" } : t)) };
+    expect(must(await completeProject({ projectId: P1, version: 0 }))).toMatchObject({ status: "completed" });
+  });
+
+  it("보관된 프로젝트는 완료·다시 진행 모두 409 PROJECT_ARCHIVED_READ_ONLY이고 상태를 바꾸지 않는다", async () => {
+    finishAll();
+    state = { ...state, projects: state.projects.map((p) => (p.id === "p1" ? { ...p, archivedAt: "2026-12-01T00:00:00Z" } : p)) };
+    for (const result of [await completeProject({ projectId: P1, version: 0 }), await reopenProject({ projectId: P1, version: 0 })]) {
+      expect(statusOf(result)).toBe(409);
+      expect(code(result)).toBe("PROJECT_ARCHIVED_READ_ONLY");
+    }
+    expect(p1().status).not.toBe("done");
   });
 });

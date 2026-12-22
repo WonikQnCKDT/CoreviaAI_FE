@@ -193,6 +193,31 @@ export const PROJECT_SETTINGS_TEXT = defineLabels("project.settings", {
   serverMembers: "서버 멤버 목록 기준",
 });
 
+/** 프로젝트 완료·다시 진행 (FR-PRJ-05, SCRUM-133). 완료 조건은 삭제와 같다: 완료되지 않은 말단 업무가 없어야 한다 */
+export const PROJECT_COMPLETION_TEXT = defineLabels("project.completion", {
+  sectionTitle: "프로젝트 완료",
+  guide: "모든 업무가 완료돼야 프로젝트를 완료할 수 있습니다. 완료하면 개요와 프로젝트 목록에 '완료'로 표시되고 AI 리스크 분석에서 빠집니다.",
+  doneGuide: "완료된 프로젝트입니다. 다시 진행하면 진행 중으로 바뀌고 AI 리스크 분석 대상에 다시 포함됩니다.",
+  completeButton: "프로젝트 완료",
+  reopenButton: "다시 진행",
+  completeModalTitle: "프로젝트를 완료하시겠습니까?",
+  completeModalDescription: "완료 후에도 내용은 그대로 볼 수 있고 수정할 수 있습니다. 필요하면 멤버·설정에서 다시 진행으로 되돌릴 수 있습니다.",
+  reopenModalTitle: "프로젝트를 다시 진행하시겠습니까?",
+  reopenModalDescription: "프로젝트 상태가 진행 중으로 바뀌고 AI 리스크 분석 대상에 다시 포함됩니다.",
+  completeConfirm: "완료",
+  reopenConfirm: "다시 진행",
+  completed: "프로젝트를 완료했습니다.",
+  reopened: "프로젝트를 다시 진행 중으로 바꿨습니다.",
+  activeTasks: "완료되지 않은 업무가 있어 프로젝트를 완료할 수 없습니다. WBS에서 업무를 모두 완료한 뒤 다시 시도해 주세요.",
+  openWbs: "WBS에서 보기",
+  conflict: "다른 사람이 먼저 프로젝트를 바꿨습니다. 화면을 새로 불러왔으니 다시 시도해 주세요.",
+  forbidden: "프로젝트 PM만 완료하거나 다시 진행할 수 있습니다.",
+  archived: "보관된 프로젝트는 복원한 뒤에 완료하거나 다시 진행할 수 있습니다.",
+  failed: "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  bannerReady: "모든 업무가 완료됐어요. 프로젝트를 완료할까요?",
+  bannerOpenTasks: "진척률은 100%인데 완료 상태가 아닌 업무가 {count}건 있어요. 업무 상태를 완료로 바꾸면 프로젝트를 완료할 수 있어요.",
+});
+
 /** 서버 프로젝트 조회 상태 문구 */
 export const PROJECT_LOAD_TEXT = defineLabels("project.load", {
   loadListFailed: "프로젝트 목록을 불러오지 못했습니다",
