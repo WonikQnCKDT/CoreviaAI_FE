@@ -1,3 +1,4 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
@@ -337,10 +338,11 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
         </fieldset>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {generated && <p id="wbs-draft-generated" className="text-[12px] text-foreground-500">{WBS_DRAFT_TEXT.generatedOnce}</p>}
-          <button type="submit" className="btn-primary" disabled={busy !== null || locked} aria-describedby={generated ? "wbs-draft-generated" : undefined}>
-            <i className={locked ? "ri-lock-line" : "ri-sparkling-2-line"} /> {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
+          <button type="submit" className="btn-primary" disabled={busy !== null || locked} aria-busy={busy === "generate"} aria-describedby={generated ? "wbs-draft-generated" : undefined}>
+            {busy === "generate" ? <ProcessingSpinner /> : <i className={locked ? "ri-lock-line" : "ri-sparkling-2-line"} aria-hidden="true" />} {busy === "generate" ? WBS_DRAFT_TEXT.generating : WBS_DRAFT_TEXT.generate}
           </button>
         </div>
+        {busy === "generate" && <ProcessingStatus title={WBS_DRAFT_TEXT.generating} />}
       </form>
 
       {applied && !review && <div className="flex justify-end">{backLink}</div>}
@@ -455,8 +457,8 @@ export default function ServerWbsDraft({ project }: { project: Project & { serve
           )}
 
           <div className="flex justify-end">
-            <button type="button" className="btn-primary" onClick={apply} disabled={busy !== null}>
-              {busy === "apply" ? WBS_DRAFT_TEXT.applying : WBS_DRAFT_TEXT.apply}
+            <button type="button" className="btn-primary" onClick={apply} disabled={busy !== null} aria-busy={busy === "apply"}>
+              {busy === "apply" && <ProcessingSpinner />} {busy === "apply" ? WBS_DRAFT_TEXT.applying : WBS_DRAFT_TEXT.apply}
             </button>
           </div>
         </section>

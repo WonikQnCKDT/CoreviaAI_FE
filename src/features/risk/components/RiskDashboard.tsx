@@ -1,6 +1,7 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Recommendation } from "@/features/risk/api/riskActionApi";
-import { confirmRiskBaseline, fetchRiskBaseline, runSimulation, type RiskScore, type SimulationChange } from "@/features/risk/api/riskScoreApi";
+import { confirmRiskBaseline, fetchRiskBaseline, fetchRiskScore, runSimulation, type RiskScore, type SimulationChange } from "@/features/risk/api/riskScoreApi";
 import RiskDelayTab from "@/features/risk/components/RiskDelayTab";
 import RiskEffect from "@/features/risk/components/RiskEffect";
 import RiskReportPreview from "@/features/risk/components/RiskReportPreview";
@@ -18,7 +19,7 @@ import { assigneeOptions, filterRows, hasImpact, isDelaySignal, milestoneOutlook
 import { TONE } from "@/features/risk/utils/riskFormat";
 import type { ApiFailure } from "@/shared/api/client";
 import { formatLabel } from "@/shared/i18n/store";
-import { addDays, formatShort } from "@/utils/date";
+import { addDays } from "@/utils/date";
 
 export type RiskTab = "summary" | "delay" | "overload" | "impact";
 
@@ -28,6 +29,7 @@ const MAX_PERIOD_DAYS = 90;
 const isPeriodValid = (p: { start: string; end: string }) => Boolean(p.start && p.end) && p.start <= p.end && (Date.parse(p.end) - Date.parse(p.start)) / 86_400_000 + 1 <= MAX_PERIOD_DAYS;
 
 const failureText = (failure: ApiFailure) => {
+  if (failure.kind === "timeout") return T.requestTimeout;
   if (failure.kind === "http" && failure.status === 404) return T.notFoundApi;
   if (failure.kind === "http" && failure.status === 403) return T.forbidden;
   return T.loadFailed;
@@ -81,9 +83,7 @@ export default function RiskDashboard({ projectId, isPm, canViewDetail, today, f
       </div>
       {previewOpen && score && <RiskReportPreview projectId={projectId} snapshotId={score.snapshotId} baseDate={score.baseDate} onClose={() => setPreviewOpen(false)} />}
       {state.phase === "loading" && (
-        <p role="status" className="card px-5 py-6 text-label text-fg-muted">
-          {T.loading}
-        </p>
+        <ProcessingStatus title={T.loading} />
       )}
       {state.phase === "error" && (
         <div className="card space-y-2 px-5 py-6">
@@ -97,7 +97,7 @@ export default function RiskDashboard({ projectId, isPm, canViewDetail, today, f
       )}
       {state.phase === "ready" &&
         (state.data.score === null || state.data.score.riskScore === null ? (
-          <NoScore projectId={projectId} isPm={isPm} />
+          <NoScore projectId={projectId} isPm={isPm} onReady={reload} />
         ) : (
           <Ready key={state.data.score.snapshotId} projectId={projectId} isPm={isPm} canViewDetail={canViewDetail} today={today} score={state.data.score} data={state.data} focus={focus} />
         ))}
@@ -106,17 +106,44 @@ export default function RiskDashboard({ projectId, isPm, canViewDetail, today, f
 }
 
 /** 점수 미산정(기준 계획 없음 등). 0점과 구분해 안내하고, PM은 기준 계획을 확정할 수 있다 */
-function NoScore({ projectId, isPm }: { projectId: number; isPm: boolean }) {
+function NoScore({ projectId, isPm, onReady }: { projectId: number; isPm: boolean; onReady: () => void }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const [waitingVersion, setWaitingVersion] = useState<number | null>(null);
+  useEffect(() => {
+    if (waitingVersion === null) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 120_000;
+    const check = async () => {
+      const result = await fetchRiskScore({ projectId, includeTasks: false, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (result.ok && result.data?.riskScore != null && result.data.scoreBasis?.planVersion === `V${waitingVersion}`) {
+        onReady();
+        return;
+      }
+      if (Date.now() >= deadline) {
+        setWaitingVersion(null);
+        setNotice({ tone: "success", text: T.baselineWaitExpired });
+        return;
+      }
+      timer = setTimeout(check, 5_000);
+    };
+    timer = setTimeout(check, 2_000);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [projectId, waitingVersion, onReady]);
   const confirm = async () => {
-    if (busy) return;
+    if (busy || waitingVersion !== null) return;
     setBusy(true);
     setNotice(null);
     const current = await fetchRiskBaseline({ projectId });
     const result = current.ok === true ? await confirmRiskBaseline({ projectId, expectedVersion: current.data.version }) : current;
     setBusy(false);
-    if (result.ok === true) return setNotice({ tone: "success", text: formatLabel(T.baselineConfirmed, { version: `V${result.data.version}` }) });
+    if (result.ok === true) {
+      setNotice({ tone: "success", text: T.baselineWaiting });
+      setWaitingVersion(result.data.version);
+      return;
+    }
     const conflict = result.failure.kind === "http" && result.failure.status === 409;
     setNotice({ tone: "danger", text: conflict ? T.baselineConflict : T.baselineFailed });
   };
@@ -125,15 +152,15 @@ function NoScore({ projectId, isPm }: { projectId: number; isPm: boolean }) {
       <h3 className="text-body font-semibold text-fg-strong">{T.noScoreTitle}</h3>
       <p className="mt-1 text-label text-fg-muted">{T.noScoreBody}</p>
       {isPm ? (
-        <button type="button" className="btn-primary mt-3" onClick={confirm} disabled={busy}>
-          {T.confirmBaseline}
+        <button type="button" className="btn-primary mt-3" onClick={confirm} disabled={busy || waitingVersion !== null} aria-busy={busy || waitingVersion !== null}>
+          {(busy || waitingVersion !== null) && <ProcessingSpinner />} {T.confirmBaseline}
         </button>
       ) : (
         <p className="mt-3 text-caption text-fg-muted">{T.baselinePmOnly}</p>
       )}
       {notice && (
         <p role={notice.tone === "danger" ? "alert" : "status"} className={`mt-3 rounded-lg border px-3 py-2 text-label ${TONE[notice.tone]}`}>
-          {notice.text}
+          {waitingVersion !== null && <ProcessingSpinner className="mr-2" />}{notice.text}
         </p>
       )}
     </section>
@@ -169,7 +196,8 @@ function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: Re
   const [period, setPeriod] = useState({ start: addDays(base, 1), end: addDays(base, PERIOD_DAYS) });
   const periodValid = isPeriodValid(period);
   const preview = useOverloadPreview(projectId, canViewDetail && periodValid, period);
-  const recommendations = useRecommendations(projectId, score.snapshotId, canViewDetail);
+  const simulationAvailable = canViewDetail && score.simulationAvailable === true;
+  const recommendations = useRecommendations(projectId, score.snapshotId, simulationAvailable);
 
   const rows = useMemo(() => filterRows(data.rows, assigneeId, taskId), [data.rows, assigneeId, taskId]);
   const priorities = useMemo(() => priorityRows(rows), [rows]);
@@ -219,6 +247,8 @@ function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: Re
 
   const effect: ReactNode = !canViewDetail ? (
     <p className="text-label text-fg-muted">{T.effectPmOnly}</p>
+  ) : !simulationAvailable ? (
+    <p className="text-label text-fg-muted">{T.analysisInputPending}</p>
   ) : outcome ? (
     <RiskEffect
       key={`${outcome.result.snapshotId}-${outcome.assumptions.join("|")}`}
@@ -237,7 +267,11 @@ function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: Re
   const insights: ReactNode = canViewDetail ? (
     <div className="grid gap-4 xl:grid-cols-2">
       <div className="space-y-2">
-        <RiskRecommendations key={score.snapshotId} projectId={projectId} state={recommendations.state} onRetry={recommendations.retry} onSimulate={simulateRecommendation} simulatingId={simulatingId} />
+        {simulationAvailable ? (
+          <RiskRecommendations key={score.snapshotId} projectId={projectId} state={recommendations.state} onRetry={recommendations.retry} onSimulate={simulateRecommendation} simulatingId={simulatingId} />
+        ) : (
+          <section className="card px-5 py-4"><h3 className="font-semibold text-fg-strong">{T.recTitle}</h3><p role="status" className="mt-2 text-label text-fg-muted">{T.analysisInputPending}</p></section>
+        )}
         {recError && (
           <p role="alert" className="text-label text-danger">
             {T.simFailed}
@@ -295,7 +329,12 @@ function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: Re
             ))}
           </select>
         </div>
-        <p className="text-caption text-fg-muted">{formatLabel(T.meta, { date: formatShort(score.baseDate), version: score.scoreBasis?.planVersion || "-" })}</p>
+        {tab === "summary" ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-outline py-1 text-label" onClick={() => setGuide("dictionary")}>{T.delayDictionary}</button>
+            <button type="button" className="btn-outline py-1 text-label" onClick={() => setGuide("process")}>{T.delayProcess}</button>
+          </div>
+        ) : null}
       </div>
 
       <div id="risk-tab-panel" role="tabpanel" aria-labelledby={`risk-tab-${tab}`}>
@@ -307,27 +346,27 @@ function Ready({ projectId, isPm, canViewDetail, today, score, data, focus }: Re
             historyFailed={data.historyFailed}
             priorities={priorities}
             reductions={reductions}
-            canSimulate={canViewDetail && (!isPm || periodValid)}
+            canSimulate={simulationAvailable}
             insights={insights}
             effect={effect}
-            scenarios={canViewDetail && <RiskScenarios key={`${scenarioSnapshot}-${scenarioReload}`} projectId={projectId} snapshotId={scenarioSnapshot} />}
+            scenarios={simulationAvailable ? <RiskScenarios key={`${scenarioSnapshot}-${scenarioReload}`} projectId={projectId} snapshotId={scenarioSnapshot} /> : null}
             onCriteria={() => setGuide("criteria")}
             onOpenTask={openTask}
             onSimulate={() => setSimOpen(true)}
           />
         )}
-        {tab === "delay" && <RiskDelayTab rows={rows} onDictionary={() => setGuide("dictionary")} onProcess={() => setGuide("process")} />}
+        {tab === "delay" && <RiskDelayTab rows={rows} />}
         {tab === "overload" && <RiskOverloadTab canView={canViewDetail} state={preview.state} period={period} periodValid={periodValid} rows={data.rows} assigneeId={assigneeId} onPeriod={setPeriod} onRetry={preview.retry} />}
         {tab === "impact" && <RiskImpactTab summary={score.summary} rows={rows} milestones={milestones} milestonesFailed={data.milestonesFailed} />}
       </div>
 
       <RiskGuideDialog guide={guide} onClose={() => setGuide(null)} />
-      {canViewDetail && (
+      {simulationAvailable && (
         <RiskSimulationDialog
           open={simOpen}
           projectId={projectId}
           period={period}
-          canAnalyze={isPm}
+          canAnalyze={isPm && periodValid && focus?.snapshotId === undefined}
           officialSnapshotId={score.snapshotId}
           targets={priorityRows(data.rows)}
           people={people}

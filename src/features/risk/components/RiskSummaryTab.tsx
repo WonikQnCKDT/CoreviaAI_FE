@@ -8,7 +8,7 @@ import { hasImpact, type RiskTaskRow } from "@/features/risk/utils/riskDashboard
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
-/** 종합 현황: 위험 점수·세부 점수, 대응 우선순위(추천 효과), 점수 추이, 개선 추천·AI 대응안, 변경 사항(준비 중), 예상 효과(시뮬레이션)·시나리오 */
+/** 종합 현황: 위험 점수·세부 점수, 대응 우선순위(추천 효과), 점수 추이, 개선 추천·AI 대응안, 예상 효과(시뮬레이션)·시나리오 */
 
 const PARTS = [
   { key: "delayPoints", label: () => T.partDelay, max: 30 },
@@ -137,10 +137,6 @@ export default function RiskSummaryTab({ score, delta, history, historyFailed, p
       <RiskScoreTrend history={history} failed={historyFailed} />
 
       {insights}
-
-      <Section title={T.changesTitle}>
-        <Empty text={T.changesPending} />
-      </Section>
 
       <Section
         title={T.effectTitle}

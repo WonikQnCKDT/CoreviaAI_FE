@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ReportPage from "@/pages/project-detail/report";
 import { useDemoStore } from "@/stores/DemoStore";
 import { REPORT_EDITOR_TEXT, REPORT_GEN_TEXT, REPORT_KIND_TEXT, REPORT_LIST_TEXT, REPORT_RISK_TEXT, REPORT_TEXT } from "@/features/report/i18n/ko";
@@ -262,6 +262,35 @@ describe("api 모드 보고서", () => {
     expect(calls.some((c) => c.path === "/api/projects/77/note-reports?page=1&size=10&sort=latest")).toBe(true);
     expect(calls.some((c) => c.path === "/api/projects/77/note-reports/sources?kind=PROGRESS&personal=false")).toBe(true);
     expect(unexpected).toEqual([]);
+  });
+
+  it.each(["WEEKLY", "PROGRESS", "MEETING"] as const)("%s 보고서는 응답이 도착할 때까지 생성 중 상태를 유지한다", async (kind) => {
+    let finish: (response: Response) => void = () => undefined;
+    const draft = view({ kind, title: "생성된 초안", body: "## 실제 응답", publishedAt: null });
+    const { calls } = renderServer({
+      ...apiHandlers(),
+      "POST /api/projects/77/note-reports/drafts": () => new Promise<Response>((resolve) => (finish = resolve)),
+    });
+    await screen.findByRole("table");
+    const kindGroup = screen.getByRole("group", { name: REPORT_TEXT.kindGroup });
+    fireEvent.click(within(kindGroup).getByRole("button", { name: new RegExp(REPORT_KIND_TEXT[kind]) }));
+    await screen.findByRole("checkbox", { name: /공유 진행 노트/ });
+    const button = screen.getByRole("button", { name: new RegExp(REPORT_GEN_TEXT.generate) }) as HTMLButtonElement;
+    fireEvent.click(button);
+    const loading = await screen.findByRole("dialog");
+    expect(within(loading).getByRole("status").textContent).toContain(REPORT_EDITOR_TEXT.generatingTitle);
+    expect(within(loading).queryByText(REPORT_EDITOR_TEXT.stepDone)).toBeNull();
+    expect(within(loading).queryByText(REPORT_EDITOR_TEXT.stepCollect)).toBeNull();
+    expect(within(loading).queryByRole("button", { name: REPORT_EDITOR_TEXT.save })).toBeNull();
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(button);
+    expect(calls.filter((c) => c.path.endsWith("/drafts"))).toHaveLength(1);
+
+    await act(async () => finish(jsonOk(draft)));
+    const editor = await readyEditor();
+    expect(within(editor).getByText(REPORT_EDITOR_TEXT.doneSubtitle)).toBeTruthy();
+    expect(within(editor).queryByText(REPORT_EDITOR_TEXT.generatingHint)).toBeNull();
   });
 
   it("초안을 만들어 저장하면 PUT에 revision·confirmed를 보낸다", async () => {

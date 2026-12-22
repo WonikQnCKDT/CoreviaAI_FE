@@ -86,6 +86,24 @@ describe("parseInline: 인라인 문법과 XSS 입력", () => {
     expect(parseInline("")).toEqual([]);
   });
 
+  it("비교 기호·숫자 엔티티·Markdown 이스케이프를 텍스트에서 한 번만 복원한다", () => {
+    expect(parseInline("D11 &gt; 0 / D05 &lt; 0 / D01\\~D11 / &#x3E; / &#60;")).toEqual([
+      { kind: "text", value: "D11 > 0 / D05 < 0 / D01~D11 / > / <" },
+    ]);
+    expect(parseInline("&amp;gt; &lt;script&gt;alert(1)&lt;/script&gt;")).toEqual([
+      { kind: "text", value: "&gt; <script>alert(1)</script>" },
+    ]);
+    expect(parseInline("`&gt; D01\\~D11`")).toEqual([{ kind: "code", value: "&gt; D01\\~D11" }]);
+  });
+
+  it("표의 판정 기준과 제목에 저장된 엔티티 및 이스케이프를 복원한다", () => {
+    expect(parseMarkdown("## D01\\~D11\n| 기준 |\n| --- |\n| D11 &gt; 0 |")).toEqual([
+      { kind: "heading", level: 2, children: [{ kind: "text", value: "D01~D11" }] },
+      { kind: "table", header: [[{ kind: "text", value: "기준" }]], alignment: [undefined], rows: [[[{ kind: "text", value: "D11 > 0" }]]] },
+    ]);
+    expect(linksOf("[위험](&#106;avascript:alert(1))")).toEqual([]);
+  });
+
   it("공백으로 시작하는 * 는 기울임이 되지 않는다", () => {
     expect(parseInline("곱셈 2 * 3 * 4")).toEqual([{ kind: "text", value: "곱셈 2 * 3 * 4" }]);
   });

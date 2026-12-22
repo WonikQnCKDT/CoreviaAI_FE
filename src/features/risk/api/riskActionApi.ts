@@ -8,7 +8,7 @@ import { apiRequest, type ApiResult } from "@/shared/api/client";
  */
 
 export type RecommendationStatus = "improved" | "noChange" | "worsened" | "notScored";
-export type ResponseSource = "llm" | "ruleBased";
+export type ResponseSource = "llm" | "mixed" | "ruleBased";
 export type ResponseType = "delay" | "overload" | "impact";
 
 export interface Recommendation {
@@ -94,7 +94,7 @@ export interface ScenarioComparison {
 
 const STATUS: Record<string, RecommendationStatus> = { IMPROVED: "improved", NO_CHANGE: "noChange", WORSENED: "worsened", NOT_SCORED: "notScored" };
 const TYPE: Record<string, ResponseType> = { DELAY: "delay", OVERLOAD: "overload", IMPACT: "impact" };
-const source = (v: unknown): ResponseSource => (v === "LLM" ? "llm" : "ruleBased");
+const source = (v: unknown): ResponseSource => (v === "LLM" ? "llm" : v === "MIXED" ? "mixed" : "ruleBased");
 /** 후보 ID는 서버가 문자열 또는 숫자로 줄 수 있다 */
 const candidateIdOf = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 
@@ -159,13 +159,13 @@ const scenarios = (v: unknown) => list(v).map(toScenario).filter((s): s is Scena
 
 /** GET .../risk-analyses/{snapshotId}/recommendations — 정량 효과 순 개선 추천(LLM 미사용) */
 export const fetchRecommendations = async function ({ projectId, snapshotId, signal }: { projectId: number; snapshotId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<unknown>({ path: `${analysisPath(projectId, snapshotId)}/recommendations`, signal });
+  const result = await apiRequest<unknown>({ path: `${analysisPath(projectId, snapshotId)}/recommendations`, signal, timeoutMs: 60_000 });
   return mapResult(result, (dto) => toRecommendationView(dto, snapshotId));
 };
 
 /** POST .../recommendations/explanations — 추천마다 근거·가정 설명. LLM이 실패하면 서버가 규칙 문장으로 대신한다 */
 export const requestExplanations = async function ({ projectId, snapshotId, signal }: { projectId: number; snapshotId: number; signal?: AbortSignal }) {
-  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/recommendations/explanations`, signal });
+  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/recommendations/explanations`, signal, timeoutMs: 200_000 });
   return mapResult(result, (dto): ExplanationView => {
     const d = isObj(dto) ? dto : {};
     return {
@@ -181,7 +181,7 @@ export const requestExplanations = async function ({ projectId, snapshotId, sign
 /** POST .../risk-response?snapshotId= — 지연·과부하·영향 유형별 AI 대응안. snapshotId를 빼면 최신 공식 분석 */
 export const requestRiskResponse = async function ({ projectId, snapshotId, signal }: { projectId: number; snapshotId?: number; signal?: AbortSignal }) {
   const query = snapshotId === undefined ? "" : `?snapshotId=${encodeURIComponent(String(snapshotId))}`;
-  const result = await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-response${query}`, signal });
+  const result = await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-response${query}`, signal, timeoutMs: 200_000 });
   return mapResult(result, (dto): RiskResponse => {
     const d = isObj(dto) ? dto : {};
     return {
@@ -214,7 +214,7 @@ export const saveScenario = async function ({
   changes: SimulationChange[];
   signal?: AbortSignal;
 }): Promise<ApiResult<ScenarioSummary | null>> {
-  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/scenarios`, body: { requestId, name, changes }, signal });
+  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/scenarios`, body: { requestId, name, changes }, signal, timeoutMs: 60_000 });
   return mapResult(result, (dto) => (isObj(dto) ? toScenario(dto) : null));
 };
 
@@ -229,7 +229,7 @@ export const fetchScenarios = async function ({ projectId, snapshotId, page = 0,
 
 /** POST .../scenarios/compare — 2~5개 비교(읽기 전용) */
 export const compareScenarios = async function ({ projectId, snapshotId, scenarioIds, signal }: { projectId: number; snapshotId: number; scenarioIds: number[]; signal?: AbortSignal }) {
-  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/scenarios/compare`, body: { scenarioIds }, signal });
+  const result = await apiRequest<unknown>({ method: "POST", path: `${analysisPath(projectId, snapshotId)}/scenarios/compare`, body: { scenarioIds }, signal, timeoutMs: 60_000 });
   return mapResult(result, (dto): ScenarioComparison => {
     const d = isObj(dto) ? dto : {};
     return {
@@ -245,7 +245,7 @@ export const compareScenarios = async function ({ projectId, snapshotId, scenari
  * 성공 응답인데 PDF가 아니면(프록시 오류 페이지 등) 실패로 본다.
  */
 export const downloadRiskReport = async function ({ projectId, snapshotId, signal }: { projectId: number; snapshotId: number; signal?: AbortSignal }): Promise<ApiResult<Blob>> {
-  const result = await apiRequest<Blob>({ path: `${projectPath(projectId)}/risk-report?snapshotId=${encodeURIComponent(String(snapshotId))}`, responseType: "blob", signal });
+  const result = await apiRequest<Blob>({ path: `${projectPath(projectId)}/risk-report?snapshotId=${encodeURIComponent(String(snapshotId))}`, responseType: "blob", signal, timeoutMs: 60_000 });
   if (result.ok === false) return result;
   const blob = result.data;
   if (!(blob instanceof Blob) || /json|html/i.test(blob.type)) return { ok: false, failure: { kind: "http", status: 500, code: null, message: null } };

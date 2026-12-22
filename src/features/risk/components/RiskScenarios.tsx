@@ -1,3 +1,4 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { compareScenarios, fetchScenarios, type ScenarioComparison, type ScenarioSummary } from "@/features/risk/api/riskActionApi";
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
 const MIN_COMPARE = 2;
 const MAX_COMPARE = 5;
 
-type ListState = { phase: "loading" } | { phase: "error" } | { phase: "ready"; items: ScenarioSummary[]; hasMore: boolean; page: number };
+type ListState = { phase: "loading" } | { phase: "error"; timedOut: boolean } | { phase: "ready"; items: ScenarioSummary[]; hasMore: boolean; page: number };
 type CompareState = { phase: "idle" } | { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: ScenarioComparison };
 
 const scoreText = (v: number | null) => (v === null ? T.noScore : formatLabel(T.scoreValue, { value: fmt(v) }));
@@ -31,6 +32,7 @@ interface Props {
 export default function RiskScenarios({ projectId, snapshotId }: Props) {
   const [list, setList] = useState<ListState>({ phase: "loading" });
   const [page, setPage] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [compare, setCompare] = useState<CompareState>({ phase: "idle" });
   const compareController = useRef<AbortController | null>(null);
@@ -40,15 +42,16 @@ export default function RiskScenarios({ projectId, snapshotId }: Props) {
     const controller = new AbortController();
     fetchScenarios({ projectId, snapshotId, page, size: PAGE_SIZE, signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
-      if (result.ok !== true) return setList({ phase: "error" });
+      if (result.ok !== true) return setList({ phase: "error", timedOut: result.failure.kind === "timeout" });
       const { items, page: current, totalPages } = result.data;
       // 다음 쪽은 앞 쪽 뒤에 붙인다. 첫 쪽이면 새로 채운다
       setList((prev) => ({ phase: "ready", items: current > 0 && prev.phase === "ready" ? [...prev.items, ...items] : items, hasMore: current + 1 < totalPages, page: current }));
     });
     return () => controller.abort();
-  }, [projectId, snapshotId, page]);
+  }, [projectId, snapshotId, page, attempt]);
 
   const toggle = (id: number) => {
+    compareController.current?.abort();
     setCompare({ phase: "idle" });
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= MAX_COMPARE ? prev : [...prev, id]));
   };
@@ -70,20 +73,19 @@ export default function RiskScenarios({ projectId, snapshotId }: Props) {
       title={T.scenarioTitle}
       description={`${T.scenarioDescription} · ${formatLabel(T.scenarioBase, { id: snapshotId })}`}
       actions={
-        <button type="button" className="btn-outline py-1 text-label" onClick={runCompare} disabled={!canCompare || compare.phase === "loading"}>
-          {compare.phase === "loading" ? T.scenarioComparing : formatLabel(T.scenarioCompare, { count: selected.length })}
+        <button type="button" className="btn-outline py-1 text-label" onClick={runCompare} disabled={!canCompare || compare.phase === "loading"} aria-busy={compare.phase === "loading"}>
+          {compare.phase === "loading" && <ProcessingSpinner />} {compare.phase === "loading" ? T.scenarioComparing : formatLabel(T.scenarioCompare, { count: selected.length })}
         </button>
       }
     >
       {list.phase === "loading" && (
-        <p role="status" className="text-label text-fg-muted">
-          {T.scenarioLoading}
-        </p>
+        <ProcessingStatus title={T.scenarioLoading} compact />
       )}
       {list.phase === "error" && (
-        <p role="alert" className="text-label text-danger">
-          {T.scenarioFailed}
-        </p>
+        <div className="space-y-2">
+          <p role="alert" className="text-label text-danger">{list.timedOut ? T.requestTimeout : T.scenarioFailed}</p>
+          <button type="button" className="btn-outline py-1 text-label" onClick={() => { setList({ phase: "loading" }); setSelected([]); setPage(0); setAttempt((n) => n + 1); }}>{T.retry}</button>
+        </div>
       )}
       {list.phase === "ready" &&
         (list.items.length === 0 ? (
@@ -112,6 +114,7 @@ export default function RiskScenarios({ projectId, snapshotId }: Props) {
             {!canCompare && <p className="mt-2 text-caption text-fg-muted">{T.scenarioCompareHint}</p>}
           </>
         ))}
+      {compare.phase === "loading" && <div className="mt-3"><ProcessingStatus title={T.scenarioComparing} compact /></div>}
       {compare.phase === "error" && (
         <p role="alert" className="mt-2 text-label text-danger">
           {T.scenarioCompareFailed}
