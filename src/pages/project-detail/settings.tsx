@@ -19,6 +19,7 @@ import ServerFeaturesCard from "@/features/project/components/settings/ServerFea
 import ServerGateApproverPanel from "@/features/project/components/settings/ServerGateApproverPanel";
 import ServerPmDelegationCard from "@/features/project/components/settings/ServerPmDelegationCard";
 import ServerProjectDeleteCard from "@/features/project/components/settings/ServerProjectDeleteCard";
+import ServerProjectCompleteCard from "@/features/project/components/settings/ServerProjectCompleteCard";
 
 /**
  * 멤버·설정(FR-PRJ-04·05·06·14·15). 데모·api 모드가 같은 화면을 쓴다(2026-11-30 결정).
@@ -144,6 +145,14 @@ export default function ProjectSettingsPage() {
       <ServerSettingsEditor key={`settings-${serverId}`} projectId={serverId} editable={isPm} refreshKey={historyKey} onSaved={refreshHistory} />
       <ServerSettingHistoryList key={`setting-history-${serverId}`} projectId={serverId} refreshKey={historyKey} />
       <MemberHistoryList key={`history-${serverId}`} projectId={serverId} refreshKey={historyKey} />
+      <ServerProjectCompleteCard
+        key={`complete-${serverId}`}
+        projectId={serverId}
+        routeProjectId={project.id}
+        canManage={isPm && !executive}
+        completed={project.status === "done"}
+        onChanged={refreshHistory}
+      />
       <ServerProjectDeleteCard key={`delete-${serverId}`} projectId={serverId} canDelete={isPm && !executive} />
     </div>
   );

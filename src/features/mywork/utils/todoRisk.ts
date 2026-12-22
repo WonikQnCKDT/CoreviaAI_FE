@@ -1,6 +1,7 @@
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { MY_RISK_TEXT as T, TODO_TEXT } from "@/features/mywork/i18n/ko";
 import type { ApiFailure } from "@/shared/api/client";
+import type { TaskCompletion } from "@/features/mywork/api/taskCompletion";
 
 /** 내 할 일 배정 업무 줄의 AI 리스크 링크·진척률 수정 규칙(SCRUM-89) */
 
@@ -34,3 +35,13 @@ export const progressFailureView = (failure: ApiFailure): { message: string; rel
   return { message: failure.kind === "http" && failure.status >= 500 ? TODO_TEXT.serverError : TODO_TEXT.unknown, reload: false };
 };
 
+/** 진척률 100% 저장 뒤 완료 처리하지 못한 이유. 완료됐으면 null */
+export const completionFailureReason = (completion: TaskCompletion): string | null => {
+  if (completion.kind === "done") return null;
+  if (completion.kind === "kanbanOff") return T.statusKanbanOff;
+  if (completion.kind === "noColumn") return T.statusNoColumn;
+  const { failure } = completion;
+  if (failure.kind === "http" && failure.status === 403) return T.statusForbidden;
+  if (failure.kind === "http" && failure.status === 409) return T.statusConflict;
+  return T.statusFailed;
+};

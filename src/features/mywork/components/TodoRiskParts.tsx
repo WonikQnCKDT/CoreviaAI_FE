@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import type { TodoItem } from "@/features/mywork/api/todoApi";
 import { MY_RISK_TEXT as T } from "@/features/mywork/i18n/ko";
-import { canEditProgress, parseProgress, progressFailureView, riskLinkOf } from "@/features/mywork/utils/todoRisk";
+import { completeTaskOnBoard } from "@/features/mywork/api/taskCompletion";
+import { canEditProgress, completionFailureReason, parseProgress, progressFailureView, riskLinkOf } from "@/features/mywork/utils/todoRisk";
 import { JudgmentBadge } from "@/features/risk/components/RiskParts";
 import { RISK_DASHBOARD_TEXT } from "@/features/risk/i18n/ko";
 import { updateTaskProgress } from "@/features/wbs/api/wbsApi";
@@ -12,6 +13,7 @@ import { formatLabel } from "@/shared/i18n/store";
  * 내 할 일의 배정 업무 줄에 붙는 AI 리스크 조각(10. AI 리스크 분석 API v2, SCRUM-89).
  * - 판정 배지: 최신 공식 분석에서 판정이 있는 말단 업무에만 둔다. 누르면 AI 리스크 지연 탭에서 그 업무를 연다.
  * - 진척률: 현재 값을 보이고, 말단 업무이고 version을 아는 때만 PATCH .../progress로 고친다.
+ *   100%로 저장하면 칸반의 완료 컬럼으로 옮겨 상태도 완료로 바꾼다.
  *   판정은 공식 분석 결과라 진척률을 바꿔도 다음 공식 분석 전에는 그대로다.
  */
 
@@ -38,7 +40,13 @@ export function TodoJudgmentLink({ item }: { item: TodoItem }) {
   );
 }
 
-export function TodoProgress({ item, onSaved, onReload }: { item: TodoItem; onSaved: (message: string) => void; onReload: () => void }) {
+/** 진척률 저장 결과 안내. 진척률은 저장했지만 완료 처리에 실패하면 error */
+export interface ProgressNotice {
+  tone: "success" | "error";
+  text: string;
+}
+
+export function TodoProgress({ item, onSaved, onReload }: { item: TodoItem; onSaved: (notice: ProgressNotice) => void; onReload: () => void }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,12 +82,28 @@ export function TodoProgress({ item, onSaved, onReload }: { item: TodoItem; onSa
     setError(null);
     const result = await updateTaskProgress({ projectId: item.projectId, taskId: item.id, progress, version: item.taskVersion, signal: controller.signal });
     if (controller.signal.aborted) return;
-    setSaving(false);
     if (result.ok === true) {
+      const saved = result.data;
+      // 100%로 저장하면 상태도 완료로 바꾼다(WBS 화면과 같은 규칙). 서버의 진척률 API는 상태를 바꾸지 않는다
+      if (saved.progress >= 100 && saved.status !== "done") {
+        const completion = await completeTaskOnBoard({ projectId: item.projectId, taskId: item.id, version: saved.version, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setSaving(false);
+        setEditing(false);
+        const reason = completionFailureReason(completion);
+        onSaved(
+          reason === null
+            ? { tone: "success", text: formatLabel(T.progressSavedDone, { name: item.title }) }
+            : { tone: "error", text: formatLabel(T.progressSavedStatusFailed, { name: item.title, reason }) },
+        );
+        return;
+      }
+      setSaving(false);
       setEditing(false);
-      onSaved(formatLabel(T.progressSaved, { name: item.title, value: result.data.progress }));
+      onSaved({ tone: "success", text: formatLabel(T.progressSaved, { name: item.title, value: saved.progress }) });
       return;
     }
+    setSaving(false);
     if (result.failure.kind === "aborted") return;
     const view = progressFailureView(result.failure);
     setError(view.message);

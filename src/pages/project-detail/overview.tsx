@@ -9,6 +9,9 @@ import OverviewMyTasks from "@/features/project/components/overview/OverviewMyTa
 import OverviewUpcoming from "@/features/project/components/overview/OverviewUpcoming";
 import OverviewAttention, { type MissingRow } from "@/features/project/components/overview/OverviewAttention";
 import OverviewIssuesCard, { type IssueSummary } from "@/features/project/components/overview/OverviewIssuesCard";
+import OverviewCompletion from "@/features/project/components/overview/OverviewCompletion";
+import { useProjectServerReload } from "@/features/project/hooks/useProjectOutlet";
+import { openLeafCount } from "@/features/project/utils/projectCompletion";
 import { useProjectOverviewData, type SectionState } from "@/features/project/hooks/useProjectOverviewData";
 import { PROJECT_PROJECTDETAILOVERVIEW_TEXT as T } from "@/features/project/i18n/literal/projectDetailOverview";
 import { MISSING_REASON_LABEL } from "@/features/project/i18n/literal/projectDetailMissing";
@@ -50,7 +53,7 @@ const fromTree = function <T>(state: SectionState<WbsItem[]>, compute: (items: W
 
 /**
  * 프로젝트 개요(FR-DSH-01, SCRUM-155). 여러 프로젝트를 오가는 사람이 "지금 신경 써야 하나"를 먼저 보게 한다(2026-12-14 개편).
- * 고정 공지(게시판의 고정 글 한 줄) → ① 프로젝트 상태(판정·근거 숫자와 AI 리스크) → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
+ * 고정 공지(게시판의 고정 글 한 줄) → ① 프로젝트 상태(판정·근거 숫자와 AI 리스크) → (PM에게) 프로젝트 완료 안내 → ② 내 할 일 · ③ 다가오는 일정(단계·2주 안 마일스톤·캘린더 일정·마감)
  * → ④ 확인이 필요한 업무(지연·누락 의심·담당자 없음·시작 안 됨)와 그 옆 이슈 카드.
  * 업무가 하나도 없는 새 프로젝트는 ②④ 대신 '시작하기'를 보이고(완료된 프로젝트는 빼고), 다가오는 일정은 항목이 있을 때만 보인다.
  * 두 모드 모두 같은 API로 그린다(데모는 데모 API가 서버와 같은 형식으로 답한다).
@@ -79,13 +82,18 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
 
   const tree = data.tree.state;
   /** 최하위 업무 수. 0이면 새 프로젝트(준비 중) */
-  const taskCount = tree.phase === "ready" ? leafItems(tree.data).length : null;
+  const leaves = tree.phase === "ready" ? leafItems(tree.data) : null;
+  const taskCount = leaves ? leaves.length : null;
+  /** 완료되지 않은 최하위 업무 수. 0이면 프로젝트를 완료할 수 있다(삭제와 같은 조건, SCRUM-133) */
+  const openCount = leaves ? openLeafCount(leaves) : null;
   /** 업무가 없는 새 프로젝트. 이미 완료된 프로젝트는 시작 안내를 보이지 않는다 */
   const done = project.status === "done";
   const empty = taskCount === 0;
   /** 화면 안내용 PM 판단(버튼을 보일지). 실제 권한은 각 화면과 서버가 판단한다 */
   const pmIds = new Set([project.pmId, ...project.members.filter((member) => member.role === "pm").map((member) => member.userId)]);
   const isPm = isApi ? users.some((user) => pmIds.has(user.id) && user.serverUserId === userId) : isProjectPm(project, currentUser.id);
+  const reloadServer = useProjectServerReload();
+  const progress = displayProjectProgress(tasks, project);
   const late = useMemo<SectionState<LateTask[]>>(() => fromTree(tree, (items) => lateTasks(items, today)), [tree, today]);
   const mine = useMemo<SectionState<MyTask[]>>(() => fromTree(tree, (items) => myTasks(items, userId, today)), [tree, userId, today]);
   const unassigned = useMemo<SectionState<PlainTask[]>>(() => fromTree(tree, unassignedTasks), [tree]);
@@ -176,13 +184,17 @@ function Overview({ project, projectNumber }: { project: Project; projectNumber:
       <OverviewHeader
         project={project}
         users={users}
-        progress={displayProjectProgress(tasks, project)}
+        progress={progress}
         lateCount={late.phase === "ready" ? late.data.length : null}
         taskCount={taskCount}
         today={today}
         risk={data.risk.state}
         onRetryRisk={data.risk.reload}
       />
+
+      {isPm && !done && taskCount !== null && taskCount > 0 && openCount !== null && (
+        <OverviewCompletion projectId={projectNumber} routeProjectId={project.id} openCount={openCount} progress={progress ?? 0} onChanged={reloadServer} />
+      )}
 
       {empty ? (
         <>
