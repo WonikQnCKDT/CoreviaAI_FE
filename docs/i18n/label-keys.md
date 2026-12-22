@@ -2493,7 +2493,17 @@
 | `risk.dashboard.afterScore` | 대응안 적용 후 | risk.dashboard |
 | `risk.dashboard.allAssignees` | 전체 담당자 | risk.dashboard |
 | `risk.dashboard.allTasks` | 전체 업무 | risk.dashboard |
+| `risk.dashboard.analysisBusinessDate` | 일정 판정 기준일: {date} | risk.dashboard |
+| `risk.dashboard.analysisFirstHint` | 업무 일정·담당자·공수를 등록한 뒤 AI 리스크 분석을 실행해 주세요. 최초 실행 시 기준 계획이 확정됩니다. | risk.dashboard |
 | `risk.dashboard.analysisInputPending` | 이 분석에는 시뮬레이션 원본 입력이 없습니다. 최신 자동 분석이 완료되면 새로고침해 주세요. | risk.dashboard |
+| `risk.dashboard.analysisPmHint` | PM이 AI 리스크 분석을 실행하면 결과를 확인할 수 있습니다. | risk.dashboard |
+| `risk.dashboard.analysisQueued` | 최신 업무 데이터로 분석을 요청했습니다. 분석이 완료되면 갱신됩니다. | risk.dashboard |
+| `risk.dashboard.analysisRequest` | AI 리스크 분석 실행 | risk.dashboard |
+| `risk.dashboard.analysisRequestFailed` | 분석 요청 접수 정보를 확인하지 못했습니다. | risk.dashboard |
+| `risk.dashboard.analysisRunning` | 리스크 분석 중… | risk.dashboard |
+| `risk.dashboard.analysisTime` | 마지막 분석 시각: {time} (KST) | risk.dashboard |
+| `risk.dashboard.analysisUnavailable` | 이 분석에서는 가상 계산을 사용할 수 없습니다. PM에게 최신 분석 실행을 요청하거나 새로고침해 주세요. | risk.dashboard |
+| `risk.dashboard.analysisWaitExpired` | 분석이 아직 완료되지 않았습니다. 잠시 후 분석 새로고침으로 확인해 주세요. | risk.dashboard |
 | `risk.dashboard.assumptionNote` | 위 값은 가정에 따른 계산 결과이며 실제 완료를 보장하지 않습니다. | risk.dashboard |
 | `risk.dashboard.baselineConfirmed` | 기준 계획 {version}을 확정했습니다. 다음 분석부터 반영됩니다. | risk.dashboard |
 | `risk.dashboard.baselineConflict` | 다른 사람이 먼저 기준 계획을 바꿨습니다. 새로 불러온 뒤 다시 확정해 주세요. | risk.dashboard |
@@ -2552,10 +2562,10 @@
 | `risk.dashboard.dictionaryTitle` | 파생지표 사전 | risk.dashboard |
 | `risk.dashboard.download` | 리포트 다운로드 | risk.dashboard |
 | `risk.dashboard.downloadFailed` | 리포트를 내려받지 못했습니다. | risk.dashboard |
-| `risk.dashboard.effectDescription` | 실제 업무를 바꾸지 않고 대응안을 적용했을 때의 예상 결과입니다. | risk.dashboard |
+| `risk.dashboard.effectDescription` | 직접 설정한 대응 조건 또는 선택한 대안의 적용 결과를 비교합니다. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
 | `risk.dashboard.effectEmpty` | 가상 시뮬레이션을 실행하면 대응 후 예상 점수와 종료일을 보여 줍니다. | risk.dashboard |
 | `risk.dashboard.effectPmOnly` | 가상 시뮬레이션은 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다. | risk.dashboard |
-| `risk.dashboard.effectTitle` | 대응 우선순위별 예상 효과 | risk.dashboard |
+| `risk.dashboard.effectTitle` | 가상 시뮬레이션 | risk.dashboard |
 | `risk.dashboard.endDelayNotice` | 프로젝트 종료가 {days}영업일 늦어질 전망입니다. | risk.dashboard |
 | `risk.dashboard.endPlanVsExpected` | 계획 {planned} · 예상 {expected} | risk.dashboard |
 | `risk.dashboard.expectedEnd` | 예상 프로젝트 종료일 | risk.dashboard |
@@ -2628,43 +2638,74 @@
 | `risk.dashboard.priorityTitle` | 대응 우선순위 | risk.dashboard |
 | `risk.dashboard.processTitle` | 판정 과정 | risk.dashboard |
 | `risk.dashboard.progressValue` | {actual}% / {planned}% | risk.dashboard |
+| `risk.dashboard.recAlternative` | 대응 방안 | risk.dashboard |
 | `risk.dashboard.recAssumption` | 가정 | risk.dashboard |
-| `risk.dashboard.recDescription` | 지연 업무에 지원 인력을 넣는 등 실제로 다시 계산한 개선 후보입니다. 실제 업무는 바뀌지 않습니다. | risk.dashboard |
+| `risk.dashboard.recDelayEffect` | 지연 {before} → {after}영업일 | risk.dashboard |
+| `risk.dashboard.recDescription` | 서버가 현재 조회 중인 분석을 기준으로 개선 대안을 평가한 결과입니다. | risk.dashboard |
+| `risk.dashboard.recDetail` | 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.recEffectDecrease` | −{value}점 | risk.dashboard |
+| `risk.dashboard.recEffectNoDecrease` | 위험 감소 효과 없음 | risk.dashboard |
+| `risk.dashboard.recEffectUnavailable` | 산정 불가 | risk.dashboard |
+| `risk.dashboard.recEffectZero` | 0점 (변화 없음) | risk.dashboard |
 | `risk.dashboard.recEmpty` | 적용할 개선 후보가 없습니다. | risk.dashboard |
 | `risk.dashboard.recEnd` | 예상 종료 {before} → {after} | risk.dashboard |
+| `risk.dashboard.recEndEffect` | 예상 종료일 영향 | risk.dashboard |
 | `risk.dashboard.recExplain` | 추천 근거 보기 | risk.dashboard |
 | `risk.dashboard.recExplainFailed` | 추천 근거를 불러오지 못했습니다. | risk.dashboard |
 | `risk.dashboard.recExplaining` | 추천 근거를 만드는 중입니다 | risk.dashboard |
-| `risk.dashboard.recFailed` | 개선 추천을 불러오지 못했습니다. | risk.dashboard |
+| `risk.dashboard.recFailed` | 대안별 예상 효과를 불러오지 못했습니다. | risk.dashboard |
 | `risk.dashboard.recImproved` | 개선 | risk.dashboard |
+| `risk.dashboard.recIndependent` | 대안은 각각 같은 기준 분석에 적용한 예상치이며, 감소량을 합산하지 않습니다. | risk.dashboard |
 | `risk.dashboard.recLimited` | 후보가 많아 상위 {count}개만 평가했습니다. | risk.dashboard |
-| `risk.dashboard.recLoading` | 개선 추천을 계산하는 중입니다 | risk.dashboard |
+| `risk.dashboard.recLoading` | 대응 대안별 예상 효과를 계산하는 중입니다 | risk.dashboard |
+| `risk.dashboard.recMaxImprovement` | 예상 최대 개선 효과 | risk.dashboard |
 | `risk.dashboard.recNoChange` | 변화 없음 | risk.dashboard |
 | `risk.dashboard.recNotScored` | 점수 미산정 | risk.dashboard |
+| `risk.dashboard.recRank` | 대안 순위 | risk.dashboard |
 | `risk.dashboard.recRationale` | 근거 | risk.dashboard |
 | `risk.dashboard.recScore` | {before}점 → {after}점 | risk.dashboard |
+| `risk.dashboard.recScoreEffect` | 예상 점수 변화 | risk.dashboard |
 | `risk.dashboard.recScoreUnavailable` | 승인 계획이 없어 점수 변화는 계산하지 않았습니다. | risk.dashboard |
-| `risk.dashboard.recSimulate` | 이 추천으로 시뮬레이션 | risk.dashboard |
-| `risk.dashboard.recTitle` | 개선 추천 | risk.dashboard |
+| `risk.dashboard.recSimulate` | 이 대안으로 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.recTitle` | 대응 우선순위별 예상 효과 | risk.dashboard |
 | `risk.dashboard.recWorsened` | 악화 | risk.dashboard |
 | `risk.dashboard.reduction` | {value}점 감소 예상 | risk.dashboard |
-| `risk.dashboard.refresh` | 분석 새로고침 | risk.dashboard |
+| `risk.dashboard.refresh` | 결과 새로고침 | risk.dashboard |
 | `risk.dashboard.reportFileName` | AI리스크리포트_{project}_{date}.pdf | risk.dashboard |
 | `risk.dashboard.requestTimeout` | 서버 응답 대기 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요. | risk.dashboard |
 | `risk.dashboard.responseAction` | 대응 | risk.dashboard |
+| `risk.dashboard.responseActionTitle` | 권장 대응 | risk.dashboard |
+| `risk.dashboard.responseActual` | 실제 진척률 | risk.dashboard |
 | `risk.dashboard.responseAssumption` | 가정 | risk.dashboard |
-| `risk.dashboard.responseDelay` | 지연 | risk.dashboard |
+| `risk.dashboard.responseAvailable` | 가용 공수 | risk.dashboard |
+| `risk.dashboard.responseCheckTitle` | 적용 전 확인 사항 | risk.dashboard |
+| `risk.dashboard.responseDelay` | 일정 지연 | risk.dashboard |
 | `risk.dashboard.responseDescription` | 지연·과부하·일정 영향 유형별로 근거와 대응 방안을 제시합니다. | risk.dashboard |
 | `risk.dashboard.responseEmpty` | 대응이 필요한 항목이 없습니다. | risk.dashboard |
+| `risk.dashboard.responseEndImpact` | 종료일 영향 | risk.dashboard |
 | `risk.dashboard.responseEvidence` | 근거 | risk.dashboard |
+| `risk.dashboard.responseEvidenceTitle` | 상세 산정 근거 보기 | risk.dashboard |
 | `risk.dashboard.responseFailed` | AI 대응안을 받지 못했습니다. | risk.dashboard |
 | `risk.dashboard.responseIdle` | AI 대응안 받기를 누르면 저장된 분석 근거를 설명합니다. | risk.dashboard |
-| `risk.dashboard.responseImpact` | 일정 영향 | risk.dashboard |
+| `risk.dashboard.responseImpact` | 일정 영향도 | risk.dashboard |
+| `risk.dashboard.responseLoad` | 업무 부하율 | risk.dashboard |
 | `risk.dashboard.responseMeta` | {date} 분석 기준 · 후보 지연 {delay}건 · 과부하 {overload}명 · 영향 {impact}건 | risk.dashboard |
-| `risk.dashboard.responseOverload` | 과부하 | risk.dashboard |
+| `risk.dashboard.responseMilestones` | 영향 마일스톤 | risk.dashboard |
+| `risk.dashboard.responseNameContext` | 업무·담당자 표시명은 현재 WBS 기준입니다. | risk.dashboard |
+| `risk.dashboard.responseNoType` | 이 유형의 대응안이 없습니다. | risk.dashboard |
+| `risk.dashboard.responseOverload` | 업무 과부하 | risk.dashboard |
+| `risk.dashboard.responseProgressGap` | 계획 대비 차이 | risk.dashboard |
+| `risk.dashboard.responseReady` | AI 대응안 생성 완료 | risk.dashboard |
 | `risk.dashboard.responseRequest` | AI 대응안 받기 | risk.dashboard |
 | `risk.dashboard.responseRequesting` | AI 대응안을 만드는 중입니다 | risk.dashboard |
+| `risk.dashboard.responseRequired` | 필요 공수 | risk.dashboard |
+| `risk.dashboard.responseShortage` | 부족 공수 | risk.dashboard |
+| `risk.dashboard.responseSuccessors` | 영향 후행 업무 | risk.dashboard |
+| `risk.dashboard.responseTargetPerson` | 담당자 #{id} | risk.dashboard |
+| `risk.dashboard.responseTargetTask` | 업무 #{id} | risk.dashboard |
+| `risk.dashboard.responseTargetUnknown` | 대상 정보 미제공 | risk.dashboard |
 | `risk.dashboard.responseTitle` | AI 대응안 | risk.dashboard |
+| `risk.dashboard.responseTypeCount` | {type} {count}건 | risk.dashboard |
 | `risk.dashboard.retry` | 다시 시도 | risk.dashboard |
 | `risk.dashboard.scenarioBase` | 기준 분석 #{id} | risk.dashboard |
 | `risk.dashboard.scenarioBest` | 가장 효과 큼 | risk.dashboard |
@@ -2717,7 +2758,7 @@
 | `risk.dashboard.simRun` | 시뮬레이션 실행 | risk.dashboard |
 | `risk.dashboard.simRunning` | 계산 중입니다 | risk.dashboard |
 | `risk.dashboard.simTitle` | 가상 시뮬레이션 | risk.dashboard |
-| `risk.dashboard.simulate` | 가상 시뮬레이션 | risk.dashboard |
+| `risk.dashboard.simulate` | 조건 설정 | risk.dashboard |
 | `risk.dashboard.snapshotFallback` | 요청한 분석 결과를 찾을 수 없어 최신 분석을 보여 줍니다. | risk.dashboard |
 | `risk.dashboard.sourceLlm` | AI 설명 | risk.dashboard |
 | `risk.dashboard.sourceMixed` | AI·규칙 기반 혼합 설명 | risk.dashboard |
@@ -2734,14 +2775,22 @@
 | `risk.dashboard.timelinePlan` | 계획 완료 | risk.dashboard |
 | `risk.dashboard.timelineTitle` | 계획 대비 예상 일정 | risk.dashboard |
 | `risk.dashboard.title` | AI 리스크 분석 | risk.dashboard |
+| `risk.dashboard.trendChange` | 직전 분석 대비 | risk.dashboard |
 | `risk.dashboard.trendCount` | 분석 {count}회 | risk.dashboard |
 | `risk.dashboard.trendDelta` | 직전 대비 {value} | risk.dashboard |
-| `risk.dashboard.trendDescription` | 날짜를 선택하면 당시 위험 점수와 승인 계획 버전을 볼 수 있습니다. | risk.dashboard |
+| `risk.dashboard.trendDescription` | 분석 회차별 위험 점수와 생성 일시(KST)를 확인할 수 있습니다. | risk.dashboard |
 | `risk.dashboard.trendEmpty` | 분석 이력이 없습니다. | risk.dashboard |
 | `risk.dashboard.trendFailed` | 분석 이력을 불러오지 못했습니다. 분석 새로고침으로 다시 시도해 주세요. | risk.dashboard |
+| `risk.dashboard.trendLatest` | 최신 위험 점수 | risk.dashboard |
+| `risk.dashboard.trendNoPrevious` | 비교 점수 없음 | risk.dashboard |
 | `risk.dashboard.trendPoint` | {date} 분석 {score} | risk.dashboard |
+| `risk.dashboard.trendRecentCount` | 최근 {count}회 | risk.dashboard |
+| `risk.dashboard.trendRound` | {count}회차 | risk.dashboard |
+| `risk.dashboard.trendScoreUnit` | / 100점 | risk.dashboard |
 | `risk.dashboard.trendSelected` | {date} 분석 · 승인 계획 {version} | risk.dashboard |
+| `risk.dashboard.trendTimeUnknown` | 생성 일시 미제공 | risk.dashboard |
 | `risk.dashboard.trendTitle` | 프로젝트 위험 점수 추이 | risk.dashboard |
+| `risk.dashboard.trendVersionUnknown` | 회차 미제공 | risk.dashboard |
 | `risk.dashboard.unassigned` | 담당자 없음 | risk.dashboard |
 | `risk.overload.availableValue` | {days}일 | risk.overload |
 | `risk.overload.colAvailable` | 가용 공수(MD) | risk.overload |
