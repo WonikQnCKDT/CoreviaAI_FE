@@ -1,3 +1,4 @@
+import type { ResponseSource } from "@/features/risk/api/riskActionApi";
 import type { ImpactCause, ImpactStatus } from "@/features/risk/api/riskScoreApi";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 
@@ -27,6 +28,8 @@ export const CAUSE_LABEL: Record<ImpactCause, () => string> = {
   predecessorDelay: () => T.causePredecessor,
   noDelay: () => T.causeNone,
 };
+
+export const responseSourceLabel = (source: ResponseSource) => source === "llm" ? T.sourceLlm : source === "mixed" ? T.sourceMixed : T.sourceRule;
 
 export const assigneeText = (assignees: { name: string }[]) => (assignees.length > 0 ? assignees.map((a) => a.name).join(", ") : T.unassigned);
 

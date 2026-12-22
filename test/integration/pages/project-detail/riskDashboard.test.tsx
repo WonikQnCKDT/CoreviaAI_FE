@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 import RiskPage from "@/pages/project-detail/risk";
@@ -40,11 +40,11 @@ const task = (id: number, name: string, assignee: { id: number; name: string }, 
   scheduleDerived: false, estimatedEffort: 3, taskType: "TASK", priority: "MEDIUM", progress: 10, status: "IN_PROGRESS", source: "MANUAL", version: 0, predecessorTaskIds: [], subtasks: [],
 });
 const taskJudgment = (taskId: number, delayJudgment: string, patch: Record<string, unknown> = {}) => ({
-  taskId, delayJudgment, impactStatus: "NONE", impactCause: "NO_DELAY", d03: 80, d04: 10, d05: -70, d09: 1.5, d11: 2, zeroCapacity: false,
+  taskId, delayJudgment, impactStatus: "NONE", impactCause: "NO_DELAY", d03: 2, d04: 80, d05: -70, d09: 1.5, d11: 2, zeroCapacity: false,
   i02: "2026-12-12", i03: 0, i05: 0, i06: 0, i07: 0, i12: 0, i14: 0, ...patch,
 });
 const scoreDto = (pm: boolean, overrides: Record<string, unknown> = {}) => ({
-  snapshotId: 300, baseDate: "2026-12-09", calculatedAt: "2026-12-09T09:05:00Z", ruleVersion: "R1", riskScore: 40,
+  snapshotId: 300, baseDate: "2026-12-09", calculatedAt: "2026-12-09T09:05:00Z", ruleVersion: "R1", riskScore: 40, simulationAvailable: pm,
   scoreBasis: pm ? { scoreVersion: "S1", planVersion: "V1", approvedEnd: "2026-12-18", delayPoints: 9, loadPoints: 7, impactPoints: 24 } : { scoreVersion: "S1", planVersion: "V1", approvedEnd: "2026-12-18" },
   summary: { taskCount: 2, delayOccurred: 1, delayRisk: 0, progressBehind: 0, normal: 1, completed: 0, overloadedCount: pm ? 1 : null, projectEndImpact: 1, milestoneImpact: 0, successorImpact: 0, plannedEnd: "2026-12-18", expectedEnd: "2026-12-21", projectDelayDays: 1 },
   tasks: [taskJudgment(1, "DELAY_OCCURRED", { impactStatus: "PROJECT_END", impactCause: "SELF_DELAY", i03: 1, i12: 1, i14: 1 }), taskJudgment(2, "NORMAL")],
@@ -98,6 +98,7 @@ describe("api 모드", () => {
     const { calls } = renderServer(true, { "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)) });
     expect(await screen.findByRole("heading", { name: T.title })).toBeTruthy();
     expect(await screen.findByText(formatLabel(T.scoreUp, { value: "7" }))).toBeTruthy();
+    expect(screen.queryByText(/업무 종료 기준 · 승인 계획/)).toBeNull();
     expect(screen.getByText(formatLabel(T.partValue, { value: "9", max: 30 }))).toBeTruthy();
     expect(screen.getByText(formatLabel(T.endDelayNotice, { days: "1" }))).toBeTruthy();
     expect(calls.some((c) => c.path === "/api/projects/77/risk-score?includeTasks=true")).toBe(true);
@@ -105,7 +106,50 @@ describe("api 모드", () => {
     expect(screen.getByRole("tab", { name: new RegExp(T.tabDelay) }).getAttribute("aria-selected")).toBe("true");
     const table = screen.getByRole("table", { name: T.tabDelay });
     expect(within(table).getByText("API 개발")).toBeTruthy();
+    expect(within(table).getByText("10% / 80%")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: T.delayDictionary })).toBeNull();
+    expect(screen.queryByRole("button", { name: T.delayProcess })).toBeNull();
     expect(within(table).queryByText("문서 작성")).toBeNull();
+    expect(screen.queryByText(/업무 종료 기준 · 승인 계획/)).toBeNull();
+  });
+
+  it("실제 진척률은 현재 WBS가 아닌 저장된 계획 진척률과 진척률 차이로 표시한다", async () => {
+    renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true, {
+        tasks: [taskJudgment(1, "DELAY_OCCURRED", { d03: 0, d04: 100, d05: -55 })],
+      })),
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: new RegExp(T.tabDelay) }));
+    expect(within(screen.getByRole("table", { name: T.tabDelay })).getByText("45% / 100%")).toBeTruthy();
+  });
+
+  it("종합 현황에서 세 유형의 판정 과정과 32개 파생지표를 확인한다", async () => {
+    renderServer(true, { "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)) });
+    fireEvent.click(await screen.findByRole("button", { name: T.delayDictionary }));
+    let dialog = screen.getByRole("dialog", { name: T.dictionaryTitle });
+    expect(within(dialog).getAllByRole("row")).toHaveLength(12);
+    expect(within(dialog).getByText("잔여 계획 영업일")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "업무 과부하 감지" }));
+    expect(within(dialog).getAllByRole("row")).toHaveLength(8);
+    fireEvent.click(within(dialog).getByRole("button", { name: "일정 영향도 분석" }));
+    expect(within(dialog).getAllByRole("row")).toHaveLength(15);
+    fireEvent.click(within(dialog).getByRole("button", { name: BUTTON_TEXT.close }));
+    fireEvent.click(screen.getByRole("button", { name: T.delayProcess }));
+    dialog = screen.getByRole("dialog", { name: T.processTitle });
+    const expectProcessColumns = () => {
+      for (const table of within(dialog).getAllByRole("table")) {
+        expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["판정", "판단 기준"]);
+      }
+    };
+    expectProcessColumns();
+    expect(within(dialog).getByText("D05가 0 미만")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "업무 과부하 감지" }));
+    expectProcessColumns();
+    expect(within(dialog).getByText("저장된 W03이 0 초과")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "일정 영향도 분석" }));
+    expect(within(dialog).getByText("예상 완료 지연 원인 구분", { selector: "h4" })).toBeTruthy();
+    expectProcessColumns();
+    expect(within(dialog).getByText("I14가 0 초과")).toBeTruthy();
   });
 
   it("PM: 과부하 탭은 기간 전망을 부르고, 기간이 거꾸로면 서버를 부르지 않고 안내한다", async () => {
@@ -182,6 +226,42 @@ describe("api 모드", () => {
     expect(await screen.findByText(T.recEmpty)).toBeTruthy();
   });
 
+  it("AI 대응안과 추천 근거의 지연 응답은 각 영역에 진행 상태를 보이고 중복 요청을 막는다", async () => {
+    let resolveResponse: (response: Response) => void = () => undefined;
+    let resolveExplanation: (response: Response) => void = () => undefined;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-response": () => new Promise<Response>((resolve) => (resolveResponse = resolve)),
+      "POST /api/projects/77/risk-analyses/300/recommendations/explanations": () => new Promise<Response>((resolve) => (resolveExplanation = resolve)),
+    });
+    const response = await screen.findByRole("region", { name: T.responseTitle });
+    const recommendation = await screen.findByRole("region", { name: T.recTitle });
+    const responseButton = within(response).getByRole("button", { name: T.responseRequest }) as HTMLButtonElement;
+    const explanationButton = await within(recommendation).findByRole("button", { name: T.recExplain }) as HTMLButtonElement;
+    fireEvent.click(responseButton);
+    fireEvent.click(explanationButton);
+    expect(within(response).getByRole("status").textContent).toContain(T.responseRequesting);
+    expect(within(recommendation).getByRole("status").textContent).toContain(T.recExplaining);
+    expect(responseButton.disabled && explanationButton.disabled).toBe(true);
+    expect(responseButton.getAttribute("aria-busy")).toBe("true");
+    expect(explanationButton.getAttribute("aria-busy")).toBe("true");
+    expect(within(recommendation).getByText("API 개발에 개발자2 지원 투입")).toBeTruthy();
+    fireEvent.click(responseButton);
+    fireEvent.click(explanationButton);
+    expect(calls.filter((c) => c.path.includes("risk-response"))).toHaveLength(1);
+    expect(calls.filter((c) => c.path.endsWith("/explanations"))).toHaveLength(1);
+
+    await act(async () => resolveResponse(jsonOk({ snapshotId: 300, source: "RULE_BASED", recommendations: [] })));
+    expect(await within(response).findByText(T.responseEmpty)).toBeTruthy();
+    expect(within(response).queryByRole("status")).toBeNull();
+    expect(within(recommendation).getByRole("status")).toBeTruthy();
+
+    await act(async () => resolveExplanation(jsonOk({ source: "LLM", explanations: [{ candidateId: "c-1", priority: 1, rationale: "테스트 근거", assumption: "테스트 가정" }] })));
+    expect(await within(recommendation).findByText("테스트 근거")).toBeTruthy();
+    expect(within(recommendation).queryByRole("status")).toBeNull();
+    expect(responseButton.disabled || explanationButton.disabled).toBe(false);
+  });
+
   it("AI 대응안은 누를 때만 부르고, 유형별 근거·대응·가정을 보인다. 실패하면 알린다", async () => {
     let attempts = 0;
     const { calls } = renderServer(true, {
@@ -190,7 +270,7 @@ describe("api 모드", () => {
         attempts += 1;
         return attempts === 1
           ? jsonFail(503, "busy")
-          : jsonOk({ snapshotId: 300, baseDate: "2026-12-09", source: "RULE_BASED", delayCandidateCount: 1, overloadCandidateCount: 0, impactCandidateCount: 0, recommendations: [{ type: "DELAY", priority: 1, targetId: 1, judgment: "DELAY_OCCURRED", evidence: "API 개발 마감 경과", action: "지원 인력 배정", assumption: "주 5일 근무" }] });
+          : jsonOk({ snapshotId: 300, baseDate: "2026-12-09", source: "MIXED", delayCandidateCount: 1, overloadCandidateCount: 0, impactCandidateCount: 0, recommendations: [{ type: "DELAY", priority: 1, targetId: 1, judgment: "DELAY_OCCURRED", evidence: "API 개발 마감 경과", action: "지원 인력 배정", assumption: "주 5일 근무" }] });
       },
     });
     const button = await screen.findByRole("button", { name: T.responseRequest });
@@ -200,6 +280,7 @@ describe("api 모드", () => {
     fireEvent.click(screen.getByRole("button", { name: T.responseRequest }));
     expect(await screen.findByText("API 개발 마감 경과")).toBeTruthy();
     expect(screen.getByText("지원 인력 배정")).toBeTruthy();
+    expect(screen.getByText(T.sourceMixed, { exact: false })).toBeTruthy();
     expect(calls.filter((c) => c.path === "/api/projects/77/risk-response?snapshotId=300")).toHaveLength(2);
   });
 
@@ -341,7 +422,50 @@ describe("api 모드", () => {
     expect(screen.queryByText(T.milestoneEmpty)).toBeNull();
   });
 
-  it("PM 가상 시뮬레이션: 수동 분석 후 시뮬레이션을 부르고 서버 감소 점수를 보인다", async () => {
+  it("PM 기본 시뮬레이션은 수동 분석 없이 공식 분석 ID를 사용한다", async () => {
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: T.simulate }));
+    const dialog = await screen.findByRole("dialog", { name: T.simTitle });
+    expect((within(dialog).getByLabelText(T.simManualChoice) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(within(dialog).getByLabelText(formatLabel(T.simCatchUp, { value: "80" })));
+    fireEvent.click(within(dialog).getByRole("button", { name: T.simRun }));
+    expect(await screen.findByText(formatLabel(T.reduction, { value: "12" }))).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST" && c.path === "/api/projects/77/risk-analyses")).toBe(false);
+    expect(calls.some((c) => c.path === "/api/projects/77/risk-analyses/300/simulations")).toBe(true);
+  });
+
+  it("원본 없는 자동 분석은 점수를 유지하고 추천·시나리오를 요청하지 않는다", async () => {
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true, { simulationAvailable: false })),
+    });
+    expect(await screen.findByText(T.recTitle)).toBeTruthy();
+    expect(screen.getAllByText(T.analysisInputPending).length).toBeGreaterThan(0);
+    expect((screen.getByRole("button", { name: T.simulate }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.some((c) => /recommendations|scenarios/.test(c.path))).toBe(false);
+    expect(screen.getByRole("button", { name: T.responseRequest })).toBeTruthy();
+  });
+
+  it("기준 계획 확정 뒤 새 자동 분석을 기다렸다가 화면을 갱신한다", async () => {
+    let approved = false;
+    let checks = 0;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => {
+        checks += 1;
+        return jsonOk(approved && checks >= 2 ? scoreDto(true) : null);
+      },
+      "GET /api/projects/77/risk-baseline": () => jsonOk({ version: 0 }),
+      "POST /api/projects/77/risk-baseline": () => { approved = true; return jsonOk({ version: 1 }); },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: T.confirmBaseline }));
+    expect(await screen.findByText(T.baselineWaiting)).toBeTruthy();
+    expect(await screen.findByText(T.scoreTitle, {}, { timeout: 4_000 })).toBeTruthy();
+    expect(calls.filter((c) => c.path.startsWith("/api/projects/77/risk-score?")).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("PM이 별도 수동 분석을 선택할 때만 수동 분석 후 시뮬레이션한다", async () => {
     const { calls } = renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
       "POST /api/projects/77/risk-analyses": () => jsonOk({ snapshotId: 501, result: scoreDto(true) }),
@@ -353,6 +477,7 @@ describe("api 모드", () => {
     const dialog = await screen.findByRole("dialog", { name: T.simTitle });
     const run = within(dialog).getByRole("button", { name: T.simRun }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByLabelText(T.simManualChoice));
     fireEvent.click(within(dialog).getByLabelText(formatLabel(T.simCatchUp, { value: "80" })));
     fireEvent.click(run);
     expect(await screen.findByText(formatLabel(T.reduction, { value: "33" }))).toBeTruthy();

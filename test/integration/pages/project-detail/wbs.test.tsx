@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import WbsPage from "@/pages/project-detail/wbs";
 import WbsDraftPage from "@/pages/project-detail/wbs-draft";
 import { createInitialState, useDemoStore } from "@/stores/DemoStore";
@@ -432,6 +432,26 @@ describe("api 모드 AI WBS 초안", () => {
     expect(await screen.findByText(WBS_DRAFT_TEXT.aiUnavailable)).toBeTruthy();
     expect(generateButton().disabled).toBe(false);
     expect(screen.queryByText(WBS_DRAFT_TEXT.generatedOnce)).toBeNull();
+  });
+
+  it("AI WBS 초안 요청이 끝날 때까지 로딩 상태를 보이고 추가 제출을 막는다", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { calls } = renderServerWith({
+      ...baseHandlers("PM", []),
+      "POST /api/projects/77/wbs/ai-draft": () => new Promise<Response>((resolve) => (finish = resolve)),
+    }, "/projects/77/wbs/draft");
+    await screen.findByLabelText(WBS_DRAFT_TEXT.purpose);
+    fillPurposeAndGenerate();
+    const button = screen.getByRole("button", { name: WBS_DRAFT_TEXT.generating }) as HTMLButtonElement;
+    const form = button.closest("form") as HTMLFormElement;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(within(form).getAllByRole("status").some((status) => status.textContent?.includes(WBS_DRAFT_TEXT.generating))).toBe(true);
+    fireEvent.submit(form);
+    expect(calls.filter((c) => c.path.endsWith("/ai-draft"))).toHaveLength(1);
+    await act(async () => finish(jsonOk(draftResponse)));
+    expect(await screen.findByRole("checkbox", { name: "요구사항 정리" })).toBeTruthy();
+    expect(screen.queryByText(WBS_DRAFT_TEXT.generating)).toBeNull();
   });
 
   it("초안을 한 번 만들면 생성 버튼이 잠기고 다시 눌러도 요청을 보내지 않는다", async () => {

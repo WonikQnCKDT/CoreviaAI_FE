@@ -1,3 +1,4 @@
+import { ProcessingStatus } from "@/components/ui/ProcessingStatus";
 import { Badge } from "@/components/ui/Badge";
 import type { OverloadPreview } from "@/features/risk/api/riskScoreApi";
 import type { LoadState } from "@/features/risk/hooks/useRiskDashboardData";
@@ -44,7 +45,7 @@ export default function RiskOverloadTab({ canView, state, period, periodValid, r
   );
   const body = () => {
     if (!periodValid) return <p role="alert" className="text-label text-danger">{T.periodInvalid}</p>;
-    if (state.phase === "loading") return <p role="status" className="text-label text-fg-muted">{T.loading}</p>;
+    if (state.phase === "loading") return <ProcessingStatus title={T.loading} compact />;
     if (state.phase === "error") {
       const invalid = state.failure.kind === "http" && state.failure.status === 400;
       return (

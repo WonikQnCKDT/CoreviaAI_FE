@@ -145,6 +145,7 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     calculatedAt: calculatedAt(base),
     ruleVersion: RULE_VERSION,
     riskScore: displayScore(r.exactScore),
+    simulationAvailable: scope.detail,
     scoreBasis: basisDto(r, scope),
     summary: model.summaryDto(r, scope.project, scope.detail),
     // 업무별 상세(공수 포함)는 리스크 상세 열람 권한이 있을 때만
@@ -502,7 +503,7 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
         priority: i + 1,
         targetId: t.taskId,
         judgment: t.delayJudgment,
-        evidence: demoText(DEMO_TEXT.riskResponseDelayEvidence, { task: tasksById.get(t.taskId) ?? "", actual: t.d04, planned: t.d03, expected: t.i02 }),
+        evidence: demoText(DEMO_TEXT.riskResponseDelayEvidence, { task: tasksById.get(t.taskId) ?? "", actual: round1(t.d04 + t.d05), planned: t.d04, expected: t.i02 }),
         action: DEMO_TEXT.riskResponseDelayAction,
         assumption,
       })),
@@ -658,7 +659,7 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
       delays: delays.map((t) => ({
         name: tasksById.get(t.taskId) ?? String(t.taskId),
         judgment: R.judge[t.delayJudgment] ?? t.delayJudgment,
-        progress: fillReport(R.progress, { planned: t.d03, actual: t.d04 }),
+        progress: fillReport(R.progress, { planned: t.d04, actual: round1(t.d04 + t.d05) }),
         expectedEnd: t.i02,
         delay: delayText(t.i03),
       })),

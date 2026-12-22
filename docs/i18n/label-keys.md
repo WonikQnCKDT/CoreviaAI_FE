@@ -2515,15 +2515,7 @@
 | `risk.dashboard.detail` | 상세 | risk.dashboard |
 | `risk.dashboard.detailOf` | {name} 상세 보기 | risk.dashboard |
 | `risk.dashboard.detailOnly` | 프로젝트를 볼 수 있는 내부 사용자만 사용할 수 있습니다. | risk.dashboard |
-| `risk.dashboard.dictD03` | D03 계획 진척률: 기준일까지 지난 영업일 비율 | risk.dashboard |
-| `risk.dashboard.dictD05` | D05 진척률 차이: 실제 진척률 - 계획 진척률 | risk.dashboard |
-| `risk.dashboard.dictD09` | D09 부족 공수: 남은 공수 - 남은 기간 가용 공수(MD) | risk.dashboard |
-| `risk.dashboard.dictD11` | D11 마감 경과: 마감일 이후 지난 영업일 | risk.dashboard |
-| `risk.dashboard.dictI03` | I03 예상 지연: 예상 완료일 - 계획 완료일(영업일) | risk.dashboard |
-| `risk.dashboard.dictI05` | I05 전달 지연: 선행 업무에서 넘어온 지연 | risk.dashboard |
-| `risk.dashboard.dictI14` | I14 추가 지연: 이 업무에서 더 늦어진 일수 | risk.dashboard |
 | `risk.dashboard.dictionaryTitle` | 파생지표 사전 | risk.dashboard |
-| `risk.dashboard.dictW04` | W04 부하율: 필요 공수 ÷ 가용 공수 | risk.dashboard |
 | `risk.dashboard.download` | 리포트 다운로드 | risk.dashboard |
 | `risk.dashboard.downloadFailed` | 리포트를 내려받지 못했습니다. | risk.dashboard |
 | `risk.dashboard.effectDescription` | 실제 업무를 바꾸지 않고 대응안을 적용했을 때의 예상 결과입니다. | risk.dashboard |
@@ -2600,11 +2592,6 @@
 | `risk.dashboard.previewTitle` | AI 리스크 리포트 미리보기 | risk.dashboard |
 | `risk.dashboard.priorityEmpty` | 대응이 필요한 업무가 없습니다. | risk.dashboard |
 | `risk.dashboard.priorityTitle` | 대응 우선순위 | risk.dashboard |
-| `risk.dashboard.process1` | 1. 완료한 업무는 완료로 판정합니다. | risk.dashboard |
-| `risk.dashboard.process2` | 2. 마감일이 지났으면(D11 > 0) 지연 발생입니다. | risk.dashboard |
-| `risk.dashboard.process3` | 3. 남은 공수가 남은 기간의 가용 공수보다 많으면(D09 > 0) 지연 위험입니다. | risk.dashboard |
-| `risk.dashboard.process4` | 4. 실제 진척률이 계획보다 10%p 이상 낮으면(D05 ≤ -10) 진행 부진입니다. | risk.dashboard |
-| `risk.dashboard.process5` | 5. 나머지는 정상입니다. | risk.dashboard |
 | `risk.dashboard.processTitle` | 판정 과정 | risk.dashboard |
 | `risk.dashboard.progressValue` | {actual}% / {planned}% | risk.dashboard |
 | `risk.dashboard.recAssumption` | 가정 | risk.dashboard |
@@ -2747,6 +2734,180 @@
 | `risk.overload.timeout` | 응답이 늦어 요청을 멈췄습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
 | `risk.overload.title` | 인력 편중 | risk.overload |
 | `risk.overload.unknown` | 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. | risk.overload |
+| `risk.reference.causeTitle` | 예상 완료 지연 원인 구분 | risk.reference |
+| `risk.reference.code` | 코드 | risk.reference |
+| `risk.reference.condition` | 판단 기준 | risk.reference |
+| `risk.reference.D01Formula` | 계획 시작일부터 종료일까지의 영업일 수(양끝 포함) | risk.reference |
+| `risk.reference.D01Meaning` | 업무의 전체 계획 기간입니다. | risk.reference |
+| `risk.reference.D01Name` | 총 계획 영업일 | risk.reference |
+| `risk.reference.D01Unit` | 영업일 | risk.reference |
+| `risk.reference.D02Formula` | 계획 시작일부터 기준일과 계획 종료일 중 이른 날까지의 영업일 수 | risk.reference |
+| `risk.reference.D02Meaning` | 계획 기간 중 이미 지난 영업일입니다. 시작 전이면 0입니다. | risk.reference |
+| `risk.reference.D02Name` | 경과 영업일 | risk.reference |
+| `risk.reference.D02Unit` | 영업일 | risk.reference |
+| `risk.reference.D03Formula` | 기준일 다음 날과 계획 시작일 중 늦은 날부터 종료일까지의 영업일 수 | risk.reference |
+| `risk.reference.D03Meaning` | 계획상 앞으로 남은 영업일입니다. | risk.reference |
+| `risk.reference.D03Name` | 잔여 계획 영업일 | risk.reference |
+| `risk.reference.D03Unit` | 영업일 | risk.reference |
+| `risk.reference.D04Formula` | D02 ÷ D01 × 100 (D01이 0이면 0) | risk.reference |
+| `risk.reference.D04Meaning` | 기간 경과율을 계획 진척률로 사용합니다. | risk.reference |
+| `risk.reference.D04Name` | 계획 진척률 | risk.reference |
+| `risk.reference.D04Unit` | % | risk.reference |
+| `risk.reference.D05Formula` | 실제 진척률 − D04 | risk.reference |
+| `risk.reference.D05Meaning` | 음수이면 계획보다 진척이 느립니다. | risk.reference |
+| `risk.reference.D05Name` | 진척률 차이 | risk.reference |
+| `risk.reference.D05Unit` | %p | risk.reference |
+| `risk.reference.D06Formula` | 예상 공수 × 실제 진척률 ÷ 100 | risk.reference |
+| `risk.reference.D06Meaning` | 진척률로 환산한 완료 공수이며 실제 투입 공수가 아닙니다. | risk.reference |
+| `risk.reference.D06Name` | 완료 환산 공수 | risk.reference |
+| `risk.reference.D06Unit` | MD | risk.reference |
+| `risk.reference.D07Formula` | 예상 공수 × (100 − 실제 진척률) ÷ 100 | risk.reference |
+| `risk.reference.D07Meaning` | 업무 완료까지 필요한 것으로 추정되는 공수입니다. | risk.reference |
+| `risk.reference.D07Name` | 잔여 예상 공수 | risk.reference |
+| `risk.reference.D07Unit` | MD | risk.reference |
+| `risk.reference.D08Formula` | 잔여 계획 영업일 중 같은 프로젝트의 선배정 미완료 업무와 겹치지 않는 일수 × 1MD (미배정은 0) | risk.reference |
+| `risk.reference.D08Meaning` | 다른 프로젝트 업무는 제외하며 담당자 수를 곱하지 않습니다. | risk.reference |
+| `risk.reference.D08Name` | 잔여 가용 공수 | risk.reference |
+| `risk.reference.D08Unit` | MD | risk.reference |
+| `risk.reference.D09Formula` | D07 − D08 | risk.reference |
+| `risk.reference.D09Meaning` | 양수이면 부족하고 음수이면 여유가 있습니다. | risk.reference |
+| `risk.reference.D09Name` | 공수 부족량 | risk.reference |
+| `risk.reference.D09Unit` | MD | risk.reference |
+| `risk.reference.D10Formula` | D07 ÷ D08 × 100 (분모 0이면 미산정, 두 값 모두 0이면 0) | risk.reference |
+| `risk.reference.D10Meaning` | 100% 초과이면 잔여 가용 공수보다 필요 공수가 많습니다. | risk.reference |
+| `risk.reference.D10Name` | 잔여 공수 부하율 | risk.reference |
+| `risk.reference.D10Unit` | % | risk.reference |
+| `risk.reference.D11Formula` | 계획 종료일 다음 날부터 기준일까지의 영업일 수 | risk.reference |
+| `risk.reference.D11Meaning` | 마감 전 또는 당일이면 0입니다. | risk.reference |
+| `risk.reference.D11Name` | 마감 경과 영업일 | risk.reference |
+| `risk.reference.D11Unit` | 영업일 | risk.reference |
+| `risk.reference.delay0Rule` | 완료 상태 또는 실제 진척률 100% 이상 | risk.reference |
+| `risk.reference.delay0Status` | 완료 (분석 대상 제외) | risk.reference |
+| `risk.reference.delay1Rule` | D11이 0 초과 | risk.reference |
+| `risk.reference.delay1Status` | 지연 발생 | risk.reference |
+| `risk.reference.delay2Rule` | 잔여 필요 공수가 있으나 가용 공수가 0인 경우(zeroCapacity), 또는 D09가 0 초과 | risk.reference |
+| `risk.reference.delay2Status` | 지연 위험 | risk.reference |
+| `risk.reference.delay3Rule` | D05가 0 미만 | risk.reference |
+| `risk.reference.delay3Status` | 진행 부진 | risk.reference |
+| `risk.reference.delay4Rule` | 앞의 지연 및 진행 부진 조건에 모두 해당하지 않는 경우 | risk.reference |
+| `risk.reference.delay4Status` | 정상 | risk.reference |
+| `risk.reference.delayIntro` | 업무 단위로 계획 대비 진척률, 남은 필요 공수와 가용 공수, 마감 경과 여부를 분석합니다. 다음 판정 순서에서 처음 충족하는 조건을 적용합니다. | risk.reference |
+| `risk.reference.delayNote` | 지연 발생은 마감 경과에 따른 판정이며, 지연 위험은 마감 전에도 나타날 수 있는 공수 부족의 판정입니다. 진행 부진은 계획 진척률보다 실제 진척률이 낮으나 앞의 지연 조건에 해당하지 않는 경우입니다. | risk.reference |
+| `risk.reference.delayTitle` | 일정 지연 감지 | risk.reference |
+| `risk.reference.formula` | 산정식 | risk.reference |
+| `risk.reference.I01Formula` | D07을 1MD/영업일로 환산하여 올림 (0 이하이면 0) | risk.reference |
+| `risk.reference.I01Meaning` | 가상 지원을 반영하지 않은 공식 분석의 예상 작업일입니다. | risk.reference |
+| `risk.reference.I01Name` | 잔여 예상 작업일 | risk.reference |
+| `risk.reference.I01Unit` | 영업일 | risk.reference |
+| `risk.reference.I02Formula` | I10부터 I01번째 영업일 (I01이 0이면 기준일) | risk.reference |
+| `risk.reference.I02Meaning` | 현재 입력에 따른 예상일이며 실제 완료일이 아닙니다. | risk.reference |
+| `risk.reference.I02Name` | 업무 예상 완료일 | risk.reference |
+| `risk.reference.I02Unit` | 날짜 | risk.reference |
+| `risk.reference.I03Formula` | 계획 종료일 다음 날부터 I02까지의 영업일 수 | risk.reference |
+| `risk.reference.I03Meaning` | 업무의 전체 예상 완료 지연이며 선행 영향이 포함될 수 있습니다. | risk.reference |
+| `risk.reference.I03Name` | 업무 예상 완료 지연 | risk.reference |
+| `risk.reference.I03Unit` | 영업일 | risk.reference |
+| `risk.reference.I04Formula` | 선행 업무 계획 종료일 다음 날부터 후행 업무 계획 시작일 전날까지의 영업일 수 | risk.reference |
+| `risk.reference.I04Meaning` | 직접 연결별로 산출하는 계획상 간격입니다. | risk.reference |
+| `risk.reference.I04Name` | 선후행 계획 여유일 | risk.reference |
+| `risk.reference.I04Unit` | 영업일 | risk.reference |
+| `risk.reference.I05Formula` | 연결별 max(0, 선행 I03 − I04); 업무 값은 직접 선행 연결의 최댓값 | risk.reference |
+| `risk.reference.I05Meaning` | 선행 지연의 추정 유입입니다. 여러 선행 업무의 합계가 아닙니다. | risk.reference |
+| `risk.reference.I05Name` | 선행 지연 유입 | risk.reference |
+| `risk.reference.I05Unit` | 영업일 | risk.reference |
+| `risk.reference.I06Formula` | 명시적 선후행 관계로 도달 가능한 업무 중 예상 시작일 또는 완료일이 계획보다 늦은 업무 수 | risk.reference |
+| `risk.reference.I06Meaning` | 후행 업무의 전체 예상 지연 여부를 세며 단독 인과효과가 아닙니다. | risk.reference |
+| `risk.reference.I06Name` | 영향 후행 업무 수 | risk.reference |
+| `risk.reference.I06Unit` | 건 | risk.reference |
+| `risk.reference.I07Formula` | 자기 또는 도달 가능한 후행 업무와 연결되고 I11이 목표일을 초과한 마일스톤 수 | risk.reference |
+| `risk.reference.I07Meaning` | 예상 목표일을 넘긴 연결 마일스톤 수입니다. | risk.reference |
+| `risk.reference.I07Name` | 영향 마일스톤 수 | risk.reference |
+| `risk.reference.I07Unit` | 건 | risk.reference |
+| `risk.reference.I08Formula` | 프로젝트 계획 종료일 다음 날부터 I13까지의 영업일 수 | risk.reference |
+| `risk.reference.I08Meaning` | 프로젝트 전체의 예상 지연입니다. | risk.reference |
+| `risk.reference.I08Name` | 프로젝트 예상 지연 | risk.reference |
+| `risk.reference.I08Unit` | 영업일 | risk.reference |
+| `risk.reference.I09Formula` | 1MD/영업일 (1MD = 8시간) | risk.reference |
+| `risk.reference.I09Meaning` | 공식 분석의 가정이며 개인 실제 근무 시간을 뜻하지 않습니다. | risk.reference |
+| `risk.reference.I09Name` | 일일 기준 공수 | risk.reference |
+| `risk.reference.I09Unit` | MD/영업일 | risk.reference |
+| `risk.reference.I10Formula` | 기준일 다음 날, 계획 시작일, 선행 및 같은 담당자의 직전 업무 예상 완료 다음 날 중 최댓값 이후 첫 영업일 | risk.reference |
+| `risk.reference.I10Meaning` | 선행 및 담당자 업무 순서를 고려한 계산상 시작일입니다. | risk.reference |
+| `risk.reference.I10Name` | 업무 예상 시작일 | risk.reference |
+| `risk.reference.I10Unit` | 날짜 | risk.reference |
+| `risk.reference.I11Formula` | 연결 업무의 I02 중 가장 늦은 날짜 (연결 결과 없으면 미산정) | risk.reference |
+| `risk.reference.I11Meaning` | 마일스톤의 예상 완료일입니다. | risk.reference |
+| `risk.reference.I11Name` | 마일스톤 예상 완료일 | risk.reference |
+| `risk.reference.I11Unit` | 날짜 | risk.reference |
+| `risk.reference.I12Formula` | 프로젝트 계획 종료일 다음 날부터 해당 업무와 도달 가능한 후행 업무의 가장 늦은 I02까지의 영업일 수 | risk.reference |
+| `risk.reference.I12Meaning` | 해당 경로의 종료일 초과이며 업무 단독 기여량은 아닙니다. | risk.reference |
+| `risk.reference.I12Name` | 경로의 프로젝트 종료 지연 | risk.reference |
+| `risk.reference.I12Unit` | 영업일 | risk.reference |
+| `risk.reference.I13Formula` | 모든 분석 업무의 I02 중 가장 늦은 날짜 (업무가 없으면 계획 종료일) | risk.reference |
+| `risk.reference.I13Meaning` | 프로젝트의 현재 예상 완료일입니다. | risk.reference |
+| `risk.reference.I13Name` | 프로젝트 예상 종료일 | risk.reference |
+| `risk.reference.I13Unit` | 날짜 | risk.reference |
+| `risk.reference.I14Formula` | max(0, I03 − 업무 단위 I05) | risk.reference |
+| `risk.reference.I14Meaning` | 선행 유입 추정치를 제외한 추가 지연이며 엄밀한 독립 인과효과는 아닙니다. | risk.reference |
+| `risk.reference.I14Name` | 자체 추가 예상 지연 | risk.reference |
+| `risk.reference.I14Unit` | 영업일 | risk.reference |
+| `risk.reference.impact0Rule` | I12가 0 초과 | risk.reference |
+| `risk.reference.impact0Status` | 프로젝트 종료일 영향 | risk.reference |
+| `risk.reference.impact1Rule` | I12 = 0, I07이 0 초과 | risk.reference |
+| `risk.reference.impact1Status` | 마일스톤 영향 | risk.reference |
+| `risk.reference.impact2Rule` | I12 = 0, I07 = 0, I06이 0 초과 | risk.reference |
+| `risk.reference.impact2Status` | 후행 업무 영향 | risk.reference |
+| `risk.reference.impact3Rule` | I12 = 0, I07 = 0, I06 = 0 | risk.reference |
+| `risk.reference.impact3Status` | 영향 없음 | risk.reference |
+| `risk.reference.impact4Rule` | I14가 0 초과 | risk.reference |
+| `risk.reference.impact4Status` | 자체 추가 예상 지연 | risk.reference |
+| `risk.reference.impact5Rule` | I14 = 0, I03이 0 초과 | risk.reference |
+| `risk.reference.impact5Status` | 선행 업무 영향 추정 | risk.reference |
+| `risk.reference.impact6Rule` | I03 = 0 | risk.reference |
+| `risk.reference.impact6Status` | 완료일 지연 없음 | risk.reference |
+| `risk.reference.impactIntro` | 선후행 관계와 같은 담당자의 업무 실행 순서를 고려하여 예상 시작일과 예상 완료일을 계산합니다. 일정 영향 범위 판정은 아래 순서에서 처음 충족하는 조건을 적용합니다. | risk.reference |
+| `risk.reference.impactNote` | I06과 I07은 명시적인 선후행 관계로 연결된 업무의 전체 예상 일정 정보를 이용합니다. I12는 연결 경로의 종료일 초과 정도이며, 해당 업무가 프로젝트 지연을 단독으로 유발했다는 의미는 아닙니다. | risk.reference |
+| `risk.reference.impactTitle` | 일정 영향도 분석 | risk.reference |
+| `risk.reference.judgment` | 판정 | risk.reference |
+| `risk.reference.meaning` | 의미 | risk.reference |
+| `risk.reference.name` | 지표명 | risk.reference |
+| `risk.reference.order` | 순서 | risk.reference |
+| `risk.reference.overload0Rule` | 저장된 W03이 0 초과 | risk.reference |
+| `risk.reference.overload0Status` | 과부하 위험 | risk.reference |
+| `risk.reference.overload1Rule` | 저장된 W03이 0 이하 | risk.reference |
+| `risk.reference.overload1Status` | 정상 | risk.reference |
+| `risk.reference.overloadIntro` | 담당자 단위로 모든 활성 프로젝트의 미완료 업무에 필요한 공수를 합산하여 분석 기간의 가용 공수와 비교합니다. 업무 하나의 공수 부족(D09)과 담당자의 합산 과부하(W03)는 서로 다른 지표입니다. | risk.reference |
+| `risk.reference.overloadNote` | W04는 부하 정도를 나타내는 비율이며 최종 상태 판정은 W03으로 합니다. W07은 분석 기간에 해당하는 담당자별 업무 공수이고, 여러 명이 배정된 업무의 공수는 균등하게 분할해 계산합니다. | risk.reference |
+| `risk.reference.overloadTitle` | 업무 과부하 감지 | risk.reference |
+| `risk.reference.unit` | 단위 | risk.reference |
+| `risk.reference.W01Formula` | 담당자의 모든 활성 프로젝트 미완료 업무별 W07 합계 | risk.reference |
+| `risk.reference.W01Meaning` | 개별 업무가 아니라 담당자의 전체 배정 업무에 필요한 공수입니다. | risk.reference |
+| `risk.reference.W01Name` | 분석 기간 필요 공수 | risk.reference |
+| `risk.reference.W01Unit` | MD | risk.reference |
+| `risk.reference.W02Formula` | 분석 기간 중 기준일 이후 영업일 수 × 1MD | risk.reference |
+| `risk.reference.W02Meaning` | 분석 기간 내 담당자에게 가용한 공수입니다. | risk.reference |
+| `risk.reference.W02Name` | 분석 기간 가용 공수 | risk.reference |
+| `risk.reference.W02Unit` | MD | risk.reference |
+| `risk.reference.W03Formula` | 반올림 전 W01 − W02, 결과 소수 둘째 자리 반올림 | risk.reference |
+| `risk.reference.W03Meaning` | 저장된 W03이 양수이면 과부하 위험입니다. | risk.reference |
+| `risk.reference.W03Name` | 분석 기간 초과 공수 | risk.reference |
+| `risk.reference.W03Unit` | MD | risk.reference |
+| `risk.reference.W04Formula` | 반올림 전 W01 ÷ W02 × 100 (W02가 0이면 미산정) | risk.reference |
+| `risk.reference.W04Meaning` | 100%를 초과하면 가용 공수보다 필요 공수가 많습니다. 판정은 W03 기준입니다. | risk.reference |
+| `risk.reference.W04Name` | 업무 부하율 | risk.reference |
+| `risk.reference.W04Unit` | % | risk.reference |
+| `risk.reference.W05Formula` | 기준일 다음 날과 업무 시작일 중 늦은 날부터 종료일까지의 영업일 수 | risk.reference |
+| `risk.reference.W05Meaning` | 업무에 남은 계획 기간입니다. | risk.reference |
+| `risk.reference.W05Name` | 업무별 잔여 영업일 | risk.reference |
+| `risk.reference.W05Unit` | 영업일 | risk.reference |
+| `risk.reference.W06Formula` | W05에 포함되면서 실제 분석 기간에도 포함되는 영업일 수 | risk.reference |
+| `risk.reference.W06Meaning` | 분석 기간에 반영하는 업무의 일수입니다. | risk.reference |
+| `risk.reference.W06Name` | 업무별 분석 기간 겹침 일수 | risk.reference |
+| `risk.reference.W06Unit` | 영업일 | risk.reference |
+| `risk.reference.W07Formula` | 담당자 수로 균등 분할한 잔여 예상 공수 × W06 ÷ W05; W05가 0이면 기준일 다음 첫 영업일 포함 시 잔여 공수 전량 | risk.reference |
+| `risk.reference.W07Meaning` | 개별 업무가 담당자의 W01에 기여하는 공수입니다. 합산 전 소수 넷째 자리 기준입니다. | risk.reference |
+| `risk.reference.W07Name` | 담당자별 업무 기여 공수 | risk.reference |
+| `risk.reference.W07Unit` | MD | risk.reference |
 | `screen.admin.adminAudit.aiYocheong` | AI 요청 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.boanJeopsokRogeu` | 보안 · 접속 로그 | screen.admin.adminAudit |
 | `screen.admin.adminAudit.bonHwamyeoneunGasangRogeuipnidaSiljeUnye` | 본 화면은 가상 로그입니다. 실제 운영 로그로 오인되지 않도록 표시하며, 수정·삭제 버튼을 제공하지 않습니다. | screen.admin.adminAudit |
@@ -3776,7 +3937,7 @@
 | `wbs.draft.selectAll` | 전체 선택 | wbs.draft |
 | `wbs.draft.selectNone` | 전체 해제 | wbs.draft |
 | `wbs.draft.sourceBlocked` | 소스코드 본문은 외부 모델로 보낼 수 없습니다. 코드 블록을 빼고 다시 시도해 주세요. | wbs.draft |
-| `wbs.draft.sourceCompany` | 회사 문서 | wbs.draft |
+| `wbs.draft.sourceCompany` | 지식 허브 | wbs.draft |
 | `wbs.draft.sourceHub` | 지식 허브 | wbs.draft |
 | `wbs.draft.sourceLoadFailed` | {source} 목록을 불러오지 못했습니다. | wbs.draft |
 | `wbs.draft.sourceLoading` | 근거 자료 목록을 불러오는 중입니다. | wbs.draft |
