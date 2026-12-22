@@ -121,7 +121,16 @@ export default function AssistantPanel() {
       controller.current = null;
       asking.current = false;
     }
-    if (result.ok === true) return patch(id, { status: "done", reply: result.data });
+    if (result.ok === true) {
+      patch(id, { status: "done", reply: result.data });
+      // SCRUM-204: 서버가 이동 안내를 주면 해당 프로젝트의 리스크 보고서 탭으로 이동한다. 화면 프로젝트 목록에서 못 찾으면 이동하지 않는다
+      const navigation = result.data.navigation;
+      if (navigation?.target === "RISK_REPORT") {
+        const project = findProjectByNumber(projects, navigation.projectId, mode);
+        if (project) navigate(`/projects/${encodeURIComponent(project.id)}/report`);
+      }
+      return;
+    }
     // 화면을 떠나 멈춘 질문은 표시할 곳이 없다
     if (result.failure.kind === "aborted") return;
     patch(id, { status: result.failure.kind === "timeout" ? "timeout" : "failed" });
