@@ -1,9 +1,10 @@
+import { ProcessingStatus, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { requestRiskResponse, type ResponseType, type RiskResponse } from "@/features/risk/api/riskActionApi";
 import { Empty, Section } from "@/features/risk/components/RiskParts";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
-import { TONE } from "@/features/risk/utils/riskFormat";
+import { responseSourceLabel, TONE } from "@/features/risk/utils/riskFormat";
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
@@ -18,7 +19,7 @@ const TYPES: { type: ResponseType; label: () => string; tone: keyof typeof TONE 
   { type: "impact", label: () => T.responseImpact, tone: "info" },
 ];
 
-type State = { phase: "idle" } | { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: RiskResponse };
+type State = { phase: "idle" } | { phase: "loading" } | { phase: "error"; timedOut: boolean } | { phase: "ready"; data: RiskResponse };
 
 export default function RiskResponsePanel({ projectId, snapshotId }: { projectId: number; snapshotId: number }) {
   const [state, setState] = useState<State>({ phase: "idle" });
@@ -33,7 +34,7 @@ export default function RiskResponsePanel({ projectId, snapshotId }: { projectId
     setState({ phase: "loading" });
     const result = await requestRiskResponse({ projectId, snapshotId, signal: current.signal });
     if (current.signal.aborted) return;
-    setState(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error" });
+    setState(result.ok === true ? { phase: "ready", data: result.data } : { phase: "error", timedOut: result.failure.kind === "timeout" });
   };
 
   return (
@@ -41,27 +42,25 @@ export default function RiskResponsePanel({ projectId, snapshotId }: { projectId
       title={T.responseTitle}
       description={T.responseDescription}
       actions={
-        <button type="button" className="btn-primary" onClick={request} disabled={state.phase === "loading"}>
-          <i className="ri-sparkling-2-line" aria-hidden="true" /> {state.phase === "loading" ? T.responseRequesting : T.responseRequest}
+        <button type="button" className="btn-primary" onClick={request} disabled={state.phase === "loading"} aria-busy={state.phase === "loading"}>
+          {state.phase === "loading" ? <ProcessingSpinner /> : <i className="ri-sparkling-2-line" aria-hidden="true" />} {state.phase === "loading" ? T.responseRequesting : T.responseRequest}
         </button>
       }
     >
-      {state.phase === "idle" && <Empty text={T.responseDescription} />}
+      {state.phase === "idle" && <Empty text={T.responseIdle} />}
       {state.phase === "loading" && (
-        <p role="status" className="text-label text-fg-muted">
-          {T.responseRequesting}
-        </p>
+        <ProcessingStatus title={T.responseRequesting} />
       )}
       {state.phase === "error" && (
         <p role="alert" className="text-label text-danger">
-          {T.responseFailed}
+          {state.timedOut ? T.requestTimeout : T.responseFailed}
         </p>
       )}
       {state.phase === "ready" && (
         <div className="space-y-3" aria-live="polite">
           <p className="text-caption text-fg-muted">
             {formatLabel(T.responseMeta, { date: formatShort(state.data.baseDate), delay: state.data.counts.delay, overload: state.data.counts.overload, impact: state.data.counts.impact })} ·{" "}
-            {state.data.source === "llm" ? T.sourceLlm : T.sourceRule}
+            {responseSourceLabel(state.data.source)}
           </p>
           {state.data.items.length === 0 ? (
             <Empty text={T.responseEmpty} />

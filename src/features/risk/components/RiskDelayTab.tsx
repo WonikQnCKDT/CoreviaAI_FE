@@ -5,22 +5,12 @@ import { isDelaySignal, type RiskTaskRow } from "@/features/risk/utils/riskDashb
 import { formatLabel } from "@/shared/i18n/store";
 import { formatShort } from "@/utils/date";
 
-/** 지연 신호: 판정별 건수와 업무별 파생지표(D03·D04·D05·D09·D11) */
-export default function RiskDelayTab({ rows, onDictionary, onProcess }: { rows: RiskTaskRow[]; onDictionary: () => void; onProcess: () => void }) {
+/** 지연 신호: 판정별 건수와 업무별 저장 근거(D04·D05·D09·D11) */
+export default function RiskDelayTab({ rows }: { rows: RiskTaskRow[] }) {
   const signals = rows.filter(isDelaySignal);
   const count = (j: RiskTaskRow["delayJudgment"]) => rows.filter((r) => r.delayJudgment === j).length;
-  const actions = (
-    <>
-      <button type="button" className="btn-outline py-1 text-label" onClick={onDictionary}>
-        {T.delayDictionary}
-      </button>
-      <button type="button" className="btn-outline py-1 text-label" onClick={onProcess}>
-        {T.delayProcess}
-      </button>
-    </>
-  );
   return (
-    <Section title={T.tabDelay} actions={actions}>
+    <Section title={T.tabDelay}>
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi label={T.kpiDelayOccurred} value={formatLabel(T.tabCount, { count: count("delayOccurred") })} tone="danger" />
         <Kpi label={T.kpiDelayRisk} value={formatLabel(T.tabCount, { count: count("delayRisk") })} tone="warning" />
@@ -36,7 +26,7 @@ export default function RiskDelayTab({ rows, onDictionary, onProcess }: { rows: 
                 <Td className="font-medium text-fg-strong">{r.name}</Td>
                 <Td>{assigneeText(r.assignees)}</Td>
                 <Td>{formatShort(r.plannedEnd)}</Td>
-                <Td>{formatLabel(T.progressValue, { actual: fmt(r.d04), planned: fmt(r.d03) })}</Td>
+                <Td>{formatLabel(T.progressValue, { actual: fmt(r.d04 + r.d05), planned: fmt(r.d04) })}</Td>
                 <Td>{formatLabel(T.daysValue, { value: fmt(r.d11) })}</Td>
                 <Td>{formatLabel(T.mdValue, { value: signed(r.d09) })}</Td>
                 <Td>{formatLabel(T.pointValue, { value: signed(r.d05) })}</Td>

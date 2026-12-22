@@ -133,8 +133,11 @@ describe("과부하 기간 전망 (risk-overloads/preview)", () => {
 describe("수동 분석과 시뮬레이션 (10-1)", () => {
   const delayed = async () => {
     const analysis = must(await runManualAnalysis({ projectId: P1, startDate: "2026-12-17", endDate: "2026-12-23" }));
-    const target = analysis?.result?.tasks.find((t) => t.delayJudgment === "delayOccurred" && t.d03 > t.d04);
+    const target = analysis?.result?.tasks.find((t) => t.delayJudgment === "delayOccurred" && t.d05 < 0);
     if (!analysis || !target) throw new Error("지연 업무가 없습니다");
+    expect(target.d03).toBe(0);
+    expect(target.d04).toBe(100);
+    expect(target.d04 + target.d05).toBeLessThan(100);
     return { snapshotId: analysis.snapshotId, target };
   };
 

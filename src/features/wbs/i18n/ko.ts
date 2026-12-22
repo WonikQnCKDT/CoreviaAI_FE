@@ -183,7 +183,7 @@ export const WBS_DRAFT_TEXT = defineLabels("wbs.draft", {
   sourcePersonal: "개인 노트",
   sourceProject: "프로젝트 노트",
   sourceHub: "지식 허브",
-  sourceCompany: "회사 문서",
+  sourceCompany: "지식 허브",
   sourceLoadFailed: "{source} 목록을 불러오지 못했습니다.",
   inputRequired: "프로젝트 목적이나 요구사항 중 하나 이상 입력해 주세요.",
   purposeTooLong: "프로젝트 목적은 2000자 이하로 입력해 주세요.",

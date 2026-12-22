@@ -1,3 +1,4 @@
+import { ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { useEffect, useRef, useState } from "react";
 import { saveScenario } from "@/features/risk/api/riskActionApi";
 import type { SimulationOutcome } from "@/features/risk/components/RiskSimulationDialog";
@@ -89,8 +90,8 @@ export default function RiskEffect({ projectId, outcome, canSave, onSaved }: Pro
             {T.scenarioName}
             <input className="field mt-0.5" value={name} maxLength={MAX_NAME} placeholder={T.scenarioNamePlaceholder} onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="button" className="btn-outline" onClick={save} disabled={busy}>
-            {busy ? T.scenarioSaving : T.scenarioSave}
+          <button type="button" className="btn-outline" onClick={save} disabled={busy} aria-busy={busy}>
+            {busy && <ProcessingSpinner />} {busy ? T.scenarioSaving : T.scenarioSave}
           </button>
         </div>
       ) : (

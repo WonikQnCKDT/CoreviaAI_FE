@@ -47,9 +47,9 @@ export interface RiskTaskDetail {
   delayJudgment: DelayJudgment;
   impactStatus: ImpactStatus;
   impactCause: ImpactCause;
-  /** 계획 진척률(%) */
+  /** 잔여 계획 영업일 */
   d03: number;
-  /** 실제 진척률(%) */
+  /** 계획 진척률(%) */
   d04: number;
   /** 계획 대비 진척률 차이(%p) */
   d05: number;
@@ -75,6 +75,8 @@ export interface RiskTaskDetail {
 }
 
 export interface RiskScore {
+  /** false 또는 필드 미제공: 원본 입력 미저장 등으로 시뮬레이션 불가 */
+  simulationAvailable?: boolean;
   snapshotId: number;
   baseDate: string;
   calculatedAt: string;
@@ -227,6 +229,7 @@ const toScore = (v: unknown): RiskScore | null => {
   if (!isObj(v) || typeof v.snapshotId !== "number") return null;
   return {
     snapshotId: v.snapshotId,
+    simulationAvailable: v.simulationAvailable === true,
     baseDate: str(v.baseDate),
     calculatedAt: str(v.calculatedAt),
     ruleVersion: str(v.ruleVersion),
@@ -309,7 +312,7 @@ export const fetchOverloadPreview = async function ({ projectId, startDate, endD
 
 /** POST .../risk-analyses — 선택 기간 수동 분석(내부 PM). 시뮬레이션의 출발점이 된다 */
 export const runManualAnalysis = async function ({ projectId, startDate, endDate, signal }: { projectId: number; startDate: string; endDate: string; signal?: AbortSignal }) {
-  const result = await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-analyses`, body: { startDate, endDate }, signal });
+  const result = await apiRequest<unknown>({ method: "POST", path: `${projectPath(projectId)}/risk-analyses`, body: { startDate, endDate }, signal, timeoutMs: 60_000 });
   return mapResult(result, (dto) => (isObj(dto) && typeof dto.snapshotId === "number" ? { snapshotId: dto.snapshotId, result: toScore(dto.result) } : null));
 };
 
@@ -320,6 +323,7 @@ export const runSimulation = async function ({ projectId, snapshotId, changes, s
     path: `${analysisPath(projectId, snapshotId)}/simulations`,
     body: { changes },
     signal,
+    timeoutMs: 60_000,
   });
   return mapResult(result, (dto): SimulationResult => {
     const d = isObj(dto) ? dto : {};
