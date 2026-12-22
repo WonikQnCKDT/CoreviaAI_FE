@@ -50,23 +50,13 @@ const scoreDto = (pm: boolean, overrides: Record<string, unknown> = {}) => ({
   tasks: [taskJudgment(1, "DELAY_OCCURRED", { impactStatus: "PROJECT_END", impactCause: "SELF_DELAY", i03: 1, i12: 1, i14: 1 }), taskJudgment(2, "NORMAL")],
   ...overrides,
 });
-const historyDto = { items: [{ snapshotId: 300, baseDate: "2026-12-09", calculatedAt: "", riskScore: 40, planVersion: "V1" }, { snapshotId: 299, baseDate: "2026-12-08", calculatedAt: "", riskScore: 33, planVersion: "V1" }], nextCursor: null, hasNext: false };
+const historyDto = { items: [{ snapshotId: 300, baseDate: "2026-12-09", calculatedAt: "2026-12-09T09:05:00Z", riskScore: 40, planVersion: "V4", analysisVersion: 22 }, { snapshotId: 299, baseDate: "2026-12-09", calculatedAt: "2026-12-09T08:05:00Z", riskScore: 33, planVersion: "V4", analysisVersion: 21 }], nextCursor: null, hasNext: false };
 const wbsDto = { tasks: [task(1, "API 개발", { id: 11, name: "개발자1" }, "2026-12-09"), task(2, "문서 작성", { id: 12, name: "개발자2" }, "2026-12-20")] };
 const previewDto = {
   status: "READY", baseDate: "2026-12-09", effectiveStartDate: "2026-12-10", effectiveEndDate: "2026-12-16", workdays: 5, thresholdPercent: 100, overloadedCount: 1,
   assignees: [{ userId: 11, name: "개발자1", requiredMd: 7, availableMd: 5, excessMd: 2, loadPct: 140, judgment: "OVERLOAD_RISK" }], departments: [],
 };
 
-const recommendationDto = {
-  snapshotId: 300, scoreAvailable: true, evaluatedCount: 1, searchLimited: false,
-  recommendations: [{
-    priority: 1,
-    assessment: {
-      candidate: { candidateId: "c-1", title: "API 개발에 개발자2 지원 투입", changes: [{ type: "SUPPORT", taskId: 1, assigneeIds: [12], estimatedMd: 2, startDate: "2026-12-10" }] },
-      status: "IMPROVED", displayBeforeScore: 40, displayAfterScore: 28, displayRiskReduction: 12, beforeExpectedEnd: "2026-12-21", afterExpectedEnd: "2026-12-18", beforeDelayDays: 1, afterDelayDays: 0,
-    },
-  }],
-};
 const emptyScenarios = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
 const simulationDto = { snapshotId: 300, before: { riskScore: 40, projectExpectedEnd: "2026-12-21" }, after: { riskScore: 28, projectExpectedEnd: "2026-12-18" }, displayRiskReduction: 12 };
 
@@ -76,8 +66,9 @@ const renderServer = (pm: boolean, handlers: Parameters<typeof stubFetch>[0], { 
     "GET /api/projects/77/wbs/tasks": () => jsonOk(wbsDto),
     "GET /api/projects/77/wbs/milestones": () => jsonOk({ milestones: [] }),
     "GET /api/projects/77/risk-overloads/preview": () => jsonOk(previewDto),
-    "GET /api/projects/77/risk-analyses/300/recommendations": () => jsonOk(recommendationDto),
     "GET /api/projects/77/risk-analyses/300/scenarios": () => jsonOk(emptyScenarios),
+    "GET /api/projects/77/risk-analyses/300/recommendations": () => jsonOk({ snapshotId: 300, scoreAvailable: true, recommendations: [] }),
+    "GET /api/projects/77/risk-analyses/301/recommendations": () => jsonOk({ snapshotId: 301, scoreAvailable: true, recommendations: [] }),
     ...handlers,
   });
   renderApp({ mode: "api", route, routes: [{ path: "/projects/:projectId/risk", element: <RiskPage /> }], wrap: (tree) => <SeedServerProject pm={pm} exec={exec}>{tree}</SeedServerProject> });
@@ -194,75 +185,46 @@ describe("api 모드", () => {
     expect(await screen.findByText(T.loadOver)).toBeTruthy();
   });
 
-  it("개선 추천: 우선순위에 '−N점 예상'을 붙이고, 근거를 요청하면 출처와 함께 보인다. 추천으로 바로 시뮬레이션한다", async () => {
-    const { calls } = renderServer(true, {
-      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
-      "POST /api/projects/77/risk-analyses/300/recommendations/explanations": () =>
-        jsonOk({ source: "LLM", explanations: [{ candidateId: "c-1", priority: 1, rationale: "남은 공수를 나눕니다", assumption: "개발자2가 2MD를 씁니다" }] }),
-      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
-    });
-    const reduction = formatLabel(T.expectedReduction, { value: "12" });
-    expect((await screen.findAllByText(reduction)).length).toBe(2);
-    expect(screen.getByText("API 개발에 개발자2 지원 투입")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: T.recExplain }));
-    expect(await screen.findByText("남은 공수를 나눕니다")).toBeTruthy();
-    expect(screen.getByText(T.sourceLlm)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: T.recSimulate }));
-    expect(await screen.findByText(formatLabel(T.reduction, { value: "12" }))).toBeTruthy();
-    expect(calls.find((c) => c.path.endsWith("/simulations"))?.body).toEqual({ changes: recommendationDto.recommendations[0].assessment.candidate.changes });
+  it("분석 이력은 승인 계획과 별개인 전체 회차와 실제 생성 일시를 표시한다", async () => {
+    renderServer(true, { "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)) });
+    const trend = await screen.findByRole("region", { name: T.trendTitle });
+    expect(within(trend).getByText("21회차")).toBeTruthy();
+    expect(within(trend).getByText("22회차")).toBeTruthy();
+    expect(within(trend).getAllByText("2026.12.09")).toHaveLength(2);
+    expect(within(trend).getByText("17:05:00")).toBeTruthy();
+    expect(within(trend).getByText("18:05:00")).toBeTruthy();
+    expect(within(trend).getByText("+7점")).toBeTruthy();
+    expect(within(trend).queryByText("V4")).toBeNull();
+    expect(within(trend).queryByText(T.trendNoPrevious)).toBeNull();
   });
 
-  it("개선 추천 실패는 실패로 알리고 다시 시도할 수 있다", async () => {
-    let attempts = 0;
-    renderServer(true, {
-      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
-      "GET /api/projects/77/risk-analyses/300/recommendations": () => {
-        attempts += 1;
-        return attempts === 1 ? jsonFail(500, "error") : jsonOk({ ...recommendationDto, recommendations: [] });
-      },
-    });
-    expect(await screen.findByText(T.recFailed)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole("region", { name: T.recTitle })).getByRole("button", { name: T.retry }));
-    expect(await screen.findByText(T.recEmpty)).toBeTruthy();
-  });
-
-  it("AI 대응안과 추천 근거의 지연 응답은 각 영역에 진행 상태를 보이고 중복 요청을 막는다", async () => {
+  it("정량 대안은 자동 조회하고 AI 대응안만 사용자 요청으로 실행한다", async () => {
     let resolveResponse: (response: Response) => void = () => undefined;
-    let resolveExplanation: (response: Response) => void = () => undefined;
     const { calls } = renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
       "POST /api/projects/77/risk-response": () => new Promise<Response>((resolve) => (resolveResponse = resolve)),
-      "POST /api/projects/77/risk-analyses/300/recommendations/explanations": () => new Promise<Response>((resolve) => (resolveExplanation = resolve)),
     });
     const response = await screen.findByRole("region", { name: T.responseTitle });
-    const recommendation = await screen.findByRole("region", { name: T.recTitle });
-    const responseButton = within(response).getByRole("button", { name: T.responseRequest }) as HTMLButtonElement;
-    const explanationButton = await within(recommendation).findByRole("button", { name: T.recExplain }) as HTMLButtonElement;
-    fireEvent.click(responseButton);
-    fireEvent.click(explanationButton);
-    expect(within(response).getByRole("status").textContent).toContain(T.responseRequesting);
-    expect(within(recommendation).getByRole("status").textContent).toContain(T.recExplaining);
-    expect(responseButton.disabled && explanationButton.disabled).toBe(true);
-    expect(responseButton.getAttribute("aria-busy")).toBe("true");
-    expect(explanationButton.getAttribute("aria-busy")).toBe("true");
-    expect(within(recommendation).getByText("API 개발에 개발자2 지원 투입")).toBeTruthy();
-    fireEvent.click(responseButton);
-    fireEvent.click(explanationButton);
+    const effects = await screen.findByRole("region", { name: T.recTitle });
+    expect(await within(effects).findByText(T.recEmpty)).toBeTruthy();
+    expect(calls.some((c) => c.method === "GET" && c.path.endsWith("/300/recommendations"))).toBe(true);
+    expect(calls.some((c) => c.method === "POST" && /recommendations|risk-response/.test(c.path))).toBe(false);
+    const button = within(response).getByRole("button", { name: T.responseRequest }) as HTMLButtonElement;
+    fireEvent.click(button);
+    expect(within(response).getByRole("status").textContent).toContain("AI가 대응 방안을 작성하고 있어요");
+    expect(within(response).getByText("AI 대응안 생성").closest("li")?.getAttribute("aria-current")).toBe("step");
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(button);
     expect(calls.filter((c) => c.path.includes("risk-response"))).toHaveLength(1);
-    expect(calls.filter((c) => c.path.endsWith("/explanations"))).toHaveLength(1);
-
     await act(async () => resolveResponse(jsonOk({ snapshotId: 300, source: "RULE_BASED", recommendations: [] })));
     expect(await within(response).findByText(T.responseEmpty)).toBeTruthy();
     expect(within(response).queryByRole("status")).toBeNull();
-    expect(within(recommendation).getByRole("status")).toBeTruthy();
-
-    await act(async () => resolveExplanation(jsonOk({ source: "LLM", explanations: [{ candidateId: "c-1", priority: 1, rationale: "테스트 근거", assumption: "테스트 가정" }] })));
-    expect(await within(recommendation).findByText("테스트 근거")).toBeTruthy();
-    expect(within(recommendation).queryByRole("status")).toBeNull();
-    expect(responseButton.disabled || explanationButton.disabled).toBe(false);
+    expect(button.disabled).toBe(false);
+    expect(calls.some((c) => c.method === "POST" && c.path.includes("recommendations"))).toBe(false);
   });
 
-  it("AI 대응안은 누를 때만 부르고, 유형별 근거·대응·가정을 보인다. 실패하면 알린다", async () => {
+  it("AI 대응안은 누를 때만 부르고, 같은 카드에서 유형별 결과를 전환한다. 실패하면 알린다", async () => {
     let attempts = 0;
     const { calls } = renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
@@ -270,7 +232,7 @@ describe("api 모드", () => {
         attempts += 1;
         return attempts === 1
           ? jsonFail(503, "busy")
-          : jsonOk({ snapshotId: 300, baseDate: "2026-12-09", source: "MIXED", delayCandidateCount: 1, overloadCandidateCount: 0, impactCandidateCount: 0, recommendations: [{ type: "DELAY", priority: 1, targetId: 1, judgment: "DELAY_OCCURRED", evidence: "API 개발 마감 경과", action: "지원 인력 배정", assumption: "주 5일 근무" }] });
+          : jsonOk({ snapshotId: 300, baseDate: "2026-12-09", source: "MIXED", delayCandidateCount: 1, overloadCandidateCount: 1, impactCandidateCount: 0, recommendations: [{ type: "DELAY", priority: 1, targetId: 1, judgment: "DELAY_OCCURRED", evidence: "API 개발 마감 경과", action: "지원 인력 배정", assumption: "주 5일 근무" }, { type: "OVERLOAD", priority: 1, targetId: 11, judgment: "OVERLOAD_RISK", evidence: "필요 공수(W01): 7.13MD, 가용 공수(W02): 5.00MD, 부하율(W04): 142.67%", action: "업무 분담", assumption: "지원 가능 시간 확인" }] });
       },
     });
     const button = await screen.findByRole("button", { name: T.responseRequest });
@@ -278,9 +240,31 @@ describe("api 모드", () => {
     fireEvent.click(button);
     expect(await screen.findByText(T.responseFailed)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: T.responseRequest }));
-    expect(await screen.findByText("API 개발 마감 경과")).toBeTruthy();
-    expect(screen.getByText("지원 인력 배정")).toBeTruthy();
-    expect(screen.getByText(T.sourceMixed, { exact: false })).toBeTruthy();
+    const result = screen.getByRole("region", { name: T.responseTitle });
+    expect(await within(result).findByText(T.responseReady)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const delay = within(result).getByRole("region", { name: T.responseDelay });
+    expect(within(delay).getByText("API 개발")).toBeTruthy();
+    expect(within(delay).getByText("지원 인력 배정")).toBeTruthy();
+    expect(within(result).queryByRole("region", { name: T.responseOverload })).toBeNull();
+    expect(within(result).getByText(T.sourceMixed, { exact: false })).toBeTruthy();
+    const evidence = within(delay).getByText(T.responseEvidenceTitle).closest("details") as HTMLDetailsElement;
+    expect(evidence.open).toBe(false);
+    expect(within(delay).getByText("API 개발 마감 경과")).toBeTruthy();
+    fireEvent.click(within(delay).getByText(T.responseEvidenceTitle));
+    const overloadTab = within(result).getByRole("button", { name: formatLabel(T.responseTypeCount, { type: T.responseOverload, count: 1 }) });
+    fireEvent.click(overloadTab);
+    expect(overloadTab.getAttribute("aria-pressed")).toBe("true");
+    const overload = within(result).getByRole("region", { name: T.responseOverload });
+    expect(within(overload).getByText("7.13MD", { exact: true })).toBeTruthy();
+    expect(within(overload).getByText("업무 분담")).toBeTruthy();
+    expect(within(result).queryByRole("region", { name: T.responseDelay })).toBeNull();
+    fireEvent.click(within(result).getByRole("button", { name: formatLabel(T.responseTypeCount, { type: T.responseImpact, count: 0 }) }));
+    const impact = within(result).getByRole("region", { name: T.responseImpact });
+    expect(within(impact).getByText(T.responseNoType)).toBeTruthy();
+    fireEvent.click(within(result).getByRole("button", { name: formatLabel(T.responseTypeCount, { type: T.responseDelay, count: 1 }) }));
+    expect(within(result).getByText("지원 인력 배정")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.filter((c) => c.path === "/api/projects/77/risk-response?snapshotId=300")).toHaveLength(2);
   });
 
@@ -296,7 +280,11 @@ describe("api 모드", () => {
         return attempts === 1 ? jsonFail(500, "오류") : new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf" } });
       },
     });
-    fireEvent.click(await screen.findByRole("button", { name: T.preview }));
+    await screen.findByRole("region", { name: T.scoreTitle });
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: T.preview }) as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByRole("button", { name: T.preview }));
     const dialog = await screen.findByRole("dialog", { name: T.previewTitle });
     expect(await within(dialog).findByText(T.downloadFailed)).toBeTruthy();
     expect((within(dialog).getByRole("button", { name: T.download }) as HTMLButtonElement).disabled).toBe(true);
@@ -318,7 +306,11 @@ describe("api 모드", () => {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
       "GET /api/projects/77/risk-report": () => jsonFail(403, "권한 없음"),
     });
-    fireEvent.click(await screen.findByRole("button", { name: T.preview }));
+    await screen.findByRole("region", { name: T.scoreTitle });
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: T.preview }) as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByRole("button", { name: T.preview }));
     const dialog = await screen.findByRole("dialog", { name: T.previewTitle });
     expect(await within(dialog).findByText(T.detailOnly)).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: T.retry })).toBeNull();
@@ -341,7 +333,10 @@ describe("api 모드", () => {
       "POST /api/projects/77/risk-analyses/300/scenarios/compare": () => jsonOk({ maxRiskReduction: 12, bestScenarioIds: [2], scenarios: [summary(2, "지원 투입", 12), summary(1, "일정 조정", 5)] }),
     });
     expect(await screen.findByText(T.scenarioEmpty)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: T.recSimulate }));
+    fireEvent.click(screen.getByRole("button", { name: T.simulate }));
+    const simDialog = await screen.findByRole("dialog", { name: T.simTitle });
+    fireEvent.click(within(simDialog).getByLabelText(formatLabel(T.simCatchUp, { value: "80" })));
+    fireEvent.click(within(simDialog).getByRole("button", { name: T.simRun }));
     const name = await screen.findByLabelText(T.scenarioName);
     fireEvent.click(screen.getByRole("button", { name: T.scenarioSave }));
     expect(await screen.findByText(T.scenarioNameInvalid)).toBeTruthy();
@@ -353,7 +348,7 @@ describe("api 모드", () => {
     const posts = calls.filter((c) => c.method === "POST" && c.path === "/api/projects/77/risk-analyses/300/scenarios");
     expect(posts).toHaveLength(2);
     expect((posts[0].body as { requestId: string }).requestId).toBe((posts[1].body as { requestId: string }).requestId);
-    expect(posts[1].body).toMatchObject({ name: "지원 투입", changes: recommendationDto.recommendations[0].assessment.candidate.changes });
+    expect(posts[1].body).toMatchObject({ name: "지원 투입", changes: (calls.find((c) => c.path.endsWith("/simulations"))?.body as { changes: unknown[] }).changes });
     fireEvent.click(await screen.findByLabelText(formatLabel(T.scenarioSelect, { name: "지원 투입" })));
     const compare = screen.getByRole("button", { name: formatLabel(T.scenarioCompare, { count: 1 }) }) as HTMLButtonElement;
     expect(compare.disabled).toBe(true);
@@ -378,22 +373,21 @@ describe("api 모드", () => {
     expect(calls.some((c) => c.path === "/api/projects/77/risk-score?includeTasks=true&snapshotId=999")).toBe(true);
   });
 
-  it("점수가 null이면 0점으로 보이지 않고 미산정 안내와 기준 계획 확정을 보인다. 다른 사람이 먼저 바꿨으면 409 안내", async () => {
+  it("점수가 null이면 0점으로 보이지 않고 실시간 분석 요청 실패를 안내한다", async () => {
     renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true, { riskScore: null })),
-      "GET /api/projects/77/risk-baseline": () => jsonOk({ version: 0 }),
-      "POST /api/projects/77/risk-baseline": () => jsonFail(409, "conflict"),
+      "POST /api/projects/77/risk-baseline/analyze": () => jsonFail(503, "busy"),
     });
     expect(await screen.findByText(T.noScoreTitle)).toBeTruthy();
     expect(screen.queryByText(/\/ 100점/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: T.confirmBaseline }));
-    expect(await screen.findByText(T.baselineConflict)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T.analysisRequest }));
+    expect(await screen.findByText(T.loadFailed)).toBeTruthy();
   });
 
   it("스냅샷이 없으면(response null) 미산정 안내", async () => {
     renderServer(false, { "GET /api/projects/77/risk-score": () => jsonOk(null) });
     expect(await screen.findByText(T.noScoreTitle)).toBeTruthy();
-    expect(screen.getByText(T.baselinePmOnly)).toBeTruthy();
+    expect(screen.getByText(T.analysisPmHint)).toBeTruthy();
   });
 
   it("서버에 API가 없으면(404) 안내하고, 다시 시도하면 다시 부른다", async () => {
@@ -441,14 +435,16 @@ describe("api 모드", () => {
     const { calls } = renderServer(true, {
       "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true, { simulationAvailable: false })),
     });
-    expect(await screen.findByText(T.recTitle)).toBeTruthy();
-    expect(screen.getAllByText(T.analysisInputPending).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("region", { name: T.responseTitle })).toBeTruthy();
+    const effects = screen.getByRole("region", { name: T.recTitle });
+    expect(within(effects).getByText(T.analysisUnavailable)).toBeTruthy();
+    expect(screen.getAllByText(T.analysisUnavailable).length).toBeGreaterThan(0);
     expect((screen.getByRole("button", { name: T.simulate }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls.some((c) => /recommendations|scenarios/.test(c.path))).toBe(false);
     expect(screen.getByRole("button", { name: T.responseRequest })).toBeTruthy();
   });
 
-  it("기준 계획 확정 뒤 새 자동 분석을 기다렸다가 화면을 갱신한다", async () => {
+  it("최초 분석을 요청한 뒤 저장된 공식 분석을 기다렸다가 화면을 갱신한다", async () => {
     let approved = false;
     let checks = 0;
     const { calls } = renderServer(true, {
@@ -456,13 +452,117 @@ describe("api 모드", () => {
         checks += 1;
         return jsonOk(approved && checks >= 2 ? scoreDto(true) : null);
       },
-      "GET /api/projects/77/risk-baseline": () => jsonOk({ version: 0 }),
-      "POST /api/projects/77/risk-baseline": () => { approved = true; return jsonOk({ version: 1 }); },
+      "POST /api/projects/77/risk-baseline/analyze": () => { approved = true; return jsonOk({ baselineVersion: 1, requestedAt: "2026-12-09T09:04:00Z" }); },
     });
-    fireEvent.click(await screen.findByRole("button", { name: T.confirmBaseline }));
-    expect(await screen.findByText(T.baselineWaiting)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: T.analysisRequest }));
+    expect(await screen.findByText(T.analysisQueued)).toBeTruthy();
     expect(await screen.findByText(T.scoreTitle, {}, { timeout: 4_000 })).toBeTruthy();
     expect(calls.filter((c) => c.path.startsWith("/api/projects/77/risk-score?")).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("기존 점수가 있어도 재분석 요청 후 이전 스냅샷을 완료로 처리하지 않는다", async () => {
+    let requested = false;
+    let checks = 0;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => {
+        if (!requested || ++checks < 2) return jsonOk(scoreDto(true));
+        return jsonOk(scoreDto(true, { snapshotId: 301, calculatedAt: "2026-12-09T09:11:00Z", riskScore: 46 }));
+      },
+      "POST /api/projects/77/risk-baseline/analyze": () => {
+        requested = true;
+        return jsonOk({ baselineVersion: 1, requestedAt: "2026-12-09T09:10:00Z" });
+      },
+      "GET /api/projects/77/risk-analyses/301/scenarios": () => jsonOk(emptyScenarios),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: T.analysisRequest }));
+    expect(await screen.findByText(T.analysisQueued)).toBeTruthy();
+    expect((screen.getByRole("button", { name: T.analysisRunning }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(checks).toBeGreaterThanOrEqual(2), { timeout: 9_000 });
+    await waitFor(() => expect(calls.some((c) => c.method === "GET" && c.path === "/api/projects/77/risk-analyses/301/scenarios?page=0&size=20")).toBe(true), { timeout: 2_000 });
+    expect(calls.filter((c) => c.path.endsWith("/risk-baseline/analyze"))).toHaveLength(1);
+    expect(calls.some((c) => c.path.endsWith("/risk-baseline") || c.path.includes("risk-response"))).toBe(false);
+  }, 12_000);
+
+  it("정량 대안 순위와 예상 효과는 서버 값으로 표시하고, 선택한 대안만 상세 시뮬레이션한다", async () => {
+    const changes = [{ type: "PROGRESS", taskId: 1, progressPercent: 80 }];
+    const candidate = (priority: number, candidateId: string, title: string, after: number) => ({
+      priority,
+      assessment: {
+        candidate: { candidateId, title, changes },
+        status: "IMPROVED",
+        displayBeforeScore: 40,
+        displayAfterScore: after,
+        displayRiskReduction: 40 - after,
+        beforeExpectedEnd: "2026-12-21",
+        afterExpectedEnd: "2026-12-18",
+        beforeDelayDays: 1,
+        afterDelayDays: 0,
+      },
+    });
+    let attempts = 0;
+    const { calls } = renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "GET /api/projects/77/risk-analyses/300/recommendations": () => {
+        attempts += 1;
+        return attempts === 1 ? jsonFail(503, "오류") : jsonOk({
+          snapshotId: 300,
+          scoreAvailable: true,
+          evaluatedCount: 2,
+          recommendations: [candidate(2, "b", "대안 B", 34), candidate(1, "a", "대안 A", 28)],
+        });
+      },
+      "POST /api/projects/77/risk-analyses/300/simulations": () => jsonOk(simulationDto),
+    });
+    const effects = await screen.findByRole("region", { name: T.recTitle });
+    expect(await within(effects).findByText(T.recFailed)).toBeTruthy();
+    fireEvent.click(within(effects).getByRole("button", { name: T.retry }));
+    expect(await within(effects).findByText("대안 A")).toBeTruthy();
+    const table = within(effects).getByRole("table", { name: T.recTitle });
+    const dataRows = within(table).getAllByRole("row").slice(1);
+    expect(within(dataRows[0]).getByText("대안 A")).toBeTruthy();
+    expect(within(dataRows[1]).getByText("대안 B")).toBeTruthy();
+    expect(within(dataRows[0]).getByText(formatLabel(T.recScore, { before: "40", after: "28" }))).toBeTruthy();
+    expect(within(effects).getByText(T.recMaxImprovement)).toBeTruthy();
+    expect(within(effects).getByText(formatLabel(T.recEffectDecrease, { value: "12" }))).toBeTruthy();
+    expect(within(effects).queryByRole("button", { name: T.recExplain })).toBeNull();
+    expect(within(effects).queryByText(T.recExplain)).toBeNull();
+    expect(calls.some((c) => c.method === "POST" && /recommendations|risk-response|simulations/.test(c.path))).toBe(false);
+    const simulation = screen.getByRole("region", { name: T.effectTitle });
+    expect(within(simulation).getByText(T.effectEmpty)).toBeTruthy();
+    fireEvent.click(within(dataRows[0]).getByRole("button", { name: T.recSimulate }));
+    expect(await within(simulation).findByText(formatLabel(T.reduction, { value: "12" }))).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.path.endsWith("/300/simulations"))?.body).toMatchObject({ changes });
+    expect(calls.some((c) => c.method === "POST" && /risk-response|recommendations\/explanations/.test(c.path))).toBe(false);
+  });
+
+  it.each([
+    { reductions: [0, -2], scoreAvailable: true, label: T.recEffectZero },
+    { reductions: [-2, -5], scoreAvailable: true, label: T.recEffectNoDecrease },
+    { reductions: [null, null], scoreAvailable: true, label: T.recEffectUnavailable },
+    { reductions: [null, null], scoreAvailable: false, label: T.recEffectUnavailable },
+    { reductions: [0, null], scoreAvailable: true, label: T.recEffectZero },
+  ])("예상 최대 개선 효과를 실제 감소량과 산정 여부로 구분한다: $label", async ({ reductions, scoreAvailable, label }) => {
+    renderServer(true, {
+      "GET /api/projects/77/risk-score": () => jsonOk(scoreDto(true)),
+      "GET /api/projects/77/risk-analyses/300/recommendations": () => jsonOk({
+        snapshotId: 300,
+        scoreAvailable,
+        evaluatedCount: reductions.length,
+        recommendations: reductions.map((reduction, i) => ({
+          priority: i + 1,
+          assessment: {
+            candidate: { candidateId: String(i + 1), title: `대안 ${i + 1}`, changes: [] },
+            status: reduction === null ? "NOT_SCORED" : reduction === 0 ? "NO_CHANGE" : "WORSENED",
+            displayBeforeScore: reduction === null ? null : 40,
+            displayAfterScore: reduction === null ? null : 40 - reduction,
+            displayRiskReduction: reduction,
+          },
+        })),
+      }),
+    });
+    const effects = await screen.findByRole("region", { name: T.recTitle });
+    expect(await within(effects).findByText(label)).toBeTruthy();
+    expect(within(effects).getByText(T.recMaxImprovement)).toBeTruthy();
   });
 
   it("PM이 별도 수동 분석을 선택할 때만 수동 분석 후 시뮬레이션한다", async () => {

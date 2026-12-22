@@ -95,6 +95,8 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
   // 기준 계획: 데모 프로젝트는 시작 시점에 V1이 승인된 것으로 둔다
   const baselines = new Map<number, Baseline>();
   const manuals = new Map<number, Manual>();
+  const requestedOfficial = new Map<number, { snapshotId: number; projectNumber: number; input: EngineInput; result: EngineResult; calculatedAt: string; baselineVersion: number }>();
+  let nextOfficialId = 1_000_000;
   const scenarios = new Map<number, Scenario>();
   let nextManualId = 9001;
   let nextScenarioId = 1;
@@ -152,14 +154,30 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     ...(includeTasks && scope.detail ? { tasks: r.tasks } : {}),
   });
 
+  const officialRequests = (scope: Scope) => [...requestedOfficial.values()].filter((entry) => entry.projectNumber === scope.projectNumber);
+  const requestOfficial = (scope: Scope): DemoResult => {
+    if (!scope.pm) return pmOnly();
+    const input = model.inputOf(scope.state, scope.project, BASE_DATE);
+    if (input.tasks.length === 0) return fail(400, DEMO_TEXT.invalidRequest);
+    const timestamp = context.now().toISOString();
+    const baselineVersion = baselineOf(scope).version;
+    const snapshotId = nextOfficialId++;
+    requestedOfficial.set(snapshotId, { snapshotId, projectNumber: scope.projectNumber, input, result: runRiskEngine(input), calculatedAt: timestamp, baselineVersion });
+    return ok({ baselineVersion, requestedAt: timestamp });
+  };
+
   /** 공식(생략 시 최신) 또는 같은 프로젝트의 수동 분석 입력. 없으면 null */
   const snapshotInput = (scope: Scope, rawId: string | null): { snapshotId: number; input: EngineInput } | null => {
     if (rawId === null) {
+      const requested = officialRequests(scope).at(-1);
+      if (requested) return { snapshotId: requested.snapshotId, input: requested.input };
       const latest = model.latest(scope.state, scope.project);
       return latest ? { snapshotId: latest.snapshotId, input: model.inputOf(scope.state, scope.project, latest.base) } : null;
     }
     const id = parsePositiveInt(rawId);
     if (id === null) return null;
+    const requested = requestedOfficial.get(id);
+    if (requested) return requested.projectNumber === scope.projectNumber ? { snapshotId: id, input: requested.input } : null;
     const manual = manuals.get(id);
     if (manual) return manual.projectNumber === scope.projectNumber ? { snapshotId: id, input: manual.input } : null;
     const official = model.history(scope.state, scope.project).find((h) => h.snapshotId === id);
@@ -170,6 +188,11 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     const list = model.history(scope.state, scope.project);
     const raw = query.get("snapshotId");
     const includeTasks = query.get("includeTasks") === "true";
+    const requested = raw === null ? officialRequests(scope).at(-1) : officialRequests(scope).find((entry) => String(entry.snapshotId) === raw);
+    if (requested) {
+      const dto = scoreDto(scope, requested.snapshotId, requested.input.baseDate, requested.result, includeTasks);
+      return ok({ ...dto, calculatedAt: requested.calculatedAt, scoreBasis: { ...dto.scoreBasis, planVersion: `V${requested.baselineVersion}` } });
+    }
     if (raw === null) {
       const latest = list.at(-1);
       return ok(latest ? scoreDto(scope, latest.snapshotId, latest.base, latest.result, includeTasks) : null);
@@ -178,13 +201,23 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     return found ? ok(scoreDto(scope, found.snapshotId, found.base, found.result, includeTasks)) : snapshotMissing();
   };
 
-  const historyList = (scope: Scope): DemoResult => {
+  const historyList = (scope: Scope, params: URLSearchParams): DemoResult => {
     const planVersion = `V${baselineOf(scope).version}`;
     const items = model
       .history(scope.state, scope.project)
       .reverse()
       .map((h) => ({ snapshotId: h.snapshotId, baseDate: h.base, calculatedAt: calculatedAt(h.base), riskScore: displayScore(h.result.exactScore), planVersion, scoreVersion: SCORE_VERSION, ruleVersion: RULE_VERSION }));
-    return ok({ items, nextCursor: null, hasNext: false });
+    const newlyRequested = officialRequests(scope).reverse().map((h) => ({
+      snapshotId: h.snapshotId, baseDate: h.input.baseDate, calculatedAt: h.calculatedAt,
+      riskScore: displayScore(h.result.exactScore), planVersion: `V${h.baselineVersion}`, scoreVersion: SCORE_VERSION, ruleVersion: RULE_VERSION,
+    }));
+    const all = [...newlyRequested, ...items].map((item, index, rows) => ({ ...item, analysisVersion: rows.length - index }));
+    const size = Number(params.get("size") ?? 20);
+    if (!Number.isInteger(size) || size < 1 || size > 100) return fail(400, DEMO_TEXT.invalidRequest);
+    const offset = Number(params.get("cursor") ?? 0);
+    if (!Number.isInteger(offset) || offset < 0) return fail(400, DEMO_TEXT.invalidRequest);
+    const hasNext = offset + size < all.length;
+    return ok({ items: all.slice(offset, offset + size), nextCursor: hasNext ? String(offset + size) : null, hasNext });
   };
 
   const baselineDto = (scope: Scope) => {
@@ -695,7 +728,8 @@ export const createRiskScoreHandler = function (context: DemoContext): DemoHandl
     const only = (expected: string, run: () => DemoResult) => (method === expected ? run() : fail(404, DEMO_TEXT.notFound));
     const path = parts.join("/");
     if (resource === "risk-score" && path === "") return only("GET", () => score(scope, url.searchParams));
-    if (resource === "risk-score" && path === "history") return only("GET", () => historyList(scope));
+    if (resource === "risk-score" && path === "history") return only("GET", () => historyList(scope, url.searchParams));
+    if (resource === "risk-baseline" && path === "analyze") return only("POST", () => requestOfficial(scope));
     if (resource === "risk-baseline" && path === "") {
       if (!scope.pm) return pmOnly();
       return method === "GET" ? ok(baselineDto(scope)) : only("POST", () => confirmBaseline(scope, body));

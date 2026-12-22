@@ -446,7 +446,8 @@ describe("api 모드 AI WBS 초안", () => {
     const form = button.closest("form") as HTMLFormElement;
     expect(button.disabled).toBe(true);
     expect(button.getAttribute("aria-busy")).toBe("true");
-    expect(within(form).getAllByRole("status").some((status) => status.textContent?.includes(WBS_DRAFT_TEXT.generating))).toBe(true);
+    expect(within(form).getAllByRole("status").some((status) => status.textContent?.includes("AI가 업무 계획 초안을 작성하고 있어요"))).toBe(true);
+    expect(within(form).getByText("AI 업무 계획 초안 생성").closest("li")?.getAttribute("aria-current")).toBe("step");
     fireEvent.submit(form);
     expect(calls.filter((c) => c.path.endsWith("/ai-draft"))).toHaveLength(1);
     await act(async () => finish(jsonOk(draftResponse)));
