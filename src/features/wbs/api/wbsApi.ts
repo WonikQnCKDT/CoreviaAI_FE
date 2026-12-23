@@ -21,7 +21,7 @@ interface WbsTaskDto {
   name: string;
   description: string | null;
   assignee: AssigneeDto | null;
-  /** 담당자 여러 명(서버 지원 전 제안 필드, docs/backend-requests.md 14-5). 없으면 assignee 한 명 */
+  /** 담당자 여러 명(고른 순서, 첫 사람 = assignee). 없으면 assignee 한 명 */
   assignees?: AssigneeDto[] | null;
   startDate: string;
   endDate: string;
@@ -354,7 +354,7 @@ export interface WbsTaskFields {
   description: string;
   /** 대표 담당자(명세 필드). assigneeUserIds의 첫 사람 */
   assigneeUserId: number | null;
-  /** 담당자 전체. 두 명 이상이면 assigneeUserIds로도 보낸다(서버 지원 전 제안 필드, 지금 서버는 첫 사람만 저장) */
+  /** 담당자 전체. 두 명 이상이면 assigneeUserIds로도 보낸다(서버는 이 목록을 그대로 저장한다) */
   assigneeUserIds: number[];
   startDate: string;
   endDate: string;
