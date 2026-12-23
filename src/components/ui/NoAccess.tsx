@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { isDemoTransportInstalled } from "@/shared/api/client";
 import { COMMON_UI_TEXT } from "@/shared/i18n/catalog/common";
 
 interface NoAccessProps {
@@ -35,9 +36,12 @@ export default function NoAccess({
           {COMMON_UI_TEXT.goToMyWork}
         </Link>
       </div>
-      <p className="mt-5 text-[10.5px] leading-4 text-foreground-400">
-        {COMMON_UI_TEXT.demoPermissionNote}
-      </p>
+      {/* api 모드는 서버가 실제로 접근을 막으므로 데모 안내를 보이지 않는다 */}
+      {isDemoTransportInstalled() && (
+        <p className="mt-5 text-[10.5px] leading-4 text-foreground-400">
+          {COMMON_UI_TEXT.demoPermissionNote}
+        </p>
+      )}
     </div>
   );
 }

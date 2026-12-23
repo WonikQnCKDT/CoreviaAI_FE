@@ -61,9 +61,13 @@ const EMPTY_DRAFT: IssueDraft = {
 const neutral = "border-background-300 bg-background-100 text-foreground-600";
 const failureText = (failure: ApiFailure) => (failure.kind === "http" && failure.message) || commonFailureMessage(failure);
 
-/** 기존 라벨 키와 같으면 그 문구, 없으면 서버 코드 그대로. RESOLVING·REOPENED는 대응 키가 없다. */
+/** 서버 상태 코드를 라벨 키로. 조치 단계만 이름이 다르다(서버 RESOLVING, 라벨 fixing) */
+const statusKey = (status: string) => (status === "RESOLVING" ? "fixing" : status.toLowerCase());
+
+/** 라벨 키와 같으면 그 문구, 없으면 서버 코드 그대로. 재오픈은 이 화면의 '재오픈' 라벨을 쓴다 */
 const issueStatusLabel = (status: string) => {
-  const key = status.toLowerCase();
+  if (status === "REOPENED") return PROJECT_PROJECTDETAILISSUES_TEXT.jaeopeun;
+  const key = statusKey(status);
   return Object.hasOwn(ISSUE_STATUS_LABEL, key) ? ISSUE_STATUS_LABEL[key as keyof typeof ISSUE_STATUS_LABEL] : status;
 };
 
@@ -89,7 +93,7 @@ const severityClass = (severity: string) =>
   severity === "CRITICAL" ? ISSUE_SEVERITY_CLASS.critical : severity === "MAJOR" ? ISSUE_SEVERITY_CLASS.high : severity === "MINOR" ? ISSUE_SEVERITY_CLASS.medium : severity === "TRIVIAL" ? ISSUE_SEVERITY_CLASS.low : neutral;
 
 const statusClass = (status: string) => {
-  const key = status.toLowerCase();
+  const key = statusKey(status);
   return Object.hasOwn(ISSUE_STATUS_CLASS, key) ? ISSUE_STATUS_CLASS[key as keyof typeof ISSUE_STATUS_CLASS] : neutral;
 };
 
