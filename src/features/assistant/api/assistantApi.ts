@@ -44,6 +44,15 @@ export interface AssistantNavigation {
   projectId: number;
 }
 
+/** [추가 1] 챗봇이 제안한 개인 노트 저장(승인 대기). 사용자가 승인하기 전에는 아무것도 저장되지 않는다(SCRUM-204) */
+export interface AssistantPendingAction {
+  /** 승인·거절 API에 넘기는 번호(UUID) */
+  actionId: string;
+  type: "SAVE_NOTE";
+  /** 저장하려는 노트 제목 */
+  title: string;
+}
+
 export interface AssistantReply {
   mode: AssistantMode;
   found: boolean;
@@ -53,6 +62,8 @@ export interface AssistantReply {
   cards: AssistantCard[];
   /** 서버가 이동 안내를 줬을 때만 있다 */
   navigation?: AssistantNavigation;
+  /** [추가 2] 서버가 저장 제안을 줬을 때만 있다 */
+  pendingAction?: AssistantPendingAction;
 }
 
 const MODES: readonly AssistantMode[] = ["SUMMARY", "KB_ANSWER", "NO_EVIDENCE"];
@@ -116,6 +127,16 @@ const toNavigation = (raw: unknown): AssistantNavigation | null => {
   return projectId ? { target: "RISK_REPORT", projectId } : null;
 };
 
+/** [추가 3] 서버가 주는 승인 번호의 모양(UUID). 모양이 다르면 요청 주소에 넣지 않는다 */
+const ACTION_ID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/** [추가 3] 저장 제안을 확인한다. 개인 노트 저장(SAVE_NOTE)이 아니거나 번호·제목이 올바르지 않으면 null(승인 카드를 만들지 않는다) */
+const toPendingAction = (raw: unknown): AssistantPendingAction | null => {
+  if (!isRecord(raw) || raw.type !== "SAVE_NOTE") return null;
+  const title = text(raw.title);
+  return typeof raw.actionId === "string" && ACTION_ID.test(raw.actionId) && title ? { actionId: raw.actionId, type: "SAVE_NOTE", title } : null;
+};
+
 /** 응답 확인과 변환. 필수 값(mode·answer)이 어긋나면 null */
 export const toAssistantReply = function (dto: unknown): AssistantReply | null {
   if (!isRecord(dto) || !MODES.includes(dto.mode as AssistantMode) || typeof dto.answer !== "string") return null;
@@ -152,7 +173,8 @@ const toStreamReply = (value: unknown): AssistantReply | null => {
     if (source.type === "NOTE") cards.push({ type: "note", noteId: id, title, snippet: null, updatedAt: null });
   }
   const navigation = toNavigation(value.navigation);
-  return { mode, found: mode !== "NO_EVIDENCE", answer: value.answer, aiGenerated: value.aiGenerated === true, steps: [], cards: cards.slice(0, MAX_CARDS), ...(navigation ? { navigation } : {}) };
+  const pendingAction = toPendingAction(value.pendingAction); // [추가 4]
+  return { mode, found: mode !== "NO_EVIDENCE", answer: value.answer, aiGenerated: value.aiGenerated === true, steps: [], cards: cards.slice(0, MAX_CARDS), ...(navigation ? { navigation } : {}), ...(pendingAction ? { pendingAction } : {}) };
 };
 
 export type AssistantStreamUpdate = { type: "progress"; message: string } | { type: "delta"; text: string };
@@ -182,3 +204,22 @@ export const askAssistant = async function (
   if (streamError) return { ok: false, failure: { kind: "http", status: 422, code: streamError.code ?? null, message: streamError.message ?? null } };
   return finalReply ? { ok: true, data: finalReply } : { ok: false, failure: { kind: "http", status: 502, code: null, message: "스트림에 최종 답변이 없습니다" } };
 };
+
+/** [추가 5] 저장 제안을 승인하거나 거절한 결과 */
+export interface AssistantActionResult {
+  /** 승인해서 노트를 만들었을 때의 노트 번호. 거절이면 null */
+  noteId: number | null;
+}
+
+/** [추가 5] POST /ai/assistant/actions/{actionId}/confirm 또는 /reject. 본인 제안만, 한 번만 처리된다 */
+const sendAssistantAction = async function (actionId: string, action: "confirm" | "reject", signal?: AbortSignal): Promise<ApiResult<AssistantActionResult>> {
+  const result = await apiRequest<unknown>({ method: "POST", path: `/ai/assistant/actions/${actionId}/${action}`, signal, timeoutMs: 15_000 });
+  if (result.ok === false) return result;
+  return { ok: true, data: { noteId: isRecord(result.data) ? positiveInt(result.data.noteId) : null } };
+};
+
+/** [추가 5] 저장 제안 승인. 이때 비로소 개인 노트가 만들어진다 */
+export const confirmAssistantAction = (actionId: string, signal?: AbortSignal) => sendAssistantAction(actionId, "confirm", signal);
+
+/** [추가 5] 저장 제안 거절. 노트는 만들어지지 않는다 */
+export const rejectAssistantAction = (actionId: string, signal?: AbortSignal) => sendAssistantAction(actionId, "reject", signal);
