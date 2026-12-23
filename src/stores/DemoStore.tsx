@@ -50,6 +50,8 @@ import { formatLabel } from "@/shared/i18n/store";
 
 
 const STORAGE_KEY = "coreviaai-demo-state-v3";
+/** 서버 사용자로 새로 만든 화면용 사용자 ID의 앞부분 */
+const SERVER_USER_PREFIX = "server-";
 
 function uid(prefix: string): string {
   return `${prefix}${Date.now()}${Math.floor(Math.random() * 10000)}`;
@@ -103,6 +105,16 @@ export function createInitialState(): DemoState {
   };
 }
 
+/**
+ * 실제 서버에서 받은 프로젝트와, 서버 계정으로 새로 만든 사용자(로그인한 본인 제외)를 뺀다.
+ * 계정마다 볼 수 있는 범위가 달라 브라우저에 남기거나 다음 로그인으로 넘기지 않는다(NFR-05). 필요할 때 서버에서 다시 받는다.
+ */
+function withoutServerData(state: DemoState): DemoState {
+  const projects = state.projects.filter(({ serverId }) => serverId === undefined);
+  const users = state.users.filter(({ id }) => !id.startsWith(SERVER_USER_PREFIX) || id === state.authUserId);
+  return projects.length === state.projects.length && users.length === state.users.length ? state : { ...state, projects, users };
+}
+
 function loadState(): DemoState {
   const base = createInitialState();
   try {
@@ -125,7 +137,8 @@ function loadState(): DemoState {
         merged.projects = merged.projects.map((p) =>
           p.gateApproverRole === undefined ? { ...p, gateApproverRole: base.projects.find(({ id }) => id === p.id)?.gateApproverRole ?? null } : p,
         );
-        return merged;
+        // 예전 버전이 저장해 둔 서버 데이터도 읽을 때 버린다
+        return withoutServerData(merged);
       }
     }
   } catch {
@@ -325,7 +338,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutServerData(state)));
     } catch {
       // 저장 공간이 부족한 경우에도 화면 동작은 유지합니다.
     }
@@ -1111,7 +1124,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setState((prev) => {
       const user = prev.users.find((u) => u.id === prev.currentUserId);
-      return {
+      return withoutServerData({
         ...prev,
         authUserId: null,
         auditLogs: user
@@ -1120,7 +1133,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
               ...prev.auditLogs,
             ]
           : prev.auditLogs,
-      };
+      });
     });
     clearSessionActivity();
     setActiveTaskId(null);
@@ -1143,7 +1156,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           const email = u.email.toLowerCase();
           return email === key || email.split("@")[0] === key;
         });
-      const targetId = matched ? matched.id : `server-${serverUserId}`;
+      const targetId = matched ? matched.id : `${SERVER_USER_PREFIX}${serverUserId}`;
       const linked: User = matched
         ? { ...matched, serverUserId, systemRole, isSystemAdmin: systemRole === "admin" }
         : {
