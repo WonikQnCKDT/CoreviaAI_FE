@@ -21,7 +21,7 @@ interface WbsTaskDto {
   name: string;
   description: string | null;
   assignee: AssigneeDto | null;
-  /** 담당자 여러 명(고른 순서, 첫 사람 = assignee). 없으면 assignee 한 명 */
+  /** 담당자 여러 명(서버가 사용자 ID 순으로 준다, 첫 사람 = assignee). 없으면 assignee 한 명 */
   assignees?: AssigneeDto[] | null;
   startDate: string;
   endDate: string;
@@ -129,7 +129,7 @@ export interface WbsItem {
   description: string;
   /** 대표 담당자(명세의 assignee). assignees의 첫 사람 */
   assignee: { id: number; name: string } | null;
-  /** 담당자 전체(여러 명). 서버가 아직 한 명만 주면 assignee 한 명 */
+  /** 담당자 전체(여러 명). 응답에 assignees가 없으면 assignee 한 명 */
   assignees: { id: number; name: string }[];
   startDate: string;
   endDate: string;
@@ -354,7 +354,7 @@ export interface WbsTaskFields {
   description: string;
   /** 대표 담당자(명세 필드). assigneeUserIds의 첫 사람 */
   assigneeUserId: number | null;
-  /** 담당자 전체. 두 명 이상이면 assigneeUserIds로도 보낸다(서버는 이 목록을 그대로 저장한다) */
+  /** 담당자 전체. 두 명 이상이면 assigneeUserIds로도 보낸다(서버는 집합으로 저장해 고른 순서는 남지 않는다) */
   assigneeUserIds: number[];
   startDate: string;
   endDate: string;

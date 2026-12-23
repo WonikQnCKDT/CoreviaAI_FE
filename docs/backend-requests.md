@@ -172,7 +172,7 @@ FE는 BE 구현(DTO)을 기준으로 연결했다. 명세를 구현에 맞춰 �
 | 결정 | 업무 담당자는 여러 명이 맞다(2026-11-30 사용자 결정). 지금 04·05 명세와 ERD 04는 `wbs_tasks.assignee_user_id` 한 명 |
 | 영향 | WBS 등록·수정(`assigneeUserId`), 트리·상세·카드 응답(`assignee`), 담당자 TODO(06), 칸반 담당자 필터, 카드 이동 권한(본인 담당), 멤버 제외 409(담당 업무), 인력 편중 계산, 알림 수신자 |
 | 제안 | 연결 테이블 `wbs_task_assignees(task_id, user_id, PK(task_id,user_id))` + 응답 `assignees: [{id,name}]`. 호환 기간에는 `assignee`(대표 1명)를 함께 준다 |
-| 지금 FE | 반영됨(2026-12-23 확인): BE가 `wbs_task_assignees`로 여러 명을 저장하고 응답에 `assignees`를 준다. FE는 대표 1명을 `assigneeUserId`로, 두 명 이상이면 `assigneeUserIds`(고른 순서, 첫 사람 = 대표)를 함께 보내고, "첫 담당자만 저장" 안내는 뺐다. 응답에 `assignees`가 없으면 `assignee` 한 명으로 본다 |
+| 지금 FE | 반영됨(2026-12-23 확인): BE가 `wbs_task_assignees`로 여러 명을 저장하고 응답에 `assignees`를 준다. FE는 대표 1명을 `assigneeUserId`로, 두 명 이상이면 `assigneeUserIds`(고른 순서)를 함께 보내고, "첫 담당자만 저장" 안내는 뺐다. 단 BE는 담당자를 집합으로 저장하고 응답을 사용자 ID 순으로 정렬하므로 고른 순서(첫 사람 = 대표)는 저장 뒤 남지 않는다. 응답에 `assignees`가 없으면 `assignee` 한 명으로 본다 |
 | 참고 | WBS 화면의 상태 바꾸기(2026-11-30 결정)는 새 API를 요청하지 않는다. 05 칸반의 카드 이동(`PUT .../board/cards/{taskId}/column`)으로 그 상태의 첫 컬럼에 옮긴다. 칸반 기능이 꺼진 프로젝트에서는 화면이 비활성으로 두고 안내한다 |
 
 ### 14-6. 리스크 — 지연 감지 조회, 프로젝트 리스크 점수

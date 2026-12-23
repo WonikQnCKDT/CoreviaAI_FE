@@ -32,7 +32,7 @@ interface BoardCardDto {
   priority: string;
   status: string;
   assignee: UserRefDto | null;
-  /** 담당자 여러 명(고른 순서, 첫 사람 = assignee) */
+  /** 담당자 여러 명(서버가 사용자 ID 순으로 준다, 첫 사람 = assignee) */
   assignees?: UserRefDto[] | null;
   startDate: string | null;
   endDate: string | null;
@@ -79,7 +79,7 @@ interface TaskDetailDto {
   priority: string;
   completionCriteria: string | null;
   assignee: UserRefDto | null;
-  /** 담당자 여러 명(고른 순서, 첫 사람 = assignee) */
+  /** 담당자 여러 명(서버가 사용자 ID 순으로 준다, 첫 사람 = assignee) */
   assignees?: UserRefDto[] | null;
   startDate: string | null;
   endDate: string | null;
