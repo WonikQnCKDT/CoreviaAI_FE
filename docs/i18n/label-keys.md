@@ -3279,6 +3279,35 @@
 | `screen.project.missingReason.STALE_IN_PROGRESS` | 3영업일 무기록 | 누락 의심 사유 |
 | `screen.project.missingTarget.ACTION_ITEM` | 액션아이템 | 누락 의심 대상 |
 | `screen.project.missingTarget.TASK` | 업무 | 누락 의심 대상 |
+| `screen.project.phaseGate.approve` | 승인 | screen.project.phaseGate |
+| `screen.project.phaseGate.approved` | 승인 결과를 기록했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.commentLabel` | {phase} 승인 의견 | screen.project.phaseGate |
+| `screen.project.phaseGate.commentPlaceholder` | 승인 의견 또는 반려 사유 | screen.project.phaseGate |
+| `screen.project.phaseGate.complete` | 완료 | screen.project.phaseGate |
+| `screen.project.phaseGate.completed` | 단계를 완료했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.description` | 단계 이동은 승인 없이 진행하고, 게이트 판정은 선택적으로 기록합니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.eventCompleted` | 단계 완료 | screen.project.phaseGate |
+| `screen.project.phaseGate.eventPassed` | 게이트 승인 | screen.project.phaseGate |
+| `screen.project.phaseGate.eventRejected` | 게이트 반려 | screen.project.phaseGate |
+| `screen.project.phaseGate.eventStarted` | 단계 시작 | screen.project.phaseGate |
+| `screen.project.phaseGate.gatePassed` | 승인 | screen.project.phaseGate |
+| `screen.project.phaseGate.gatePending` | 판정 대기 | screen.project.phaseGate |
+| `screen.project.phaseGate.gateRejected` | 반려 | screen.project.phaseGate |
+| `screen.project.phaseGate.history` | 판정 이력 | screen.project.phaseGate |
+| `screen.project.phaseGate.historyFailed` | 이력을 불러오지 못했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.loadFailed` | 단계 정보를 불러오지 못했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.noHistory` | 기록된 이력이 없습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.noPhases` | 등록된 단계가 없습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.reject` | 반려 | screen.project.phaseGate |
+| `screen.project.phaseGate.rejected` | 반려 결과를 기록했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.requestFailed` | 요청을 처리하지 못했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.requestFailedHint` | 요청을 처리하지 못했습니다. 권한과 입력값을 확인해 주세요. | screen.project.phaseGate |
+| `screen.project.phaseGate.start` | 시작 | screen.project.phaseGate |
+| `screen.project.phaseGate.started` | 단계를 시작했습니다. | screen.project.phaseGate |
+| `screen.project.phaseGate.statusCompleted` | 완료 | screen.project.phaseGate |
+| `screen.project.phaseGate.statusInProgress` | 진행 중 | screen.project.phaseGate |
+| `screen.project.phaseGate.statusNotStarted` | 시작 전 | screen.project.phaseGate |
+| `screen.project.phaseGate.title` | 프로젝트 단계 및 승인 | screen.project.phaseGate |
 | `screen.project.projectCode.prtYeondoIlryeonbeonhoHyeongsikeuroSiseu` | PRT-연도-일련번호 형식으로 시스템이 자동 발급합니다. | screen.project.projectCode |
 | `screen.project.projectDetailBoard.alSuEopseum` | 알 수 없음 | screen.project.projectDetailBoard |
 | `screen.project.projectDetailBoard.cheombu` | 첨부 | screen.project.projectDetailBoard |

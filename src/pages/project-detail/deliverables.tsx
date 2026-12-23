@@ -75,9 +75,17 @@ export default function DeliverablesPage() {
     const fromProject = project ? projectNumberOf(project, mode) : undefined;
     const paramId = Number(projectId);
     const apiProjectId = fromProject ?? (Number.isInteger(paramId) && paramId > 0 ? paramId : undefined);
+    const me = project?.members.find(({ userId }) => userId === currentUser.id);
+    const myActors = me ? [me.role, ...(me.roles ?? [])] : [];
+    // 서버와 같은 규칙: 단계 시작·완료는 PM의 설정 권한, 게이트 판정은 PM이 아닌 산출물 검토 권한자
+    const isProjectPm = myActors.includes("pm");
     return (
       <div className="space-y-3">
-        <ProjectPhaseGatePanel projectId={apiProjectId ?? paramId} />
+        <ProjectPhaseGatePanel
+          projectId={apiProjectId ?? paramId}
+          canManagePhases={isProjectPm && canDo(access.scopes, "projectSettings")}
+          gateActors={!isProjectPm && canDo(access.scopes, "deliverableReview") ? myActors : []}
+        />
         {apiProjectId !== undefined && (
           <ServerDeliverablesView
             key={`${apiProjectId}-${currentUser.id}`}
