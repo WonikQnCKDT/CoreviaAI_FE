@@ -30,8 +30,6 @@ interface Props {
   onSubmit: (input: { phaseId: number | null; fields: WbsTaskFields; attributes: WbsTaskCreateAttributes }) => void;
   /** 캘린더에서 업무를 만들 때 선택한 날짜를 기본 기간으로 사용한다 */
   initialDates?: { startDate: string; endDate: string };
-  /** 담당자 여러 명이 저장되는지(데모 API). false면(api 모드) 첫 담당자만 저장된다고 안내한다 */
-  multiAssigneeSaved?: boolean;
 }
 
 const initialValues = function (target: WbsFormTarget, initialDates?: Props["initialDates"]): WbsFormValues {
@@ -72,7 +70,7 @@ const initialValues = function (target: WbsFormTarget, initialDates?: Props["ini
  * - PM: 누구나 배정
  * - 개발자·QA: 하위작업 등록 때 비우거나 본인만, 수정 때는 담당자를 바꿀 수 없다(서버 403 PROJECT_PM_ONLY)
  */
-export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, initialDates, multiAssigneeSaved = false }: Props) {
+export default function WbsTaskFormDialog({ target, phases, members, viewer, submitting, error, onClose, onSubmit, initialDates }: Props) {
   const [values, setValues] = useState<WbsFormValues>(() => initialValues(target, initialDates));
   const [initialHours] = useState(values.hours);
   const [localError, setLocalError] = useState("");
@@ -181,11 +179,6 @@ export default function WbsTaskFormDialog({ target, phases, members, viewer, sub
           {!pm && (
             <span className="mt-1 block text-[11px] font-normal text-foreground-500">
               {assigneeLocked ? WBS_FORM_TEXT.assigneePmOnly : WBS_FORM_TEXT.assigneeSelfOnly}
-            </span>
-          )}
-          {!multiAssigneeSaved && values.assigneeUserIds.length > 1 && (
-            <span role="status" className="mt-1 block text-[11px] font-normal text-amber-700">
-              {WBS_FORM_TEXT.multiAssigneeFirstOnly}
             </span>
           )}
         </fieldset>

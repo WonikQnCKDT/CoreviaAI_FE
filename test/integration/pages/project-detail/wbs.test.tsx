@@ -1479,13 +1479,12 @@ describe("WBS에서 상태 바꾸기·여러 담당자·단계 접기 (2026-11-3
     expect(cell.textContent).toBe("이개발, 박QA 외 1명");
   });
 
-  it("api 모드에서 담당자를 두 명 고르면 첫 사람만 저장된다고 안내한다", async () => {
+  it("api 모드에서 담당자를 두 명 골라도 '첫 사람만 저장' 안내를 보이지 않는다(서버가 여러 명 저장, SCRUM-109)", async () => {
     renderServerWith(baseHandlers("PM"));
     await rowAction(`요구사항 분석`, WBS_TEXT.edit);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
     pickAssignee(dialog, "홍길동");
-    expect(within(dialog).getByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeTruthy();
+    expect(within(dialog).queryByText(/첫 번째 담당자만/)).toBeNull();
   });
 
   it("단계를 접고 펼치며, 모두 접기·모두 펼치기가 된다", async () => {
@@ -1576,7 +1575,7 @@ describe("데모 모드 WBS (api 화면 + 데모 API, 2026-11-30 결정)", () =>
     await rowAction(`검색 성능 튜닝`, WBS_TEXT.edit);
     const dialog = await screen.findByRole("dialog");
     pickAssignee(dialog, "최유진");
-    expect(within(dialog).queryByText(WBS_FORM_TEXT.multiAssigneeFirstOnly)).toBeNull();
+    expect(within(dialog).queryByText(/첫 번째 담당자만/)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

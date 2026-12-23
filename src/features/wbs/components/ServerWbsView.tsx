@@ -6,7 +6,6 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import RowMenu, { type RowMenuItem } from "@/components/ui/RowMenu";
 import { parseRouteId } from "@/utils/routeId";
 import WorkPlanTabs from "@/features/task/components/WorkPlanTabs";
-import { useAuth } from "@/features/auth/authContext";
 import { fetchBoard, moveBoardCard } from "@/features/board/api/boardApi";
 import { assigneeNamesOf } from "@/features/board/utils/boardRules";
 import {
@@ -88,7 +87,6 @@ export default function ServerWbsView({ project }: { project: Project & { server
   const focusMilestoneId = parseRouteId(searchParams.get("milestone"));
   const projectId = project.serverId;
   const { state, reload, replaceTree, viewer } = useServerWbs(projectId);
-  const { mode } = useAuth();
   // 진척률·상태가 바뀌면 프로젝트·단계 진척률(서버 집계)도 다시 받는다
   const refreshProjectProgress = useServerProgressRefresh();
   // 기능 구성을 모르면(상세를 받기 전) 켜진 것으로 보고 서버 판정을 따른다
@@ -691,7 +689,6 @@ export default function ServerWbsView({ project }: { project: Project & { server
           error={dialogError}
           onClose={closeDialogs}
           onSubmit={submitForm}
-          multiAssigneeSaved={mode !== "api"}
         />
       )}
       {detailTaskId !== null && (
