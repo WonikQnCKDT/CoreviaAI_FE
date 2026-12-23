@@ -1,5 +1,6 @@
 import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingStatus";
 import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
+import { Badge } from "@/components/ui/Badge";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAssistant, confirmAssistantAction, rejectAssistantAction, type AssistantReply } from "@/features/assistant/api/assistantApi"; // [추가 1] 승인·거절 함수
@@ -10,6 +11,7 @@ import { useAuth } from "@/features/auth/authContext";
 import { createNote } from "@/features/note/api/noteApi";
 import { savedNoteOf } from "@/features/assistant/utils/savedNote";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
+import { WBS_DRAFT_TEXT } from "@/features/wbs/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
 import { useRequestKey } from "@/hooks/useRequestKey";
@@ -302,6 +304,8 @@ export default function AssistantPanel() {
                 <div>
                   <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-foreground-500">
                     <i className="ri-sparkling-2-fill text-primary-600" aria-hidden="true" /> {T.assistant}
+                    {/* NFR-10: AI가 만든 답은 다른 AI 화면과 같은 'AI 초안'으로 표시한다. 자료를 그대로 보인 답에는 붙이지 않는다 */}
+                    {exchange.status === "done" && exchange.reply?.aiGenerated && <Badge className="border-violet-200 bg-violet-50 text-violet-700">{WBS_DRAFT_TEXT.aiBadge}</Badge>}
                   </p>
                   {exchange.status === "pending" && (
                     <>

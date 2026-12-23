@@ -6,6 +6,7 @@ import { requestRiskResponse, type ResponseType, type ResponseItem, type RiskRes
 import { Empty, Section } from "@/features/risk/components/RiskParts";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
 import { assigneeText, fmt, signed, responseSourceLabel, TONE } from "@/features/risk/utils/riskFormat";
+import { WBS_DRAFT_TEXT } from "@/features/wbs/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { assigneeOptions, type RiskTaskRow } from "@/features/risk/utils/riskDashboard";
 import { formatShort } from "@/utils/date";
@@ -123,7 +124,11 @@ function ResponseResults({ data, rows }: { data: RiskResponse; rows: RiskTaskRow
           <p className="font-semibold text-fg-strong">{T.responseReady}</p>
           <p className="mt-1 text-caption text-fg-muted">{formatLabel(T.responseMeta, { date: formatShort(data.baseDate), delay: data.counts.delay, overload: data.counts.overload, impact: data.counts.impact })}</p>
         </div>
-        <Badge className={TONE.info}>{responseSourceLabel(data.source)}</Badge>
+        <div className="flex flex-wrap gap-1.5">
+          {/* NFR-10: LLM이 쓴 문장이 하나라도 있으면 'AI 초안'으로 표시한다 */}
+          {data.source !== "ruleBased" && <Badge className={TONE.warning}>{WBS_DRAFT_TEXT.aiBadge}</Badge>}
+          <Badge className={TONE.info}>{responseSourceLabel(data.source)}</Badge>
+        </div>
       </div>
       <div role="group" aria-label={T.responseTitle} className="grid gap-2 sm:grid-cols-3">
         {TYPES.map(({ type, label, tone, icon }) => {

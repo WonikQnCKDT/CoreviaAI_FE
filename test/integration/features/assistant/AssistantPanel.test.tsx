@@ -6,6 +6,7 @@ import { useAssistantNote } from "@/features/assistant/assistantContext";
 import AssistantProvider from "@/features/assistant/components/AssistantProvider";
 import AssistantPanel from "@/features/assistant/components/AssistantPanel";
 import { ASSISTANT_TEXT as T } from "@/features/assistant/i18n/ko";
+import { WBS_DRAFT_TEXT } from "@/features/wbs/i18n/ko";
 import { formatLabel } from "@/shared/i18n/store";
 import { jsonFail, jsonOk, renderApp, stubFetch } from "@test/support/appHarness";
 
@@ -138,6 +139,8 @@ describe("AI 도우미 패널 (데모)", () => {
     const card = await within(panel()).findByRole("button", { name: `통합검색_요구사항_초안.txt · ${T.openFile}` });
     expect(within(panel()).getByRole("list", { name: T.steps })).toBeTruthy();
     expect(within(panel()).getByText(T.ruleBased)).toBeTruthy();
+    // AI가 쓰지 않은 답에는 'AI 초안'을 붙이지 않는다(NFR-10)
+    expect(within(panel()).queryByText(WBS_DRAFT_TEXT.aiBadge)).toBeNull();
     fireEvent.click(card);
     expect(location()).toMatch(/^\/projects\/[^/]+\/files$/);
   });
@@ -216,6 +219,7 @@ describe("AI 도우미 패널 (api)", () => {
     askText("보안 지침 알려줘");
     const card = await within(panel()).findByRole("button", { name: `정보보안 지침 · ${T.cardKb}` });
     expect(within(panel()).getByText(T.aiGenerated)).toBeTruthy();
+    expect(within(panel()).getByText(WBS_DRAFT_TEXT.aiBadge)).toBeTruthy();
     expect(calls.find((call) => call.path === "/api/ai/assistant/stream")?.body).toEqual({ question: "보안 지침 알려줘", currentNoteId: null, currentProjectId: null });
     fireEvent.click(card);
     expect(location()).toBe("/notes?entry=3");

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ServerProjectDetail } from "@/features/project/api/projectApi";
 import { RISK_DASHBOARD_TEXT as T } from "@/features/risk/i18n/ko";
+import { WBS_DRAFT_TEXT } from "@/features/wbs/i18n/ko";
 import RiskPage from "@/pages/project-detail/risk";
 import { BUTTON_TEXT } from "@/shared/i18n/catalog/button";
 import { formatLabel } from "@/shared/i18n/store";
@@ -248,6 +249,7 @@ describe("api 모드", () => {
     expect(within(delay).getByText("지원 인력 배정")).toBeTruthy();
     expect(within(result).queryByRole("region", { name: T.responseOverload })).toBeNull();
     expect(within(result).getByText(T.sourceMixed, { exact: false })).toBeTruthy();
+    expect(within(result).getByText(WBS_DRAFT_TEXT.aiBadge)).toBeTruthy();
     const evidence = within(delay).getByText(T.responseEvidenceTitle).closest("details") as HTMLDetailsElement;
     expect(evidence.open).toBe(false);
     expect(within(delay).getByText("API 개발 마감 경과")).toBeTruthy();
