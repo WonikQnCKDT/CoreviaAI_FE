@@ -4109,7 +4109,6 @@
 | `wbs.form.hoursPreview` | ≈ {md} MD | wbs.form |
 | `wbs.form.hoursPreviewFailed` | MD 미리보기 실패(저장은 가능) | wbs.form |
 | `wbs.form.hoursPreviewLoading` | MD 계산 중… | wbs.form |
-| `wbs.form.multiAssigneeFirstOnly` | 담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다. | wbs.form |
 | `wbs.form.name` | 작업명 | wbs.form |
 | `wbs.form.nameRequired` | 작업명을 입력해 주세요. | wbs.form |
 | `wbs.form.nameTooLong` | 작업명은 200자 이하로 입력해 주세요. | wbs.form |

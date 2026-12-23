@@ -129,7 +129,6 @@ export const WBS_FORM_TEXT = defineLabels("wbs.form", {
   assigneeOrderHint: "먼저 고른 사람이 대표 담당자입니다. 칸반·내 업무에는 대표 담당자가 먼저 보입니다.",
   assigneePmOnly: "담당자 배정은 PM만 할 수 있습니다.",
   assigneeSelfOnly: "담당자는 비우거나 본인만 지정할 수 있습니다.",
-  multiAssigneeFirstOnly: "담당자 여러 명은 서버 지원 전이라 지금은 첫 번째 담당자만 저장됩니다.",
   startDate: "시작일",
   endDate: "종료일",
   derivedNote: "하위작업이 있는 작업의 기간은 하위작업 기간으로 정해져 직접 바꿀 수 없습니다.",
