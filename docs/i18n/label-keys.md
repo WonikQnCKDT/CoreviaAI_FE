@@ -459,6 +459,16 @@
 | `admin.usersDescription` | 계정·부서·직무·시스템 역할을 관리합니다. 사용자는 삭제하지 않고 비활성화합니다. | admin |
 | `admin.usersListAria` | 사용자 목록 | admin |
 | `admin.usersTitle` | 사용자 | admin |
+| `assistant.actionConfirm` | 저장 | assistant |
+| `assistant.actionDone` | 노트에 저장했어요. | assistant |
+| `assistant.actionExpired` | 저장 제안이 만료됐어요. 다시 요청해 주세요. | assistant |
+| `assistant.actionFailed` | 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요. | assistant |
+| `assistant.actionHint` | 저장을 누르기 전에는 아무것도 저장되지 않아요. | assistant |
+| `assistant.actionQuestion` | '{title}' 노트를 내 개인 노트(수신함)에 저장할까요? | assistant |
+| `assistant.actionReject` | 저장 안 함 | assistant |
+| `assistant.actionRejected` | 저장하지 않았어요. | assistant |
+| `assistant.actionTitle` | 노트 저장 제안 | assistant |
+| `assistant.actionWorking` | 처리 중… | assistant |
 | `assistant.aiGenerated` | AI가 만든 답이에요 · 중요한 내용은 원문을 확인해 주세요 | assistant |
 | `assistant.askFailed` | 답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요. | assistant |
 | `assistant.askTimeout` | 답이 너무 늦어 멈췄어요. 다시 물어봐 주세요. | assistant |

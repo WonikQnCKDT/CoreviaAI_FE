@@ -2,7 +2,7 @@ import { ProcessingSteps, ProcessingSpinner } from "@/components/ui/ProcessingSt
 import { PROCESSING_TEXT as P } from "@/shared/i18n/processingLabels";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { askAssistant, type AssistantReply } from "@/features/assistant/api/assistantApi";
+import { askAssistant, confirmAssistantAction, rejectAssistantAction, type AssistantReply } from "@/features/assistant/api/assistantApi"; // [추가 1] 승인·거절 함수
 import { ASSISTANT_SIDE_BY_SIDE_MIN, ASSISTANT_WIDTH_DEFAULT, ASSISTANT_WIDTH_MAX, ASSISTANT_WIDTH_MIN, useAssistant } from "@/features/assistant/assistantContext";
 import AssistantCards, { type CardTarget } from "@/features/assistant/components/AssistantCards";
 import { ASSISTANT_TEXT as T } from "@/features/assistant/i18n/ko";
@@ -20,6 +20,14 @@ const RESIZE_STEP = 24;
 
 type SaveState = { status: "saving" } | { status: "saved"; noteId: string } | { status: "failed" };
 
+/** [추가 2] 챗봇이 제안한 노트 저장(승인 카드)의 진행 상태. 아직 누르지 않았으면 null */
+type ActionState =
+  | { status: "working" }
+  | { status: "saved"; noteId: number | null }
+  | { status: "rejected" }
+  | { status: "expired" }
+  | { status: "failed" };
+
 interface Exchange {
   id: number;
   question: string;
@@ -30,6 +38,8 @@ interface Exchange {
   progress: string;
   noteId: number | null;
   save: SaveState | null;
+  /** [추가 2] 저장 제안 승인 카드의 상태 */
+  action: ActionState | null;
 }
 
 interface Suggestion {
@@ -110,7 +120,7 @@ export default function AssistantPanel() {
     setStatus("");
     setInput("");
     const id = nextId.current++;
-    setExchanges((prev) => [...prev, { id, question, status: "pending", reply: null, streamedAnswer: "", progress: "", noteId, save: null }]);
+    setExchanges((prev) => [...prev, { id, question, status: "pending", reply: null, streamedAnswer: "", progress: "", noteId, save: null, action: null }]); // [추가 3] action: null
     const abort = new AbortController();
     controller.current = abort;
     asking.current = true;
@@ -164,6 +174,24 @@ export default function AssistantPanel() {
     if (result.ok) noteKey.done();
     patch(exchange.id, { save: result.ok ? { status: "saved", noteId: result.data.id } : { status: "failed" } });
     setStatus(result.ok ? T.saved : T.saveFailed);
+  };
+
+  // [추가 4] 챗봇이 제안한 노트 저장을 승인하거나 거절한다. 승인해야 비로소 개인 노트(수신함)가 만들어진다(SCRUM-204)
+  const decideAction = async (exchange: Exchange, decision: "confirm" | "reject") => {
+    const pendingAction = exchange.reply?.pendingAction;
+    const current = exchange.action?.status;
+    if (!pendingAction || current === "working" || current === "saved" || current === "rejected" || current === "expired") return;
+    patch(exchange.id, { action: { status: "working" } });
+    const result = await (decision === "confirm" ? confirmAssistantAction : rejectAssistantAction)(pendingAction.actionId);
+    if (result.ok === true) { // [수정] result.ok → result.ok === true (이 프로젝트 타입 설정에서는 이렇게 써야 실패 경우로 좁혀진다)
+      patch(exchange.id, { action: decision === "confirm" ? { status: "saved", noteId: result.data.noteId } : { status: "rejected" } });
+      setStatus(decision === "confirm" ? T.actionDone : T.actionRejected);
+      return;
+    }
+    // 404는 시간이 지났거나 이미 처리된 제안이다. 다시 눌러도 같으므로 안내만 한다
+    const expired = result.failure.kind === "http" && result.failure.status === 404;
+    patch(exchange.id, { action: { status: expired ? "expired" : "failed" } });
+    setStatus(expired ? T.actionExpired : T.actionFailed);
   };
 
   const copy = async (reply: AssistantReply) => {
@@ -264,6 +292,7 @@ export default function AssistantPanel() {
           <ol className="space-y-5">
             {exchanges.map((exchange) => {
               const save = exchange.save;
+              const action = exchange.action; // [추가 5]
               return (
               <li key={exchange.id} className="space-y-2.5">
                 <div className="ml-10 rounded-xl rounded-tr-sm bg-primary-600 px-3.5 py-2 text-[12.5px] leading-5 text-white">
@@ -301,6 +330,44 @@ export default function AssistantPanel() {
                       )}
                       <p className="whitespace-pre-wrap text-[13px] leading-[21px] text-foreground-900">{exchange.reply.answer.trim() || T.noEvidence}</p>
                       <AssistantCards cards={exchange.reply.cards} targetOf={targetOf} onOpen={openPath} />
+                      {/* [추가 6] 챗봇이 제안한 노트 저장 승인 카드. 서버가 저장 제안을 줬을 때만 보인다 */}
+                      {exchange.reply.pendingAction && (
+                        <div role="group" aria-label={T.actionTitle} className="mt-2 rounded-lg border border-primary-200 bg-primary-50/50 px-3 py-2.5">
+                          <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-primary-800">
+                            <i className="ri-sticky-note-add-line" aria-hidden="true" /> {T.actionTitle}
+                          </p>
+                          <p className="mt-1 break-words text-[12.5px] leading-5 text-foreground-900">{formatLabel(T.actionQuestion, { title: exchange.reply.pendingAction.title })}</p>
+                          {action?.status === "saved" ? (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-emerald-700">
+                              <span className="inline-flex items-center gap-1">
+                                <i className="ri-check-line" aria-hidden="true" /> {T.actionDone}
+                              </span>
+                              {action.noteId !== null && (
+                                <button type="button" onClick={() => openPath(`/notes?note=${encodeURIComponent(String(action.noteId))}`)} className="inline-flex cursor-pointer items-center gap-1 font-semibold underline">
+                                  {T.openSaved}
+                                </button>
+                              )}
+                            </div>
+                          ) : action?.status === "rejected" ? (
+                            <p className="mt-1.5 text-[12px] text-foreground-600">{T.actionRejected}</p>
+                          ) : action?.status === "expired" ? (
+                            <p className="mt-1.5 text-[12px] text-rose-700">{T.actionExpired}</p>
+                          ) : (
+                            <>
+                              <p className="mt-0.5 text-[11px] text-foreground-500">{T.actionHint}</p>
+                              {action?.status === "failed" && <p className="mt-1 text-[12px] text-rose-700">{T.actionFailed}</p>}
+                              <div className="mt-2 flex gap-2">
+                                <button type="button" disabled={action?.status === "working"} onClick={() => void decideAction(exchange, "confirm")} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md bg-primary-600 px-2.5 text-[11.5px] font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60">
+                                  <i className="ri-check-line" aria-hidden="true" /> {action?.status === "working" ? T.actionWorking : T.actionConfirm}
+                                </button>
+                                <button type="button" disabled={action?.status === "working"} onClick={() => void decideAction(exchange, "reject")} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-background-300 px-2.5 text-[11.5px] font-medium text-foreground-700 hover:bg-background-100 disabled:cursor-wait disabled:opacity-60">
+                                  {T.actionReject}
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <p className="min-w-0 flex-1 text-[10.5px] text-foreground-400">{exchange.reply.aiGenerated ? T.aiGenerated : T.ruleBased}</p>
                         {save?.status === "saved" ? (
