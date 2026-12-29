@@ -503,6 +503,15 @@
 | `assistant.openSaved` | 노트 열기 | assistant |
 | `assistant.panelTitle` | Corevia AI | assistant |
 | `assistant.placeholder` | 궁금한 것을 물어보세요 | assistant |
+| `assistant.presentationClose` | 발표자료 닫기 | assistant |
+| `assistant.presentationHint` | ← → 넘기기 · Esc 닫기 | assistant |
+| `assistant.presentationLoadFailed` | 이 쪽을 불러오지 못했어요. | assistant |
+| `assistant.presentationNext` | 다음 쪽 | assistant |
+| `assistant.presentationPage` | {page} / {total} | assistant |
+| `assistant.presentationPrev` | 이전 쪽 | assistant |
+| `assistant.presentationSlide` | 발표자료 {page}쪽 | assistant |
+| `assistant.presentationTitle` | CoreviaAI 발표자료 | assistant |
+| `assistant.presentationVideo` | CoreviaAI 시연 영상 | assistant |
 | `assistant.questionTooLong` | 질문은 500자 이하로 입력해 주세요. | assistant |
 | `assistant.resize` | AI 패널 폭 조절 | assistant |
 | `assistant.resizeHint` | 끌어서 폭 조절 · 두 번 누르면 기본 폭 | assistant |

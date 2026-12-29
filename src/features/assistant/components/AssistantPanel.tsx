@@ -5,10 +5,12 @@ import { useNavigate } from "react-router-dom";
 import { askAssistant, confirmAssistantAction, rejectAssistantAction, type AssistantReply } from "@/features/assistant/api/assistantApi"; // [추가 1] 승인·거절 함수
 import { ASSISTANT_SIDE_BY_SIDE_MIN, ASSISTANT_WIDTH_DEFAULT, ASSISTANT_WIDTH_MAX, ASSISTANT_WIDTH_MIN, useAssistant } from "@/features/assistant/assistantContext";
 import AssistantCards, { type CardTarget } from "@/features/assistant/components/AssistantCards";
+import PresentationViewer from "@/features/assistant/components/PresentationViewer";
 import { ASSISTANT_TEXT as T } from "@/features/assistant/i18n/ko";
 import { useAuth } from "@/features/auth/authContext";
 import { createNote } from "@/features/note/api/noteApi";
 import { savedNoteOf } from "@/features/assistant/utils/savedNote";
+import { isPresentationCommand } from "@/features/assistant/utils/presentation";
 import { findProjectByNumber } from "@/features/project/utils/projectRef";
 import { formatLabel } from "@/shared/i18n/store";
 import { useDemoStore } from "@/stores/DemoStore";
@@ -69,6 +71,7 @@ export default function AssistantPanel() {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [withNote, setWithNote] = useState(true);
   const [status, setStatus] = useState("");
+  const [presenting, setPresenting] = useState(false);
   const nextId = useRef(1);
   const controller = useRef<AbortController | null>(null);
   /** 같은 틱에 두 번 눌러도 한 번만 보내게 하는 표시(상태는 다음 렌더에야 바뀐다) */
@@ -115,7 +118,15 @@ export default function AssistantPanel() {
 
   const ask = async (raw: string, noteId = noteContext?.noteId ?? null) => {
     const question = raw.trim();
-    if (!question || asking.current) return;
+    if (!question) return;
+    // 이스터 에그: 서버에 묻지 않고 대화에도 남기지 않은 채 발표자료를 연다
+    if (isPresentationCommand(question)) {
+      setStatus("");
+      setInput("");
+      setPresenting(true);
+      return;
+    }
+    if (asking.current) return;
     if (question.length > QUESTION_MAX) return setStatus(T.questionTooLong);
     setStatus("");
     setInput("");
@@ -441,6 +452,13 @@ export default function AssistantPanel() {
           </p>
         )}
       </form>
+      <PresentationViewer
+        open={presenting}
+        onClose={() => {
+          setPresenting(false);
+          inputRef.current?.focus();
+        }}
+      />
     </aside>
   );
 }
