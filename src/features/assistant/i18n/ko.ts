@@ -76,4 +76,14 @@ export const ASSISTANT_TEXT = defineLabels("assistant", {
   eventMeeting: "회의",
   eventOther: "일정",
   hint: "Enter 보내기 · Esc 닫기",
+  // 채팅창 이스터 에그(/coreviaaipjt): 팀 발표자료 보기
+  presentationTitle: "CoreviaAI 발표자료",
+  presentationPage: "{page} / {total}",
+  presentationSlide: "발표자료 {page}쪽",
+  presentationVideo: "CoreviaAI 시연 영상",
+  presentationPrev: "이전 쪽",
+  presentationNext: "다음 쪽",
+  presentationClose: "발표자료 닫기",
+  presentationHint: "← → 넘기기 · Esc 닫기",
+  presentationLoadFailed: "이 쪽을 불러오지 못했어요.",
 });
