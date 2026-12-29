@@ -28,6 +28,12 @@ export default function PresentationViewer({ open, onClose }: PresentationViewer
     dialogRef.current?.focus();
   }, [open]);
 
+  // 쪽이 바뀌며 초점을 가진 요소(영상 등)가 사라지면 초점이 창 밖으로 빠져 키가 듣지 않으므로 창으로 되돌린다
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && dialog && !dialog.contains(document.activeElement)) dialog.focus();
+  }, [open, page, failedPage]);
+
   // 다음 쪽 이미지를 미리 받아 넘길 때 비어 보이지 않게 한다
   useEffect(() => {
     if (!open || page >= PRESENTATION_SLIDE_COUNT) return;
@@ -76,16 +82,17 @@ export default function PresentationViewer({ open, onClose }: PresentationViewer
   const pageLabel = formatLabel(T.presentationPage, { page: String(page), total: String(PRESENTATION_SLIDE_COUNT) });
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground-950/90 p-3 sm:p-6">
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={T.presentationTitle}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        className="flex max-h-full w-full max-w-6xl flex-col gap-3 outline-none"
-      >
+    // 어두운 바깥을 눌러도 초점이 창 안에 남도록 화면 전체를 창으로 둔다
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={T.presentationTitle}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground-950/90 p-3 outline-none sm:p-6"
+    >
+      <div className="flex max-h-full w-full max-w-6xl flex-col gap-3">
         <header className="flex items-center gap-3 text-white">
           <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold">{T.presentationTitle}</h2>
           <span aria-live="polite" className="text-[12.5px] tabular-nums text-white/80">

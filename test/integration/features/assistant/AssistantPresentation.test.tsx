@@ -96,8 +96,11 @@ describe("채팅창 발표자료 이스터 에그", () => {
     // 영상 위의 화살표·Home·End는 영상 탐색에 양보하고, PageDown만 쪽을 넘긴다
     for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) fireEvent.keyDown(video, { key });
     expect(screen.getByText(pageText(PRESENTATION_VIDEO_SLIDE))).toBeTruthy();
+    video.focus();
     fireEvent.keyDown(video, { key: "PageDown" });
     expect(screen.getByText(pageText(PRESENTATION_VIDEO_SLIDE + 1))).toBeTruthy();
+    // 초점을 가진 영상이 사라져도 초점이 창에 남아 계속 키로 넘길 수 있다
+    expect(document.activeElement).toBe(viewer());
     press("ArrowLeft");
     expect(screen.getByText(pageText(PRESENTATION_VIDEO_SLIDE))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: T.presentationPrev }));
@@ -127,6 +130,17 @@ describe("채팅창 발표자료 이스터 에그", () => {
     press("ArrowRight");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(within(viewer() as HTMLElement).getByRole("img")).toBeTruthy();
+  });
+
+  it("데모 모드에서도 같은 명령으로 열리고, 데모 답변을 만들지 않는다", () => {
+    renderApp({ mode: "demo", route: "/", routes: [{ path: "*", element: <AssistantProvider><AssistantPanel /></AssistantProvider> }] });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    sendText("/coreviaaipjt");
+    expect(viewer()).toBeTruthy();
+    expect(screen.getByText(pageText(1))).toBeTruthy();
+    expect(within(panel()).getByText(T.greeting)).toBeTruthy();
+    press("Escape");
+    expect(viewer()).toBeNull();
   });
 
   it("Esc는 발표자료만 닫고 AI 패널은 그대로 두며, 입력칸으로 초점을 돌린다. 다시 열면 첫 쪽부터 보인다", async () => {
