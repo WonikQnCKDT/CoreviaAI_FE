@@ -1,7 +1,7 @@
 /**
  * 채팅창 이스터 에그: 이 명령을 입력하면 서버에 묻지 않고 팀 발표자료를 연다.
  * 자료는 public/presentation/coreviaaipjt/ 의 정적 파일이다. 로그인 없이도 주소로 열 수 있으므로
- * 공개해도 되는 내용(멘토 실명·소속, 팀원 사진, 모델 단가를 뺀 판)만 둔다.
+ * 공개해도 되는 내용(멘토 소속, 팀원 사진, 모델 단가를 뺀 판)만 둔다.
  */
 export const PRESENTATION_COMMAND = "/coreviaaipjt";
 export const PRESENTATION_SLIDE_COUNT = 27;
